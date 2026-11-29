@@ -17,10 +17,9 @@ import {
 } from "./core/plr";
 import { AppError, toAppError } from "./core/errors";
 import {
-  parseWldHeader,
-  buildPatchedWldBlob,
-  WLD_HEADER_SLICE_BYTES,
-  type WldHeaderInfo,
+  parseWldFile,
+  buildEditedWldBlob,
+  type WldWorldData,
 } from "./core/wld";
 
 export { SUPPORTED_EDITIONS, SUPPORTED_VERSIONS, VERSION_GROUPS, ALL_VERSIONS, findVersionInfo };
@@ -144,8 +143,10 @@ export interface StoreState {
   targetEdition: EditionType;
   targetVersion: number;
   worldFile: File | null;
-  worldHeader: WldHeaderInfo | null;
+  worldData: WldWorldData | null;
   worldTargetEdition: EditionType;
+  worldActiveTab: "basic" | "environment" | "bosses" | "npcs" | "journey";
+  worldModified: boolean;
   itemPickerOpen: boolean;
   itemsList: MinItem[];
   itemsMap: Map<number, MinItem>;
@@ -192,8 +193,10 @@ export const store = reactive<StoreState>({
   targetEdition: "relogic",
   targetVersion: 279,
   worldFile: null,
-  worldHeader: null,
+  worldData: null,
   worldTargetEdition: "relogic",
+  worldActiveTab: "basic",
+  worldModified: false,
   itemPickerOpen: false,
   itemsList: [],
   itemsMap: new Map(),
@@ -586,20 +589,25 @@ export async function exportPlrFile() {
 }
 
 /**
- * 读取并解析用户上传的 .wld 地图存档头（仅读取前 64KB 切片，不爆内存）
+ * 读取并解析用户上传的 .wld 地图存档头、旅途权限与文件尾校验（仅按需读取头部和尾部切片）
  */
 export async function loadWldFile(file: File) {
   try {
     store.isLoading = true;
-    const headBytes = new Uint8Array(await file.slice(0, WLD_HEADER_SLICE_BYTES).arrayBuffer());
-    const header = parseWldHeader(headBytes, file.name, file.size);
+    const data = await parseWldFile(file);
 
     store.worldFile = markRaw(file);
-    store.worldHeader = header;
-    store.worldTargetEdition = header.edition === 'xindong' ? 'xindong' : 'relogic';
+    store.worldData = data;
+    store.worldTargetEdition = data.edition === 'xindong' ? 'xindong' : 'relogic';
+    store.worldActiveTab = 'basic';
+    store.worldModified = false;
 
-    const editionLabel = header.edition === 'xindong' ? '国服' : header.edition === 'relogic' ? '国际服' : '未知版本';
-    showToast(`成功载入地图: ${header.worldName || file.name} [${editionLabel}]`);
+    const editionLabel = data.edition === 'xindong' ? '国服' : data.edition === 'relogic' ? '国际服' : '未知版本';
+    if (!data.canEditProperties) {
+      showToast(`已载入地图: ${data.worldName || file.name} [${editionLabel}]（兼容模式：仅签名互转）`, 3500);
+    } else {
+      showToast(`成功载入地图: ${data.worldName || file.name} [${editionLabel}]`);
+    }
   } catch (err: any) {
     reportError(err, {
       code: 'FILE_FORMAT',
@@ -615,38 +623,55 @@ export async function loadWldFile(file: File) {
  * 切换 .wld 目标发行版签名 (relogic <-> xindong)
  */
 export function setWorldTargetEdition(edition: EditionType) {
-  if (!store.worldHeader) return;
+  if (!store.worldData) return;
   store.worldTargetEdition = edition;
+  if (store.worldData.edition !== edition) {
+    store.worldModified = true;
+  }
   const name = edition === 'xindong' ? '国服 (心动网络 XD)' : '国际服 (Re-Logic)';
   showToast(`已切换目标地图签名为：${name}`);
 }
 
+export function markWorldModified() {
+  if (!store.worldData) return;
+  store.worldModified = true;
+}
+
 /**
- * 导出修改签名后的 .wld 地图文件
+ * 导出修改后的 .wld 地图文件
  */
 export function exportWldFile() {
-  if (!store.worldFile || !store.worldHeader) {
+  if (!store.worldFile || !store.worldData) {
     showToast('当前未载入任何地图存档！');
     return;
   }
-  const blob = buildPatchedWldBlob(
-    store.worldFile,
-    store.worldHeader.magicOffset,
-    store.worldTargetEdition
-  );
-  const rawName = store.worldHeader.fileName || 'world.wld';
-  const outName = rawName.toLowerCase().endsWith('.wld') ? rawName : `${rawName}.wld`;
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = outName;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  try {
+    const blob = buildEditedWldBlob(
+      store.worldFile,
+      store.worldData,
+      store.worldTargetEdition
+    );
+    const rawName = store.worldData.fileName || 'world.wld';
+    const outName = rawName.toLowerCase().endsWith('.wld') ? rawName : `${rawName}.wld`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = outName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-  const label = store.worldTargetEdition === 'xindong' ? '国服 (xindong)' : '国际服 (relogic)';
-  showToast(`已生成导出: ${outName} [${label}]`);
+    store.worldModified = false;
+    const label = store.worldTargetEdition === 'xindong' ? '国服 (xindong)' : '国际服 (relogic)';
+    showToast(`已生成导出: ${outName} [${label}]`);
+  } catch (err: any) {
+    reportError(err, {
+      code: 'EXPORT_VERIFY',
+      title: '导出 .wld 存档失败',
+      context: { fileName: store.worldData.fileName },
+    });
+  }
 }
 
 /**
@@ -654,7 +679,9 @@ export function exportWldFile() {
  */
 export function closeWldFile() {
   store.worldFile = null;
-  store.worldHeader = null;
+  store.worldData = null;
+  store.worldModified = false;
+  store.worldActiveTab = 'basic';
 }
 
 /**

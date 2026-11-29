@@ -12,7 +12,7 @@ import {
   addItemToFirstEmpty,
 } from '@/store';
 import { Star, X } from 'lucide-vue-next';
-import { getPrefixOptionLabel, PREFIX_STATS } from '@/data/prefixes';
+import { PREFIX_STATS } from '@/data/prefixes';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import AppModal from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';

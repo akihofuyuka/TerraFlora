@@ -13,7 +13,6 @@ import {
 } from '@/store';
 import ItemSlot from './ItemSlot.vue';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import CharacterAvatar from '@/components/CharacterAvatar.vue';
 import { Eye, EyeOff } from 'lucide-vue-next';
