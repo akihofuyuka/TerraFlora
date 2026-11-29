@@ -713,6 +713,23 @@ function removeTeamSpawn(idx: number) {
                 @input="markWorldModified()"
               />
             </div>
+            <div
+              :class="[
+                'flex items-center justify-between pt-1.5 border-t border-[#EADFD9]/60 gap-2',
+                worldData.version < 207 ? 'opacity-60' : '',
+              ]"
+              title="游戏原生存档字段（v207+）：首次击败 Boss/入侵后设为开启，入夜时自动触发自然灯笼夜"
+            >
+              <span class="text-[11px] font-medium text-[#4A3F3D] flex items-center gap-1.5">
+                <GuideIcon :item-id="4702" :size="13" :standalone="standalone" />
+                <span>次夜自然灯笼夜</span>
+              </span>
+              <Switch
+                :checked="p.lanternNightNextNightIsGenuine"
+                :disabled="worldData.version < 207"
+                @update:checked="(val: boolean) => { if (p) { p.lanternNightNextNightIsGenuine = val; markWorldModified(); } }"
+              />
+            </div>
           </div>
         </div>
 

@@ -27,6 +27,28 @@ export type {
   WldSign,
   WldTownNpc,
 } from "./wldSections";
+import {
+  buildTargetTileFrameImportant,
+  getWldVersionLimits,
+  isWldConvertibleVersion,
+  sanitizeChestsForVersion,
+  sanitizeHeaderForVersion,
+  sanitizeNpcsForVersion,
+  sanitizeTileEntitiesSection,
+  sanitizeTilesSection,
+  sanitizeTownManagerSection,
+  verifyTileEntitiesSection,
+  type WldConvertReport,
+} from "./wldConvert";
+import { VANILLA_1461_TILE_FRAME_BOUNDS } from "../data/wldTileBounds";
+
+export {
+  WLD_TARGET_VERSIONS,
+  getWldVersionCompatHints,
+  isWldConvertibleVersion,
+  type WldConvertReport,
+  type WldVersionItem,
+} from "./wldConvert";
 
 const WLD_HEADER_SLICE_BYTES = 65536;
 
@@ -2177,6 +2199,288 @@ export function buildEditedWldBlob(
   }
 
   return new Blob(parts, { type: "application/octet-stream" });
+}
+
+/**
+ * 构建修改或跨版本转换后的 .wld 地图文件（支持 1.4.4.9 ~ 1.4.6.1 互转与超版本数据自动清洗）
+ */
+export async function buildConvertedWldBlob(
+  file: Blob,
+  worldData: WldWorldData,
+  targetEdition: EditionType,
+  targetVersion?: number
+): Promise<{ blob: Blob; report: WldConvertReport | null }> {
+  const effectiveVersion = targetVersion ?? worldData.version;
+  const srcEdition: EditionType = worldData.edition === "xindong" ? "xindong" : "relogic";
+  const srcTfiCount =
+    worldData.rawTileFrameImportant.length >= 2
+      ? worldData.rawTileFrameImportant[0] | (worldData.rawTileFrameImportant[1] << 8)
+      : 0;
+  const needsCrossEditionSanitize =
+    srcEdition !== targetEdition || (targetEdition === "relogic" && srcTfiCount >= 755);
+
+  if (effectiveVersion === worldData.version && !needsCrossEditionSanitize) {
+    return {
+      blob: buildEditedWldBlob(file, worldData, targetEdition),
+      report: null,
+    };
+  }
+
+  if (
+    !worldData.canEditProperties ||
+    !worldData.props ||
+    !isWldConvertibleVersion(worldData.version) ||
+    !isWldConvertibleVersion(effectiveVersion)
+  ) {
+    throw new AppError("FILE_FORMAT", "当前地图版本暂不支持跨版本转换", {
+      suggestion: "目前地图版本转换支持 1.4.4.9 (v279) 至 1.4.6.1 (v329) 之间互转。",
+      context: {
+        sourceVersion: worldData.version,
+        targetVersion: effectiveVersion,
+      },
+    });
+  }
+
+  const srcLimits = getWldVersionLimits(worldData.version, srcEdition);
+  const dstLimits = getWldVersionLimits(effectiveVersion, targetEdition);
+  const actualSrcTfiCount = srcTfiCount > 0 ? srcTfiCount : srcLimits.tileCount;
+
+  const oldPtrs = worldData.sectionPointers;
+  const replacements = new Map<number, Uint8Array>();
+
+  // Section 0: HeaderProps
+  const nextProps = sanitizeHeaderForVersion(
+    worldData.props,
+    worldData.version,
+    effectiveVersion,
+    dstLimits
+  );
+  const newHeaderBytes = serializeHeaderFlagsSection(nextProps, effectiveVersion);
+  replacements.set(0, newHeaderBytes);
+
+  // Section 1: Tiles（目标版本上限更低，或国服转国际服需清专属物块/家具样式时流式清洗）
+  const checkVanillaFrameBounds =
+    targetEdition === "relogic" && (srcEdition === "xindong" || actualSrcTfiCount >= 755);
+  let tilesCleared = 0;
+  let frameTilesCleared = 0;
+  let wallsCleared = 0;
+  let clearedContainerCoords: Set<string> | undefined;
+
+  if (
+    oldPtrs.length >= 3 &&
+    (dstLimits.tileCount < actualSrcTfiCount ||
+      dstLimits.wallCount < srcLimits.wallCount ||
+      checkVanillaFrameBounds)
+  ) {
+    const rawTilesBuf = await file.slice(oldPtrs[1], oldPtrs[2]).arrayBuffer();
+    const res = sanitizeTilesSection(
+      new Uint8Array(rawTilesBuf),
+      worldData.rawTileFrameImportant,
+      dstLimits.tileCount,
+      dstLimits.wallCount,
+      worldData.props.maxTilesY,
+      checkVanillaFrameBounds ? VANILLA_1461_TILE_FRAME_BOUNDS : undefined
+    );
+    tilesCleared = res.tilesCleared;
+    frameTilesCleared = res.frameTilesCleared;
+    wallsCleared = res.wallsCleared;
+    clearedContainerCoords = res.clearedContainerCoords;
+    if (res.modified) {
+      replacements.set(1, res.bytes);
+    }
+  }
+
+  // Section 2: Chests
+  let newChestsBytes: Uint8Array | null = null;
+  let chestItemsCleared = 0;
+  let chestPrefixesReset = 0;
+  let orphanChestsRemoved = 0;
+  if (worldData.canEditChests && worldData.chests && oldPtrs.length >= 4) {
+    const chestRes = sanitizeChestsForVersion(
+      worldData.chests,
+      dstLimits,
+      clearedContainerCoords
+    );
+    chestItemsCleared = chestRes.itemsCleared;
+    chestPrefixesReset = chestRes.prefixesReset;
+    orphanChestsRemoved = chestRes.orphanChestsRemoved;
+    newChestsBytes = serializeChestsSection(chestRes.chests, effectiveVersion);
+    replacements.set(2, newChestsBytes);
+  }
+
+  // Section 3: Signs
+  let newSignsBytes: Uint8Array | null = null;
+  if (worldData.canEditSigns && oldPtrs.length >= 5) {
+    newSignsBytes = serializeSignsSection(worldData.signs);
+    replacements.set(3, newSignsBytes);
+  }
+
+  // Section 4: NPCs
+  let newNpcsBytes: Uint8Array | null = null;
+  let npcsRemoved = 0;
+  let mobsRemoved = 0;
+  if (worldData.canEditNpcs && worldData.npcs && oldPtrs.length >= 6) {
+    const npcRes = sanitizeNpcsForVersion(worldData.npcs, dstLimits);
+    npcsRemoved = npcRes.npcsRemoved;
+    mobsRemoved = npcRes.mobsRemoved;
+    newNpcsBytes = serializeNpcsSection(npcRes.npcs, effectiveVersion);
+    replacements.set(4, newNpcsBytes);
+  }
+
+  // Section 5: TileEntities（TEDisplayDoll 在 v307/v308 有结构变化，升降均需重编码）
+  let newTileEntitiesBytes: Uint8Array | null = null;
+  let tileEntitiesRemoved = 0;
+  let tileEntityItemsCleared = 0;
+  if (oldPtrs.length >= 7 && oldPtrs[6] > oldPtrs[5]) {
+    const rawTeBuf = await file.slice(oldPtrs[5], oldPtrs[6]).arrayBuffer();
+    const teRes = sanitizeTileEntitiesSection(
+      new Uint8Array(rawTeBuf),
+      worldData.version,
+      effectiveVersion,
+      dstLimits
+    );
+    tileEntitiesRemoved = teRes.entitiesRemoved;
+    tileEntityItemsCleared = teRes.itemsCleared;
+    newTileEntitiesBytes = teRes.bytes;
+    replacements.set(5, newTileEntitiesBytes);
+  }
+
+  // Section 7: TownManager（降级 NPC 上限时过滤不存在的房间记录）
+  let townRoomsRemoved = 0;
+  if (oldPtrs.length >= 9 && oldPtrs[8] > oldPtrs[7] && dstLimits.npcCount < srcLimits.npcCount) {
+    const rawTmBuf = await file.slice(oldPtrs[7], oldPtrs[8]).arrayBuffer();
+    const tmRes = sanitizeTownManagerSection(new Uint8Array(rawTmBuf), dstLimits);
+    townRoomsRemoved = tmRes.roomsRemoved;
+    if (tmRes.roomsRemoved > 0) {
+      replacements.set(7, tmRes.bytes);
+    }
+  }
+
+  // Section 8: Bestiary & Section 9: CreativePowers
+  let newBestiaryBytes: Uint8Array | null = null;
+  if (worldData.canEditBestiary && worldData.bestiary && oldPtrs.length >= 10) {
+    newBestiaryBytes = serializeBestiarySection(worldData.bestiary);
+    replacements.set(8, newBestiaryBytes);
+  }
+
+  let newCpBytes: Uint8Array | null = null;
+  if (worldData.hasCreativePowers && worldData.sectionCount >= 11) {
+    newCpBytes = serializeCreativePowersSection(worldData.creativePowers);
+    replacements.set(9, newCpBytes);
+  }
+
+  const newTfiBytes = buildTargetTileFrameImportant(
+    worldData.rawTileFrameImportant,
+    effectiveVersion,
+    targetEdition
+  );
+  const newPtr0 = 26 + oldPtrs.length * 4 + newTfiBytes.length;
+  const newPtrs = new Array<number>(oldPtrs.length);
+  newPtrs[0] = newPtr0;
+  for (let i = 0; i < oldPtrs.length - 1; i++) {
+    const rep = replacements.get(i);
+    const secLen = rep ? rep.length : oldPtrs[i + 1] - oldPtrs[i];
+    newPtrs[i + 1] = newPtrs[i] + secLen;
+  }
+
+  const newSectionHeaderBytes = serializeSectionHeaderBytes(
+    effectiveVersion,
+    targetEdition,
+    worldData.fileType,
+    worldData.revision,
+    worldData.rawFlags,
+    worldData.isFavorite,
+    newPtrs,
+    newTfiBytes
+  );
+
+  const safeWorldName = nextProps.worldName ?? "";
+  const safeWorldId = toInt(nextProps.worldId);
+  const newFooterBytes = serializeFooterBytes(safeWorldName, safeWorldId);
+
+  // 目标版本导出前回读校验
+  try {
+    if (newSectionHeaderBytes.length !== newPtrs[0]) {
+      throw new Error("SectionHeader 长度与 sectionPointers[0] 不一致");
+    }
+    const verifiedProps = parseHeaderFlagsSection(newHeaderBytes, effectiveVersion);
+    if (verifiedProps.worldName !== safeWorldName || verifiedProps.worldId !== safeWorldId) {
+      throw new Error("HeaderFlags 回读名称或世界 ID 不一致");
+    }
+    if (newChestsBytes) parseChestsSection(newChestsBytes, effectiveVersion);
+    if (newSignsBytes) parseSignsSection(newSignsBytes);
+    if (newNpcsBytes) parseNpcsSection(newNpcsBytes, effectiveVersion);
+    if (newTileEntitiesBytes) verifyTileEntitiesSection(newTileEntitiesBytes, effectiveVersion);
+    if (newBestiaryBytes) parseBestiarySection(newBestiaryBytes);
+    if (newCpBytes) {
+      const verifiedCp = parseCreativePowersSection(newCpBytes);
+      if (!verifiedCp.ok) {
+        throw new Error("CreativePowers 回读校验失败");
+      }
+    }
+    const fr = new BinaryReader(newFooterBytes);
+    if (!fr.readBoolean() || fr.readString() !== safeWorldName || fr.readInt32() !== safeWorldId) {
+      throw new Error("Footer 回读校验失败");
+    }
+  } catch (err) {
+    throw new AppError("EXPORT_VERIFY", "跨版本导出前地图一致性校验未通过", {
+      suggestion: "为防止生成损坏的地图存档，本次导出已拦截。",
+      context: {
+        fileName: worldData.fileName,
+        sourceVersion: worldData.version,
+        targetVersion: effectiveVersion,
+        targetEdition,
+      },
+      cause: err,
+    });
+  }
+
+  const parts: BlobPart[] = [
+    newSectionHeaderBytes as BlobPart,
+    newHeaderBytes as BlobPart,
+  ];
+
+  // 从 Section 1 起按原偏移或替换切片顺序组装 [ptr1..footerStart)
+  let cursor = oldPtrs[1];
+  const sortedSecs = [...replacements.keys()]
+    .filter((idx) => idx >= 1)
+    .sort((a, b) => a - b);
+  for (const secIdx of sortedSecs) {
+    const secStart = oldPtrs[secIdx];
+    const secEnd = oldPtrs[secIdx + 1];
+    if (secStart > cursor) {
+      parts.push(file.slice(cursor, secStart));
+    }
+    parts.push(replacements.get(secIdx)! as BlobPart);
+    cursor = secEnd;
+  }
+  if (cursor < worldData.footerStart) {
+    parts.push(file.slice(cursor, worldData.footerStart));
+  }
+
+  parts.push(newFooterBytes as BlobPart);
+  if (worldData.footerEnd < worldData.fileSize) {
+    parts.push(file.slice(worldData.footerEnd));
+  }
+
+  return {
+    blob: new Blob(parts, { type: "application/octet-stream" }),
+    report: {
+      sourceVersion: worldData.version,
+      targetVersion: effectiveVersion,
+      tilesCleared,
+      frameTilesCleared,
+      wallsCleared,
+      chestItemsCleared,
+      chestPrefixesReset,
+      orphanChestsRemoved,
+      npcsRemoved,
+      mobsRemoved,
+      tileEntitiesRemoved,
+      tileEntityItemsCleared,
+      townRoomsRemoved,
+    },
+  };
 }
 
 export function formatFileSize(bytes: number): string {

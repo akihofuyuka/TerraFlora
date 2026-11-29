@@ -1,21 +1,26 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { Copy, Globe, RefreshCw, Search, Shield, Sparkles, Star } from 'lucide-vue-next';
+import { ChevronDown, Copy, Globe, RefreshCw, Search, Shield, Sparkles, Star } from 'lucide-vue-next';
+import WorldMapPreviewPanel from './WorldMapPreviewPanel.vue';
 import {
   SUPPORTED_EDITIONS,
   findVersionInfo,
   markWorldModified,
   setWorldTargetEdition,
+  setWorldTargetVersion,
   showToast,
   store,
 } from '@/store';
 import {
+  WLD_TARGET_VERSIONS,
   dotNetTimestampToLocalInput,
   formatFileSize,
   formatFullWorldSeed,
   formatWorldUuid,
   generateRandomWorldUuid,
   getGameModeLabel,
+  getWldVersionCompatHints,
+  isWldConvertibleVersion,
   localInputToDotNetTimestamp,
   parseWorldUuid,
 } from '@/core/wld';
@@ -36,6 +41,23 @@ const p = computed(() => store.worldData?.props ?? null);
 const versionInfo = computed(() =>
   worldData.value && worldData.value.version > 0 ? findVersionInfo(worldData.value.version) : null
 );
+const targetVersionInfo = computed(() =>
+  findVersionInfo(store.worldTargetVersion)
+);
+const canConvertVersion = computed(() =>
+  Boolean(worldData.value?.canEditProperties && isWldConvertibleVersion(worldData.value?.version))
+);
+const versionCompatHints = computed(() =>
+  worldData.value
+    ? getWldVersionCompatHints(
+        worldData.value.version,
+        store.worldTargetVersion,
+        worldData.value.edition,
+        store.worldTargetEdition
+      )
+    : []
+);
+const versionPanelOpen = ref(false);
 const fullShareSeed = computed(() =>
   worldData.value && p.value ? formatFullWorldSeed(p.value, worldData.value.version) : null
 );
@@ -426,6 +448,18 @@ async function copyText(text: string, label: string) {
               </GuideIcon>
               <span>存档版本与服务器签名</span>
             </span>
+
+            <button
+              v-if="canConvertVersion"
+              type="button"
+              class="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#EADFD9] text-[11px] font-semibold text-[#4A3F3D] hover:bg-[#EFE7E2] transition-colors cursor-pointer"
+              @click="versionPanelOpen = !versionPanelOpen"
+            >
+              <span>切换目标版本</span>
+              <ChevronDown
+                :class="['w-3.5 h-3.5 text-[#8E807C] transition-transform', versionPanelOpen ? 'rotate-180' : '']"
+              />
+            </button>
           </div>
 
           <div class="grid grid-cols-2 gap-1.5 sm:gap-2">
@@ -446,23 +480,75 @@ async function copyText(text: string, label: string) {
             </button>
           </div>
 
+          <!-- 目标版本状态条 -->
           <div class="flex flex-col gap-1 px-2.5 py-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
             <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="text-xs font-bold text-[#8E807C] shrink-0">当前游戏版本:</span>
-                <span class="px-2 py-0.5 font-bold text-xs rounded-lg border border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] truncate">
-                  Terraria {{ versionInfo ? versionInfo.gameVersion : `v${worldData.version}` }}
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-xs font-bold text-[#8E807C]">当前目标协议:</span>
+                <span class="px-2 h-6.5 inline-flex items-center justify-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D]">
+                  v{{ store.worldTargetVersion }}
                 </span>
               </div>
-              <span class="font-mono text-[11px] text-[#8E807C] shrink-0">
-                内部协议 v{{ worldData.version }}
-              </span>
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-bold text-[#2F658D] truncate text-xs">
+                  Terraria {{ targetVersionInfo ? targetVersionInfo.gameVersion : `v${store.worldTargetVersion}` }}
+                </span>
+                <span class="text-[11px] text-[#8E807C] truncate hidden sm:inline">
+                  (原档 {{ versionInfo ? versionInfo.gameVersion : `v${worldData.version}` }})
+                </span>
+                <button
+                  v-if="canConvertVersion && store.worldTargetVersion !== worldData.version"
+                  type="button"
+                  class="px-1.5 py-0.5 rounded-md border border-[#EADFD9] bg-[#FFF7F2] hover:bg-[#EFE7E2] text-[11px] font-semibold text-[#4A3F3D] cursor-pointer transition-colors shrink-0"
+                  @click="setWorldTargetVersion(worldData.version)"
+                >
+                  恢复原版
+                </button>
+              </div>
             </div>
-            <p class="text-[11px] text-[#8E807C]">
-              导出时保持原游戏版本与物块数据不变。
+            <p v-if="!canConvertVersion" class="text-[11px] text-[#8E807C]">
+              仅支持 1.4.4.9 ~ 1.4.6.1 互转，当前版本将原样导出。
             </p>
           </div>
+
+          <!-- 展开的目标版本列表 -->
+          <div v-if="canConvertVersion && versionPanelOpen" class="flex flex-col gap-2 pt-0.5">
+            <div class="flex flex-wrap gap-1.5">
+              <button
+                v-for="item in WLD_TARGET_VERSIONS"
+                :key="item.version"
+                type="button"
+                :class="[
+                  'px-2 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer flex items-center gap-1',
+                  store.worldTargetVersion === item.version
+                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
+                    : item.highlight
+                      ? 'bg-[#F9D6DB]/65 text-[#4A3F3D] border-[#E598A3]/70 hover:bg-[#F9D6DB]'
+                      : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                ]"
+                @click="setWorldTargetVersion(item.version)"
+              >
+                <span>{{ item.gameVersion }}</span>
+                <span class="text-[9px] opacity-75 font-mono">v{{ item.version }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div
+            v-if="canConvertVersion && versionCompatHints.length > 0"
+            class="px-2.5 py-2 rounded-lg bg-[#F9D6DB]/35 border border-[#E598A3]/60 text-[11px] text-[#4A3F3D] leading-relaxed flex flex-col gap-0.5"
+          >
+            <span v-for="(hint, idx) in versionCompatHints" :key="idx">
+              {{ versionCompatHints.length > 1 ? `• ${hint}` : hint }}
+            </span>
+          </div>
         </div>
+
+        <WorldMapPreviewPanel
+          v-if="worldData.canEditProperties && p"
+          compact
+          :standalone="standalone"
+        />
 
         <div
           v-if="worldData.canEditProperties && p"

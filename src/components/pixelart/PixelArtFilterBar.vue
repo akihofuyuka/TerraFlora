@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ChevronDown, ChevronUp, ListFilter, RotateCcw } from 'lucide-vue-next';
+import { ChevronDown, ChevronUp, ListFilter, Pin, RotateCcw } from 'lucide-vue-next';
 import {
   normalizeKeyList,
   type FilterMode,
@@ -11,11 +11,13 @@ import {
   type TagCounts,
 } from '@/core/pixelArt';
 import PixelArtFilterModal from './PixelArtFilterModal.vue';
+import PixelArtColorOverridesModal from './PixelArtColorOverridesModal.vue';
 
 const props = defineProps<{
   options: MatchOptions;
   tagCounts?: TagCounts;
   repository?: MaterialsRepository | null;
+  initialHex?: string;
 }>();
 
 const emit = defineEmits<{
@@ -24,6 +26,7 @@ const emit = defineEmits<{
 
 const showAdvanced = ref(false);
 const filterModalOpen = ref(false);
+const overrideModalOpen = ref(false);
 
 const kindOptions: Array<{ value: KindFilter; label: string }> = [
   { value: 'all', label: '全部' },
@@ -49,6 +52,7 @@ const filterModeOptions: Array<{ value: FilterMode; label: string }> = [
 const activeFilterMode = computed<FilterMode>(() => props.options.filterMode ?? 'exclude');
 const excludedCount = computed(() => normalizeKeyList(props.options.excludedMaterialKeys).length);
 const includedCount = computed(() => normalizeKeyList(props.options.includedMaterialKeys).length);
+const overrideCount = computed(() => Object.keys(props.options.colorOverrides ?? {}).length);
 
 const activeTierCount = computed(() => {
   let n = 0;
@@ -162,6 +166,23 @@ function clearExcluded() {
         >
           <ListFilter class="w-3.5 h-3.5" />
           <span>管理清单</span>
+        </button>
+
+        <button
+          v-if="repository"
+          type="button"
+          :class="[
+            'inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg border font-semibold cursor-pointer transition-colors',
+            overrideCount > 0
+              ? 'bg-[#EEF4F9] border-[#C4D6E5] text-[#2F658D] hover:bg-[#DCE9F4]'
+              : 'bg-white border-[#EADFD9] text-[#4A3F3D] hover:bg-[#FFF7F2]'
+          ]"
+          title="为特定色号锁定固定物品与固定漆（可与自选或全库叠加）"
+          @click="overrideModalOpen = true"
+        >
+          <Pin class="w-3.5 h-3.5 text-[#739CBF]" />
+          <span>色号映射</span>
+          <span v-if="overrideCount > 0" class="text-[10px] font-mono">({{ overrideCount }})</span>
         </button>
 
         <button
@@ -286,6 +307,16 @@ function clearExcluded() {
       :repository="repository"
       :options="options"
       @close="filterModalOpen = false"
+      @update:options="emit('update:options', $event)"
+    />
+
+    <PixelArtColorOverridesModal
+      v-if="repository"
+      :open="overrideModalOpen"
+      :repository="repository"
+      :options="options"
+      :initial-hex="initialHex"
+      @close="overrideModalOpen = false"
       @update:options="emit('update:options', $event)"
     />
   </div>

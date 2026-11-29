@@ -1,20 +1,23 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { Ban, Copy, Plus, Star, X } from 'lucide-vue-next';
+import { computed, ref } from 'vue';
+import { Ban, Copy, Pin, PinOff, Plus, SlidersHorizontal, Star, X } from 'lucide-vue-next';
 import { showToast } from '@/store';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import {
   PixelArtMatcher,
   materialKey,
+  normalizeColorOverrides,
   normalizeKeyList,
   parseHexColor,
   toggleKeyInList,
+  type ColorOverrideMap,
   type MatchCandidate,
   type MatchOptions,
   type MaterialTag,
   type TagCounts,
 } from '@/core/pixelArt';
 import PixelArtFilterBar from './PixelArtFilterBar.vue';
+import PixelArtColorOverridesModal from './PixelArtColorOverridesModal.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -64,7 +67,54 @@ function formatCandidateCopy(c: MatchCandidate): string {
   return `${c.material.name} (物品ID ${c.material.itemId}-${c.paintName}-#${c.hex})`;
 }
 
+const customOverrideOpen = ref(false);
+
 const includedSet = computed(() => new Set(normalizeKeyList(props.options.includedMaterialKeys)));
+
+const activeOverride = computed(() =>
+  normalizedHex.value ? props.options.colorOverrides?.[normalizedHex.value] ?? null : null
+);
+
+const activeOverrideCandidate = computed<MatchCandidate | null>(() => {
+  if (!normalizedHex.value || !activeOverride.value) return null;
+  return props.matcher.repository.resolveOverrideCandidate(
+    normalizedHex.value,
+    activeOverride.value,
+    props.options.algorithm
+  );
+});
+
+function isLockedCandidate(c: MatchCandidate): boolean {
+  return Boolean(
+    activeOverride.value &&
+      activeOverride.value.materialKey === materialKey(c.material) &&
+      activeOverride.value.paintId === c.paintId
+  );
+}
+
+function togglePinCandidate(c: MatchCandidate) {
+  const hex = normalizedHex.value;
+  if (!hex) return;
+  const next: ColorOverrideMap = normalizeColorOverrides(props.options.colorOverrides);
+  if (isLockedCandidate(c)) {
+    delete next[hex];
+    emit('update:options', { ...props.options, colorOverrides: next });
+    showToast(`已取消 #${hex} 的固定映射`);
+  } else {
+    next[hex] = { materialKey: materialKey(c.material), paintId: c.paintId };
+    emit('update:options', { ...props.options, colorOverrides: next });
+    showToast(`已锁定 #${hex} → ${c.material.name}（${c.paintName}）`);
+  }
+}
+
+function clearActiveOverride() {
+  const hex = normalizedHex.value;
+  if (!hex || !props.options.colorOverrides?.[hex]) return;
+  const next: ColorOverrideMap = { ...props.options.colorOverrides };
+  delete next[hex];
+  emit('update:options', { ...props.options, colorOverrides: next });
+  showToast(`已解除 #${hex} 的固定映射`);
+}
 
 function excludeCandidate(c: MatchCandidate) {
   const key = materialKey(c.material);
@@ -96,40 +146,70 @@ function toggleIncludeCandidate(c: MatchCandidate) {
     <!-- 目标色号摘要 -->
     <div
       v-if="normalizedHex"
-      class="flex items-center justify-between gap-3 bg-[#FFF7F2] border border-[#EADFD9] rounded-xl px-3 py-2.5"
+      class="flex flex-col gap-2 bg-[#FFF7F2] border border-[#EADFD9] rounded-xl px-3 py-2.5"
     >
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div
-          class="w-9 h-9 rounded-lg border-2 border-white shadow-xs shrink-0 ring-1 ring-[#EADFD9]"
-          :style="{ backgroundColor: `#${normalizedHex}` }"
-        ></div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button
-              type="button"
-              class="font-mono text-sm font-bold text-[#4A3F3D] hover:text-[#739CBF] inline-flex items-center gap-1 cursor-pointer"
-              title="点击复制色号"
-              @click="copyText(`#${normalizedHex}`, '色号')"
-            >
-              <span>#{{ normalizedHex }}</span>
-              <Copy class="w-3 h-3 text-[#8E807C]" />
-            </button>
-            <span
-              v-if="transparentHint"
-              class="text-[10px] px-1.5 py-0.5 rounded bg-[#F9D6DB] text-[#4A3F3D] border border-[#E598A3] font-medium"
-            >
-              透明格（按画布底色计算）
-            </span>
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div
+            class="w-9 h-9 rounded-lg border-2 border-white shadow-xs shrink-0 ring-1 ring-[#EADFD9]"
+            :style="{ backgroundColor: `#${normalizedHex}` }"
+          ></div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button
+                type="button"
+                class="font-mono text-sm font-bold text-[#4A3F3D] hover:text-[#739CBF] inline-flex items-center gap-1 cursor-pointer"
+                title="点击复制色号"
+                @click="copyText(`#${normalizedHex}`, '色号')"
+              >
+                <span>#{{ normalizedHex }}</span>
+                <Copy class="w-3 h-3 text-[#8E807C]" />
+              </button>
+              <span
+                v-if="transparentHint"
+                class="text-[10px] px-1.5 py-0.5 rounded bg-[#F9D6DB] text-[#4A3F3D] border border-[#E598A3] font-medium"
+              >
+                透明格（按画布底色计算）
+              </span>
+            </div>
+            <p v-if="detail" class="text-[11px] text-[#8E807C] mt-0.5 truncate">
+              {{ detail }}
+            </p>
           </div>
-          <p v-if="detail" class="text-[11px] text-[#8E807C] mt-0.5 truncate">
-            {{ detail }}
-          </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg bg-white border border-[#C4D6E5] text-[#2F658D] font-semibold hover:bg-[#EEF4F9] cursor-pointer transition-colors"
+            title="为该色号手动指定任意物品 + 固定油漆"
+            @click="customOverrideOpen = true"
+          >
+            <SlidersHorizontal class="w-3 h-3" />
+            <span>自定物品+漆</span>
+          </button>
+          <span class="text-[11px] text-[#8E807C]">
+            Top {{ candidates.length }}
+          </span>
         </div>
       </div>
 
-      <span class="text-[11px] text-[#8E807C] shrink-0">
-        Top {{ candidates.length }}
-      </span>
+      <div
+        v-if="activeOverrideCandidate"
+        class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#EEF4F9] border border-[#C4D6E5] text-[11px] text-[#2F658D]"
+      >
+        <span class="font-semibold truncate">
+          已锁定：{{ activeOverrideCandidate.material.name }} · {{ activeOverrideCandidate.paintName }}（#{{ activeOverrideCandidate.hex }}）
+        </span>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white border border-[#C4D6E5] text-[#4A3F3D] hover:bg-[#FDECEF] hover:text-[#B84A5A] cursor-pointer shrink-0 font-semibold"
+          @click="clearActiveOverride"
+        >
+          <PinOff class="w-3 h-3" />
+          <span>解除锁定</span>
+        </button>
+      </div>
     </div>
 
     <!-- 筛选控件 -->
@@ -137,6 +217,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
       :options="options"
       :tag-counts="tagCounts ?? matcher.repository.tagCounts"
       :repository="matcher.repository"
+      :initial-hex="normalizedHex ?? undefined"
       @update:options="emit('update:options', $event)"
     />
 
@@ -225,7 +306,13 @@ function toggleIncludeCandidate(c: MatchCandidate) {
               {{ tagLabels[tag] }}
             </span>
             <span
-              v-if="idx === 0"
+              v-if="isLockedCandidate(c)"
+              class="text-[10px] px-1.5 py-0 rounded font-semibold shrink-0 bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]"
+            >
+              已锁定
+            </span>
+            <span
+              v-else-if="idx === 0"
               class="text-[10px] px-1.5 py-0 rounded font-semibold shrink-0 bg-[#F9D6DB] text-[#4A3F3D] border border-[#E598A3]"
             >
               最佳
@@ -240,7 +327,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
           </div>
         </div>
 
-        <!-- 相似度 + 加入自选 / 屏蔽按钮 -->
+        <!-- 相似度 + 锁定色号 / 加入自选 / 屏蔽按钮 -->
         <div class="flex items-center gap-1 shrink-0 pl-1">
           <div class="text-right mr-0.5">
             <div
@@ -255,6 +342,20 @@ function toggleIncludeCandidate(c: MatchCandidate) {
               点击复制
             </div>
           </div>
+
+          <button
+            type="button"
+            :class="[
+              'p-1.5 rounded-lg transition-colors cursor-pointer',
+              isLockedCandidate(c)
+                ? 'bg-[#EEF4F9] text-[#2F658D] hover:bg-rose-50 hover:text-rose-600'
+                : 'text-[#8E807C] hover:text-[#2F658D] hover:bg-[#EEF4F9]'
+            ]"
+            :title="isLockedCandidate(c) ? '已锁定为该色号固定映射（点击取消）' : '锁定当前色号为此物品 + 固定漆'"
+            @click.stop="togglePinCandidate(c)"
+          >
+            <Pin :class="['w-3.5 h-3.5', isLockedCandidate(c) ? 'fill-current' : '']" />
+          </button>
 
           <button
             v-if="(options.filterMode ?? 'exclude') === 'include'"
@@ -297,5 +398,14 @@ function toggleIncludeCandidate(c: MatchCandidate) {
         </div>
       </div>
     </div>
+
+    <PixelArtColorOverridesModal
+      :open="customOverrideOpen"
+      :repository="matcher.repository"
+      :options="options"
+      :initial-hex="normalizedHex ?? undefined"
+      @close="customOverrideOpen = false"
+      @update:options="emit('update:options', $event)"
+    />
   </div>
 </template>

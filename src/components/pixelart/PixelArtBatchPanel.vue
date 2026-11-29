@@ -451,7 +451,7 @@ function grantMaterialsToPlayer() {
             <span>
               {{
                 (options.filterMode ?? 'exclude') === 'include' && includedSet.size === 0
-                  ? '当前「自选」清单为空，请点击「管理清单」添加材料。'
+                  ? '当前「自选」清单为空，请点击「管理清单」或「色号映射」添加材料。'
                   : '当前筛选条件下无可用材料输出。'
               }}
             </span>
