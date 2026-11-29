@@ -12,9 +12,11 @@ import {
   collectBuiltinPresetKeys,
   defaultGridSize,
   deltaE,
+  exportColorOverridesPreset,
   exportMaterialFilterPreset,
   fitLongSideGridSize,
   fitViewport,
+  parseColorOverridesPreset,
   parseHexColor,
   parseMaterialFilterPreset,
   resolveGridSize,
@@ -369,5 +371,144 @@ describe('pixelGrid core sampling', () => {
         expect(sampled[o + 2]).toBe(eb);
       }
     }
+  });
+});
+
+describe('user color overrides (#HEX -> item + fixed paint)', () => {
+  it('resolves exact material + paint via findByKey and pins it at index 0 in matchCandidates', () => {
+    const repo = loadRepo();
+    const dirt = repo.findByKey('tile:0');
+    expect(dirt).toBeDefined();
+
+    const candidate = repo.resolveOverrideCandidate('FF3366', {
+      materialKey: 'tile:0',
+      paintId: 1,
+    });
+    expect(candidate).not.toBeNull();
+    expect(candidate!.material.id).toBe(0);
+    expect(candidate!.paintId).toBe(1);
+    expect(candidate!.paintName).toBe('红漆');
+
+    const matcher = new PixelArtMatcher(repo);
+    // Even with include mode empty & includePaint false, override stacks cleanly on top
+    const opts: MatchOptions = {
+      filter: 'wall',
+      includePaint: false,
+      algorithm: 'lab',
+      topN: 12,
+      filterMode: 'include',
+      includedMaterialKeys: [],
+      colorOverrides: {
+        FF3366: { materialKey: 'tile:0', paintId: 1 },
+      },
+    };
+    const pinnedOnly = matcher.matchCandidates('#ff3366', opts);
+    expect(pinnedOnly.length).toBe(1);
+    expect(pinnedOnly[0].material.id).toBe(0);
+    expect(pinnedOnly[0].paintId).toBe(1);
+
+    // Works alongside normal candidates without duplicating the pinned (material, paintId)
+    const stacked = matcher.matchCandidates('970000', {
+      filter: 'tile',
+      includePaint: true,
+      algorithm: 'lab',
+      topN: 12,
+      colorOverrides: {
+        '970000': { materialKey: 'tile:1', paintId: 5 },
+      },
+    });
+    expect(stacked[0].material.id).toBe(1);
+    expect(stacked[0].paintId).toBe(5);
+    const dupCount = stacked.filter(
+      (c) => c.material.kind === 'tile' && c.material.id === 1 && c.paintId === 5
+    ).length;
+    expect(dupCount).toBe(1);
+  });
+
+  it('stacks colorOverrides with include pool in batchConvertRgba and protects locked pixels from dithering', () => {
+    const repo = loadRepo();
+    const stone = repo.findByKey('tile:1')!;
+    const gemWall = repo.findByKey('wall:155')!;
+    const stoneHex = repo.hexOfPaint(stone, 1);
+
+    // 2x1 grid: left is locked #123456 -> tile:1 + paint 1; right is pure gemspark #FFFFFF -> auto from include pool
+    const rgba = new Uint8ClampedArray([
+      0x12, 0x34, 0x56, 255,
+      0xff, 0xff, 0xff, 255,
+    ]);
+
+    const res = batchConvertRgba(
+      repo,
+      rgba,
+      2,
+      1,
+      {
+        filter: 'all',
+        includePaint: false,
+        algorithm: 'lab',
+        topN: 12,
+        filterMode: 'include',
+        includedMaterialKeys: ['wall:155'],
+        colorOverrides: {
+          '123456': { materialKey: 'tile:1', paintId: 1 },
+        },
+      },
+      { dithering: true, skipTransparent: true }
+    );
+
+    expect(res.filledCells).toBe(2);
+    expect(res.cells[0]?.material.id).toBe(1);
+    expect(res.cells[0]?.paintId).toBe(1);
+    expect(res.cells[0]?.hex).toBe(stoneHex);
+    // Pixel 1 received zero dithering bleed from locked pixel 0, so it cleanly picks gemWall
+    expect(res.cells[1]?.material.kind).toBe(gemWall.kind);
+    expect(res.cells[1]?.material.id).toBe(155);
+    expect(res.paintedCells).toBe(1);
+
+    // Overrides-only mode (empty include pool) fills locked pixels and skips unmapped pixels
+    const overridesOnly = batchConvertRgba(
+      repo,
+      rgba,
+      2,
+      1,
+      {
+        filter: 'all',
+        includePaint: true,
+        algorithm: 'lab',
+        topN: 12,
+        filterMode: 'include',
+        includedMaterialKeys: [],
+        colorOverrides: {
+          '123456': { materialKey: 'tile:1', paintId: 1 },
+        },
+      },
+      { dithering: false, skipTransparent: true }
+    );
+    expect(overridesOnly.filledCells).toBe(1);
+    expect(overridesOnly.skippedCells).toBe(1);
+    expect(overridesOnly.cells[0]?.material.id).toBe(1);
+    expect(overridesOnly.cells[1]).toBeNull();
+  });
+
+  it('exports and parses color overrides presets in JSON and line formats', () => {
+    const repo = loadRepo();
+    const preset = exportColorOverridesPreset(repo, {
+      ff3366: { materialKey: 'tile:1', paintId: 5 },
+    });
+    expect(preset.format).toBe('terraflora-color-overrides');
+    expect(preset.items?.length).toBe(1);
+    expect(preset.items?.[0].paintId).toBe(5);
+
+    const parsedJson = parseColorOverridesPreset(JSON.stringify(preset), repo);
+    expect(parsedJson.invalidCount).toBe(0);
+    expect(parsedJson.overrides['FF3366']).toEqual({ materialKey: 'tile:1', paintId: 5 });
+
+    const parsedLines = parseColorOverridesPreset(
+      '#112233 tile:0 1\n#445566 = wall:153:0\nBADLINE\n#778899 tile:999999 0',
+      repo
+    );
+    expect(parsedLines.overrides['112233']).toEqual({ materialKey: 'tile:0', paintId: 1 });
+    expect(parsedLines.overrides['445566']).toEqual({ materialKey: 'wall:153', paintId: 0 });
+    expect(parsedLines.invalidCount).toBe(2);
   });
 });

@@ -116,6 +116,14 @@ export interface MaterialDef {
   paintHexes: Array<[number, string]>;
 }
 
+export interface ColorOverrideEntry {
+  materialKey: string;
+  paintId: number;
+}
+
+/** key 为 6 位大写无 # 十六进制色号（如 "FF3366"） */
+export type ColorOverrideMap = Record<string, ColorOverrideEntry>;
+
 export interface MatchOptions {
   filter: KindFilter;
   includePaint: boolean;
@@ -128,6 +136,7 @@ export interface MatchOptions {
   filterMode?: FilterMode;
   excludedMaterialKeys?: Set<string> | string[];
   includedMaterialKeys?: Set<string> | string[];
+  colorOverrides?: ColorOverrideMap;
 }
 
 export interface MatchCandidate {
@@ -225,6 +234,7 @@ export class MaterialsRepository {
   readonly tagCounts: TagCounts;
   private readonly labCache = new Map<string, LabTuple>();
   private readonly rgbCache = new Map<string, RgbTuple>();
+  private readonly byKeyMap = new Map<string, MaterialDef>();
 
   constructor(
     materials: MaterialDef[],
@@ -240,6 +250,7 @@ export class MaterialsRepository {
     let defCount = 0;
     const tc: TagCounts = { falling: 0, solid_top: 0, unsafe_wall: 0, special: 0 };
     for (const m of materials) {
+      this.byKeyMap.set(materialKey(m), m);
       if (m.kind === 'tile') tiles++;
       if (m.tags.length === 0) defCount++;
       for (const t of m.tags) {
@@ -250,6 +261,47 @@ export class MaterialsRepository {
     this.wallCount = materials.length - tiles;
     this.defaultCount = defCount;
     this.tagCounts = tc;
+  }
+
+  findByKey(key: string): MaterialDef | undefined {
+    return this.byKeyMap.get(key.trim().toLowerCase());
+  }
+
+  hexOfPaint(material: MaterialDef, paintId: number): string {
+    if (paintId > 0) {
+      const found = material.paintHexes.find(([pid]) => pid === paintId);
+      if (found) return found[1];
+    }
+    return material.baseHex;
+  }
+
+  resolveOverrideCandidate(
+    targetHex: string,
+    entry: ColorOverrideEntry,
+    algorithm: MatchAlgorithm = 'lab'
+  ): MatchCandidate | null {
+    const material = this.findByKey(entry.materialKey);
+    if (!material) return null;
+    const validPaintId =
+      entry.paintId > 0 && material.paintHexes.some(([pid]) => pid === entry.paintId)
+        ? entry.paintId
+        : 0;
+    const hex = this.hexOfPaint(material, validPaintId);
+    const normalizedTarget = parseHexColor(targetHex) ?? hex;
+    const useLab = algorithm === 'lab';
+    const distance = useLab
+      ? deltaE(this.labOf(normalizedTarget), this.labOf(hex))
+      : rgbDistance(normalizedTarget, hex);
+    const maxDistance = useLab ? MAX_DELTA_E : MAX_RGB_DISTANCE;
+    return {
+      material,
+      paintId: validPaintId,
+      paintName: this.paintNameOf(validPaintId),
+      paintItemId: validPaintId > 0 ? (PAINT_ITEM_IDS[validPaintId] ?? null) : null,
+      hex,
+      distance,
+      similarity: calcSimilarity(distance, maxDistance),
+    };
   }
 
   labOf(hex: string): LabTuple {
@@ -467,6 +519,188 @@ export function parseMaterialFilterPreset(
   };
 }
 
+export interface ColorOverridesPreset {
+  format: 'terraflora-color-overrides';
+  version: 1;
+  name: string;
+  overrides: ColorOverrideMap;
+  items?: Array<{
+    hex: string;
+    materialKey: string;
+    name: string;
+    kind: MaterialKind;
+    itemId: number;
+    paintId: number;
+    paintName: string;
+    resultHex: string;
+  }>;
+  exportedAt: string;
+}
+
+function parseOverrideEntryValue(
+  rawVal: unknown,
+  repository?: MaterialsRepository | null
+): ColorOverrideEntry | null {
+  let rawKey = '';
+  let rawPaint = 0;
+
+  if (typeof rawVal === 'string') {
+    const parts = rawVal.trim().toLowerCase().split(':');
+    if (parts.length < 2 || parts.length > 3) return null;
+    rawKey = `${parts[0]}:${parts[1]}`;
+    rawPaint = parts.length === 3 ? Number.parseInt(parts[2], 10) : 0;
+  } else if (rawVal && typeof rawVal === 'object') {
+    const obj = rawVal as Record<string, unknown>;
+    if (typeof obj.materialKey !== 'string') return null;
+    rawKey = obj.materialKey.trim().toLowerCase();
+    rawPaint = typeof obj.paintId === 'number' ? Math.trunc(obj.paintId) : Number(obj.paintId ?? 0);
+  } else {
+    return null;
+  }
+
+  if (!/^(tile|wall):\d+$/.test(rawKey)) return null;
+  if (!Number.isFinite(rawPaint) || rawPaint < 0) return null;
+  const paintId = Math.trunc(rawPaint);
+
+  if (repository) {
+    const mat = repository.findByKey(rawKey);
+    if (!mat) return null;
+    const validPaintId =
+      paintId > 0 && mat.paintHexes.some(([pid]) => pid === paintId) ? paintId : 0;
+    return { materialKey: materialKey(mat), paintId: validPaintId };
+  }
+  return { materialKey: rawKey, paintId };
+}
+
+export function normalizeColorOverrides(
+  raw: unknown,
+  repository?: MaterialsRepository | null
+): ColorOverrideMap {
+  const out: ColorOverrideMap = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const hex = parseHexColor(k);
+    if (!hex) continue;
+    const entry = parseOverrideEntryValue(v, repository);
+    if (entry) out[hex] = entry;
+  }
+  return out;
+}
+
+export function exportColorOverridesPreset(
+  repository: MaterialsRepository,
+  overrides: ColorOverrideMap,
+  name = '色号自定义映射'
+): ColorOverridesPreset {
+  const normalized = normalizeColorOverrides(overrides, repository);
+  const items: NonNullable<ColorOverridesPreset['items']> = [];
+  for (const [hex, entry] of Object.entries(normalized)) {
+    const mat = repository.findByKey(entry.materialKey);
+    if (!mat) continue;
+    items.push({
+      hex,
+      materialKey: entry.materialKey,
+      name: mat.name,
+      kind: mat.kind,
+      itemId: mat.itemId,
+      paintId: entry.paintId,
+      paintName: repository.paintNameOf(entry.paintId),
+      resultHex: repository.hexOfPaint(mat, entry.paintId),
+    });
+  }
+  return {
+    format: 'terraflora-color-overrides',
+    version: 1,
+    name: name.trim() || '色号自定义映射',
+    overrides: normalized,
+    items,
+    exportedAt: new Date().toISOString(),
+  };
+}
+
+export function parseColorOverridesPreset(
+  rawText: string,
+  repository?: MaterialsRepository | null
+): {
+  name?: string;
+  overrides: ColorOverrideMap;
+  invalidCount: number;
+} {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    throw new Error('导入内容为空');
+  }
+
+  let parsedName: string | undefined;
+  const overrides: ColorOverrideMap = {};
+  let invalidCount = 0;
+
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    const parsed = JSON.parse(trimmed) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('无效的 JSON 映射格式');
+    }
+    const obj = parsed as Record<string, unknown>;
+    if (typeof obj.name === 'string' && obj.name.trim()) {
+      parsedName = obj.name.trim();
+    }
+
+    if (obj.overrides && typeof obj.overrides === 'object' && !Array.isArray(obj.overrides)) {
+      for (const [k, v] of Object.entries(obj.overrides as Record<string, unknown>)) {
+        const hex = parseHexColor(k);
+        const entry = hex ? parseOverrideEntryValue(v, repository) : null;
+        if (hex && entry) overrides[hex] = entry;
+        else invalidCount++;
+      }
+    } else if (Array.isArray(obj.items)) {
+      for (const item of obj.items) {
+        if (!item || typeof item !== 'object') {
+          invalidCount++;
+          continue;
+        }
+        const rec = item as Record<string, unknown>;
+        const hex = typeof rec.hex === 'string' ? parseHexColor(rec.hex) : null;
+        const entry = hex ? parseOverrideEntryValue(rec, repository) : null;
+        if (hex && entry) overrides[hex] = entry;
+        else invalidCount++;
+      }
+    } else {
+      for (const [k, v] of Object.entries(obj)) {
+        const hex = parseHexColor(k);
+        if (!hex) {
+          invalidCount++;
+          continue;
+        }
+        const entry = parseOverrideEntryValue(v, repository);
+        if (entry) overrides[hex] = entry;
+        else invalidCount++;
+      }
+    }
+  } else {
+    const lines = trimmed.split(/\r?\n/);
+    for (const line of lines) {
+      const clean = line.trim();
+      if (!clean || clean.startsWith('//')) continue;
+      const tokens = clean.split(/[\s=,，;；]+/).filter(Boolean);
+      if (tokens.length < 2) {
+        invalidCount++;
+        continue;
+      }
+      const hex = parseHexColor(tokens[0]);
+      if (!hex) {
+        invalidCount++;
+        continue;
+      }
+      const spec = tokens.length >= 3 && /^\d+$/.test(tokens[2]) ? `${tokens[1]}:${tokens[2]}` : tokens[1];
+      const entry = parseOverrideEntryValue(spec, repository);
+      if (entry) overrides[hex] = entry;
+      else invalidCount++;
+    }
+  }
+
+  return { name: parsedName, overrides, invalidCount };
+}
+
 export function isMaterialAllowed(
   material: MaterialDef,
   options: MatchOptions,
@@ -541,6 +775,29 @@ export class PixelArtMatcher {
     }
 
     const result = Array.from(unique.values()).sort((a, b) => a.distance - b.distance);
+    const overrideEntry = options.colorOverrides?.[normalized];
+    if (overrideEntry) {
+      const resolved = this.repository.resolveOverrideCandidate(
+        normalized,
+        overrideEntry,
+        options.algorithm
+      );
+      if (resolved) {
+        const filtered = result.filter(
+          (c) =>
+            !(
+              c.material.kind === resolved.material.kind &&
+              c.material.id === resolved.material.id &&
+              c.paintId === resolved.paintId
+            )
+        );
+        filtered.unshift(resolved);
+        return options.topN > 0 && filtered.length > options.topN
+          ? filtered.slice(0, options.topN)
+          : filtered;
+      }
+    }
+
     return options.topN > 0 && result.length > options.topN
       ? result.slice(0, options.topN)
       : result;
@@ -707,7 +964,20 @@ export function batchConvertRgba(
   const previewRgba = new Uint8ClampedArray(totalCells * 4);
   const bg = batchOptions.bgRgb ?? [27, 27, 27];
 
-  if (index.size === 0 || totalCells === 0) {
+  const overrideByRgbInt = new Map<number, { candidate: MatchCandidate; rgb: RgbTuple }>();
+  if (matchOptions.colorOverrides) {
+    for (const [rawHex, entry] of Object.entries(matchOptions.colorOverrides)) {
+      const hex = parseHexColor(rawHex);
+      if (!hex) continue;
+      const candidate = repository.resolveOverrideCandidate(hex, entry, matchOptions.algorithm);
+      if (!candidate) continue;
+      const [or, og, ob] = hexToRgb(hex);
+      const rgbKey = (or << 16) | (og << 8) | ob;
+      overrideByRgbInt.set(rgbKey, { candidate, rgb: repository.rgbOf(candidate.hex) });
+    }
+  }
+
+  if (totalCells === 0 || (index.size === 0 && overrideByRgbInt.size === 0)) {
     return {
       columns,
       rows,
@@ -723,6 +993,7 @@ export function batchConvertRgba(
   }
 
   const workRgb = new Float32Array(totalCells * 3);
+  const origRgbInt = new Int32Array(totalCells);
   const isTransparent = new Uint8Array(totalCells);
   for (let i = 0; i < totalCells; i++) {
     const s = i * 4;
@@ -733,9 +1004,16 @@ export function batchConvertRgba(
     }
     const a = aByte / 255;
     const d = i * 3;
-    workRgb[d] = rgba[s] * a + bg[0] * (1 - a);
-    workRgb[d + 1] = rgba[s + 1] * a + bg[1] * (1 - a);
-    workRgb[d + 2] = rgba[s + 2] * a + bg[2] * (1 - a);
+    const cr = rgba[s] * a + bg[0] * (1 - a);
+    const cg = rgba[s + 1] * a + bg[1] * (1 - a);
+    const cb = rgba[s + 2] * a + bg[2] * (1 - a);
+    workRgb[d] = cr;
+    workRgb[d + 1] = cg;
+    workRgb[d + 2] = cb;
+    const ir = Math.max(0, Math.min(255, Math.round(cr)));
+    const ig = Math.max(0, Math.min(255, Math.round(cg)));
+    const ib = Math.max(0, Math.min(255, Math.round(cb)));
+    origRgbInt[i] = (ir << 16) | (ig << 8) | ib;
   }
 
   const lookupCache = new Map<number, { candidate: MatchCandidate; rgb: RgbTuple }>();
@@ -767,18 +1045,33 @@ export function batchConvertRgba(
         continue;
       }
 
-      const d = idx * 3;
-      const r = Math.max(0, Math.min(255, Math.round(workRgb[d])));
-      const g = Math.max(0, Math.min(255, Math.round(workRgb[d + 1])));
-      const b = Math.max(0, Math.min(255, Math.round(workRgb[d + 2])));
+      const locked = overrideByRgbInt.size > 0 ? overrideByRgbInt.get(origRgbInt[idx]) : undefined;
+      let hit: { candidate: MatchCandidate; rgb: RgbTuple } | undefined = locked;
+      let r = 0;
+      let g = 0;
+      let b = 0;
 
-      const rgbKey = (r << 16) | (g << 8) | b;
-      let hit = lookupCache.get(rgbKey);
       if (!hit) {
-        const res = index.findClosestRgb(r, g, b);
-        if (!res) continue;
-        hit = res;
-        lookupCache.set(rgbKey, hit);
+        const d = idx * 3;
+        r = Math.max(0, Math.min(255, Math.round(workRgb[d])));
+        g = Math.max(0, Math.min(255, Math.round(workRgb[d + 1])));
+        b = Math.max(0, Math.min(255, Math.round(workRgb[d + 2])));
+
+        const rgbKey = (r << 16) | (g << 8) | b;
+        hit = lookupCache.get(rgbKey);
+        if (!hit) {
+          const res = index.findClosestRgb(r, g, b);
+          if (!res) {
+            skippedCells++;
+            previewRgba[p4] = 0;
+            previewRgba[p4 + 1] = 0;
+            previewRgba[p4 + 2] = 0;
+            previewRgba[p4 + 3] = 0;
+            continue;
+          }
+          hit = res;
+          lookupCache.set(rgbKey, hit);
+        }
       }
 
       const { candidate, rgb } = hit;
@@ -807,7 +1100,8 @@ export function batchConvertRgba(
         });
       }
 
-      if (batchOptions.dithering) {
+      // 锁定色跳过误差扩散
+      if (!locked && batchOptions.dithering) {
         const er = r - rgb[0];
         const eg = g - rgb[1];
         const eb = b - rgb[2];

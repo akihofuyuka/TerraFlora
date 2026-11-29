@@ -14,8 +14,9 @@ public static class Program
         {
             Console.WriteLine("""
                 用法:
-                  gamedump textures <游戏目录> <输出目录>     解码贴图 XNB -> PNG（按 dump 契约分目录）
-                  gamedump names    <游戏目录> <输出目录>     从 Terraria.exe 元数据提取 id->内部名 + 本地化名称
+                  gamedump textures    <游戏目录> <输出目录>     解码贴图 XNB -> PNG（按 dump 契约分目录）
+                  gamedump names       <游戏目录> <输出目录>     从 Terraria.exe 元数据提取 id->内部名 + 本地化名称
+                  gamedump tile-bounds <游戏目录> <输出文件>     提取原版 Tiles_*.xnb 宽高上限表 (JSON)
                 示例:
                   gamedump textures "<TerrariaPath>" dump
                 """);
@@ -28,6 +29,7 @@ public static class Program
             {
                 case "textures": CmdTextures(args[1], args[2], args.Length > 3 ? args[3] : null); break;
                 case "names": CmdNames(args[1], args[2]); break;
+                case "tile-bounds": CmdTileBounds(args[1], args[2]); break;
                 default: Console.WriteLine($"未知命令 {args[0]}"); return 1;
             }
             return 0;
@@ -291,6 +293,24 @@ public static class Program
         }
         File.WriteAllText(Path.Combine(outDir, "buffs.json"), JsonSerializer.Serialize(buffRows, JsonOpt));
         Console.WriteLine($"输出 buffs.json {buffRows.Count} 条 -> {Path.Combine(outDir, "buffs.json")}");
+    }
+
+    private static void CmdTileBounds(string gameDir, string outFile)
+    {
+        var imgDir = Path.Combine(gameDir, "Content", "Images");
+        var result = new SortedDictionary<int, int[]>();
+        foreach (var path in Directory.EnumerateFiles(imgDir, "Tiles_*.xnb"))
+        {
+            var m = Regex.Match(Path.GetFileName(path), @"^Tiles_(\d+)\.xnb$", RegexOptions.IgnoreCase);
+            if (!m.Success) continue;
+            int id = int.Parse(m.Groups[1].Value);
+            var (w, h, _) = XnbDecoder.DecodeTexture(path);
+            result[id] = [w, h];
+        }
+        var parent = Path.GetDirectoryName(Path.GetFullPath(outFile));
+        if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
+        File.WriteAllText(outFile, JsonSerializer.Serialize(result, JsonOpt));
+        Console.WriteLine($"输出 tile-bounds {result.Count} 条 -> {outFile}");
     }
 
     private static int RvaToFileOffset(PEHeaders headers, int rva)

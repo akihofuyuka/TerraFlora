@@ -6,7 +6,6 @@ import {
   loadPlrFile,
   createNewPlayer,
   deselectSlot,
-  cancelMoveMode,
   setActiveTool
 } from '@/store';
 import TopBar from '@/components/TopBar.vue';
@@ -46,7 +45,7 @@ onUnmounted(() => {
 });
 
 const isMobileDrawerOpen = computed({
-  get: () => store.activeTool === 'plr' && isMobile.value && store.selectedSlot !== null && !store.isMoveMode,
+  get: () => store.activeTool === 'plr' && isMobile.value && store.selectedSlot !== null,
   set: (val: boolean) => {
     if (!val && isMobile.value) {
       deselectSlot();
@@ -96,27 +95,6 @@ function onFileSelected(e: Event) {
 
     <!-- 角色存档编辑：已载入角色时的功能界面 -->
     <template v-if="store.activeTool === 'plr' && store.player">
-      <!-- 移动待命提示横条 (手机端抽屉收起后常驻顶部，视野 100% 毫无遮挡) -->
-      <transition name="fade">
-        <div
-          v-if="store.isMoveMode"
-          class="sticky top-12 z-30 bg-[#F9D6DB] border-b border-[#E598A3] px-4 py-2 flex items-center justify-between shadow-xs"
-        >
-          <div class="flex items-center gap-2 text-xs font-bold text-[#4A3F3D]">
-            <span :style="{ ...getItemSpriteStyle(84, 16), imageRendering: 'pixelated' }"></span>
-            <span>已选定物品，点击目标格子完成互换</span>
-          </div>
-          <Button
-            variant="ghost"
-            size="xs"
-            class="h-6 text-xs text-[#4A3F3D] hover:bg-white/60 px-2 font-semibold"
-            @click="cancelMoveMode"
-          >
-            取消移动
-          </Button>
-        </div>
-      </transition>
-
       <!-- 页面主体容器 (桌面端居中 max-w-6xl) -->
       <div class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
         <!-- 桌面端与移动端双栏响应式网格 -->

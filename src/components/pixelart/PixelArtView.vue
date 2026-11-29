@@ -40,11 +40,13 @@ import {
   fitViewport,
   letterbox,
   loadSampledImageCanvas,
+  normalizeColorOverrides,
   parseHexColor,
   sampleCellHexFromRgba,
   transformViewport,
   type BatchConvertResult,
   type CellPick,
+  type ColorOverrideMap,
   type FilterMode,
   type ImagePlan,
   type MatchCandidate,
@@ -69,6 +71,7 @@ const RECENT_COLORS_KEY = 'terraflora_pixelart_recent_colors';
 const EXCLUDED_MATERIALS_KEY = 'terraflora_pixelart_excluded_materials';
 const INCLUDED_MATERIALS_KEY = 'terraflora_pixelart_included_materials';
 const FILTER_MODE_KEY = 'terraflora_pixelart_filter_mode';
+const COLOR_OVERRIDES_KEY = 'terraflora_pixelart_color_overrides';
 
 /* ==================== 材料库加载 ==================== */
 const repository = shallowRef<MaterialsRepository | null>(null);
@@ -115,6 +118,15 @@ function loadSavedFilterMode(): FilterMode {
   }
 }
 
+function loadSavedColorOverrides(): ColorOverrideMap {
+  try {
+    const raw = localStorage.getItem(COLOR_OVERRIDES_KEY);
+    return raw ? normalizeColorOverrides(JSON.parse(raw)) : {};
+  } catch {
+    return {};
+  }
+}
+
 /* ==================== 模式与共享筛选选项 ==================== */
 const mode = ref<InputMode>('color');
 const matchOptions = ref<MatchOptions>({
@@ -129,6 +141,7 @@ const matchOptions = ref<MatchOptions>({
   filterMode: loadSavedFilterMode(),
   excludedMaterialKeys: loadSavedStringArray(EXCLUDED_MATERIALS_KEY),
   includedMaterialKeys: loadSavedStringArray(INCLUDED_MATERIALS_KEY),
+  colorOverrides: loadSavedColorOverrides(),
 });
 
 watch(
@@ -136,14 +149,16 @@ watch(
     matchOptions.value.filterMode,
     matchOptions.value.excludedMaterialKeys,
     matchOptions.value.includedMaterialKeys,
+    matchOptions.value.colorOverrides,
   ],
-  ([fMode, excluded, included]) => {
+  ([fMode, excluded, included, overrides]) => {
     try {
       localStorage.setItem(FILTER_MODE_KEY, fMode === 'include' ? 'include' : 'exclude');
       const exArr = excluded instanceof Set ? Array.from(excluded) : (excluded ?? []);
       const inArr = included instanceof Set ? Array.from(included) : (included ?? []);
       localStorage.setItem(EXCLUDED_MATERIALS_KEY, JSON.stringify(exArr));
       localStorage.setItem(INCLUDED_MATERIALS_KEY, JSON.stringify(inArr));
+      localStorage.setItem(COLOR_OVERRIDES_KEY, JSON.stringify(overrides ?? {}));
     } catch {
       // ignore
     }
@@ -1322,6 +1337,12 @@ onUnmounted(() => {
                   已选图格 列 {{ picked.col }} · 行 {{ picked.row }}
                 </span>
                 <span class="font-mono text-[#2F658D] font-semibold">#{{ picked.hex }}</span>
+                <span
+                  v-if="matchOptions.colorOverrides?.[picked.hex]"
+                  class="px-1.5 py-0.5 rounded bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5] text-[10px] font-semibold"
+                >
+                  已锁定映射
+                </span>
               </div>
               <Button
                 variant="default"

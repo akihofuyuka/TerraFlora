@@ -31,16 +31,6 @@ const isSelected = computed(() => {
   );
 });
 
-const isMoveSource = computed(() => {
-  return (
-    store.isMoveMode &&
-    store.moveSourceSlot !== null &&
-    store.moveSourceSlot.slotType === props.slotType &&
-    store.moveSourceSlot.index === props.index &&
-    (props.loadoutIdx === undefined || store.moveSourceSlot.loadoutIdx === props.loadoutIdx)
-  );
-});
-
 const isBeingDragged = computed(() => {
   return (
     store.dragState.isDragging &&
@@ -261,10 +251,8 @@ onUnmounted(() => {
         ? 'opacity-40 scale-95 border-dashed border-[#739CBF] bg-[#EFE7E2]'
         : isHoverTarget
           ? 'border-[#E598A3] bg-[#F9D6DB] ring-2 ring-[#E598A3] scale-105 z-20 shadow-md'
-          : isMoveSource
-            ? 'border-[#E598A3] bg-[#F9D6DB]/90 ring-2 ring-[#E598A3] scale-105 z-20 shadow-md'
-            : isSelected
-              ? 'border-[#739CBF] bg-[#EEF4F9] ring-2 ring-[#739CBF]/65 shadow-sm scale-105 z-10'
+          : isSelected
+            ? 'border-[#739CBF] bg-[#EEF4F9] ring-2 ring-[#739CBF]/65 shadow-sm scale-105 z-10'
               : item.favorited
                 ? 'border-amber-400 bg-amber-50/80 ring-1 ring-amber-400/60 hover:bg-amber-100/80 shadow-2xs'
                 : 'border-[#EADFD9] bg-[#EFE7E2] hover:bg-[#E8DFD9] shadow-2xs'

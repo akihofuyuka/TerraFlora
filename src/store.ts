@@ -18,9 +18,10 @@ import {
 import { AppError, toAppError } from "./core/errors";
 import {
   parseWldFile,
-  buildEditedWldBlob,
+  buildConvertedWldBlob,
   type WldWorldData,
 } from "./core/wld";
+import type { WldMapPalette } from "./core/wldMapRenderer";
 
 export { SUPPORTED_EDITIONS, SUPPORTED_VERSIONS, VERSION_GROUPS, ALL_VERSIONS, findVersionInfo };
 import { decryptPlr, encryptPlr } from "./core/crypto";
@@ -159,17 +160,17 @@ export interface StoreState {
   characterSubTab: "base" | "appearance" | "permanent" | "archive";
   loadoutTab: number; // 当前在装备页面查看的配置 (0, 1, 2)
   selectedSlot: SelectedSlotInfo | null;
-  isMoveMode: boolean;
-  moveSourceSlot: SelectedSlotInfo | null;
   dragState: DragState;
   targetEdition: EditionType;
   targetVersion: number;
   worldFile: File | null;
   worldData: WldWorldData | null;
   worldTargetEdition: EditionType;
+  worldTargetVersion: number;
   worldActiveTab: "basic" | "environment" | "bosses" | "npcs" | "containers" | "journey";
   worldModified: boolean;
   worldMeta: WorldMetaData | null;
+  worldMapPalette: WldMapPalette | null;
   itemPickerOpen: boolean;
   itemsList: MinItem[];
   itemsMap: Map<number, MinItem>;
@@ -200,8 +201,6 @@ export const store = reactive<StoreState>({
   characterSubTab: "base",
   loadoutTab: 0,
   selectedSlot: null,
-  isMoveMode: false,
-  moveSourceSlot: null,
   dragState: {
     isDragging: false,
     sourceSlotType: null,
@@ -218,9 +217,11 @@ export const store = reactive<StoreState>({
   worldFile: null,
   worldData: null,
   worldTargetEdition: "relogic",
+  worldTargetVersion: 329,
   worldActiveTab: "basic",
   worldModified: false,
   worldMeta: null,
+  worldMapPalette: null,
   itemPickerOpen: false,
   itemsList: [],
   itemsMap: new Map(),
@@ -471,8 +472,6 @@ export async function loadPlrFile(file: File) {
     store.fileName = file.name;
     store.isModified = false;
     store.selectedSlot = null;
-    store.isMoveMode = false;
-    store.moveSourceSlot = null;
     store.loadoutTab = player.currentLoadoutIndex || 0;
 
     // 根据识别到的魔数与版本号自动对齐当前服类型与版本
@@ -507,8 +506,6 @@ export async function createNewPlayer(name = "Player", edition: EditionType = "r
     store.fileName = `${name}.plr`;
     store.isModified = true;
     store.selectedSlot = null;
-    store.isMoveMode = false;
-    store.moveSourceSlot = null;
     store.loadoutTab = 0;
     store.targetEdition = edition;
     store.targetVersion = 329;
@@ -624,8 +621,6 @@ export function closePlrFile() {
   store.fileName = 'character.plr';
   store.isModified = false;
   store.selectedSlot = null;
-  store.isMoveMode = false;
-  store.moveSourceSlot = null;
   store.itemPickerOpen = false;
   store.loadoutTab = 0;
   store.activeTab = 'character';
@@ -635,7 +630,7 @@ export function closePlrFile() {
 }
 
 /**
- * 读取并解析用户上传的 .wld 地图存档头、旅途权限与文件尾校验（仅按需读取头部和尾部切片）
+ * 按需加载世界元数据（旗帜、图鉴与 NPC 名称表）
  */
 export async function ensureWorldMeta(): Promise<WorldMetaData | null> {
   if (store.worldMeta) return store.worldMeta;
@@ -652,6 +647,21 @@ export async function ensureWorldMeta(): Promise<WorldMetaData | null> {
   return store.worldMeta;
 }
 
+export async function ensureWorldMapPalette(): Promise<WldMapPalette | null> {
+  if (store.worldMapPalette) return store.worldMapPalette;
+  try {
+    const base = import.meta.env.BASE_URL || './';
+    const prefix = base.endsWith('/') ? base : `${base}/`;
+    const res = await fetch(`${prefix}data/map-palette.min.json`);
+    if (res.ok) {
+      store.worldMapPalette = markRaw(await res.json());
+    }
+  } catch {
+    // 离线单文件模式下跳过
+  }
+  return store.worldMapPalette;
+}
+
 export async function loadWldFile(file: File) {
   try {
     store.isLoading = true;
@@ -660,6 +670,7 @@ export async function loadWldFile(file: File) {
     store.worldFile = markRaw(file);
     store.worldData = data;
     store.worldTargetEdition = data.edition === 'xindong' ? 'xindong' : 'relogic';
+    store.worldTargetVersion = data.version > 0 ? data.version : 329;
     store.worldActiveTab = 'basic';
     store.worldModified = false;
 
@@ -693,24 +704,37 @@ export function setWorldTargetEdition(edition: EditionType) {
   showToast(`已切换目标地图签名为：${name}`);
 }
 
+export function setWorldTargetVersion(version: number) {
+  if (!store.worldData) return;
+  store.worldTargetVersion = version;
+  if (store.worldData.version !== version) {
+    store.worldModified = true;
+  }
+  const info = findVersionInfo(version);
+  const label = info ? `Terraria ${info.gameVersion} (v${version})` : `v${version}`;
+  showToast(`已切换目标地图版本为：${label}`);
+}
+
 export function markWorldModified() {
   if (!store.worldData) return;
   store.worldModified = true;
 }
 
 /**
- * 导出修改后的 .wld 地图文件
+ * 导出修改或跨版本转换后的 .wld 地图文件
  */
-export function exportWldFile() {
+export async function exportWldFile() {
   if (!store.worldFile || !store.worldData) {
     showToast('当前未载入任何地图存档！');
     return;
   }
   try {
-    const blob = buildEditedWldBlob(
+    store.isLoading = true;
+    const { blob, report } = await buildConvertedWldBlob(
       store.worldFile,
       store.worldData,
-      store.worldTargetEdition
+      store.worldTargetEdition,
+      store.worldTargetVersion
     );
     const rawName = store.worldData.fileName || 'world.wld';
     const outName = rawName.toLowerCase().endsWith('.wld') ? rawName : `${rawName}.wld`;
@@ -724,14 +748,36 @@ export function exportWldFile() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 
     store.worldModified = false;
-    const label = store.worldTargetEdition === 'xindong' ? '国服 (xindong)' : '国际服 (relogic)';
-    showToast(`已生成导出: ${outName} [${label}]`);
+    const editionLabel = store.worldTargetEdition === 'xindong' ? '国服' : '国际服';
+    const targetInfo = findVersionInfo(store.worldTargetVersion);
+    const verLabel = targetInfo ? targetInfo.gameVersion : `v${store.worldTargetVersion}`;
+
+    if (report) {
+      const cleaned: string[] = [];
+      if (report.tilesCleared > 0) cleaned.push(`${report.tilesCleared} 格方块`);
+      if (report.wallsCleared > 0) cleaned.push(`${report.wallsCleared} 格墙`);
+      if (report.orphanChestsRemoved > 0) cleaned.push(`${report.orphanChestsRemoved} 个容器记录`);
+      if (report.chestItemsCleared > 0) cleaned.push(`${report.chestItemsCleared} 件箱物`);
+      if (report.chestPrefixesReset > 0) cleaned.push(`${report.chestPrefixesReset} 个词缀`);
+      if (report.tileEntitiesRemoved > 0) cleaned.push(`${report.tileEntitiesRemoved} 个实体`);
+      if (report.tileEntityItemsCleared > 0) cleaned.push(`${report.tileEntityItemsCleared} 件展示物品`);
+      if (report.npcsRemoved + report.mobsRemoved > 0) cleaned.push(`${report.npcsRemoved + report.mobsRemoved} 个 NPC`);
+      if (cleaned.length > 0) {
+        showToast(`已导出 ${outName} [${editionLabel} ${verLabel}]（已自动清理 ${cleaned.join('、')}）`, 4500);
+      } else {
+        showToast(`已导出 ${outName} [${editionLabel} ${verLabel}]`, 3000);
+      }
+    } else {
+      showToast(`已生成导出: ${outName} [${editionLabel} ${verLabel}]`);
+    }
   } catch (err: any) {
     reportError(err, {
       code: 'EXPORT_VERIFY',
       title: '导出 .wld 存档失败',
       context: { fileName: store.worldData.fileName },
     });
+  } finally {
+    store.isLoading = false;
   }
 }
 
@@ -741,6 +787,7 @@ export function exportWldFile() {
 export function closeWldFile() {
   store.worldFile = null;
   store.worldData = null;
+  store.worldTargetVersion = 329;
   store.worldModified = false;
   store.worldActiveTab = 'basic';
 }
@@ -1067,72 +1114,18 @@ export function endDrag(x: number, y: number) {
 }
 
 /**
- * 格子点击交互：
- * 默认点击：永远是【选中/查看属性】。
- * 若处于 isMoveMode，点击目标格子才执行移动/交换。
+ * 格子点击交互：选中并查看槽位属性
  */
 export function handleSlotClick(slotType: SelectedSlotInfo["slotType"], index: number, loadoutIdx = store.loadoutTab) {
   const targetRef = getTargetItemRef(slotType, index, loadoutIdx);
   if (!targetRef || !targetRef.arr[targetRef.realIdx]) return;
 
-  // 1. 若当前处于「待移动/交换」状态
-  if (store.isMoveMode && store.moveSourceSlot) {
-    const srcSlot = store.moveSourceSlot;
-    const ok = swapSlots(
-      srcSlot.slotType,
-      srcSlot.index,
-      srcSlot.loadoutIdx ?? store.loadoutTab,
-      slotType,
-      index,
-      loadoutIdx
-    );
-
-    if (ok) {
-      store.isMoveMode = false;
-      store.moveSourceSlot = null;
-      store.selectedSlot = {
-        slotType,
-        index,
-        item: targetRef.arr[targetRef.realIdx],
-        loadoutIdx
-      };
-      if (typeof navigator !== 'undefined' && navigator.vibrate) {
-        navigator.vibrate(20);
-      }
-      showToast("已完成物品移动 / 互换");
-      return;
-    }
-  }
-
-  // 2. 默认行为：单纯查看与选中该格
-  store.isMoveMode = false;
-  store.moveSourceSlot = null;
   store.selectedSlot = {
     slotType,
     index,
     item: targetRef.arr[targetRef.realIdx],
     loadoutIdx
   };
-}
-
-/**
- * 进入「移动 / 交换」待命状态 (自动关闭移动端抽屉以释放全屏操作空间)
- */
-export function startMoveMode() {
-  if (!store.selectedSlot) return;
-  store.isMoveMode = true;
-  store.moveSourceSlot = { ...store.selectedSlot };
-  // 关键：取消选中以自动收起移动端遮挡的底部抽屉，让出全屏视野
-  store.selectedSlot = null;
-  showToast("已进入移动状态：请点击目标格子完成互换");
-}
-
-/**
- * 取消「移动 / 交换」待命状态
- */
-export function cancelMoveMode() {
-  store.isMoveMode = false;
-  store.moveSourceSlot = null;
 }
 
 export function togglePlayerFavorite() {
@@ -1146,8 +1139,6 @@ export function togglePlayerFavorite() {
  */
 export function deselectSlot() {
   store.selectedSlot = null;
-  store.isMoveMode = false;
-  store.moveSourceSlot = null;
 }
 
 /**
