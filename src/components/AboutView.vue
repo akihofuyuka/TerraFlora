@@ -24,7 +24,7 @@ const appVersion = __APP_VERSION__;
           </div>
 
           <p class="text-xs text-[#8E807C] max-w-md leading-relaxed">
-            纯本地运行的《泰拉瑞亚》玩家工具箱，集成角色存档编辑、地图存档工具与像素画方块/墙壁选色，所有解析与计算均在浏览器本地完成。
+            纯本地运行的《泰拉瑞亚》玩家工具箱，集成角色存档编辑、地图存档编辑与像素画方块/墙壁选色，所有解析与计算均在浏览器本地完成。
           </p>
         </div>
 
@@ -74,7 +74,7 @@ const appVersion = __APP_VERSION__;
 
     <!-- 底部免责声明 (卡片外底部，小号浅灰可可色文字居中) -->
     <p class="text-[11px] text-[#8E807C] text-center leading-relaxed px-4">
-      本站为非官方玩家自制工具，页面中使用的《泰拉瑞亚》（Terraria）相关图标、贴图及游戏数据版权均归 Re-Logic 所有。
+      本站为非官方玩家自制工具，修改或转换存档前请务必自行备份原文件。页面中使用的《泰拉瑞亚》（Terraria）相关图标、贴图及游戏数据版权均归 Re-Logic（及国服发行方心动网络）所有，不适用本项目 AGPL-3.0 开源协议。
     </p>
   </div>
 </template>
