@@ -55,6 +55,28 @@ export interface BuffItem {
   pys: string;
 }
 
+export interface WorldBannerMeta {
+  b: number;
+  n: number;
+  i: number;
+  name: string;
+}
+
+export interface WorldBestiaryMeta {
+  k: string;
+  n: number;
+  name: string;
+  t: "e" | "b" | "c" | "t";
+  m: number;
+  s: number;
+}
+
+export interface WorldMetaData {
+  banners: WorldBannerMeta[];
+  bestiary: WorldBestiaryMeta[];
+  npcs: Record<string, string>;
+}
+
 export interface SelectedSlotInfo {
   slotType: "inventory" | "armor" | "armorVanity" | "armorDye" | "miscEquips" | "miscDyes" | "bank" | "bank2" | "bank3" | "bank4" | "tempSlot" | "refundSlot";
   index: number;
@@ -145,8 +167,9 @@ export interface StoreState {
   worldFile: File | null;
   worldData: WldWorldData | null;
   worldTargetEdition: EditionType;
-  worldActiveTab: "basic" | "environment" | "bosses" | "npcs" | "journey";
+  worldActiveTab: "basic" | "environment" | "bosses" | "npcs" | "containers" | "journey";
   worldModified: boolean;
+  worldMeta: WorldMetaData | null;
   itemPickerOpen: boolean;
   itemsList: MinItem[];
   itemsMap: Map<number, MinItem>;
@@ -197,6 +220,7 @@ export const store = reactive<StoreState>({
   worldTargetEdition: "relogic",
   worldActiveTab: "basic",
   worldModified: false,
+  worldMeta: null,
   itemPickerOpen: false,
   itemsList: [],
   itemsMap: new Map(),
@@ -289,11 +313,12 @@ export async function initData() {
     store.isLoading = true;
     const base = import.meta.env.BASE_URL || './';
     const prefix = base.endsWith('/') ? base : `${base}/`;
-    const [itemsRes, pfxRes, keysRes, buffsRes] = await Promise.all([
+    const [itemsRes, pfxRes, keysRes, buffsRes, worldMetaRes] = await Promise.all([
       fetch(`${prefix}data/items.min.json`),
       fetch(`${prefix}data/prefixes.min.json`),
       fetch(`${prefix}data/item-keys.json`),
       fetch(`${prefix}data/buffs.min.json`).catch(() => null),
+      fetch(`${prefix}data/world-meta.min.json`).catch(() => null),
     ]);
     const items: MinItem[] = await itemsRes.json();
     const prefixes: PrefixItem[] = await pfxRes.json();
@@ -301,6 +326,9 @@ export async function initData() {
     let buffs: BuffItem[] = [];
     if (buffsRes && buffsRes.ok) {
       buffs = await buffsRes.json();
+    }
+    if (worldMetaRes && worldMetaRes.ok) {
+      store.worldMeta = markRaw(await worldMetaRes.json());
     }
 
     const imap = new Map<number, MinItem>();
@@ -589,12 +617,45 @@ export async function exportPlrFile() {
 }
 
 /**
+ * 关闭当前已载入的角色存档，回到迎宾导入页
+ */
+export function closePlrFile() {
+  store.player = null;
+  store.fileName = 'character.plr';
+  store.isModified = false;
+  store.selectedSlot = null;
+  store.isMoveMode = false;
+  store.moveSourceSlot = null;
+  store.itemPickerOpen = false;
+  store.loadoutTab = 0;
+  store.activeTab = 'character';
+  store.inventorySubTab = 'main';
+  store.characterSubTab = 'base';
+  removeXdOverlay();
+}
+
+/**
  * 读取并解析用户上传的 .wld 地图存档头、旅途权限与文件尾校验（仅按需读取头部和尾部切片）
  */
+export async function ensureWorldMeta(): Promise<WorldMetaData | null> {
+  if (store.worldMeta) return store.worldMeta;
+  try {
+    const base = import.meta.env.BASE_URL || './';
+    const prefix = base.endsWith('/') ? base : `${base}/`;
+    const res = await fetch(`${prefix}data/world-meta.min.json`);
+    if (res.ok) {
+      store.worldMeta = markRaw(await res.json());
+    }
+  } catch {
+    // 离线单文件模式下跳过
+  }
+  return store.worldMeta;
+}
+
 export async function loadWldFile(file: File) {
   try {
     store.isLoading = true;
-    const data = await parseWldFile(file);
+    const [data] = await Promise.all([parseWldFile(file), ensureWorldMeta()]);
 
     store.worldFile = markRaw(file);
     store.worldData = data;
