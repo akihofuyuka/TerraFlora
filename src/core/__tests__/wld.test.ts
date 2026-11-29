@@ -8,14 +8,19 @@ import {
   MOON_STYLE_LABELS,
   buildEditedWldBlob,
   buildPatchedWldBlob,
+  dotNetTimestampToLocalInput,
   formatDotNetTimestamp,
   formatFileSize,
+  formatFullWorldSeed,
   formatWorldClock,
   formatWorldUuid,
+  generateRandomWorldUuid,
   getCreativePowerBool,
   getCreativePowerFloat,
+  localInputToDotNetTimestamp,
   parseWldFile,
   parseWldHeader,
+  parseWorldUuid,
   serializeCreativePowersSection,
   serializeHeaderFlagsSection,
   setCreativePowerBool,
@@ -23,6 +28,18 @@ import {
   type WldCreativePowerEntry,
   type WldWorldProperties,
 } from "../wld";
+import {
+  parseBestiarySection,
+  parseChestsSection,
+  parseNpcsSection,
+  parseSignsSection,
+  serializeBestiarySection,
+  serializeChestsSection,
+  serializeNpcsSection,
+  serializeSignsSection,
+  type WldChestsSection,
+  type WldNpcsSection,
+} from "../wldSections";
 
 function buildMockWldBytes(opts: {
   version: number;
@@ -646,5 +663,258 @@ describe("wld header parser & signature patcher", () => {
     expect(reparsed.props!.sundialCooldown).toBe(255);
     expect(reparsed.props!.shadowOrbCount).toBe(0);
     expect(reparsed.props!.time).toBe(0);
+  });
+
+  it("round-trips Chests, Signs, NPCs, and Bestiary sections across v279 and v329", () => {
+    const sampleChests: WldChestsSection = {
+      legacyMaxItems: 40,
+      chests: [
+        {
+          x: 420,
+          y: 180,
+          name: "主武器箱",
+          maxItems: 40,
+          items: Array.from({ length: 40 }, (_, i) =>
+            i === 0 ? { id: 4956, stack: 1, prefix: 81 } : i === 39 ? { id: 29, stack: 5, prefix: 0 } : { id: 0, stack: 0, prefix: 0 }
+          ),
+        },
+        {
+          x: 500,
+          y: 220,
+          name: "",
+          maxItems: 40,
+          items: Array.from({ length: 40 }, () => ({ id: 0, stack: 0, prefix: 0 })),
+        },
+      ],
+    };
+
+    for (const ver of [279, 329]) {
+      const bytes = serializeChestsSection(sampleChests, ver);
+      const parsed = parseChestsSection(bytes, ver);
+      expect(parsed.chests.length).toBe(2);
+      expect(parsed.chests[0].name).toBe("主武器箱");
+      expect(parsed.chests[0].items[0]).toEqual({ id: 4956, stack: 1, prefix: 81 });
+      expect(parsed.chests[0].items[39]).toEqual({ id: 29, stack: 5, prefix: 0 });
+      expect(serializeChestsSection(parsed, ver)).toEqual(bytes);
+    }
+
+    const signs = [
+      { text: "欢迎来到星露世界\n注意陷阱", x: 100, y: 200 },
+      { text: "", x: 120, y: 210 },
+    ];
+    const signsBytes = serializeSignsSection(signs);
+    expect(parseSignsSection(signsBytes)).toEqual(signs);
+
+    const npcs: WldNpcsSection = {
+      shimmeredTownNpcs: [22, 18],
+      townNpcs: [
+        {
+          spriteId: 22,
+          rawTypeName: null,
+          displayName: "向导小明",
+          posX: 67200.5,
+          posY: 6624.25,
+          isHomeless: false,
+          homeX: 4200,
+          homeY: 414,
+          variationBits: 1,
+          variationIndex: 2,
+          homelessDespawn: true,
+        },
+      ],
+      mobs: [{ spriteId: 1, rawTypeName: null, posX: 1200, posY: 800 }],
+    };
+    const npcs279Bytes = serializeNpcsSection({ ...npcs, shimmeredTownNpcs: [] }, 279);
+    const parsedNpcs279 = parseNpcsSection(npcs279Bytes, 279);
+    expect(parsedNpcs279.townNpcs[0].displayName).toBe("向导小明");
+    expect(parsedNpcs279.townNpcs[0].homelessDespawn).toBe(false);
+    expect(serializeNpcsSection(parsedNpcs279, 279)).toEqual(npcs279Bytes);
+
+    const npcs329Bytes = serializeNpcsSection(npcs, 329);
+    const parsedNpcs329 = parseNpcsSection(npcs329Bytes, 329);
+    expect(parsedNpcs329).toEqual(npcs);
+
+    const bestiary = {
+      kills: [
+        { key: "TorchGod", count: 1 },
+        { key: "GreenSlime", count: 50 },
+      ],
+      sightings: ["TorchGod", "GreenSlime", "Guide"],
+      chats: ["Guide"],
+    };
+    const bestiaryBytes = serializeBestiarySection(bestiary);
+    expect(parseBestiarySection(bestiaryBytes)).toEqual(bestiary);
+  });
+
+  it("edits Chests, Signs, NPCs, and Bestiary together inside a full .wld blob losslessly", async () => {
+    const ver = 329;
+    const chestsSec: WldChestsSection = {
+      legacyMaxItems: 40,
+      chests: [
+        {
+          x: 300,
+          y: 250,
+          name: "初始箱",
+          maxItems: 40,
+          items: Array.from({ length: 40 }, () => ({ id: 0, stack: 0, prefix: 0 })),
+        },
+      ],
+    };
+    const signsSec = [{ text: "原始告示", x: 310, y: 250 }];
+    const npcsSec: WldNpcsSection = {
+      shimmeredTownNpcs: [],
+      townNpcs: [
+        {
+          spriteId: 22,
+          rawTypeName: null,
+          displayName: "Cole",
+          posX: 64000,
+          posY: 6400,
+          isHomeless: false,
+          homeX: 4000,
+          homeY: 400,
+          variationBits: 1,
+          variationIndex: 0,
+          homelessDespawn: false,
+        },
+      ],
+      mobs: [],
+    };
+    const bestiarySec = { kills: [], sightings: [], chats: [] };
+
+    const { bytes: baseBytes } = buildFullMockWld({ version: ver, edition: "relogic", worldName: "MultiSec" });
+    const baseParsed = await parseWldFile(new Blob([baseBytes.slice().buffer]), "base.wld");
+
+    // 替换 Section 2, 3, 4, 8 为真实二进制结构并重算指针
+    const s2 = serializeChestsSection(chestsSec, ver);
+    const s3 = serializeSignsSection(signsSec);
+    const s4 = serializeNpcsSection(npcsSec, ver);
+    const s8 = serializeBestiarySection(bestiarySec);
+    const pOld = baseParsed.sectionPointers;
+    const s0 = baseBytes.subarray(pOld[0], pOld[1]);
+    const s1Tiles = baseBytes.subarray(pOld[1], pOld[2]);
+    const s5to7 = baseBytes.subarray(pOld[5], pOld[8]);
+    const s9Cp = baseBytes.subarray(pOld[9], pOld[10]);
+    const footer = baseBytes.subarray(pOld[10]);
+
+    const rawTfi = baseParsed.rawTileFrameImportant;
+    const sec0 = 26 + 11 * 4 + rawTfi.length;
+    const ptrs = [sec0];
+    for (const part of [s0, s1Tiles, s2, s3, s4, s5to7, s8, s9Cp]) {
+      if (part === s5to7) {
+        // S5, S6, S7 均等保留旧偏移间距
+        const d5 = pOld[6] - pOld[5];
+        const d6 = pOld[7] - pOld[6];
+        const cur = ptrs[ptrs.length - 1];
+        ptrs.push(cur + d5, cur + d5 + d6, cur + s5to7.length);
+      } else {
+        ptrs.push(ptrs[ptrs.length - 1] + part.length);
+      }
+    }
+
+    const w = new BinaryWriter();
+    w.writeInt32(ver);
+    w.writeBytes(new TextEncoder().encode("relogic"));
+    w.writeUInt8(2);
+    w.writeUInt32(1);
+    w.writeUInt64(0n);
+    w.writeInt16(11);
+    for (const ptr of ptrs) w.writeInt32(ptr);
+    w.writeBytes(rawTfi);
+    for (const part of [s0, s1Tiles, s2, s3, s4, s5to7, s8, s9Cp, footer]) w.writeBytes(part);
+
+    const validWorld = w.toUint8Array();
+    const origBlob = new Blob([validWorld.slice().buffer], { type: "application/octet-stream" });
+    const parsed = await parseWldFile(origBlob, "multi.wld");
+
+    expect(parsed.canEditChests).toBe(true);
+    expect(parsed.canEditSigns).toBe(true);
+    expect(parsed.canEditNpcs).toBe(true);
+    expect(parsed.canEditBestiary).toBe(true);
+
+    parsed.chests!.chests[0].name = "宝石箱";
+    parsed.chests!.chests[0].items[2] = { id: 3458, stack: 10, prefix: 0 };
+    parsed.signs[0].text = "已更新告示";
+    parsed.npcs!.townNpcs[0].displayName = "微光向导";
+    parsed.npcs!.shimmeredTownNpcs.push(22);
+    parsed.bestiary!.kills.push({ key: "GreenSlime", count: 50 });
+    parsed.bestiary!.sightings.push("GreenSlime");
+
+    const editedBlob = buildEditedWldBlob(origBlob, parsed, "xindong");
+    const editedBytes = new Uint8Array(await editedBlob.arrayBuffer());
+    const reparsed = await parseWldFile(editedBlob, "multi.wld");
+
+    expect(reparsed.edition).toBe("xindong");
+    expect(reparsed.chests!.chests[0].name).toBe("宝石箱");
+    expect(reparsed.chests!.chests[0].items[2]).toEqual({ id: 3458, stack: 10, prefix: 0 });
+    expect(reparsed.signs[0].text).toBe("已更新告示");
+    expect(reparsed.npcs!.townNpcs[0].displayName).toBe("微光向导");
+    expect(reparsed.npcs!.shimmeredTownNpcs).toEqual([22]);
+    expect(reparsed.bestiary!.kills).toEqual([{ key: "GreenSlime", count: 50 }]);
+
+    // S1 物块区与 S5..S7 保持 100% 字节完全一致
+    expect(editedBytes.subarray(reparsed.sectionPointers[1], reparsed.sectionPointers[2])).toEqual(s1Tiles);
+    expect(editedBytes.subarray(reparsed.sectionPointers[5], reparsed.sectionPointers[8])).toEqual(s5to7);
+  });
+
+  it("parses, generates, and round-trips .NET GUIDs and timestamps cleanly", () => {
+    const sampleStr = "12345678-9abc-def0-1122-334455667788";
+    const parsed = parseWorldUuid(sampleStr);
+    expect(parsed).not.toBeNull();
+    expect(formatWorldUuid(parsed!)).toBe(sampleStr);
+    expect(parseWorldUuid(`{${sampleStr.toUpperCase()}}`)).toEqual(parsed);
+    expect(parseWorldUuid("not-a-guid")).toBeNull();
+
+    const rand = generateRandomWorldUuid();
+    expect(rand.length).toBe(16);
+    expect(parseWorldUuid(formatWorldUuid(rand))).toEqual(rand);
+
+    const localStr = "2026-11-29T15:30";
+    const kind2 = 2n << 62n; // .NET DateTimeKind.Local
+    const encoded = localInputToDotNetTimestamp(localStr, kind2);
+    expect(encoded >> 62n).toBe(2n);
+    expect(dotNetTimestampToLocalInput(encoded)).toBe(localStr);
+    expect(dotNetTimestampToLocalInput(0n)).toBe("");
+    expect(localInputToDotNetTimestamp("")).toBe(0n);
+  });
+
+  it("formats 4-part (v179-288) and 5-part (v289+) shareable world seeds accurately", async () => {
+    const { bytes } = buildFullMockWld({
+      version: 329,
+      edition: "relogic",
+      worldName: "SeedTest",
+      seed: "night of the living dead|1399440699",
+      gameMode: 0,
+      isCrimson: true,
+    });
+    const parsed = await parseWldFile(new Blob([bytes.slice().buffer]), "seed329.wld");
+    const p = parsed.props!;
+    p.maxTilesX = 8400;
+    p.maxTilesY = 2400;
+    p.drunkWorld = false;
+    p.notTheBeesWorld = false;
+    p.getGoodWorld = false;
+    p.tenthAnniversaryWorld = false;
+    p.dontStarveWorld = false;
+    p.remixWorld = false;
+    p.noTrapsWorld = false;
+    p.zenithWorld = false;
+    p.skyblockWorld = false;
+
+    p.drunkWorld = true;
+    p.tenthAnniversaryWorld = true;
+    p.noTrapsWorld = true;
+    expect(formatFullWorldSeed(p, 329)).toBe("3.1.2.73.night of the living dead|1399440699");
+
+    p.zenithWorld = true;
+    expect(formatFullWorldSeed(p, 329)).toBe("3.1.2.255.night of the living dead|1399440699");
+
+    p.skyblockWorld = true;
+    expect(formatFullWorldSeed(p, 329)).toBe("3.1.2.511.night of the living dead|1399440699");
+
+    p.seed = "1674716228";
+    p.gameMode = 2;
+    p.isCrimson = false;
+    expect(formatFullWorldSeed(p, 279)).toBe("3.3.1.1674716228");
   });
 });

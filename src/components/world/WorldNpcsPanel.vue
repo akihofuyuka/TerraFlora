@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ChevronRight, Search, Users } from 'lucide-vue-next';
+import { ChevronRight, Home, Search, Users } from 'lucide-vue-next';
 import { ANGLER_QUEST_FISH } from '@/core/wld';
 import { markWorldModified, showToast, store } from '@/store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import AppModal from '@/components/ui/AppModal.vue';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
+import WorldTownNpcsPanel from './WorldTownNpcsPanel.vue';
 
 defineProps<{
   standalone?: boolean;
@@ -17,14 +18,20 @@ defineProps<{
 const worldData = computed(() => store.worldData);
 const p = computed(() => store.worldData?.props ?? null);
 
-const activeSubTab = ref<'town' | 'unlocks'>('town');
+const activeSubTab = ref<'town' | 'unlocks' | 'live'>('town');
 const fishModalOpen = ref(false);
 const fishSearch = ref('');
 
-const subTabs = [
-  { id: 'town' as const, label: '受困 NPC 与渔夫', itemId: 2354 },
-  { id: 'unlocks' as const, label: '城镇解锁', itemId: 3090 },
-];
+const subTabs = computed(() => {
+  const tabs: Array<{ id: 'town' | 'unlocks' | 'live'; label: string; itemId: number }> = [
+    { id: 'town', label: '受困 NPC 与任务鱼', itemId: 2354 },
+    { id: 'unlocks', label: '城镇解锁', itemId: 3090 },
+  ];
+  if (worldData.value?.canEditNpcs) {
+    tabs.push({ id: 'live', label: `当前城镇 NPC (${worldData.value.npcs?.townNpcs.length ?? 0})`, itemId: 267 });
+  }
+  return tabs;
+});
 
 const currentQuestFish = computed(() => {
   const qid = p.value?.anglerQuest ?? 0;
@@ -40,13 +47,13 @@ const filteredQuestFish = computed(() => {
 });
 
 const rescuedNpcs = [
-  { key: 'savedGoblin' as const, label: '哥布林工匠', minVersion: 0, itemId: 361 },
+  { key: 'savedGoblin' as const, label: '哥布林工匠', minVersion: 0, itemId: 398 },
   { key: 'savedMech' as const, label: '机械师', minVersion: 0, itemId: 530 },
   { key: 'savedWizard' as const, label: '巫师', minVersion: 0, itemId: 487 },
   { key: 'savedAngler' as const, label: '渔夫', minVersion: 99, itemId: 2354 },
   { key: 'savedStylist' as const, label: '发型师', minVersion: 105, itemId: 3352 },
   { key: 'savedTaxCollector' as const, label: '税收官', minVersion: 129, itemId: 3242 },
-  { key: 'savedBartender' as const, label: '酒馆老板', minVersion: 178, itemId: 3822 },
+  { key: 'savedBartender' as const, label: '酒馆老板', minVersion: 178, itemId: 353 },
   { key: 'savedGolfer' as const, label: '高尔夫球手', minVersion: 201, itemId: 4039 },
 ] as const;
 
@@ -71,14 +78,14 @@ const townSlimes = [
 ] as const;
 
 const townNpcSpawns = [
-  { key: 'unlockedMerchantSpawn' as const, label: '商人', minVersion: 251, itemId: 12 },
-  { key: 'unlockedDemolitionistSpawn' as const, label: '爆破专家', minVersion: 251, itemId: 166 },
+  { key: 'unlockedMerchantSpawn' as const, label: '商人', minVersion: 251, itemId: 71 },
+  { key: 'unlockedDemolitionistSpawn' as const, label: '爆破专家', minVersion: 251, itemId: 167 },
   { key: 'unlockedPartyGirlSpawn' as const, label: '派对女孩', minVersion: 251, itemId: 3732 },
-  { key: 'unlockedDyeTraderSpawn' as const, label: '染料商', minVersion: 251, itemId: 1990 },
+  { key: 'unlockedDyeTraderSpawn' as const, label: '染料商', minVersion: 251, itemId: 3248 },
   { key: 'unlockedTruffleSpawn' as const, label: '松露人', minVersion: 251, itemId: 183 },
   { key: 'unlockedArmsDealerSpawn' as const, label: '军火商', minVersion: 251, itemId: 95 },
   { key: 'unlockedNurseSpawn' as const, label: '护士', minVersion: 251, itemId: 28 },
-  { key: 'unlockedPrincessSpawn' as const, label: '公主', minVersion: 251, itemId: 4956 },
+  { key: 'unlockedPrincessSpawn' as const, label: '公主', minVersion: 251, itemId: 5065 },
 ] as const;
 
 function unlockAllNpcs() {
@@ -138,7 +145,8 @@ function clearAnglersToday() {
         @click="activeSubTab = tab.id"
       >
         <GuideIcon :item-id="tab.itemId" :size="15" :standalone="standalone">
-          <Users class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Home v-if="tab.id === 'live'" class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Users v-else class="w-3.5 h-3.5 text-[#739CBF]" />
         </GuideIcon>
         <span>{{ tab.label }}</span>
       </button>
@@ -147,13 +155,25 @@ function clearAnglersToday() {
     <Card class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <GuideIcon :item-id="activeSubTab === 'town' ? 4382 : 3090" :size="14" :standalone="standalone">
+          <GuideIcon
+            :item-id="activeSubTab === 'town' ? 4382 : activeSubTab === 'unlocks' ? 3090 : 267"
+            :size="14"
+            :standalone="standalone"
+          >
             <Users class="w-3.5 h-3.5 text-[#739CBF]" />
           </GuideIcon>
-          <span>{{ activeSubTab === 'town' ? '受困 NPC、世界增益与渔夫任务' : '城镇史莱姆与 NPC 入住解锁' }}</span>
+          <span>
+            {{
+              activeSubTab === 'town'
+                ? '受困 NPC、世界增益与渔夫任务'
+                : activeSubTab === 'unlocks'
+                  ? '城镇史莱姆与 NPC 入住解锁'
+                  : '当前世界活跃城镇 NPC'
+            }}
+          </span>
         </CardTitle>
 
-        <div class="flex items-center gap-1.5">
+        <div v-if="activeSubTab === 'town' || activeSubTab === 'unlocks'" class="flex items-center gap-1.5">
           <Button
             variant="secondary"
             size="xs"
@@ -273,7 +293,7 @@ function clearAnglersToday() {
         </div>
       </CardContent>
 
-      <CardContent v-else class="p-3 pt-0 grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <CardContent v-else-if="activeSubTab === 'unlocks'" class="p-3 pt-0 grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold text-[#8E807C]">城镇史莱姆解锁</span>
@@ -332,6 +352,10 @@ function clearAnglersToday() {
             </div>
           </div>
         </div>
+      </CardContent>
+
+      <CardContent v-else class="p-3 pt-0">
+        <WorldTownNpcsPanel :standalone="standalone" />
       </CardContent>
     </Card>
 

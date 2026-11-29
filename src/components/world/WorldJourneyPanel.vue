@@ -1,17 +1,15 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { Sparkles } from 'lucide-vue-next';
-import { markWorldModified, showToast, store } from '@/store';
+import { markWorldModified, store } from '@/store';
 import {
   CREATIVE_POWER_IDS,
   getCreativePowerBool,
   getCreativePowerFloat,
-  getGameModeLabel,
   setCreativePowerBool,
   setCreativePowerFloat,
 } from '@/core/wld';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
 
@@ -60,15 +58,6 @@ const timeSpeedPresets = [
   { label: '24x', val: 1 },
 ] as const;
 
-function switchToJourneyMode() {
-  if (!worldData.value || !p.value) return;
-  p.value.gameMode = 3;
-  worldData.value.gameMode = 3;
-  worldData.value.gameModeLabel = getGameModeLabel(3);
-  markWorldModified();
-  showToast('已将世界切换为旅途模式');
-}
-
 function togglePower(id: number, val: boolean) {
   if (!worldData.value) return;
   setCreativePowerBool(worldData.value.creativePowers, id, val);
@@ -94,21 +83,6 @@ function updateFloatPower(id: number, val: number) {
     </CardHeader>
 
     <CardContent class="p-3 pt-0 flex flex-col gap-3">
-      <div
-        v-if="p.gameMode !== 3"
-        class="p-2.5 rounded-xl bg-[#F9D6DB]/35 border border-[#E598A3]/60 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4A3F3D]"
-      >
-        <span>非旅途模式世界，切换后权限生效。</span>
-        <Button
-          variant="secondary"
-          size="xs"
-          class="h-6 text-[11px] px-2.5 bg-white border border-[#E598A3]/60 text-[#4A3F3D] hover:bg-[#F9D6DB]/50 font-semibold"
-          @click="switchToJourneyMode"
-        >
-          切换为旅途模式
-        </Button>
-      </div>
-
       <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
         <span class="text-[11px] font-bold text-[#8E807C]">环境与蔓延开关</span>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ChevronRight, Clock, CloudRain, Compass, Moon, Sun, Swords } from 'lucide-vue-next';
+import { ChevronRight, Clock, CloudRain, Compass, Moon, Palette, Plus, Sun, Swords, Trash2 } from 'lucide-vue-next';
 import { markWorldModified, showToast, store } from '@/store';
 import {
   HARDMODE_ORE_TIERS,
@@ -11,6 +11,14 @@ import {
   WORLD_TIME_PRESETS,
   formatWorldClock,
 } from '@/core/wld';
+import {
+  type BiomeBgStyleDef,
+  CAVE_BACK_STYLE_MAX,
+  SURFACE_BG_FIELDS,
+  TEAM_SPAWN_COLORS,
+  TREE_STYLE_MAX,
+  UNDERGROUND_BG_FIELDS,
+} from '@/data/worldStyles';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -24,15 +32,24 @@ defineProps<{
 const worldData = computed(() => store.worldData);
 const p = computed(() => store.worldData?.props ?? null);
 
-const activeSubTab = ref<'time' | 'weather' | 'world'>('time');
+const activeSubTab = ref<'time' | 'weather' | 'world' | 'appearance'>('time');
 const moonPhaseModalOpen = ref(false);
 const moonStyleModalOpen = ref(false);
 const invasionModalOpen = ref(false);
+
+interface StyleModalTarget {
+  title: string;
+  max: number;
+  getValue: () => number;
+  setValue: (v: number) => void;
+}
+const styleModalTarget = ref<StyleModalTarget | null>(null);
 
 const subTabs = [
   { id: 'time' as const, label: '时间与天象', itemId: 3064 },
   { id: 'weather' as const, label: '天气与入侵', itemId: 3037 },
   { id: 'world' as const, label: '坐标与矿物', itemId: 393 },
+  { id: 'appearance' as const, label: '外观样式', itemId: 4765 },
 ];
 
 const maxTimeForPhase = computed(() => (p.value?.dayTime ? 54000 : 32400));
@@ -140,6 +157,71 @@ function toggleSlimeRain(active: boolean) {
   markWorldModified();
   showToast(active ? '已开启史莱姆雨' : '已结束史莱姆雨');
 }
+
+const sandstormMinutes = computed({
+  get: () => (!p.value ? 0 : Math.max(0, Math.round(p.value.sandstormTimeLeft / 3600))),
+  set: (mins: number) => {
+    if (!p.value) return;
+    p.value.sandstormTimeLeft = Math.max(0, Math.round((Number.isFinite(mins) ? mins : 0) * 3600));
+    markWorldModified();
+  },
+});
+
+function getBgFieldValue(field: BiomeBgStyleDef): number {
+  if (!p.value) return 0;
+  if (field.kind === 'bgStyles' && field.index !== undefined) {
+    return p.value.bgStyles[field.index] ?? 0;
+  }
+  if (field.propKey) {
+    return p.value[field.propKey] ?? 0;
+  }
+  return 0;
+}
+
+function openBgFieldModal(field: BiomeBgStyleDef) {
+  if (!p.value) return;
+  styleModalTarget.value = {
+    title: `选择${field.label}样式`,
+    max: field.max,
+    getValue: () => getBgFieldValue(field),
+    setValue: (v: number) => {
+      if (!p.value) return;
+      if (field.kind === 'bgStyles' && field.index !== undefined) {
+        p.value.bgStyles[field.index] = v;
+      } else if (field.propKey) {
+        p.value[field.propKey] = v;
+      }
+      markWorldModified();
+    },
+  };
+}
+
+function openPartitionStyleModal(kind: 'tree' | 'cave', idx: number) {
+  if (!p.value) return;
+  styleModalTarget.value = {
+    title: kind === 'tree' ? `选择森林树冠分区 #${idx + 1}` : `选择洞穴背景分区 #${idx + 1}`,
+    max: kind === 'tree' ? TREE_STYLE_MAX : CAVE_BACK_STYLE_MAX,
+    getValue: () => (kind === 'tree' ? p.value!.treeStyle[idx] ?? 0 : p.value!.caveBackStyle[idx] ?? 0),
+    setValue: (v: number) => {
+      if (!p.value) return;
+      if (kind === 'tree') p.value.treeStyle[idx] = v;
+      else p.value.caveBackStyle[idx] = v;
+      markWorldModified();
+    },
+  };
+}
+
+function addTeamSpawn() {
+  if (!p.value || p.value.teamSpawns.length >= 6) return;
+  p.value.teamSpawns.push({ x: p.value.spawnX, y: p.value.spawnY });
+  markWorldModified();
+}
+
+function removeTeamSpawn(idx: number) {
+  if (!p.value) return;
+  p.value.teamSpawns.splice(idx, 1);
+  markWorldModified();
+}
 </script>
 
 <template>
@@ -160,7 +242,8 @@ function toggleSlimeRain(active: boolean) {
         <GuideIcon :item-id="tab.itemId" :size="15" :standalone="standalone">
           <Clock v-if="tab.id === 'time'" class="w-3.5 h-3.5 text-[#739CBF]" />
           <CloudRain v-else-if="tab.id === 'weather'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Compass v-else class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Compass v-else-if="tab.id === 'world'" class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Palette v-else class="w-3.5 h-3.5 text-[#E598A3]" />
         </GuideIcon>
         <span>{{ tab.label }}</span>
       </button>
@@ -450,7 +533,7 @@ function toggleSlimeRain(active: boolean) {
                 ]"
               >
                 <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
-                  <GuideIcon :item-id="136" :size="14" :standalone="standalone" />
+                  <GuideIcon :item-id="4702" :size="14" :standalone="standalone" />
                   <span class="truncate">灯笼夜</span>
                 </span>
                 <Switch
@@ -489,7 +572,7 @@ function toggleSlimeRain(active: boolean) {
                 ]"
               >
                 <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
-                  <GuideIcon :item-id="1958" :size="14" :standalone="standalone" />
+                  <GuideIcon :item-id="1869" :size="14" :standalone="standalone" />
                   <span class="truncate">今日圣诞节</span>
                 </span>
                 <Switch
@@ -727,10 +810,82 @@ function toggleSlimeRain(active: boolean) {
             </div>
           </div>
         </div>
+        <div
+          v-if="worldData.version >= 174"
+          class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 text-xs"
+        >
+          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-[#4A3F3D]">沙尘暴剩余时长与强度</span>
+              <span class="font-mono text-[11px] text-[#2F658D]">
+                {{ Math.round((p.sandstormSeverity || 0) * 100) }}%
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input
+                v-model.number="sandstormMinutes"
+                type="number"
+                min="0"
+                class="w-16 h-7 text-center font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+              />
+              <span class="text-[#8E807C] shrink-0">分钟</span>
+              <input
+                :value="p.sandstormSeverity"
+                type="range"
+                min="0"
+                max="1"
+                step="0.05"
+                class="flex-1 min-w-0 accent-[#739CBF] cursor-pointer"
+                @input="p.sandstormSeverity = Number(($event.target as HTMLInputElement).value); p.sandstormIntendedSeverity = p.sandstormSeverity; markWorldModified()"
+              />
+            </div>
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-[#4A3F3D]">补充事件计数</span>
+              <div v-if="worldData.version >= 170" class="flex items-center gap-1.5">
+                <span class="text-[11px] text-[#8E807C]">派对 NPC {{ p.partyingNpcs.length }}</span>
+                <Button
+                  v-if="p.partyingNpcs.length > 0"
+                  variant="outline"
+                  size="xs"
+                  class="h-5 text-[10px] px-1.5 border-[#EADFD9] bg-white text-[#4A3F3D]"
+                  @click="p.partyingNpcs = []; markWorldModified()"
+                >
+                  清空
+                </Button>
+              </div>
+            </div>
+            <div v-if="worldData.version >= 291" class="grid grid-cols-2 gap-2">
+              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-white border border-[#EADFD9]">
+                <span class="text-[#8E807C]">流星雨</span>
+                <input
+                  v-model.number="p.tempMeteorShowerCount"
+                  type="number"
+                  min="0"
+                  class="w-16 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  @input="markWorldModified()"
+                />
+              </label>
+              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-white border border-[#EADFD9]">
+                <span class="text-[#8E807C]">钱币雨</span>
+                <input
+                  v-model.number="p.tempCoinRain"
+                  type="number"
+                  min="0"
+                  class="w-16 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  @input="markWorldModified()"
+                />
+              </label>
+            </div>
+            <span v-else class="text-[11px] text-[#8E807C]">流星雨与钱币雨计数需 1.4.5+</span>
+          </div>
+        </div>
       </CardContent>
     </Card>
 
-    <Card v-else class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-else-if="activeSubTab === 'world'" class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <GuideIcon :item-id="393" :size="14" :standalone="standalone">
@@ -936,6 +1091,186 @@ function toggleSlimeRain(active: boolean) {
             </div>
           </div>
         </div>
+
+        <div
+          v-if="worldData.version >= 297 && p.teamBasedSpawnsSeed"
+          class="p-3 rounded-xl bg-[#F9D6DB]/20 border border-[#E598A3]/40 flex flex-col gap-2 text-xs"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-[#4A3F3D]">团队出生点坐标 (1.4.5+)</span>
+            <Button
+              variant="outline"
+              size="xs"
+              :disabled="p.teamSpawns.length >= 6"
+              class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] gap-1"
+              @click="addTeamSpawn"
+            >
+              <Plus class="w-3 h-3" />
+              <span>添加出生点</span>
+            </Button>
+          </div>
+          <div v-if="p.teamSpawns.length === 0" class="text-[11px] text-[#8E807C]">
+            暂无额外团队出生点
+          </div>
+          <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            <div
+              v-for="(sp, idx) in p.teamSpawns"
+              :key="idx"
+              class="p-2 rounded-lg bg-white border border-[#EADFD9] flex items-center justify-between gap-1.5"
+            >
+              <span class="flex items-center gap-1.5 shrink-0 font-medium text-[#4A3F3D]">
+                <span
+                  class="w-2.5 h-2.5 rounded-full border border-black/15"
+                  :style="{ background: TEAM_SPAWN_COLORS[idx]?.dot ?? '#739CBF' }"
+                ></span>
+                <span>{{ TEAM_SPAWN_COLORS[idx]?.label ?? `队伍 ${idx + 1}` }}</span>
+              </span>
+              <div class="flex items-center gap-1">
+                <input
+                  v-model.number="sp.x"
+                  type="number"
+                  min="0"
+                  :max="p.maxTilesX"
+                  class="w-14 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  @input="markWorldModified()"
+                />
+                <input
+                  v-model.number="sp.y"
+                  type="number"
+                  min="0"
+                  :max="p.maxTilesY"
+                  class="w-14 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  @input="markWorldModified()"
+                />
+                <button
+                  type="button"
+                  class="p-1 text-[#8E807C] hover:text-[#B84A5A] cursor-pointer"
+                  @click="removeTeamSpawn(idx)"
+                >
+                  <Trash2 class="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+
+    <Card v-else class="bg-white border-[#EADFD9] shadow-sm">
+      <CardHeader class="p-3 pb-2">
+        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+          <GuideIcon :item-id="4765" :size="14" :standalone="standalone">
+            <Palette class="w-3.5 h-3.5 text-[#E598A3]" />
+          </GuideIcon>
+          <span>世界背景与外观样式</span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent class="p-3 pt-0 grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
+          <span class="text-[11px] font-bold text-[#8E807C]">地表与生态远景</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              v-for="field in SURFACE_BG_FIELDS"
+              :key="field.id"
+              type="button"
+              :disabled="worldData.version < field.minVersion"
+              :class="[
+                'p-2 rounded-lg border bg-white border-[#EADFD9] flex items-center justify-between gap-2 transition-colors',
+                worldData.version < field.minVersion
+                  ? 'opacity-55 cursor-not-allowed'
+                  : 'hover:bg-[#EFE7E2]/60 cursor-pointer',
+              ]"
+              @click="worldData.version >= field.minVersion && openBgFieldModal(field)"
+            >
+              <span class="flex items-center gap-1.5 font-medium text-[#4A3F3D] min-w-0">
+                <GuideIcon :item-id="field.itemId" :size="14" :standalone="standalone" />
+                <span class="truncate">{{ field.label }}</span>
+              </span>
+              <span class="inline-flex items-center gap-1 font-mono font-bold text-[#2F658D] shrink-0">
+                <span>#{{ getBgFieldValue(field) }}</span>
+                <ChevronRight class="w-3.5 h-3.5 text-[#8E807C]" />
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-3">
+          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
+            <span class="text-[11px] font-bold text-[#8E807C]">地下背景与云层</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                v-for="field in UNDERGROUND_BG_FIELDS"
+                :key="field.id"
+                type="button"
+                class="p-2 rounded-lg border bg-white border-[#EADFD9] hover:bg-[#EFE7E2]/60 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                @click="openBgFieldModal(field)"
+              >
+                <span class="flex items-center gap-1.5 font-medium text-[#4A3F3D] min-w-0">
+                  <GuideIcon :item-id="field.itemId" :size="14" :standalone="standalone" />
+                  <span class="truncate">{{ field.label }}</span>
+                </span>
+                <span class="inline-flex items-center gap-1 font-mono font-bold text-[#2F658D] shrink-0">
+                  <span>#{{ getBgFieldValue(field) }}</span>
+                  <ChevronRight class="w-3.5 h-3.5 text-[#8E807C]" />
+                </span>
+              </button>
+
+              <label class="p-2 rounded-lg border bg-white border-[#EADFD9] flex items-center justify-between gap-2">
+                <span class="font-medium text-[#4A3F3D]">云层背景值</span>
+                <input
+                  v-model.number="p.cloudBgActive"
+                  type="number"
+                  class="w-16 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  @input="markWorldModified()"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-[#F9D6DB]/20 border border-[#E598A3]/40 flex flex-col gap-2.5">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-[#8E807C]">森林树冠分区样式</span>
+                <span class="text-[10px] font-mono text-[#8E807C]">
+                  分界 X: {{ p.treeX.join(' / ') }}
+                </span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button
+                  v-for="(val, idx) in p.treeStyle"
+                  :key="idx"
+                  type="button"
+                  class="p-2 rounded-lg border bg-white border-[#EADFD9] hover:bg-[#EFE7E2]/60 flex items-center justify-between gap-1 cursor-pointer"
+                  @click="openPartitionStyleModal('tree', idx)"
+                >
+                  <span class="text-[11px] text-[#4A3F3D]">分区 {{ idx + 1 }}</span>
+                  <span class="font-mono font-bold text-[#2F658D]">#{{ val }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5 pt-2 border-t border-[#E598A3]/30">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-[#8E807C]">洞穴背景分区样式</span>
+                <span class="text-[10px] font-mono text-[#8E807C]">
+                  分界 X: {{ p.caveBackX.join(' / ') }}
+                </span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button
+                  v-for="(val, idx) in p.caveBackStyle"
+                  :key="idx"
+                  type="button"
+                  class="p-2 rounded-lg border bg-white border-[#EADFD9] hover:bg-[#EFE7E2]/60 flex items-center justify-between gap-1 cursor-pointer"
+                  @click="openPartitionStyleModal('cave', idx)"
+                >
+                  <span class="text-[11px] text-[#4A3F3D]">分区 {{ idx + 1 }}</span>
+                  <span class="font-mono font-bold text-[#2F658D]">#{{ val }}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </CardContent>
     </Card>
 
@@ -1027,6 +1362,31 @@ function toggleSlimeRain(active: boolean) {
         <GuideIcon v-if="inv.itemId > 0" :item-id="inv.itemId" :size="15" :standalone="standalone" />
         <span class="truncate flex-1">{{ inv.label }}</span>
       </button>
+    </AppModal>
+
+    <AppModal
+      :open="styleModalTarget !== null"
+      :title="styleModalTarget?.title ?? '选择样式'"
+      max-width-class="max-w-sm"
+      body-class="p-2.5 overflow-y-auto overscroll-contain grid grid-cols-3 sm:grid-cols-4 gap-1.5 content-start"
+      @close="styleModalTarget = null"
+    >
+      <template v-if="styleModalTarget">
+        <button
+          v-for="n in styleModalTarget.max + 1"
+          :key="n - 1"
+          type="button"
+          :class="[
+            'p-2 rounded-lg border text-xs font-mono flex items-center justify-center transition-all cursor-pointer',
+            styleModalTarget.getValue() === n - 1
+              ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
+              : 'bg-[#FFF7F2] text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+          ]"
+          @click="styleModalTarget.setValue(n - 1); styleModalTarget = null"
+        >
+          样式 #{{ n - 1 }}
+        </button>
+      </template>
     </AppModal>
   </div>
 </template>

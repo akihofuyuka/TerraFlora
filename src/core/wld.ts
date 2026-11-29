@@ -1,6 +1,32 @@
 import { BinaryReader, BinaryWriter } from "./binary";
 import { AppError } from "./errors";
 import type { EditionType } from "./plr";
+import {
+  type WldBestiary,
+  type WldChestsSection,
+  type WldNpcsSection,
+  type WldSign,
+  parseBestiarySection,
+  parseChestsSection,
+  parseNpcsSection,
+  parseSignsSection,
+  serializeBestiarySection,
+  serializeChestsSection,
+  serializeNpcsSection,
+  serializeSignsSection,
+} from "./wldSections";
+
+export type {
+  WldBestiary,
+  WldBestiaryKill,
+  WldChest,
+  WldChestItem,
+  WldChestsSection,
+  WldMob,
+  WldNpcsSection,
+  WldSign,
+  WldTownNpc,
+} from "./wldSections";
 
 const WLD_HEADER_SLICE_BYTES = 65536;
 
@@ -264,6 +290,14 @@ export interface WldWorldData extends WldHeaderInfo {
   canEditProperties: boolean;
   editDisabledReason: string | null;
   props: WldWorldProperties | null;
+  canEditChests: boolean;
+  chests: WldChestsSection | null;
+  canEditSigns: boolean;
+  signs: WldSign[];
+  canEditNpcs: boolean;
+  npcs: WldNpcsSection | null;
+  canEditBestiary: boolean;
+  bestiary: WldBestiary | null;
   hasCreativePowers: boolean;
   creativePowers: WldCreativePowerEntry[];
   footerVerified: boolean;
@@ -478,6 +512,47 @@ export function formatWorldUuid(uuid: Uint8Array): string {
   return `${p1}-${p2}-${p3}-${p4}-${p5}`;
 }
 
+export function parseWorldUuid(input: string): Uint8Array | null {
+  const cleaned = input.trim().replace(/^\{|\}$/g, "").replace(/-/g, "");
+  if (!/^[0-9a-fA-F]{32}$/.test(cleaned)) return null;
+  const raw = new Uint8Array(16);
+  for (let i = 0; i < 16; i++) {
+    raw[i] = Number.parseInt(cleaned.slice(i * 2, i * 2 + 2), 16);
+  }
+  const out = new Uint8Array(16);
+  out[0] = raw[3];
+  out[1] = raw[2];
+  out[2] = raw[1];
+  out[3] = raw[0];
+  out[4] = raw[5];
+  out[5] = raw[4];
+  out[6] = raw[7];
+  out[7] = raw[6];
+  for (let i = 8; i < 16; i++) {
+    out[i] = raw[i];
+  }
+  return out;
+}
+
+export function generateRandomWorldUuid(): Uint8Array {
+  let uuidStr = "";
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    uuidStr = globalThis.crypto.randomUUID();
+  } else {
+    const bytes = new Uint8Array(16);
+    if (typeof globalThis.crypto?.getRandomValues === "function") {
+      globalThis.crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const h = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    uuidStr = `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  return parseWorldUuid(uuidStr)!;
+}
+
 export function formatDotNetTimestamp(binary: bigint): string {
   if (!binary || binary === 0n) return "-";
   // .NET DateTime.ToBinary() 低 62 位为自 0001-01-01 00:00:00 起的 ticks (100ns)
@@ -497,12 +572,56 @@ export function formatDotNetTimestamp(binary: bigint): string {
   return `${y}-${m}-${d} ${hh}:${mm}`;
 }
 
+export function dotNetTimestampToLocalInput(binary: bigint): string {
+  const text = formatDotNetTimestamp(binary);
+  return text === "-" ? "" : text.replace(" ", "T");
+}
+
+export function localInputToDotNetTimestamp(value: string, prevBinary: bigint = 0n): bigint {
+  const trimmed = value.trim();
+  if (!trimmed) return 0n;
+  const date = new Date(trimmed);
+  const ms = date.getTime();
+  if (Number.isNaN(ms)) return prevBinary;
+  const unixEpochTicks = 621355968000000000n;
+  const ticks = BigInt(ms) * 10000n + unixEpochTicks;
+  const kindBits = prevBinary !== 0n ? prevBinary & (3n << 62n) : 1n << 62n;
+  return kindBits | (ticks & ((1n << 62n) - 1n));
+}
+
 function getWorldSizeLabel(maxTilesX: number | null, maxTilesY: number | null): string | null {
   if (!maxTilesX || !maxTilesY || maxTilesX <= 0 || maxTilesY <= 0) return null;
   if (maxTilesX === 4200 && maxTilesY === 1200) return "小世界";
   if (maxTilesX === 6400 && maxTilesY === 1800) return "中世界";
   if (maxTilesX === 8400 && maxTilesY === 2400) return "大世界";
   return "自定义尺寸";
+}
+
+export function formatFullWorldSeed(props: WldWorldProperties, version: number): string | null {
+  if (version < 179 || !props.seed) return null;
+  let sizeCode = 0;
+  if (props.maxTilesX === 4200 && props.maxTilesY === 1200) sizeCode = 1;
+  else if (props.maxTilesX === 6400 && props.maxTilesY === 1800) sizeCode = 2;
+  else if (props.maxTilesX === 8400 && props.maxTilesY === 2400) sizeCode = 3;
+  if (sizeCode === 0) return null;
+
+  const diffCode = Math.max(1, Math.min(4, toInt(props.gameMode) + 1));
+  const evilCode = props.isCrimson ? 2 : 1;
+
+  if (version >= 289) {
+    let mask = 0;
+    if (props.drunkWorld) mask |= 1;
+    if (props.notTheBeesWorld) mask |= 2;
+    if (props.getGoodWorld) mask |= 4;
+    if (props.tenthAnniversaryWorld) mask |= 8;
+    if (props.dontStarveWorld) mask |= 16;
+    if (props.remixWorld) mask |= 32;
+    if (props.noTrapsWorld) mask |= 64;
+    if (props.zenithWorld) mask |= 255;
+    if (props.skyblockWorld) mask |= 256;
+    return `${sizeCode}.${diffCode}.${evilCode}.${mask}.${props.seed}`;
+  }
+  return `${sizeCode}.${diffCode}.${evilCode}.${props.seed}`;
 }
 
 export function getGameModeLabel(gameMode: number | null): string | null {
@@ -1662,6 +1781,14 @@ export async function parseWldFile(file: File | Blob, fileNameOverride?: string)
     canEditProperties: false,
     editDisabledReason: reason,
     props: null,
+    canEditChests: false,
+    chests: null,
+    canEditSigns: false,
+    signs: [],
+    canEditNpcs: false,
+    npcs: null,
+    canEditBestiary: false,
+    bestiary: null,
     hasCreativePowers: false,
     creativePowers: [],
     footerVerified: false,
@@ -1725,6 +1852,66 @@ export async function parseWldFile(file: File | Blob, fileNameOverride?: string)
     return fallbackResult("属性区段格式暂不兼容，已启用签名互转模式。");
   }
 
+  // 按需读取 Section 2 (Chests) + Section 3 (Signs) + Section 4 (NPCs)，跳过庞大的 Section 1 物块区
+  let canEditChests = false;
+  let chests: WldChestsSection | null = null;
+  let canEditSigns = false;
+  let signs: WldSign[] = [];
+  let canEditNpcs = false;
+  let npcs: WldNpcsSection | null = null;
+
+  if (
+    sectionCount >= 6 &&
+    sectionPointers[2] >= sec1 &&
+    sectionPointers[3] >= sectionPointers[2] &&
+    sectionPointers[4] >= sectionPointers[3] &&
+    sectionPointers[5] >= sectionPointers[4] &&
+    sectionPointers[5] <= lastPtr
+  ) {
+    const midBase = sectionPointers[2];
+    const midBytes = new Uint8Array(await file.slice(midBase, sectionPointers[5]).arrayBuffer());
+    const chestsSlice = midBytes.subarray(0, sectionPointers[3] - midBase);
+    const signsSlice = midBytes.subarray(sectionPointers[3] - midBase, sectionPointers[4] - midBase);
+    const npcsSlice = midBytes.subarray(sectionPointers[4] - midBase);
+
+    try {
+      const parsed = parseChestsSection(chestsSlice, baseHeader.version);
+      if (bytesEqual(serializeChestsSection(parsed, baseHeader.version), chestsSlice)) {
+        chests = parsed;
+        canEditChests = true;
+      }
+    } catch {
+      canEditChests = false;
+    }
+
+    try {
+      const parsed = parseSignsSection(signsSlice);
+      if (bytesEqual(serializeSignsSection(parsed), signsSlice)) {
+        signs = parsed;
+        canEditSigns = true;
+      }
+    } catch {
+      canEditSigns = false;
+    }
+
+    try {
+      const parsed = parseNpcsSection(npcsSlice, baseHeader.version);
+      if (bytesEqual(serializeNpcsSection(parsed, baseHeader.version), npcsSlice)) {
+        npcs = parsed;
+        canEditNpcs = true;
+      }
+    } catch {
+      canEditNpcs = false;
+    }
+  }
+
+  const hasBestiaryRange =
+    baseHeader.version >= 210 &&
+    sectionCount >= 10 &&
+    sectionPointers[8] >= sec1 &&
+    sectionPointers[9] >= sectionPointers[8] &&
+    sectionPointers[9] <= lastPtr;
+
   const hasCpRange =
     baseHeader.version >= 220 &&
     sectionCount >= 11 &&
@@ -1732,18 +1919,39 @@ export async function parseWldFile(file: File | Blob, fileNameOverride?: string)
     sectionPointers[10] >= sectionPointers[9] &&
     sectionPointers[10] === lastPtr;
 
-  const tailStart = hasCpRange ? sectionPointers[9] : lastPtr;
+  const tailStart = hasBestiaryRange
+    ? sectionPointers[8]
+    : hasCpRange
+      ? sectionPointers[9]
+      : lastPtr;
   if (tailStart < sec1 || tailStart >= fileSize) {
     return fallbackResult("尾部校验区偏移异常，已启用签名互转模式。");
   }
 
   const tailBytes = new Uint8Array(await file.slice(tailStart, fileSize).arrayBuffer());
 
+  let canEditBestiary = false;
+  let bestiary: WldBestiary | null = null;
+  if (hasBestiaryRange) {
+    const bestiaryLen = sectionPointers[9] - sectionPointers[8];
+    const bestiaryBytes = tailBytes.subarray(0, bestiaryLen);
+    try {
+      const parsed = parseBestiarySection(bestiaryBytes);
+      if (bytesEqual(serializeBestiarySection(parsed), bestiaryBytes)) {
+        bestiary = parsed;
+        canEditBestiary = true;
+      }
+    } catch {
+      canEditBestiary = false;
+    }
+  }
+
   let hasCreativePowers = false;
   let creativePowers: WldCreativePowerEntry[] = [];
   if (hasCpRange) {
+    const cpOffset = sectionPointers[9] - tailStart;
     const cpLen = sectionPointers[10] - sectionPointers[9];
-    const cpBytes = tailBytes.subarray(0, cpLen);
+    const cpBytes = tailBytes.subarray(cpOffset, cpOffset + cpLen);
     const parsedCp = parseCreativePowersSection(cpBytes);
     if (parsedCp.ok) {
       const reCp = serializeCreativePowersSection(parsedCp.entries);
@@ -1795,6 +2003,14 @@ export async function parseWldFile(file: File | Blob, fileNameOverride?: string)
     canEditProperties: true,
     editDisabledReason: null,
     props,
+    canEditChests,
+    chests,
+    canEditSigns,
+    signs,
+    canEditNpcs,
+    npcs,
+    canEditBestiary,
+    bestiary,
     hasCreativePowers,
     creativePowers,
     footerVerified: true,
@@ -1822,7 +2038,7 @@ export function buildPatchedWldBlob(
 }
 
 /**
- * 零拷贝组装修改后的 .wld 文件，同时精确重算区块偏移与尾部校验并执行导出前自校验
+ * 零拷贝组装修改后的 .wld 文件，保留物块区不变并精确重算区块偏移与尾部校验
  */
 export function buildEditedWldBlob(
   file: Blob,
@@ -1835,23 +2051,45 @@ export function buildEditedWldBlob(
 
   const p = worldData.props;
   const oldPtrs = worldData.sectionPointers;
-  const newHeaderBytes = serializeHeaderFlagsSection(p, worldData.version);
-  const oldHeaderLen = oldPtrs[1] - oldPtrs[0];
-  const headerDelta = newHeaderBytes.length - oldHeaderLen;
+  const sectionDeltas = new Array<number>(oldPtrs.length).fill(0);
 
-  let newCpBytes: Uint8Array | null = null;
-  let cpDelta = 0;
-  if (worldData.hasCreativePowers && worldData.sectionCount >= 11) {
-    newCpBytes = serializeCreativePowersSection(worldData.creativePowers);
-    cpDelta = newCpBytes.length - (oldPtrs[10] - oldPtrs[9]);
+  const newHeaderBytes = serializeHeaderFlagsSection(p, worldData.version);
+  sectionDeltas[0] = newHeaderBytes.length - (oldPtrs[1] - oldPtrs[0]);
+
+  let newChestsBytes: Uint8Array | null = null;
+  if (worldData.canEditChests && worldData.chests && oldPtrs.length >= 4) {
+    newChestsBytes = serializeChestsSection(worldData.chests, worldData.version);
+    sectionDeltas[2] = newChestsBytes.length - (oldPtrs[3] - oldPtrs[2]);
   }
 
+  let newSignsBytes: Uint8Array | null = null;
+  if (worldData.canEditSigns && oldPtrs.length >= 5) {
+    newSignsBytes = serializeSignsSection(worldData.signs);
+    sectionDeltas[3] = newSignsBytes.length - (oldPtrs[4] - oldPtrs[3]);
+  }
+
+  let newNpcsBytes: Uint8Array | null = null;
+  if (worldData.canEditNpcs && worldData.npcs && oldPtrs.length >= 6) {
+    newNpcsBytes = serializeNpcsSection(worldData.npcs, worldData.version);
+    sectionDeltas[4] = newNpcsBytes.length - (oldPtrs[5] - oldPtrs[4]);
+  }
+
+  let newBestiaryBytes: Uint8Array | null = null;
+  if (worldData.canEditBestiary && worldData.bestiary && oldPtrs.length >= 10) {
+    newBestiaryBytes = serializeBestiarySection(worldData.bestiary);
+    sectionDeltas[8] = newBestiaryBytes.length - (oldPtrs[9] - oldPtrs[8]);
+  }
+
+  let newCpBytes: Uint8Array | null = null;
+  if (worldData.hasCreativePowers && worldData.sectionCount >= 11) {
+    newCpBytes = serializeCreativePowersSection(worldData.creativePowers);
+    sectionDeltas[9] = newCpBytes.length - (oldPtrs[10] - oldPtrs[9]);
+  }
+
+  let cumulativeDelta = 0;
   const newPtrs = oldPtrs.map((ptr, idx) => {
-    if (idx === 0) return ptr;
-    let next = ptr + headerDelta;
-    if (newCpBytes && idx >= 10) {
-      next += cpDelta;
-    }
+    const next = ptr + cumulativeDelta;
+    cumulativeDelta += sectionDeltas[idx] ?? 0;
     return next;
   });
 
@@ -1879,6 +2117,10 @@ export function buildEditedWldBlob(
     if (verifiedProps.worldName !== safeWorldName || verifiedProps.worldId !== safeWorldId) {
       throw new Error("HeaderFlags 回读名称或世界 ID 不一致");
     }
+    if (newChestsBytes) parseChestsSection(newChestsBytes, worldData.version);
+    if (newSignsBytes) parseSignsSection(newSignsBytes);
+    if (newNpcsBytes) parseNpcsSection(newNpcsBytes, worldData.version);
+    if (newBestiaryBytes) parseBestiarySection(newBestiaryBytes);
     if (newCpBytes) {
       const verifiedCp = parseCreativePowersSection(newCpBytes);
       if (!verifiedCp.ok) {
@@ -1906,12 +2148,27 @@ export function buildEditedWldBlob(
     newHeaderBytes as BlobPart,
   ];
 
-  if (newCpBytes && oldPtrs.length >= 11) {
-    parts.push(file.slice(oldPtrs[1], oldPtrs[9]));
-    parts.push(newCpBytes as BlobPart);
-    parts.push(file.slice(oldPtrs[10], worldData.footerStart));
-  } else {
-    parts.push(file.slice(oldPtrs[1], worldData.footerStart));
+  // 按顺序透传或替换中间各区段（[ptr1..footerStart)）
+  const replacements = new Map<number, Uint8Array>();
+  if (newChestsBytes) replacements.set(2, newChestsBytes);
+  if (newSignsBytes) replacements.set(3, newSignsBytes);
+  if (newNpcsBytes) replacements.set(4, newNpcsBytes);
+  if (newBestiaryBytes) replacements.set(8, newBestiaryBytes);
+  if (newCpBytes) replacements.set(9, newCpBytes);
+
+  let cursor = oldPtrs[1];
+  const sortedSecs = [...replacements.keys()].sort((a, b) => a - b);
+  for (const secIdx of sortedSecs) {
+    const secStart = oldPtrs[secIdx];
+    const secEnd = oldPtrs[secIdx + 1];
+    if (secStart > cursor) {
+      parts.push(file.slice(cursor, secStart));
+    }
+    parts.push(replacements.get(secIdx)! as BlobPart);
+    cursor = secEnd;
+  }
+  if (cursor < worldData.footerStart) {
+    parts.push(file.slice(cursor, worldData.footerStart));
   }
 
   parts.push(newFooterBytes as BlobPart);

@@ -6,6 +6,7 @@ import {
   FolderUp,
   Globe,
   MapPin,
+  Package,
   Sparkles,
   Sun,
   Swords,
@@ -26,6 +27,7 @@ import WorldBasicPanel from './WorldBasicPanel.vue';
 import WorldEnvironmentPanel from './WorldEnvironmentPanel.vue';
 import WorldBossesPanel from './WorldBossesPanel.vue';
 import WorldNpcsPanel from './WorldNpcsPanel.vue';
+import WorldContainersPanel from './WorldContainersPanel.vue';
 import WorldJourneyPanel from './WorldJourneyPanel.vue';
 
 const props = defineProps<{
@@ -38,19 +40,23 @@ const isDragging = ref(false);
 const worldData = computed(() => store.worldData);
 
 const worldTabs = computed(() => {
-  const canEdit = Boolean(worldData.value?.canEditProperties);
+  const w = worldData.value;
+  const canEdit = Boolean(w?.canEditProperties);
   const tabs: Array<{
-    id: 'basic' | 'environment' | 'bosses' | 'npcs' | 'journey';
+    id: 'basic' | 'environment' | 'bosses' | 'npcs' | 'containers' | 'journey';
     label: string;
     itemId: number;
     disabled?: boolean;
   }> = [
     { id: 'basic', label: '基础与种子', itemId: 4766 },
     { id: 'environment', label: '时间与环境', itemId: 3064, disabled: !canEdit },
-    { id: 'bosses', label: 'Boss 与入侵', itemId: 43, disabled: !canEdit },
-    { id: 'npcs', label: 'NPC 与增益', itemId: 4382, disabled: !canEdit },
+    { id: 'bosses', label: 'Boss 与图鉴', itemId: 43, disabled: !canEdit },
+    { id: 'npcs', label: '城镇 NPC', itemId: 4382, disabled: !canEdit },
   ];
-  if (canEdit && worldData.value?.hasCreativePowers) {
+  if (canEdit && (w?.canEditChests || w?.canEditSigns)) {
+    tabs.push({ id: 'containers', label: '箱子与标牌', itemId: 48 });
+  }
+  if (canEdit && w?.hasCreativePowers) {
     tabs.push({ id: 'journey', label: '旅途权限', itemId: 5437 });
   }
   return tabs;
@@ -146,7 +152,7 @@ function openGuide() {
   </div>
 
   <div v-else class="max-w-4xl w-full mx-auto flex flex-col gap-3">
-    <nav class="bg-white border border-[#EADFD9] rounded-xl p-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 shadow-2xs">
+    <nav class="bg-white border border-[#EADFD9] rounded-xl p-1.5 flex flex-col lg:flex-row lg:items-center justify-between gap-1.5 shadow-2xs">
       <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         <button
           v-for="tab in worldTabs"
@@ -168,13 +174,14 @@ function openGuide() {
             <Sun v-else-if="tab.id === 'environment'" class="w-3.5 h-3.5 text-[#739CBF]" />
             <Swords v-else-if="tab.id === 'bosses'" class="w-3.5 h-3.5 text-[#739CBF]" />
             <Users v-else-if="tab.id === 'npcs'" class="w-3.5 h-3.5 text-[#739CBF]" />
+            <Package v-else-if="tab.id === 'containers'" class="w-3.5 h-3.5 text-[#739CBF]" />
             <Sparkles v-else class="w-3.5 h-3.5 text-[#739CBF]" />
           </GuideIcon>
           <span>{{ tab.label }}</span>
         </button>
       </div>
 
-      <div class="flex items-center justify-end gap-1.5 shrink-0 sm:ml-auto">
+      <div class="flex items-center justify-end gap-1.5 shrink-0 lg:ml-auto border-t border-[#EADFD9]/60 pt-1.5 lg:border-t-0 lg:pt-0 lg:border-l lg:pl-2">
         <span
           v-if="store.worldModified"
           class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#F9D6DB]/60 border border-[#E598A3]/60 text-[#B84A5A]"
@@ -219,6 +226,10 @@ function openGuide() {
     />
     <WorldNpcsPanel
       v-else-if="store.worldActiveTab === 'npcs' && worldData.canEditProperties"
+      :standalone="standalone"
+    />
+    <WorldContainersPanel
+      v-else-if="store.worldActiveTab === 'containers' && worldData.canEditProperties && (worldData.canEditChests || worldData.canEditSigns)"
       :standalone="standalone"
     />
     <WorldJourneyPanel

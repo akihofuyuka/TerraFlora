@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { Sparkles, Swords } from 'lucide-vue-next';
+import { BookOpen, Flag, Sparkles, Swords } from 'lucide-vue-next';
 import { markWorldModified, showToast, store } from '@/store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
+import WorldKillsPanel from './WorldKillsPanel.vue';
+import WorldBestiaryPanel from './WorldBestiaryPanel.vue';
 
 defineProps<{
   standalone?: boolean;
@@ -14,12 +16,19 @@ defineProps<{
 const worldData = computed(() => store.worldData);
 const p = computed(() => store.worldData?.props ?? null);
 
-const activeSubTab = ref<'boss' | 'events'>('boss');
+const activeSubTab = ref<'boss' | 'events' | 'kills' | 'bestiary'>('boss');
 
-const subTabs = [
-  { id: 'boss' as const, label: '主线 Boss', itemId: 43 },
-  { id: 'events' as const, label: '事件与天界柱', itemId: 3601 },
-];
+const subTabs = computed(() => {
+  const tabs: Array<{ id: 'boss' | 'events' | 'kills' | 'bestiary'; label: string; itemId: number }> = [
+    { id: 'boss', label: 'Boss', itemId: 43 },
+    { id: 'events', label: '事件与天界柱', itemId: 3601 },
+    { id: 'kills', label: '击杀与旗帜', itemId: 1615 },
+  ];
+  if (worldData.value?.canEditBestiary) {
+    tabs.push({ id: 'bestiary', label: '怪物图鉴', itemId: 4767 });
+  }
+  return tabs;
+});
 
 const preHardmodeBosses = computed(() => [
   { key: 'downedSlimeKing' as const, label: '史莱姆王', minVersion: 118, itemId: 560 },
@@ -42,11 +51,11 @@ const hardmodeBosses = [
   { key: 'downedMechBoss2' as const, label: '双子魔眼', minVersion: 0, itemId: 544 },
   { key: 'downedMechBoss3' as const, label: '机械骷髅王', minVersion: 0, itemId: 557 },
   { key: 'downedMechBossAny' as const, label: '任意机械 Boss', minVersion: 0, itemId: 556 },
-  { key: 'downedPlantBoss' as const, label: '世纪之花', minVersion: 0, itemId: 1370 },
+  { key: 'downedPlantBoss' as const, label: '世纪之花', minVersion: 0, itemId: 2109 },
   { key: 'downedGolemBoss' as const, label: '石巨人', minVersion: 0, itemId: 1293 },
   { key: 'downedFishron' as const, label: '猪龙鱼公爵', minVersion: 131, itemId: 2673 },
   { key: 'downedEmpressOfLight' as const, label: '光之女皇', minVersion: 223, itemId: 4961 },
-  { key: 'downedAncientCultist' as const, label: '拜月教邪教徒', minVersion: 140, itemId: 3357 },
+  { key: 'downedAncientCultist' as const, label: '拜月教邪教徒', minVersion: 140, itemId: 3372 },
   { key: 'downedMoonlord' as const, label: '月亮领主', minVersion: 140, itemId: 3601 },
 ] as const;
 
@@ -61,9 +70,9 @@ const eventBosses = [
   { key: 'downedChristmasTree' as const, label: '常绿尖叫怪', minVersion: 140, itemId: 1962 },
   { key: 'downedChristmasSantank' as const, label: '圣诞坦克', minVersion: 140, itemId: 1961 },
   { key: 'downedChristmasIceQueen' as const, label: '冰雪女王', minVersion: 131, itemId: 1960 },
-  { key: 'downedDD2InvasionT1' as const, label: '撒旦军队 1 级', minVersion: 178, itemId: 3822 },
-  { key: 'downedDD2InvasionT2' as const, label: '撒旦军队 2 级', minVersion: 178, itemId: 3822 },
-  { key: 'downedDD2InvasionT3' as const, label: '撒旦军队 3 级', minVersion: 178, itemId: 3822 },
+  { key: 'downedDD2InvasionT1' as const, label: '撒旦军队 1 级', minVersion: 178, itemId: 3867 },
+  { key: 'downedDD2InvasionT2' as const, label: '撒旦军队 2 级', minVersion: 178, itemId: 3868 },
+  { key: 'downedDD2InvasionT3' as const, label: '撒旦军队 3 级', minVersion: 178, itemId: 3866 },
 ] as const;
 
 const pillarItems = [
@@ -157,6 +166,8 @@ function clearLunarEvent() {
       >
         <GuideIcon :item-id="tab.itemId" :size="15" :standalone="standalone">
           <Swords v-if="tab.id === 'boss'" class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Flag v-else-if="tab.id === 'kills'" class="w-3.5 h-3.5 text-[#739CBF]" />
+          <BookOpen v-else-if="tab.id === 'bestiary'" class="w-3.5 h-3.5 text-[#739CBF]" />
           <Sparkles v-else class="w-3.5 h-3.5 text-[#E598A3]" />
         </GuideIcon>
         <span>{{ tab.label }}</span>
@@ -166,13 +177,27 @@ function clearLunarEvent() {
     <Card class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <GuideIcon :item-id="activeSubTab === 'boss' ? 43 : 3601" :size="14" :standalone="standalone">
+          <GuideIcon
+            :item-id="activeSubTab === 'boss' ? 43 : activeSubTab === 'kills' ? 1615 : activeSubTab === 'bestiary' ? 4767 : 3601"
+            :size="14"
+            :standalone="standalone"
+          >
             <Swords class="w-3.5 h-3.5 text-[#739CBF]" />
           </GuideIcon>
-          <span>{{ activeSubTab === 'boss' ? '主线 Boss 击败进度' : '事件进度与天界柱' }}</span>
+          <span>
+            {{
+              activeSubTab === 'boss'
+                ? 'Boss 击败进度'
+                : activeSubTab === 'kills'
+                  ? '敌怪击杀数与旗帜记录'
+                  : activeSubTab === 'bestiary'
+                    ? '世界怪物图鉴编辑'
+                    : '事件进度与天界柱'
+            }}
+          </span>
         </CardTitle>
 
-        <div class="flex items-center gap-1.5">
+        <div v-if="activeSubTab === 'boss' || activeSubTab === 'events'" class="flex items-center gap-1.5">
           <Button
             variant="outline"
             size="xs"
@@ -251,7 +276,7 @@ function clearLunarEvent() {
         </div>
       </CardContent>
 
-      <CardContent v-else class="p-3 pt-0 grid grid-cols-1 lg:grid-cols-2 gap-3">
+      <CardContent v-else-if="activeSubTab === 'events'" class="p-3 pt-0 grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
           <span class="text-[11px] font-bold text-[#8E807C]">入侵与节日事件</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -329,6 +354,14 @@ function clearLunarEvent() {
             />
           </div>
         </div>
+      </CardContent>
+
+      <CardContent v-else-if="activeSubTab === 'kills'" class="p-3 pt-0">
+        <WorldKillsPanel :standalone="standalone" />
+      </CardContent>
+
+      <CardContent v-else-if="worldData.canEditBestiary" class="p-3 pt-0">
+        <WorldBestiaryPanel :standalone="standalone" />
       </CardContent>
     </Card>
   </div>
