@@ -700,7 +700,7 @@ export function setCreativePowerFloat(entries: WldCreativePowerEntry[], id: numb
   }
 }
 
-function createEmptyProperties(): WldWorldProperties {
+export function createEmptyProperties(): WldWorldProperties {
   return {
     worldName: "",
     seed: "",
@@ -1617,7 +1617,7 @@ export function serializeCreativePowersSection(entries: WldCreativePowerEntry[])
   return w.toUint8Array();
 }
 
-function serializeSectionHeaderBytes(
+export function serializeSectionHeaderBytes(
   version: number,
   edition: EditionType,
   fileType: number,
@@ -1642,7 +1642,7 @@ function serializeSectionHeaderBytes(
   return w.toUint8Array();
 }
 
-function serializeFooterBytes(worldName: string, worldId: number): Uint8Array {
+export function serializeFooterBytes(worldName: string, worldId: number): Uint8Array {
   const w = new BinaryWriter();
   w.writeBoolean(true);
   w.writeString(worldName);
@@ -2065,7 +2065,8 @@ export function buildPatchedWldBlob(
 export function buildEditedWldBlob(
   file: Blob,
   worldData: WldWorldData,
-  targetEdition: EditionType
+  targetEdition: EditionType,
+  overrideTilesBytes?: Uint8Array | null
 ): Blob {
   if (!worldData.canEditProperties || !worldData.props) {
     return buildPatchedWldBlob(file, worldData.magicOffset, targetEdition);
@@ -2077,6 +2078,10 @@ export function buildEditedWldBlob(
 
   const newHeaderBytes = serializeHeaderFlagsSection(p, worldData.version);
   sectionDeltas[0] = newHeaderBytes.length - (oldPtrs[1] - oldPtrs[0]);
+
+  if (overrideTilesBytes && oldPtrs.length >= 3) {
+    sectionDeltas[1] = overrideTilesBytes.length - (oldPtrs[2] - oldPtrs[1]);
+  }
 
   let newChestsBytes: Uint8Array | null = null;
   if (worldData.canEditChests && worldData.chests && oldPtrs.length >= 4) {
@@ -2172,6 +2177,7 @@ export function buildEditedWldBlob(
 
   // 按顺序透传或替换中间各区段（[ptr1..footerStart)）
   const replacements = new Map<number, Uint8Array>();
+  if (overrideTilesBytes && oldPtrs.length >= 3) replacements.set(1, overrideTilesBytes);
   if (newChestsBytes) replacements.set(2, newChestsBytes);
   if (newSignsBytes) replacements.set(3, newSignsBytes);
   if (newNpcsBytes) replacements.set(4, newNpcsBytes);
@@ -2208,7 +2214,8 @@ export async function buildConvertedWldBlob(
   file: Blob,
   worldData: WldWorldData,
   targetEdition: EditionType,
-  targetVersion?: number
+  targetVersion?: number,
+  overrideTilesBytes?: Uint8Array | null
 ): Promise<{ blob: Blob; report: WldConvertReport | null }> {
   const effectiveVersion = targetVersion ?? worldData.version;
   const srcEdition: EditionType = worldData.edition === "xindong" ? "xindong" : "relogic";
@@ -2221,7 +2228,7 @@ export async function buildConvertedWldBlob(
 
   if (effectiveVersion === worldData.version && !needsCrossEditionSanitize) {
     return {
-      blob: buildEditedWldBlob(file, worldData, targetEdition),
+      blob: buildEditedWldBlob(file, worldData, targetEdition, overrideTilesBytes),
       report: null,
     };
   }
@@ -2272,9 +2279,10 @@ export async function buildConvertedWldBlob(
       dstLimits.wallCount < srcLimits.wallCount ||
       checkVanillaFrameBounds)
   ) {
-    const rawTilesBuf = await file.slice(oldPtrs[1], oldPtrs[2]).arrayBuffer();
+    const srcTiles =
+      overrideTilesBytes ?? new Uint8Array(await file.slice(oldPtrs[1], oldPtrs[2]).arrayBuffer());
     const res = sanitizeTilesSection(
-      new Uint8Array(rawTilesBuf),
+      srcTiles,
       worldData.rawTileFrameImportant,
       dstLimits.tileCount,
       dstLimits.wallCount,
@@ -2287,7 +2295,11 @@ export async function buildConvertedWldBlob(
     clearedContainerCoords = res.clearedContainerCoords;
     if (res.modified) {
       replacements.set(1, res.bytes);
+    } else if (overrideTilesBytes) {
+      replacements.set(1, overrideTilesBytes);
     }
+  } else if (overrideTilesBytes && oldPtrs.length >= 3) {
+    replacements.set(1, overrideTilesBytes);
   }
 
   // Section 2: Chests

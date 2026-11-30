@@ -267,15 +267,15 @@ async function generatePreview() {
     }
     palette.value = pal;
 
-    const ptr1 = w.sectionPointers[1];
-    const ptr2 = w.sectionPointers[2];
-    const sec1Buf = await file.slice(ptr1, ptr2).arrayBuffer();
+    const sec1Bytes =
+      store.worldModifiedTiles ??
+      new Uint8Array(await file.slice(w.sectionPointers[1], w.sectionPointers[2]).arrayBuffer());
     if (token !== renderToken) return;
 
     const width = w.maxTilesX ?? w.props.maxTilesX;
     const height = w.maxTilesY ?? w.props.maxTilesY;
     const rendered = renderWorldMap(
-      new Uint8Array(sec1Buf),
+      sec1Bytes,
       w.rawTileFrameImportant,
       width,
       height,
@@ -502,7 +502,7 @@ watch([showMarkers, showNpcs, showChests, showSigns], () => {
 });
 
 watch(
-  () => [worldFile.value, worldData.value?.worldName, worldData.value?.version],
+  () => [worldFile.value, worldData.value?.worldName, worldData.value?.version, store.worldTilesRevision],
   () => {
     generatePreview();
   }
