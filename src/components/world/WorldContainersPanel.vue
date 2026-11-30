@@ -1,14 +1,19 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { FileText, Package, Search, Trash2 } from 'lucide-vue-next';
-import { markWorldModified, showToast, store } from '@/store';
+import { markWorldModified, resolveSmartGodPrefix, showToast, store } from '@/store';
 import type { WldChest } from '@/core/wld';
+import { GOD_PREFIX_SHORTCUTS } from '@/data/prefixes';
 import { useVirtualGrid } from '@/composables/useVirtualGrid';
+import { getItemCategoryLabel, getItemRarityColor } from '@/utils/itemUi';
+import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppModal from '@/components/ui/AppModal.vue';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
+import ItemSearchList from '@/components/ItemSearchList.vue';
+import PrefixPickerModal from '@/components/PrefixPickerModal.vue';
 
 const props = defineProps<{
   standalone?: boolean;
@@ -92,8 +97,8 @@ watch([chestQuery, chestFilter], () => {
 // 箱子弹窗编辑状态
 const activeChestIdx = ref<number | null>(null);
 const activeSlotIdx = ref(0);
-const itemSearchModalOpen = ref(false);
-const itemSearchQuery = ref('');
+const prefixModalOpen = ref(false);
+const itemSearchRef = ref<InstanceType<typeof ItemSearchList> | null>(null);
 
 const activeChest = computed(() =>
   activeChestIdx.value !== null ? chests.value[activeChestIdx.value] ?? null : null
@@ -103,24 +108,20 @@ const activeSlot = computed(() =>
   activeChest.value ? activeChest.value.items[activeSlotIdx.value] ?? null : null
 );
 
-const filteredDbItems = computed(() => {
-  const q = itemSearchQuery.value.trim().toLowerCase();
-  const list = store.itemsList;
-  if (!q) return list.slice(0, 60);
-  const out = [];
-  for (const it of list) {
-    if (
-      String(it.id) === q ||
-      it.name.toLowerCase().includes(q) ||
-      it.en.toLowerCase().includes(q) ||
-      it.py.toLowerCase().includes(q) ||
-      it.pys.toLowerCase().includes(q)
-    ) {
-      out.push(it);
-      if (out.length >= 60) break;
-    }
+const activeSlotMeta = computed(() => {
+  if (!activeSlot.value || activeSlot.value.id <= 0 || activeSlot.value.stack <= 0) return null;
+  return store.itemsMap.get(activeSlot.value.id) ?? null;
+});
+
+const activeSlotPrefix = computed(() => {
+  if (!activeSlot.value || activeSlot.value.prefix <= 0) return null;
+  return store.prefixesMap.get(activeSlot.value.prefix) ?? null;
+});
+
+watch(activeChestIdx, (idx) => {
+  if (idx !== null) {
+    nextTick(() => itemSearchRef.value?.syncHeight());
   }
-  return out;
 });
 
 function openChestModal(idx: number) {
@@ -141,33 +142,47 @@ function clearWholeChest() {
   showToast('已清空该箱子内的全部物品');
 }
 
-function updateSlotId(rawId: number) {
-  if (!activeChest.value) return;
-  const cleanId = Math.max(0, Number.isFinite(rawId) ? Math.trunc(rawId) : 0);
-  const cur = activeChest.value.items[activeSlotIdx.value];
-  if (cleanId <= 0) {
-    activeChest.value.items[activeSlotIdx.value] = { id: 0, stack: 0, prefix: 0 };
-  } else {
-    activeChest.value.items[activeSlotIdx.value] = {
-      id: cleanId,
-      stack: cur && cur.stack > 0 ? cur.stack : 1,
-      prefix: cur?.prefix ?? 0,
-    };
-  }
+function changeChestStack(delta: number) {
+  if (!activeSlot.value || activeSlot.value.id <= 0) return;
+  activeSlot.value.stack = Math.max(1, Math.min(32767, (activeSlot.value.stack || 1) + delta));
   markWorldModified();
 }
 
-function pickDbItem(itemId: number, defaultStack: number) {
+function maxChestSlotStack() {
+  if (!activeSlot.value || activeSlot.value.id <= 0) return;
+  const maxStack = activeSlotMeta.value ? Math.min(32767, activeSlotMeta.value.stack) : 9999;
+  activeSlot.value.stack = maxStack;
+  markWorldModified();
+  showToast(`已补满堆叠数量 (${maxStack})`);
+}
+
+function applyChestSmartGodPrefix() {
+  if (!activeSlot.value || activeSlot.value.id <= 0) return;
+  const { prefixId, prefixName } = resolveSmartGodPrefix(activeSlot.value.id);
+  activeSlot.value.prefix = prefixId;
+  markWorldModified();
+  showToast(`已赋予最强词缀: ${prefixName}`);
+}
+
+function applyChestPrefix(prefixId: number) {
+  if (!activeSlot.value || activeSlot.value.id <= 0) return;
+  activeSlot.value.prefix = prefixId;
+  markWorldModified();
+  const pfx = store.prefixesMap.get(prefixId);
+  showToast(prefixId > 0 ? `已赋予词缀: ${pfx ? pfx.name : prefixId}` : '已清除附魔词缀');
+}
+
+function pickDbItem(itemId: number) {
   if (!activeChest.value) return;
-  const cur = activeChest.value.items[activeSlotIdx.value];
+  const it = store.itemsMap.get(itemId);
+  const defaultStack = it ? (it.cat === 'armor' || it.cat === 'accessory' ? 1 : Math.min(it.stack, 9999)) : 1;
   activeChest.value.items[activeSlotIdx.value] = {
     id: itemId,
-    stack: cur && cur.stack > 0 ? Math.min(defaultStack || 9999, cur.stack) : 1,
-    prefix: cur?.prefix ?? 0,
+    stack: defaultStack,
+    prefix: 0,
   };
   markWorldModified();
-  itemSearchModalOpen.value = false;
-  itemSearchQuery.value = '';
+  showToast(`已填入槽位 #${activeSlotIdx.value + 1}: ${it ? it.name : itemId}`);
 }
 
 // 告示牌检索
@@ -391,8 +406,9 @@ const filteredSigns = computed(() => {
       :open="activeChest !== null"
       :title="activeChest ? `编辑箱子 #${(activeChestIdx ?? 0) + 1}` : '编辑箱子'"
       :subtitle="activeChest ? `图块坐标 (${activeChest.x}, ${activeChest.y}) · 共 ${activeChest.maxItems} 格` : undefined"
-      max-width-class="max-w-2xl"
-      body-class="p-3 overflow-y-auto overscroll-contain flex flex-col gap-3"
+      max-width-class="max-w-4xl"
+      panel-class="max-h-[90dvh]"
+      body-class="p-3 overflow-y-auto overscroll-contain flex-1 min-h-0"
       @close="activeChestIdx = null"
     >
       <template #icon>
@@ -401,176 +417,218 @@ const filteredSigns = computed(() => {
         </GuideIcon>
       </template>
 
-      <template v-if="activeChest">
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="font-semibold text-[#4A3F3D] shrink-0">箱子名称</span>
-          <Input
-            :model-value="activeChest.name"
-            type="text"
-            placeholder="未命名箱子"
-            class="h-7 flex-1 min-w-[160px] text-xs bg-[#FFF7F2] border-[#EADFD9] text-[#4A3F3D]"
-            @update:model-value="(val: string | number) => { if (activeChest) { activeChest.name = String(val); markWorldModified(); } }"
-          />
-          <Button
-            variant="outline"
-            size="xs"
-            class="h-7 px-2 border-[#EADFD9] bg-white text-[#B84A5A] hover:bg-[#FDECEF] gap-1"
-            @click="clearWholeChest"
-          >
-            <Trash2 class="w-3 h-3" />
-            <span>清空此箱</span>
-          </Button>
-        </div>
+      <div v-if="activeChest" class="grid grid-cols-1 md:grid-cols-[1fr_320px] gap-3 items-start">
+        <div class="flex flex-col gap-3 min-w-0">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-semibold text-[#4A3F3D] shrink-0">箱子名称</span>
+            <Input
+              :model-value="activeChest.name"
+              type="text"
+              placeholder="未命名箱子"
+              class="h-7 flex-1 min-w-[160px] text-xs bg-[#FFF7F2] border-[#EADFD9] text-[#4A3F3D]"
+              @update:model-value="(val: string | number) => { if (activeChest) { activeChest.name = String(val); markWorldModified(); } }"
+            />
+            <Button
+              variant="outline"
+              size="xs"
+              class="h-7 px-2 border-[#EADFD9] bg-white text-[#B84A5A] hover:bg-[#FDECEF] gap-1"
+              @click="clearWholeChest"
+            >
+              <Trash2 class="w-3 h-3" />
+              <span>清空此箱</span>
+            </Button>
+          </div>
 
-        <div class="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
-          <button
-            v-for="(slot, sIdx) in activeChest.items"
-            :key="sIdx"
-            type="button"
-            :title="slot.stack > 0 ? `${getPrefixName(slot.prefix)} ${getItemName(slot.id)} ×${slot.stack}` : `空槽位 #${sIdx + 1}`"
-            :class="[
-              'relative h-12 rounded-lg border flex flex-col items-center justify-center p-1 transition-all cursor-pointer',
-              activeSlotIdx === sIdx
-                ? 'bg-[#EEF4F9] border-[#739CBF] ring-1 ring-[#739CBF] shadow-2xs'
-                : 'bg-[#FFF7F2] border-[#EADFD9] hover:bg-[#EFE7E2]',
-            ]"
-            @click="activeSlotIdx = sIdx"
-          >
-            <template v-if="slot.stack > 0 && slot.id > 0">
-              <GuideIcon :item-id="slot.id" :size="20" :standalone="standalone">
-                <span class="text-[10px] font-mono text-[#2F658D]">#{{ slot.id }}</span>
-              </GuideIcon>
-              <span
-                v-if="slot.stack > 1"
-                class="absolute bottom-0.5 right-1 text-[9px] font-mono font-bold text-[#4A3F3D]"
-              >
-                {{ slot.stack }}
-              </span>
-            </template>
-            <span v-else class="text-[9px] font-mono text-[#8E807C]/50">{{ sIdx + 1 }}</span>
-          </button>
-        </div>
+          <div class="grid grid-cols-5 sm:grid-cols-8 gap-1.5">
+            <button
+              v-for="(slot, sIdx) in activeChest.items"
+              :key="sIdx"
+              type="button"
+              :title="slot.stack > 0 ? `${getPrefixName(slot.prefix)} ${getItemName(slot.id)} ×${slot.stack}` : `空槽位 #${sIdx + 1}`"
+              :class="[
+                'relative h-12 rounded-lg border flex flex-col items-center justify-center p-1 transition-all cursor-pointer',
+                activeSlotIdx === sIdx
+                  ? 'bg-[#EEF4F9] border-[#739CBF] ring-1 ring-[#739CBF] shadow-2xs'
+                  : 'bg-[#FFF7F2] border-[#EADFD9] hover:bg-[#EFE7E2]',
+              ]"
+              @click="activeSlotIdx = sIdx"
+            >
+              <template v-if="slot.stack > 0 && slot.id > 0">
+                <GuideIcon :item-id="slot.id" :size="24" :standalone="standalone">
+                  <span class="text-[10px] font-mono text-[#2F658D]">#{{ slot.id }}</span>
+                </GuideIcon>
+                <span
+                  v-if="slot.stack > 1"
+                  class="absolute bottom-0.5 right-1 text-[9px] font-mono font-bold text-[#4A3F3D] drop-shadow-[0_1px_1px_rgba(255,255,255,0.95)]"
+                >
+                  {{ slot.stack }}
+                </span>
+              </template>
+              <span v-else class="text-[9px] font-mono text-[#8E807C]/50">{{ sIdx + 1 }}</span>
+            </button>
+          </div>
 
-        <div
-          v-if="activeSlot"
-          class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-col gap-2 text-xs"
-        >
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-bold text-[#4A3F3D]">
-              槽位 #{{ activeSlotIdx + 1 }}：
-              <span class="text-[#2F658D]">
-                {{ activeSlot.stack > 0 && activeSlot.id > 0 ? getItemName(activeSlot.id) : '空' }}
-              </span>
-            </span>
-            <div class="flex items-center gap-1.5">
+          <div
+            v-if="activeSlot"
+            class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-col gap-2.5 text-xs"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div
+                  v-if="activeSlot.id > 0 && activeSlot.stack > 0"
+                  class="w-10 h-10 rounded-lg bg-white border border-[#EADFD9] flex items-center justify-center shrink-0"
+                >
+                  <GuideIcon :item-id="activeSlot.id" :size="28" :standalone="standalone">
+                    <span class="text-[10px] font-mono text-[#2F658D]">#{{ activeSlot.id }}</span>
+                  </GuideIcon>
+                </div>
+                <div
+                  v-else
+                  class="w-10 h-10 rounded-lg bg-white border border-dashed border-[#EADFD9] flex items-center justify-center text-[11px] text-[#8E807C] shrink-0"
+                >
+                  空
+                </div>
+
+                <div class="flex flex-col min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span
+                      class="font-bold text-sm leading-tight truncate"
+                      :style="{ color: activeSlotMeta ? getItemRarityColor(activeSlotMeta.rarity) : '#4A3F3D' }"
+                    >
+                      <span v-if="activeSlotPrefix" class="text-[#739CBF] font-bold">{{ activeSlotPrefix.name }} </span>
+                      {{ activeSlot.id > 0 && activeSlot.stack > 0 ? getItemName(activeSlot.id) : `槽位 #${activeSlotIdx + 1} (空)` }}
+                    </span>
+                    <Badge
+                      v-if="activeSlotMeta"
+                      variant="secondary"
+                      class="text-[10px] px-1.5 py-0 h-4 bg-[#F9D6DB]/50 text-[#4A3F3D] border-[#EADFD9]"
+                    >
+                      {{ getItemCategoryLabel(activeSlotMeta.cat) }}
+                    </Badge>
+                  </div>
+                  <span class="text-[11px] font-mono text-[#8E807C]">
+                    槽位 #{{ activeSlotIdx + 1 }}{{ activeSlot.id > 0 ? ` · ID #${activeSlot.id}` : ' · 点击右侧物品库填入' }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[#EADFD9]">
               <Button
-                v-if="store.itemsList.length > 0"
-                variant="secondary"
+                v-if="activeSlot.id > 0 && activeSlot.stack > 0"
+                variant="outline"
                 size="xs"
-                class="h-6 px-2 text-[11px] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#dce9f5]"
-                @click="itemSearchModalOpen = true"
+                class="h-7 text-xs font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60 px-1"
+                @click="applyChestSmartGodPrefix"
               >
-                选择物品
+                最强词缀
+              </Button>
+              <Button
+                v-if="activeSlot.id > 0 && activeSlot.stack > 0"
+                variant="outline"
+                size="xs"
+                class="h-7 text-xs font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60 px-1"
+                @click="maxChestSlotStack"
+              >
+                满堆叠
               </Button>
               <Button
                 variant="outline"
                 size="xs"
-                class="h-6 px-2 text-[11px] border-[#EADFD9] bg-white text-[#8E807C]"
+                class="h-7 text-xs font-semibold btn-danger-soft px-1"
                 @click="clearChestSlot(activeSlotIdx)"
               >
                 清空此格
               </Button>
             </div>
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-white border border-[#EADFD9]">
-              <span class="text-[#8E807C] shrink-0">物品 ID</span>
-              <input
-                :value="activeSlot.id"
-                type="number"
-                min="0"
-                class="w-20 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
-                @input="updateSlotId(Number(($event.target as HTMLInputElement).value))"
-              />
-            </label>
+            <div v-if="activeSlot.id > 0 && activeSlot.stack > 0" class="flex flex-col gap-2 pt-1 border-t border-[#EADFD9]">
+              <div class="grid grid-cols-2 gap-2 items-end">
+                <div class="flex flex-col gap-1">
+                  <span class="text-[11px] font-semibold text-[#8E807C]">堆叠数量</span>
+                  <div class="flex items-center gap-1">
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      class="w-7 h-7 p-0 border-[#EADFD9] bg-white text-[#4A3F3D] shrink-0"
+                      @click="changeChestStack(-1)"
+                    >
+                      -
+                    </Button>
+                    <input
+                      :value="activeSlot.stack"
+                      type="number"
+                      min="1"
+                      max="32767"
+                      class="flex-1 min-w-0 h-7 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                      @input="activeSlot.stack = Math.max(1, Math.min(32767, Number(($event.target as HTMLInputElement).value) || 1)); markWorldModified()"
+                    />
+                    <Button
+                      variant="outline"
+                      size="xs"
+                      class="w-7 h-7 p-0 border-[#EADFD9] bg-white text-[#4A3F3D] shrink-0"
+                      @click="changeChestStack(1)"
+                    >
+                      +
+                    </Button>
+                  </div>
+                </div>
 
-            <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-white border border-[#EADFD9]">
-              <span class="text-[#8E807C] shrink-0">数量</span>
-              <input
-                :value="activeSlot.stack"
-                type="number"
-                min="0"
-                max="32767"
-                :disabled="activeSlot.id <= 0"
-                class="w-20 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none disabled:opacity-50"
-                @input="activeSlot.stack = Math.max(0, Math.min(32767, Number(($event.target as HTMLInputElement).value) || 0)); markWorldModified()"
-              />
-            </label>
+                <div class="flex flex-col gap-1 min-w-0">
+                  <span class="text-[11px] font-semibold text-[#8E807C]">附魔词缀</span>
+                  <button
+                    type="button"
+                    class="flex items-center justify-between h-7 px-2 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2] transition-colors cursor-pointer text-xs font-semibold text-[#4A3F3D] w-full shadow-2xs truncate"
+                    @click="prefixModalOpen = true"
+                  >
+                    <span class="truncate">
+                      {{ activeSlot.prefix > 0 ? (activeSlotPrefix?.name || `词缀 #${activeSlot.prefix}`) : '无词缀' }}
+                    </span>
+                    <span class="text-[10px] font-mono text-[#8E807C] ml-1 shrink-0">
+                      {{ activeSlot.prefix > 0 ? `#${activeSlot.prefix}` : '选择' }}
+                    </span>
+                  </button>
+                </div>
+              </div>
 
-            <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-white border border-[#EADFD9]">
-              <span class="text-[#8E807C] shrink-0">词缀</span>
-              <select
-                v-if="store.prefixesList.length > 0"
-                :value="activeSlot.prefix"
-                :disabled="activeSlot.id <= 0"
-                class="flex-1 min-w-0 h-6 rounded border border-[#EADFD9] bg-[#FFF7F2] text-[11px] font-semibold text-[#4A3F3D] outline-none"
-                @change="activeSlot.prefix = Number(($event.target as HTMLSelectElement).value); markWorldModified()"
-              >
-                <option :value="0">无词缀</option>
-                <option v-for="pfx in store.prefixesList" :key="pfx.id" :value="pfx.id">
-                  #{{ pfx.id }} {{ pfx.name }}
-                </option>
-              </select>
-              <input
-                v-else
-                :value="activeSlot.prefix"
-                type="number"
-                min="0"
-                max="255"
-                :disabled="activeSlot.id <= 0"
-                class="w-16 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none disabled:opacity-50"
-                @input="activeSlot.prefix = Math.max(0, Math.min(255, Number(($event.target as HTMLInputElement).value) || 0)); markWorldModified()"
-              />
-            </label>
+              <div class="flex flex-col gap-1">
+                <span class="text-[11px] font-semibold text-[#8E807C]">快捷词缀</span>
+                <div class="flex flex-wrap gap-1">
+                  <button
+                    v-for="gp in GOD_PREFIX_SHORTCUTS"
+                    :key="gp.id"
+                    type="button"
+                    :class="[
+                      'text-[10px] px-1.5 py-0.5 rounded-md font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0',
+                      activeSlot.prefix === gp.id
+                        ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
+                        : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#F9D6DB]/60'
+                    ]"
+                    @click="applyChestPrefix(gp.id)"
+                  >
+                    {{ gp.label }}
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      </template>
-    </AppModal>
 
-    <AppModal
-      :open="itemSearchModalOpen"
-      title="选择放入箱子的物品"
-      max-width-class="max-w-lg"
-      z-index-class="z-[80]"
-      body-class="p-2.5 overflow-y-auto overscroll-contain flex flex-col gap-2"
-      @close="itemSearchModalOpen = false; itemSearchQuery = ''"
-    >
-      <div class="relative shrink-0">
-        <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-        <Input
-          v-model="itemSearchQuery"
-          type="text"
-          placeholder="搜索物品中文名、英文名、拼音或 ID..."
-          class="h-8 pl-8 text-xs bg-[#FFF7F2] border-[#EADFD9] text-[#4A3F3D]"
+        <ItemSearchList
+          ref="itemSearchRef"
+          compact
+          list-class="h-[260px] md:h-[420px]"
+          @pick="pickDbItem"
         />
       </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-        <button
-          v-for="it in filteredDbItems"
-          :key="it.id"
-          type="button"
-          class="p-1.5 rounded-lg border border-[#EADFD9] bg-[#FFF7F2] hover:bg-[#EFE7E2] text-left flex items-center gap-2 transition-colors cursor-pointer"
-          @click="pickDbItem(it.id, it.stack)"
-        >
-          <div class="w-6 h-6 rounded bg-white border border-[#EADFD9] flex items-center justify-center shrink-0">
-            <GuideIcon :item-id="it.id" :size="18" :standalone="standalone" />
-          </div>
-          <span class="text-xs font-semibold text-[#4A3F3D] truncate flex-1">{{ it.name }}</span>
-          <span class="text-[10px] font-mono text-[#8E807C] shrink-0">#{{ it.id }}</span>
-        </button>
-      </div>
     </AppModal>
+
+    <PrefixPickerModal
+      :open="Boolean(prefixModalOpen && activeSlot && activeSlot.id > 0)"
+      :current-prefix="activeSlot?.prefix ?? 0"
+      z-index-class="z-[85]"
+      @close="prefixModalOpen = false"
+      @select="applyChestPrefix"
+    />
   </div>
 </template>
