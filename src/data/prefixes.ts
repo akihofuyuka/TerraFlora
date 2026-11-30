@@ -101,3 +101,16 @@ export const PREFIX_STATS: Record<number, string> = {
   96: "+5 仆从标记伤害",
   97: "+25% 击退"
 };
+
+export const GOD_PREFIX_SHORTCUTS: ReadonlyArray<{ id: number; label: string }> = [
+  { id: 81, label: '传奇 (近战)' },
+  { id: 84, label: '传奇 (鞭类)' },
+  { id: 82, label: '虚幻 (远程)' },
+  { id: 83, label: '神话 (魔法)' },
+  { id: 57, label: '无情 (召唤)' },
+  { id: 65, label: '护佑 (+4防)' },
+  { id: 72, label: '险恶 (+4%伤)' },
+  { id: 68, label: '幸运 (+4%暴)' },
+  { id: 76, label: '迅捷 (+4%速)' },
+  { id: 66, label: '奥秘 (+20魔)' },
+];
