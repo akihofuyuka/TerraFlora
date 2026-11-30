@@ -4,7 +4,7 @@ import { store } from '@/store';
 import { drawCharacterAvatar, initAvatarAssets, type ArmorDataFile } from '@/utils/avatar';
 import { Button } from '@/components/ui/button';
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     compact?: boolean;
     scale?: number;

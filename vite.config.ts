@@ -5,7 +5,7 @@ import vue from '@vitejs/plugin-vue';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const pkg = JSON.parse(
-  fs.readFileSync(path.resolve(import.meta.dirname || process.cwd(), 'package.json'), 'utf8')
+  fs.readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8')
 );
 
 export default defineConfig({
@@ -15,7 +15,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(import.meta.dirname || process.cwd(), './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   plugins: [

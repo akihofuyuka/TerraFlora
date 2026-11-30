@@ -4,7 +4,7 @@ import { defineConfig, type Plugin } from 'vite';
 import vue from '@vitejs/plugin-vue';
 
 const pkg = JSON.parse(
-  fs.readFileSync(path.resolve(import.meta.dirname || process.cwd(), 'package.json'), 'utf8')
+  fs.readFileSync(path.resolve(import.meta.dirname, 'package.json'), 'utf8')
 );
 
 /**
@@ -64,7 +64,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(import.meta.dirname || process.cwd(), './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   plugins: [vue(), inlineSingleFilePlugin('terraria-guide.html')],
@@ -75,7 +75,7 @@ export default defineConfig({
     assetsInlineLimit: 100_000_000,
     cssCodeSplit: false,
     rollupOptions: {
-      input: path.resolve(import.meta.dirname || process.cwd(), 'guide-standalone.html'),
+      input: path.resolve(import.meta.dirname, 'guide-standalone.html'),
       output: {
         format: 'iife',
       },
