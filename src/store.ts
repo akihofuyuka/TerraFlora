@@ -167,8 +167,10 @@ export interface StoreState {
   worldData: WldWorldData | null;
   worldTargetEdition: EditionType;
   worldTargetVersion: number;
-  worldActiveTab: "basic" | "environment" | "bosses" | "npcs" | "containers" | "journey";
+  worldActiveTab: "basic" | "environment" | "bosses" | "npcs" | "journey" | "containers" | "tools";
   worldModified: boolean;
+  worldModifiedTiles: Uint8Array | null;
+  worldTilesRevision: number;
   worldMeta: WorldMetaData | null;
   worldMapPalette: WldMapPalette | null;
   itemPickerOpen: boolean;
@@ -220,6 +222,8 @@ export const store = reactive<StoreState>({
   worldTargetVersion: 329,
   worldActiveTab: "basic",
   worldModified: false,
+  worldModifiedTiles: null,
+  worldTilesRevision: 0,
   worldMeta: null,
   worldMapPalette: null,
   itemPickerOpen: false,
@@ -673,6 +677,8 @@ export async function loadWldFile(file: File) {
     store.worldTargetVersion = data.version > 0 ? data.version : 329;
     store.worldActiveTab = 'basic';
     store.worldModified = false;
+    store.worldModifiedTiles = null;
+    store.worldTilesRevision = 0;
 
     const editionLabel = data.edition === 'xindong' ? '国服' : data.edition === 'relogic' ? '国际服' : '未知版本';
     if (!data.canEditProperties) {
@@ -720,6 +726,14 @@ export function markWorldModified() {
   store.worldModified = true;
 }
 
+export function setWorldModifiedTiles(bytes: Uint8Array | null, markModified = true) {
+  store.worldModifiedTiles = bytes ? markRaw(bytes) : null;
+  store.worldTilesRevision++;
+  if (markModified && store.worldData) {
+    store.worldModified = true;
+  }
+}
+
 /**
  * 导出修改或跨版本转换后的 .wld 地图文件
  */
@@ -734,7 +748,8 @@ export async function exportWldFile() {
       store.worldFile,
       store.worldData,
       store.worldTargetEdition,
-      store.worldTargetVersion
+      store.worldTargetVersion,
+      store.worldModifiedTiles
     );
     const rawName = store.worldData.fileName || 'world.wld';
     const outName = rawName.toLowerCase().endsWith('.wld') ? rawName : `${rawName}.wld`;
@@ -789,6 +804,8 @@ export function closeWldFile() {
   store.worldData = null;
   store.worldTargetVersion = 329;
   store.worldModified = false;
+  store.worldModifiedTiles = null;
+  store.worldTilesRevision = 0;
   store.worldActiveTab = 'basic';
 }
 
@@ -1175,37 +1192,32 @@ export function maxStackSelectedSlot() {
   showToast(`已设为满堆叠 (${max})`);
 }
 
-/**
- * 智能一键最强词缀
- */
-export function applySmartGodPrefix() {
-  if (!store.selectedSlot || store.selectedSlot.item.id <= 0) return;
-  const it = store.itemsMap.get(store.selectedSlot.item.id);
+/** 按物品分类与名称推断最合适的毕业词缀 */
+export function resolveSmartGodPrefix(itemId: number): { prefixId: number; prefixName: string } {
+  const it = store.itemsMap.get(itemId);
   const cat = it ? it.cat : "";
 
-  let prefixId = 81; // 默认传奇
-  let prefixName = "传奇";
-
   if (cat === "accessory") {
-    prefixId = 72; // 险恶
-    prefixName = "险恶";
-  } else if (cat === "weapon") {
+    return { prefixId: 72, prefixName: "险恶" };
+  }
+  if (cat === "weapon") {
     const name = it ? (it.name + " " + it.en).toLowerCase() : "";
     if (name.includes("bow") || name.includes("gun") || name.includes("rifle") || name.includes("弓") || name.includes("枪") || name.includes("炮")) {
-      prefixId = 82; // 虚幻
-      prefixName = "虚幻";
-    } else if (name.includes("staff") || name.includes("wand") || name.includes("tome") || name.includes("法杖") || name.includes("魔杖") || name.includes("书")) {
-      prefixId = 83; // 神话
-      prefixName = "神话";
-    } else if (name.includes("summon") || name.includes("whip") || name.includes("召唤") || name.includes("鞭")) {
-      prefixId = 57; // 无情
-      prefixName = "无情";
-    } else {
-      prefixId = 81; // 传奇
-      prefixName = "传奇";
+      return { prefixId: 82, prefixName: "虚幻" };
+    }
+    if (name.includes("staff") || name.includes("wand") || name.includes("tome") || name.includes("法杖") || name.includes("魔杖") || name.includes("书")) {
+      return { prefixId: 83, prefixName: "神话" };
+    }
+    if (name.includes("summon") || name.includes("whip") || name.includes("召唤") || name.includes("鞭")) {
+      return { prefixId: 57, prefixName: "无情" };
     }
   }
+  return { prefixId: 81, prefixName: "传奇" };
+}
 
+export function applySmartGodPrefix() {
+  if (!store.selectedSlot || store.selectedSlot.item.id <= 0) return;
+  const { prefixId, prefixName } = resolveSmartGodPrefix(store.selectedSlot.item.id);
   updateSelectedSlot({ prefix: prefixId });
   showToast(`已赋予最强词缀: ${prefixName}`);
 }

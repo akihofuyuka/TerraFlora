@@ -11,6 +11,7 @@ import {
   Sun,
   Swords,
   Users,
+  Wrench,
   X,
 } from 'lucide-vue-next';
 import {
@@ -29,6 +30,7 @@ import WorldBossesPanel from './WorldBossesPanel.vue';
 import WorldNpcsPanel from './WorldNpcsPanel.vue';
 import WorldContainersPanel from './WorldContainersPanel.vue';
 import WorldJourneyPanel from './WorldJourneyPanel.vue';
+import WorldToolsPanel from './WorldToolsPanel.vue';
 
 const props = defineProps<{
   standalone?: boolean;
@@ -43,7 +45,7 @@ const worldTabs = computed(() => {
   const w = worldData.value;
   const canEdit = Boolean(w?.canEditProperties);
   const tabs: Array<{
-    id: 'basic' | 'environment' | 'bosses' | 'npcs' | 'containers' | 'journey';
+    id: 'basic' | 'environment' | 'bosses' | 'npcs' | 'journey' | 'containers' | 'tools';
     label: string;
     itemId: number;
     disabled?: boolean;
@@ -53,11 +55,14 @@ const worldTabs = computed(() => {
     { id: 'bosses', label: 'Boss 与图鉴', itemId: 43, disabled: !canEdit },
     { id: 'npcs', label: '城镇 NPC', itemId: 4382, disabled: !canEdit },
   ];
+  if (canEdit && w?.hasCreativePowers) {
+    tabs.push({ id: 'journey', label: '旅途权限', itemId: 5437 });
+  }
   if (canEdit && (w?.canEditChests || w?.canEditSigns)) {
     tabs.push({ id: 'containers', label: '箱子与标牌', itemId: 48 });
   }
-  if (canEdit && w?.hasCreativePowers) {
-    tabs.push({ id: 'journey', label: '旅途权限', itemId: 5437 });
+  if (canEdit) {
+    tabs.push({ id: 'tools', label: '快捷工具', itemId: 779 });
   }
   return tabs;
 });
@@ -175,6 +180,7 @@ function openGuide() {
             <Swords v-else-if="tab.id === 'bosses'" class="w-3.5 h-3.5 text-[#739CBF]" />
             <Users v-else-if="tab.id === 'npcs'" class="w-3.5 h-3.5 text-[#739CBF]" />
             <Package v-else-if="tab.id === 'containers'" class="w-3.5 h-3.5 text-[#739CBF]" />
+            <Wrench v-else-if="tab.id === 'tools'" class="w-3.5 h-3.5 text-[#739CBF]" />
             <Sparkles v-else class="w-3.5 h-3.5 text-[#739CBF]" />
           </GuideIcon>
           <span>{{ tab.label }}</span>
@@ -234,6 +240,10 @@ function openGuide() {
     />
     <WorldJourneyPanel
       v-else-if="store.worldActiveTab === 'journey' && worldData.canEditProperties && worldData.hasCreativePowers"
+      :standalone="standalone"
+    />
+    <WorldToolsPanel
+      v-else-if="store.worldActiveTab === 'tools' && worldData.canEditProperties"
       :standalone="standalone"
     />
 
