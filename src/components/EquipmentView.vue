@@ -50,12 +50,6 @@ const activeLoadoutNum = computed(() => {
   return typeof currentTab.value === 'number' ? currentTab.value : (store.loadoutTab ?? 0);
 });
 
-// 当前查看的配置是否为游戏当前生效配置
-const isCurrentLoadoutActive = computed(() => {
-  if (currentTab.value === 'misc') return false;
-  return (store.player?.currentLoadoutIndex ?? 0) === currentTab.value;
-});
-
 // 槽位数据绑定
 const currentArmorArray = computed(() => getLoadoutArmor(activeLoadoutNum.value));
 const currentDyeArray = computed(() => getLoadoutDye(activeLoadoutNum.value));
@@ -90,13 +84,6 @@ function handleTabClick(tabKey: EquipmentTabKey) {
     if (gameActiveIdx !== tabKey) {
       showToast(`正在查看与编辑【配置 ${tabKey + 1}】，再次点击可设为当前生效`, 2200);
     }
-  }
-}
-
-// 快速设为当前生效
-function activateCurrentLoadout() {
-  if (typeof currentTab.value === 'number') {
-    setActiveLoadout(currentTab.value);
   }
 }
 </script>
