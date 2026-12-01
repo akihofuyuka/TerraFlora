@@ -11,6 +11,8 @@
     "tauri": "tauri",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
+    "mobile:build": "node -e \"process.env.CAPACITOR_BUILD='1'; const {execSync}=require('child_process'); execSync('npm run build', {stdio:'inherit'})\"",
+    "mobile:sync": "node -e \"process.env.CAPACITOR_BUILD='1'; const {execSync}=require('child_process'); execSync('npm run build && npx cap sync android', {stdio:'inherit'})\"",
     "test": "vitest run",
     "preview": "vite preview",
     "extract:build": "node scripts/extract/build-from-dump.mjs",
@@ -18,6 +20,7 @@
     "extract:materials": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/extract/dump-materials.ps1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@tauri-apps/cli": "^2.13.0",
     "@vitejs/plugin-vue": "^6.0.11",
     "pinyin-pro": "^3.29.5",
@@ -28,6 +31,8 @@
     "vitest": "^5.1.1"
   },
   "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.8.4",
     "@tauri-apps/plugin-fs": "^2.7.1",

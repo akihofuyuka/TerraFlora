@@ -1,3 +1,5 @@
+import { Capacitor } from '@capacitor/core';
+import { androidAdapter } from './androidAdapter';
 import { tauriAdapter } from './tauriAdapter';
 import type {
   PickedSaveFile,
@@ -28,9 +30,14 @@ function isDesktop(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
 
+function isAndroidApp(): boolean {
+  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+}
+
 /** 获取当前运行环境的存储适配器 */
 export function getStorageAdapter(): SaveStorageAdapter {
   if (isDesktop()) return tauriAdapter;
+  if (isAndroidApp()) return androidAdapter;
   return webAdapter;
 }
 
@@ -122,9 +129,31 @@ export async function readSaveAsFile(entry: SaveEntry): Promise<File> {
   return readPathAsFile(entry.path, entry.name, entry.modifiedMs);
 }
 
+function normalizeSaveDirPath(rawPath: string): string {
+  const trimmed = rawPath.trim();
+  if (!trimmed.startsWith('content://')) return trimmed;
+  try {
+    const treeMatch = /\/tree\/([^?#]+)/.exec(trimmed);
+    const segment = treeMatch ? treeMatch[1].split('/document/')[0] : trimmed;
+    const decoded = decodeURIComponent(segment);
+    if (/^primary:/i.test(decoded)) {
+      return decoded.slice('primary:'.length) || '内部存储';
+    }
+    const colonIdx = decoded.indexOf(':');
+    if (colonIdx > 0) {
+      const vol = decoded.slice(0, colonIdx);
+      const rest = decoded.slice(colonIdx + 1);
+      return rest ? `${vol}/${rest}` : vol;
+    }
+    return decoded;
+  } catch {
+    return trimmed;
+  }
+}
+
 /** 拆分为父路径前缀与末级目录名，便于窄屏下保留最后一级目录辨识度 */
 export function splitSaveDir(rawPath: string): { prefix: string; name: string } {
-  const trimmed = rawPath.trim().replace(/[\\/]+$/, '');
+  const trimmed = normalizeSaveDirPath(rawPath).replace(/[\\/]+$/, '');
   if (!trimmed) return { prefix: '', name: '' };
   const idx = Math.max(trimmed.lastIndexOf('\\'), trimmed.lastIndexOf('/'));
   if (idx < 0) return { prefix: '', name: trimmed };

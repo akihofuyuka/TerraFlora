@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { splitSaveDir } from '../saveStorage';
 import {
   TMP_SUFFIX,
   atomicWriteWithBackup,
@@ -140,5 +141,28 @@ describe('platform save storage & backups', () => {
     await expect(atomicWriteWithBackup(locked.fsOps, target, newBytes)).rejects.toThrow(/写入存档失败/);
     expect(locked.files.get(target)).toEqual(oldBytes);
     expect(locked.files.has(`${target}${TMP_SUFFIX}`)).toBe(false);
+  });
+
+  it('splits desktop paths and decodes Android SAF tree URIs cleanly', () => {
+    expect(splitSaveDir('D:\\文档\\My Games\\Terraria\\Players')).toEqual({
+      prefix: 'D:\\文档\\My Games\\Terraria\\',
+      name: 'Players',
+    });
+    expect(
+      splitSaveDir('content://com.android.externalstorage.documents/tree/primary%3ADownload%2FTerraria%2FPlayers')
+    ).toEqual({
+      prefix: 'Download/Terraria/',
+      name: 'Players',
+    });
+    expect(splitSaveDir('content://com.android.externalstorage.documents/tree/primary%3A')).toEqual({
+      prefix: '',
+      name: '内部存储',
+    });
+    expect(
+      splitSaveDir('content://com.android.externalstorage.documents/tree/1A2B-3C4D%3ATerraria%2FWorlds')
+    ).toEqual({
+      prefix: '1A2B-3C4D/Terraria/',
+      name: 'Worlds',
+    });
   });
 });

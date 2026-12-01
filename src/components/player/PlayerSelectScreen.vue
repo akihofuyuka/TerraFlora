@@ -369,7 +369,7 @@ onUnmounted(() => {
           <FolderOpen class="w-3.5 h-3.5 text-[#739CBF] shrink-0" />
           <span class="flex items-center min-w-0 font-mono" :title="dir">
             <span v-if="dirParts.prefix" class="hidden sm:inline truncate min-w-0 text-[#8E807C]">{{ dirParts.prefix }}</span>
-            <span class="font-semibold text-[#5E504D] truncate">{{ dirParts.name || '读取默认存档目录…' }}</span>
+            <span class="font-semibold text-[#5E504D] truncate">{{ dirParts.name || (adapter.kind === 'android' ? '未授权存档目录' : '读取默认存档目录…') }}</span>
           </span>
           <span class="shrink-0 text-[#B0A6A2]">·</span>
           <span class="shrink-0 tabular-nums text-[#8E807C]">{{ summaries.length }} 个角色</span>
@@ -383,10 +383,10 @@ onUnmounted(() => {
             @click="changeFolder"
           >
             <FolderSearch class="w-3.5 h-3.5 text-[#8E807C]" />
-            <span>更换文件夹</span>
+            <span>{{ adapter.kind === 'android' && !dir ? '授权文件夹' : '更换文件夹' }}</span>
           </button>
           <button
-            v-if="adapter.capabilities.pickFolder && custom"
+            v-if="adapter.capabilities.pickFolder && adapter.kind === 'tauri' && custom"
             type="button"
             class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
             @click="useDefault"
@@ -472,6 +472,36 @@ onUnmounted(() => {
     </div>
 
     <div v-else-if="error" class="py-16 text-center text-xs text-[#B84A5A]">{{ error }}</div>
+
+    <div
+      v-else-if="visible.length === 0 && adapter.kind === 'android' && !dir && !search"
+      class="bg-white rounded-2xl border border-[#EADFD9] p-6 sm:p-8 text-center flex flex-col items-center gap-3 shadow-2xs"
+    >
+      <div class="w-10 h-10 rounded-full bg-[#EEF4F8] text-[#739CBF] flex items-center justify-center">
+        <FolderSearch class="w-5 h-5" />
+      </div>
+      <div class="space-y-1 max-w-md">
+        <div class="text-sm font-semibold text-[#4A3F3D]">授权存档文件夹以管理手机角色</div>
+        <p class="text-xs text-[#8E807C] leading-relaxed">
+          受系统存储权限限制，首次使用需授权角色存档所在目录（如 <span class="font-mono">Android/data/com.and.games505.TerrariaPaid/Players</span> 或自定义备份目录）；也可以直接打开单个 <span class="font-mono">.plr</span> 文件。
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+        <Button size="sm" class="bg-[#739CBF] hover:bg-[#5f87a8] text-white gap-1.5" @click="changeFolder">
+          <FolderSearch class="w-4 h-4" />
+          <span>授权存档文件夹</span>
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1.5"
+          @click="triggerFile"
+        >
+          <FolderOpen class="w-4 h-4" />
+          <span>打开单文件</span>
+        </Button>
+      </div>
+    </div>
 
     <div v-else-if="visible.length === 0" class="py-16 text-center text-xs text-[#8E807C]">
       {{ search ? '没有匹配的角色' : '该目录下没有角色存档或备份' }}
