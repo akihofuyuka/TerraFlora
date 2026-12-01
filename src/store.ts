@@ -25,7 +25,7 @@ import type { WldMapPalette } from "./core/wldMapRenderer";
 
 export { SUPPORTED_EDITIONS, SUPPORTED_VERSIONS, VERSION_GROUPS, ALL_VERSIONS, findVersionInfo };
 import { decryptPlr, encryptPlr } from "./core/crypto";
-import { saveBytesAs, writeSaveBytes } from "./platform/saveStorage";
+import { saveBytesAs, writeNewSaveInDir, writeSaveBytes } from "./platform/saveStorage";
 
 export interface MinItem {
   id: number;
@@ -156,6 +156,7 @@ export interface StoreState {
   player: PlayerData | null;
   fileName: string;
   plrSourcePath: string | null;
+  plrTargetDir: string | null;
   isModified: boolean;
   activeTab: "inventory" | "equipment" | "character" | "research" | "buff" | "about";
   inventorySubTab: "main" | "piggy" | "safe" | "forge" | "void";
@@ -201,6 +202,7 @@ export const store = reactive<StoreState>({
   player: null,
   fileName: "character.plr",
   plrSourcePath: null,
+  plrTargetDir: null,
   isModified: false,
   activeTab: "character",
   inventorySubTab: "main",
@@ -480,6 +482,7 @@ export async function loadPlrFile(file: File, options?: { sourcePath?: string | 
     store.player = player;
     store.fileName = file.name;
     store.plrSourcePath = options?.sourcePath ?? null;
+    store.plrTargetDir = null;
     store.isModified = false;
     store.selectedSlot = null;
     store.loadoutTab = player.currentLoadoutIndex || 0;
@@ -509,12 +512,17 @@ export async function loadPlrFile(file: File, options?: { sourcePath?: string | 
 /**
  * 从零创建一个全新的空白角色 (默认经典模式、1.4.6 协议、标准初始工具)
  */
-export async function createNewPlayer(name = "Player", edition: EditionType = "relogic") {
+export async function createNewPlayer(
+  name = "Player",
+  edition: EditionType = "relogic",
+  targetDir: string | null = null
+) {
   try {
     const player = createDefaultPlayer(name, 329);
     store.player = player;
     store.fileName = `${name}.plr`;
     store.plrSourcePath = null;
+    store.plrTargetDir = targetDir;
     store.isModified = true;
     store.selectedSlot = null;
     store.loadoutTab = 0;
@@ -646,7 +654,29 @@ export async function savePlrToDisk() {
     return;
   }
   if (!store.plrSourcePath) {
-    return savePlrAs();
+    if (!store.plrTargetDir) {
+      return savePlrAs();
+    }
+    try {
+      store.isLoading = true;
+      const { bytes, defaultName, removedItems } = await buildEncryptedPlr();
+      const res = await writeNewSaveInDir(store.plrTargetDir, store.fileName || defaultName, bytes, 'player');
+      store.plrSourcePath = res.path;
+      store.plrTargetDir = null;
+      store.isModified = false;
+      const name = basenameOf(res.path) || defaultName;
+      const cleanTip = removedItems > 0 ? `（已自动清理 ${removedItems} 个不兼容目标版本的物品）` : '';
+      showToast(`已保存到当前目录: ${name}${cleanTip}`, removedItems > 0 ? 4000 : 3000);
+    } catch (err: any) {
+      reportError(err, {
+        code: 'EXPORT_VERIFY',
+        title: '保存新角色失败',
+        context: { fileName: store.fileName, targetDir: store.plrTargetDir },
+      });
+    } finally {
+      store.isLoading = false;
+    }
+    return;
   }
   try {
     store.isLoading = true;
@@ -708,6 +738,7 @@ export function closePlrFile() {
   store.player = null;
   store.fileName = 'character.plr';
   store.plrSourcePath = null;
+  store.plrTargetDir = null;
   store.isModified = false;
   store.selectedSlot = null;
   store.itemPickerOpen = false;

@@ -9,17 +9,23 @@ import PlayerCard from './PlayerCard.vue';
 import SaveContextMenu from './SaveContextMenu.vue';
 import { createNewPlayer, loadPlrFile, showToast } from '@/store';
 import {
-  authorizeShizuku,
+  addCustomSource,
+  authorizeAndroidShizuku,
+  discoverAndroidSources,
   getCustomDir,
   getStorageAdapter,
   listSaveLibrary,
+  pickAndroidFolder,
   pickSaveFile,
   pickSaveFolder,
   readPathAsFile,
   readSaveAsFile,
+  removeCustomSource,
   resolveSaveDir,
+  saveBuiltInSafSource,
   setCustomDir,
   splitSaveDir,
+  type AndroidSaveSource,
   type SaveBackupEntry,
   type SaveLibraryItem,
 } from '@/platform/saveStorage';
@@ -36,10 +42,13 @@ import {
 } from '@/platform/saveOps';
 
 type SortMode = 'favorite' | 'recent' | 'name';
+type TaggedPlayerSummary = PlayerLibrarySummary & { sourceId?: string; sourceLabel?: string };
 
 const dir = ref('');
 const custom = ref(false);
-const summaries = ref<PlayerLibrarySummary[]>([]);
+const summaries = ref<TaggedPlayerSummary[]>([]);
+const androidSources = ref<AndroidSaveSource[]>([]);
+const activeSourceId = ref('all');
 const loading = ref(false);
 const refreshing = ref(false);
 const error = ref<string | null>(null);
@@ -48,6 +57,7 @@ const sortMode = ref<SortMode>('favorite');
 const favorites = ref<Set<string>>(readFavorites('player'));
 const fileInput = ref<HTMLInputElement | null>(null);
 const adapter = getStorageAdapter();
+const isAndroid = adapter.kind === 'android';
 
 const menu = ref<{ open: boolean; x: number; y: number; target: PlayerLibrarySummary | null }>({
   open: false,
@@ -87,12 +97,25 @@ function makeLibrarySignature(items: SaveLibraryItem[]): string {
 const displayOf = (s: PlayerLibrarySummary) => s.player?.name || s.item.ownerBase;
 const dirParts = computed(() => splitSaveDir(dir.value));
 const needsAndroidAuth = computed(
-  () => adapter.kind === 'android' && !dir.value && !loading.value && !error.value
+  () => isAndroid && androidSources.value.length === 0 && !loading.value && !error.value
+);
+const sourceCounts = computed(() => {
+  const counts = new Map<string, number>();
+  for (const s of summaries.value) {
+    if (s.sourceId) counts.set(s.sourceId, (counts.get(s.sourceId) ?? 0) + 1);
+  }
+  return counts;
+});
+const activeSource = computed(
+  () => androidSources.value.find((s) => s.id === activeSourceId.value) ?? null
 );
 
 const visible = computed(() => {
   const q = search.value.trim().toLowerCase();
   let list = summaries.value.filter((s) => {
+    if (isAndroid && activeSourceId.value !== 'all' && s.sourceId !== activeSourceId.value) {
+      return false;
+    }
     if (!q) return true;
     return (
       displayOf(s).toLowerCase().includes(q) ||
@@ -145,6 +168,34 @@ async function load(options: { silent?: boolean; force?: boolean } = {}) {
   if (!silent) error.value = null;
 
   try {
+    if (isAndroid) {
+      const res = await discoverAndroidSources('player');
+      androidSources.value = res.sources;
+      if (activeSourceId.value !== 'all' && !res.sources.some((s) => s.id === activeSourceId.value)) {
+        activeSourceId.value = 'all';
+      }
+      const perSource = await Promise.all(
+        res.sources.map(async (src) => ({ src, items: await listSaveLibrary(src.path, 'player') }))
+      );
+      const sig = `${res.sources.map((s) => `${s.id}:${s.path}`).join('|')}#${makeLibrarySignature(
+        perSource.flatMap((x) => x.items)
+      )}`;
+      if (!force && sig === lastSignature) {
+        favorites.value = readFavorites('player');
+        return;
+      }
+      const loaded = await Promise.all(
+        perSource.map(async ({ src, items }) => {
+          const list = await loadPlayerLibrarySummaries(items);
+          return list.map((sum) => ({ ...sum, sourceId: src.id, sourceLabel: src.label }));
+        })
+      );
+      summaries.value = loaded.flat();
+      lastSignature = sig;
+      favorites.value = readFavorites('player');
+      return;
+    }
+
     custom.value = Boolean(getCustomDir('player'));
     const nextDir = await resolveSaveDir('player');
     dir.value = nextDir;
@@ -187,18 +238,73 @@ async function changeFolder() {
 async function authorizeViaShizuku() {
   isPickingNative = true;
   try {
-    const path = await authorizeShizuku('player');
-    if (!path) {
-      showToast('已获取 Shizuku 权限，但未在 Android/data 下找到泰拉瑞亚角色目录，请尝试手动选择文件夹');
+    const granted = await authorizeAndroidShizuku();
+    if (!granted) {
+      showToast('未获得 Shizuku 授权');
       return;
     }
     lastSignature = '';
     await load({ force: true });
+    if (androidSources.value.length === 0) {
+      showToast('未检测到主流服存档，可点击“添加目录”手动添加');
+    }
   } catch (err: any) {
     showToast(err?.message || 'Shizuku 授权失败');
   } finally {
     isPickingNative = false;
   }
+}
+
+async function authorizeBuiltInSaf(editionKey: 'global' | 'cn') {
+  isPickingNative = true;
+  try {
+    const initialPath =
+      editionKey === 'global'
+        ? 'Android/data/com.and.games505.TerrariaPaid/Players'
+        : 'Android/data/com.xd.terraria';
+    const uri = await pickAndroidFolder(initialPath);
+    if (!uri) return;
+    saveBuiltInSafSource('player', editionKey, uri);
+    activeSourceId.value = editionKey === 'global' ? 'global' : 'cn:saf';
+    lastSignature = '';
+    await load({ force: true });
+  } catch (err: any) {
+    showToast(`授权失败：${err?.message || '未知错误'}`);
+  } finally {
+    isPickingNative = false;
+  }
+}
+
+async function addCustomFolder() {
+  isPickingNative = true;
+  try {
+    const uri = await pickAndroidFolder();
+    if (!uri) return;
+    const added = addCustomSource('player', uri);
+    activeSourceId.value = added.id;
+    lastSignature = '';
+    await load({ force: true });
+  } catch (err: any) {
+    showToast(`添加目录失败：${err?.message || '未知错误'}`);
+  } finally {
+    isPickingNative = false;
+  }
+}
+
+async function removeCustomFolder(id: string) {
+  removeCustomSource('player', id);
+  if (activeSourceId.value === id) activeSourceId.value = 'all';
+  lastSignature = '';
+  await load({ force: true });
+}
+
+function onCreateNewPlayer() {
+  if (!isAndroid) {
+    createNewPlayer('Player', 'relogic');
+    return;
+  }
+  const target = activeSource.value ?? androidSources.value[0] ?? null;
+  createNewPlayer('Player', target?.edition ?? 'relogic', target?.path ?? null);
 }
 
 async function useDefault() {
@@ -382,10 +488,86 @@ onUnmounted(() => {
   <div class="w-full flex flex-col gap-2.5 sm:gap-3">
     <input ref="fileInput" type="file" accept=".plr, application/octet-stream, application/*" class="hidden" @change="onFileSelected" />
 
-    <!-- 目录来源与操作栏（Android 未授权目录时隐藏，避免与引导卡片重复） -->
+    <!-- 目录来源与操作栏 -->
     <div v-if="!needsAndroidAuth" class="flex flex-col gap-2">
-      <!-- 路径来源与辅助操作 -->
-      <div class="flex items-center justify-between gap-2 px-1 text-xs text-[#8E807C]">
+      <!-- Android 横向版本胶囊栏 -->
+      <div v-if="isAndroid" class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto pb-0.5 no-scrollbar">
+          <button
+            type="button"
+            :class="[
+              'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer shrink-0',
+              activeSourceId === 'all'
+                ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
+                : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]'
+            ]"
+            @click="activeSourceId = 'all'"
+          >
+            <span>全部 ({{ summaries.length }})</span>
+          </button>
+
+          <div
+            v-for="src in androidSources"
+            :key="src.id"
+            :class="[
+              'inline-flex items-center rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0',
+              activeSourceId === src.id
+                ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
+                : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]'
+            ]"
+          >
+            <button
+              type="button"
+              class="px-2.5 py-1 cursor-pointer"
+              :class="src.isCustom ? 'pr-1' : ''"
+              @click="activeSourceId = src.id"
+            >
+              {{ src.label }} ({{ sourceCounts.get(src.id) ?? 0 }})
+            </button>
+            <button
+              v-if="src.isCustom"
+              type="button"
+              title="移除目录"
+              class="pr-2 pl-0.5 py-1 opacity-75 hover:opacity-100 cursor-pointer"
+              @click.stop="removeCustomFolder(src.id)"
+            >
+              <X class="w-3 h-3" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-dashed border-[#D8CAC4] bg-[#FFF7F2]/80 text-[#6E625F] hover:text-[#4A3F3D] hover:border-[#739CBF] transition-colors cursor-pointer shrink-0"
+            @click="addCustomFolder"
+          >
+            <Plus class="w-3 h-3" />
+            <span>添加目录</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            title="打开单文件"
+            class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
+            @click="triggerFile"
+          >
+            <FolderOpen class="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer disabled:opacity-50"
+            title="刷新存档列表"
+            :disabled="loading || refreshing"
+            @click="load({ force: true })"
+          >
+            <RefreshCw class="w-3.5 h-3.5" :class="loading || refreshing ? 'animate-spin' : ''" />
+          </button>
+        </div>
+      </div>
+
+      <!-- 桌面端路径来源与辅助操作 -->
+      <div v-else class="flex items-center justify-between gap-2 px-1 text-xs text-[#8E807C]">
         <div class="flex items-center gap-1.5 min-w-0 flex-1">
           <FolderOpen class="w-3.5 h-3.5 text-[#739CBF] shrink-0" />
           <span class="flex items-center min-w-0 font-mono" :title="dir">
@@ -397,16 +579,6 @@ onUnmounted(() => {
         </div>
 
         <div class="flex items-center gap-1 shrink-0">
-          <button
-            v-if="adapter.kind === 'android' && !dir.startsWith('/')"
-            type="button"
-            title="使用 Shizuku 直连 Android/data"
-            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#739CBF] hover:text-[#5f87a8] hover:bg-[#EEF4F8] transition-colors cursor-pointer"
-            @click="authorizeViaShizuku"
-          >
-            <ShieldCheck class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">Shizuku</span>
-          </button>
           <button
             v-if="adapter.capabilities.pickFolder"
             type="button"
@@ -492,7 +664,7 @@ onUnmounted(() => {
         <Button
           size="xs"
           class="h-8 px-3.5 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-2xs gap-1.5 shrink-0"
-          @click="createNewPlayer('Player', 'relogic')"
+          @click="onCreateNewPlayer"
         >
           <Plus class="w-3.5 h-3.5" />
           <span>新建角色</span>
@@ -515,33 +687,51 @@ onUnmounted(() => {
         <ShieldCheck class="w-5 h-5" />
       </div>
       <div class="space-y-1 max-w-md">
-        <div class="text-sm font-semibold text-[#4A3F3D]">授权存档文件夹以管理手机角色</div>
+        <div class="text-sm font-semibold text-[#4A3F3D]">授权角色存档目录</div>
         <p class="text-xs text-[#8E807C] leading-relaxed">
-          推荐使用 <span class="font-semibold text-[#5E504D]">Shizuku 授权</span>，可直接读写 <span class="font-mono">Android/data</span> 下的泰拉瑞亚角色存档；也可以通过系统文件选择器授权普通文件夹或打开单个 <span class="font-mono">.plr</span> 文件。
+          使用 Shizuku 自动读取国际服与国服角色，也可手动授权目录或打开单文件。
         </p>
       </div>
       <div class="flex flex-col items-center gap-2 pt-1 w-full max-w-xs">
         <Button size="sm" class="w-full bg-[#739CBF] hover:bg-[#5f87a8] text-white gap-1.5" @click="authorizeViaShizuku">
           <ShieldCheck class="w-4 h-4" />
-          <span>Shizuku 一键授权（直连存档）</span>
+          <span>Shizuku 授权</span>
         </Button>
-        <div class="flex items-center justify-center gap-2 w-full">
+        <div class="grid grid-cols-2 gap-2 w-full">
           <Button
             variant="outline"
             size="sm"
-            class="flex-1 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1.5"
-            @click="changeFolder"
+            class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            @click="authorizeBuiltInSaf('global')"
           >
-            <FolderSearch class="w-4 h-4" />
-            <span>普通文件夹</span>
+            授权国际服
           </Button>
           <Button
             variant="outline"
             size="sm"
-            class="flex-1 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1.5"
+            class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            @click="authorizeBuiltInSaf('cn')"
+          >
+            授权国服
+          </Button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 w-full">
+          <Button
+            variant="outline"
+            size="sm"
+            class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            @click="addCustomFolder"
+          >
+            <FolderSearch class="w-3.5 h-3.5" />
+            <span>添加目录</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
             @click="triggerFile"
           >
-            <FolderOpen class="w-4 h-4" />
+            <FolderOpen class="w-3.5 h-3.5" />
             <span>打开单文件</span>
           </Button>
         </div>
@@ -549,7 +739,7 @@ onUnmounted(() => {
       <button
         type="button"
         class="text-xs text-[#739CBF] hover:text-[#5f87a8] hover:underline cursor-pointer pt-0.5"
-        @click="createNewPlayer('Player', 'relogic')"
+        @click="onCreateNewPlayer"
       >
         或从零新建角色
       </button>
@@ -562,9 +752,11 @@ onUnmounted(() => {
     <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-2.5 pb-4">
       <PlayerCard
         v-for="s in visible"
-        :key="s.item.key"
+        :key="s.item.key + ':' + (s.sourceId || '')"
         :summary="s"
         :favorite="Boolean(s.item.primary && favorites.has(s.item.primary.path))"
+        :hide-edition-badge="isAndroid"
+        :source-badge="isAndroid && activeSourceId === 'all' ? s.sourceLabel : undefined"
         @open="openPlayer(s)"
         @menu="(pos) => openMenu(s, pos)"
         @toggle-favorite="onToggleFavorite(s)"

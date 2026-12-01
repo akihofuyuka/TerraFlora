@@ -1,5 +1,15 @@
 import { Capacitor } from '@capacitor/core';
-import { androidAdapter, authorizeShizukuFolder } from './androidAdapter';
+import {
+  addCustomSource,
+  androidAdapter,
+  authorizeAndroidShizuku,
+  discoverAndroidSources,
+  pickAndroidFolder,
+  removeCustomSource,
+  saveBuiltInSafSource,
+  writeNewSaveInDir,
+  type AndroidSaveSource,
+} from './androidAdapter';
 import { tauriAdapter } from './tauriAdapter';
 import type {
   PickedSaveFile,
@@ -35,15 +45,21 @@ function isAndroidApp(): boolean {
 }
 
 /** 获取当前运行环境的存储适配器 */
+export type { AndroidSaveSource };
+export {
+  addCustomSource,
+  authorizeAndroidShizuku,
+  discoverAndroidSources,
+  pickAndroidFolder,
+  removeCustomSource,
+  saveBuiltInSafSource,
+  writeNewSaveInDir,
+};
+
 export function getStorageAdapter(): SaveStorageAdapter {
   if (isDesktop()) return tauriAdapter;
   if (isAndroidApp()) return androidAdapter;
   return webAdapter;
-}
-
-export async function authorizeShizuku(kind: SaveKind): Promise<string | null> {
-  if (!isAndroidApp()) return null;
-  return authorizeShizukuFolder(kind);
 }
 
 export function hasNativeLibrary(): boolean {

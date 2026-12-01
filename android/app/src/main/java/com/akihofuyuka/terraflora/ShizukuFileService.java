@@ -8,7 +8,6 @@ import java.io.FileOutputStream;
 import java.io.RandomAccessFile;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public class ShizukuFileService extends IShizukuFileService.Stub {
 
@@ -148,31 +147,17 @@ public class ShizukuFileService extends IShizukuFileService.Stub {
     }
 
     @Override
-    public String findFirstSaveDir(List<String> candidates, String subDirName) {
-        if (candidates != null) {
-            for (String candidate : candidates) {
-                if (candidate == null || candidate.isEmpty()) continue;
-                File dir = new File(candidate);
-                if (dir.isDirectory() && dir.canRead()) {
-                    return dir.getAbsolutePath();
-                }
-            }
+    public List<String> listSubDirs(String dirPath) {
+        List<String> out = new ArrayList<>();
+        if (dirPath == null || dirPath.isEmpty()) return out;
+        File dir = new File(dirPath);
+        File[] children = dir.listFiles();
+        if (children == null) return out;
+        for (File child : children) {
+            if (!child.isDirectory() || !child.canRead()) continue;
+            String name = child.getName();
+            if (name != null && !name.isEmpty()) out.add(name);
         }
-        if (subDirName != null && !subDirName.isEmpty()) {
-            File androidData = new File("/storage/emulated/0/Android/data");
-            File[] pkgDirs = androidData.listFiles();
-            if (pkgDirs != null) {
-                for (File pkgDir : pkgDirs) {
-                    if (!pkgDir.isDirectory()) continue;
-                    String lower = pkgDir.getName().toLowerCase(Locale.ROOT);
-                    if (!lower.contains("terraria")) continue;
-                    File sub = new File(pkgDir, subDirName);
-                    if (sub.isDirectory() && sub.canRead()) {
-                        return sub.getAbsolutePath();
-                    }
-                }
-            }
-        }
-        return "";
+        return out;
     }
 }
