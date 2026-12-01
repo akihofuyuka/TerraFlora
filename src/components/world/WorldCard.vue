@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { ArchiveRestore, Globe, MoreHorizontal, Star } from 'lucide-vue-next';
+import { ArchiveRestore, MoreHorizontal, Star } from 'lucide-vue-next';
 import { formatFileSize } from '@/core/wld';
 import type { WorldLibrarySummary } from '@/platform/worldLibrary';
-import { getItemSpriteStyle } from '@/utils/sprite';
+import WorldTreeIcon from './WorldTreeIcon.vue';
 
 const props = defineProps<{
   summary: WorldLibrarySummary;
@@ -25,17 +25,40 @@ const isOrphan = computed(() => props.summary.item.isOrphan);
 const isXindong = computed(() => !props.hideEditionBadge && header.value?.edition === 'xindong');
 const displayName = computed(() => header.value?.worldName || props.summary.item.ownerBase);
 const showFile = computed(() =>
-  Boolean(header.value?.worldName && header.value.worldName !== props.summary.item.ownerBase)
+  Boolean(
+    header.value?.worldName &&
+      header.value.worldName.trim().toLowerCase() !== props.summary.item.ownerBase.trim().toLowerCase()
+  )
 );
 
-const sizeBadge = computed(() => {
+const sizeText = computed(() => {
   const s = header.value?.sizeLabel;
-  return s ? s.replace('世界', '') : '未知尺寸';
+  return s ? s.replace('世界', '') : '未知';
 });
 
-const modeBadge = computed(() => {
+const modeText = computed(() => {
   const m = header.value?.gameModeLabel;
-  return m ? m.replace('模式', '') : '未知难度';
+  return m ? m.replace('模式', '') : '未知';
+});
+
+const modeClass = computed(() => {
+  switch (modeText.value) {
+    case '旅途':
+      return 'bg-[#EBF4FA] text-[#2F658D]';
+    case '大师':
+      return 'bg-[#FDEEEF] text-[#B84A5A]';
+    case '专家':
+      return 'bg-[#FEF5E7] text-[#A46016]';
+    default:
+      return 'bg-[#F5EFEA] text-[#6B5E5B]';
+  }
+});
+
+const evilText = computed(() => {
+  const h = header.value;
+  if (!h) return '';
+  if (h.drunkWorld) return '醉酒';
+  return h.isCrimson ? '猩红' : '腐化';
 });
 
 const fileSizeText = computed(() => formatFileSize(props.summary.size));
@@ -60,7 +83,7 @@ function cancelPress() {
 <template>
   <div
     :class="[
-      'world-card group relative flex gap-3 rounded-2xl border bg-white p-3 select-none cursor-pointer transition-all hover:shadow-sm',
+      'world-card group relative flex items-center gap-2.5 sm:gap-3 rounded-2xl border bg-white p-2 sm:p-2.5 select-none cursor-pointer transition-all hover:shadow-sm',
       isOrphan ? 'border-amber-200 hover:border-amber-300' : 'border-[#EADFD9] hover:border-[#C4D6E5]'
     ]"
     @click="emit('open')"
@@ -71,25 +94,29 @@ function cancelPress() {
     @pointermove="cancelPress"
     @pointercancel="cancelPress"
   >
-    <div class="w-[76px] h-[76px] shrink-0 rounded-xl border border-[#EADFD9] bg-[#FFF7F2] flex items-center justify-center overflow-hidden">
-      <span v-if="header" :style="getItemSpriteStyle(893, 38)"></span>
-      <Globe v-else class="w-7 h-7 text-[#739CBF]" />
+    <div class="relative w-16 h-16 shrink-0 flex items-center justify-center rounded-xl bg-[#FAF4F0]/90 overflow-hidden">
+      <div class="absolute bottom-1 w-10 h-1.5 rounded-full bg-[#4A5568]/15 blur-[1px] pointer-events-none"></div>
+      <WorldTreeIcon :header="header" class="relative z-10" />
     </div>
 
-    <div class="flex flex-col flex-1 min-w-0">
-      <div class="flex items-start justify-between gap-1">
-        <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-          <span class="text-sm font-bold text-[#4A3F3D] truncate">{{ displayName }}</span>
-          <span v-if="showFile" class="text-[10px] text-[#B0A6A2] truncate">{{ summary.previewName }}</span>
+    <div class="flex flex-col flex-1 min-w-0 min-h-[54px] sm:min-h-[60px] justify-between">
+      <div class="flex items-start justify-between gap-1.5">
+        <div class="flex items-baseline gap-1.5 min-w-0 flex-wrap">
+          <span class="text-sm sm:text-[15px] font-bold text-[#4A3F3D] group-hover:text-[#2F658D] transition-colors truncate max-w-full leading-tight">
+            {{ displayName }}
+          </span>
+          <span v-if="showFile" class="text-[11px] font-mono text-[#A69B97] truncate max-w-[110px] sm:max-w-[150px]">
+            {{ summary.previewName }}
+          </span>
           <span
             v-if="sourceBadge"
-            class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#EEF4F8] border border-[#C4D6E5]/70 text-[#2F658D] shrink-0"
+            class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#EEF4F8] text-[#2F658D] shrink-0"
           >
             {{ sourceBadge }}
           </span>
           <span
             v-if="isXindong"
-            class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#F9D6DB]/55 border border-[#E598A3]/60 text-[#9C3B4B] shrink-0"
+            class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#F9D6DB]/55 text-[#9C3B4B] shrink-0"
           >
             国服
           </span>
@@ -104,50 +131,60 @@ function cancelPress() {
           </button>
         </div>
 
-        <div class="flex items-center gap-0.5 shrink-0">
+        <div class="flex items-center gap-0.5 shrink-0 -mr-1 -mt-0.5">
           <button
             v-if="!isOrphan"
             type="button"
-            class="p-1 md:p-0.5 rounded-md hover:bg-[#EFE7E2] transition-colors cursor-pointer"
+            class="p-1 rounded-lg hover:bg-[#F5EFEA] transition-colors cursor-pointer"
+            :class="favorite ? 'opacity-100' : 'opacity-45 group-hover:opacity-100'"
             :title="favorite ? '取消收藏' : '收藏'"
             @click.stop="emit('toggle-favorite')"
           >
             <Star
-              class="w-4 h-4"
-              :class="favorite ? 'fill-[#E9B949] text-[#E9B949]' : 'text-[#C4BCB8]'"
+              class="w-3.5 h-3.5 sm:w-4 sm:h-4"
+              :class="favorite ? 'fill-[#E9B949] text-[#E9B949]' : 'text-[#B0A6A2]'"
             />
           </button>
           <button
             type="button"
-            class="p-1 md:p-0.5 rounded-md hover:bg-[#EFE7E2] transition-colors cursor-pointer"
+            class="p-1 rounded-lg hover:bg-[#F5EFEA] text-[#8E807C] opacity-60 group-hover:opacity-100 transition-all cursor-pointer"
             title="更多"
             @click.stop="openMenu"
           >
-            <MoreHorizontal class="w-4 h-4 text-[#8E807C]" />
+            <MoreHorizontal class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
         </div>
       </div>
 
-      <div class="mt-auto grid grid-cols-3 gap-1.5 pt-3">
-        <div class="rounded-lg border border-[#EADFD9] bg-[#FFF7F2] py-1 text-[10px] font-semibold text-center text-[#4A3F3D] truncate px-1">
-          {{ sizeBadge }}
+      <div class="flex items-center justify-between gap-1.5 pt-1.5 border-t border-[#F3ECE7] text-xs">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold bg-[#F5EFEA] text-[#5E504D] shrink-0 leading-none">
+            {{ sizeText }}
+          </span>
+          <span :class="['px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold shrink-0 leading-none', modeClass]">
+            {{ modeText }}
+          </span>
+          <span
+            v-if="evilText"
+            class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold bg-[#F5EFEA] text-[#6B5E5B] shrink-0 leading-none"
+          >
+            {{ evilText }}{{ header?.hardMode ? ' · 肉后' : '' }}
+          </span>
         </div>
-        <div class="rounded-lg border border-[#EADFD9] bg-[#FFF7F2] py-1 text-[10px] font-semibold text-center text-[#4A3F3D] truncate px-1">
-          {{ modeBadge }}
-        </div>
+
         <button
           v-if="isOrphan"
           type="button"
-          class="rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 py-1 text-[10px] font-semibold text-center text-amber-900 inline-flex items-center justify-center gap-1 cursor-pointer transition-colors"
+          class="px-2 py-0.5 rounded-md border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[10px] sm:text-[11px] font-semibold text-amber-900 inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
           title="恢复最新备份为主存档"
           @click.stop="emit('restore')"
         >
           <ArchiveRestore class="w-3 h-3" />
           <span>恢复存档</span>
         </button>
-        <div v-else class="rounded-lg border border-[#EADFD9] bg-[#FFF7F2] py-1 text-[10px] font-mono text-center text-[#4A3F3D]">
+        <span v-else class="hidden sm:inline font-mono text-[11px] tabular-nums text-[#9A8E8A] shrink-0">
           {{ fileSizeText }}
-        </div>
+        </span>
       </div>
     </div>
   </div>

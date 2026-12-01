@@ -473,11 +473,11 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="w-full max-w-5xl mx-auto flex flex-col gap-3">
+  <div class="w-full flex flex-col gap-2.5 sm:gap-3">
     <input ref="fileInput" type="file" accept=".wld, application/octet-stream, application/*" class="hidden" @change="onFileSelected" />
 
-    <!-- 上层：来源目录与刷新 -->
-    <div v-if="!needsAndroidAuth" class="bg-white rounded-2xl border border-[#EADFD9] p-3 flex flex-col gap-2.5 shadow-2xs">
+    <!-- 目录来源与操作栏 -->
+    <div v-if="!needsAndroidAuth" class="flex flex-col gap-2">
       <!-- Android 横向版本胶囊栏 -->
       <div v-if="isAndroid" class="flex items-center gap-1.5">
         <div class="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto pb-0.5 no-scrollbar">
@@ -487,7 +487,7 @@ onUnmounted(() => {
               'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer shrink-0',
               activeSourceId === 'all'
                 ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
-                : 'bg-[#FFF7F2] border-[#EADFD9] text-[#5E504D] hover:bg-[#EFE7E2]/70'
+                : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]'
             ]"
             @click="activeSourceId = 'all'"
           >
@@ -501,7 +501,7 @@ onUnmounted(() => {
               'inline-flex items-center rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0',
               activeSourceId === src.id
                 ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
-                : 'bg-[#FFF7F2] border-[#EADFD9] text-[#5E504D] hover:bg-[#EFE7E2]/70'
+                : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]'
             ]"
           >
             <button
@@ -525,7 +525,7 @@ onUnmounted(() => {
 
           <button
             type="button"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-dashed border-[#D8CAC4] bg-white text-[#6E625F] hover:text-[#4A3F3D] hover:border-[#739CBF] transition-colors cursor-pointer shrink-0"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-dashed border-[#D8CAC4] bg-[#FFF7F2]/80 text-[#6E625F] hover:text-[#4A3F3D] hover:border-[#739CBF] transition-colors cursor-pointer shrink-0"
             @click="addCustomFolder"
           >
             <Plus class="w-3 h-3" />
@@ -533,91 +533,120 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <Button
-          variant="outline"
-          size="xs"
-          class="h-8 w-8 md:h-7 md:w-7 p-0 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] shrink-0"
-          title="刷新地图列表"
-          :disabled="loading || refreshing"
-          @click="load({ force: true })"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="loading || refreshing ? 'animate-spin' : ''" />
-        </Button>
-      </div>
-
-      <div v-else class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 min-w-0 flex-1 text-xs text-[#8E807C]">
-          <FolderOpen class="w-3.5 h-3.5 text-[#739CBF] shrink-0" />
-          <span class="flex items-center min-w-0 font-mono" :title="dir">
-            <span v-if="dirParts.prefix" class="hidden sm:inline truncate min-w-0 text-[#8E807C]">{{ dirParts.prefix }}</span>
-            <span class="font-semibold text-[#5E504D] truncate">{{ dirParts.name || '读取默认地图目录…' }}</span>
-          </span>
-          <span class="shrink-0 font-semibold text-[#5E504D]">· {{ summaries.length }}</span>
-        </div>
-
-        <div class="flex items-center gap-1.5 shrink-0">
-          <Button
-            v-if="adapter.capabilities.pickFolder"
-            variant="outline"
-            size="xs"
-            title="更换文件夹"
-            class="h-8 w-8 p-0 sm:w-auto sm:px-2.5 md:h-7 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
-            @click="changeFolder"
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            title="打开单文件"
+            class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
+            @click="triggerFile"
           >
-            <FolderSearch class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">更换文件夹</span>
-          </Button>
-          <Button
-            v-if="adapter.capabilities.pickFolder && adapter.kind === 'tauri' && custom"
-            variant="outline"
-            size="xs"
-            title="恢复默认"
-            class="h-8 w-8 p-0 sm:w-auto sm:px-2.5 md:h-7 text-xs border-[#EADFD9] bg-white text-[#8E807C] hover:bg-[#EFE7E2] gap-1"
-            @click="useDefault"
-          >
-            <RotateCcw class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">默认</span>
-          </Button>
-          <Button
-            variant="outline"
-            size="xs"
-            class="h-8 w-8 md:h-7 md:w-7 p-0 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            <FolderOpen class="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer disabled:opacity-50"
             title="刷新地图列表"
             :disabled="loading || refreshing"
             @click="load({ force: true })"
           >
             <RefreshCw class="w-3.5 h-3.5" :class="loading || refreshing ? 'animate-spin' : ''" />
-          </Button>
+          </button>
         </div>
       </div>
 
-      <!-- 下层：检索、排序与操作 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#EADFD9]/60">
-        <div class="flex items-center gap-1.5 flex-1 min-w-[200px]">
-          <div class="relative flex-1 max-w-xs">
-            <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#B0A6A2] pointer-events-none" />
-            <Input v-model="search" placeholder="搜索世界名或文件名" class="h-9 md:h-8 pl-8 text-xs bg-[#FFF7F2]/60 border-[#EADFD9] text-[#4A3F3D]" />
-          </div>
-          <select
-            v-model="sortMode"
-            class="h-9 md:h-8 text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] px-2.5 outline-none cursor-pointer"
-          >
-            <option value="favorite">收藏优先</option>
-            <option value="recent">最近修改</option>
-            <option value="name">名称</option>
-          </select>
+      <!-- 桌面端路径来源与辅助操作 -->
+      <div v-else class="flex items-center justify-between gap-2 px-1 text-xs text-[#8E807C]">
+        <div class="flex items-center gap-1.5 min-w-0 flex-1">
+          <FolderOpen class="w-3.5 h-3.5 text-[#739CBF] shrink-0" />
+          <span class="flex items-center min-w-0 font-mono" :title="dir">
+            <span v-if="dirParts.prefix" class="hidden sm:inline truncate min-w-0 text-[#8E807C]">{{ dirParts.prefix }}</span>
+            <span class="font-semibold text-[#5E504D] truncate">{{ dirParts.name || '读取默认地图目录…' }}</span>
+          </span>
+          <span class="shrink-0 text-[#B0A6A2]">·</span>
+          <span class="shrink-0 tabular-nums text-[#8E807C]">{{ summaries.length }} 个世界</span>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-          <Button
-            variant="outline"
-            size="xs"
-            class="h-9 md:h-8 px-3 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            v-if="adapter.capabilities.pickFolder"
+            type="button"
+            title="更换文件夹"
+            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
+            @click="changeFolder"
+          >
+            <FolderSearch class="w-3.5 h-3.5 text-[#8E807C]" />
+            <span class="hidden sm:inline">更换文件夹</span>
+          </button>
+          <button
+            v-if="adapter.capabilities.pickFolder && adapter.kind === 'tauri' && custom"
+            type="button"
+            title="恢复默认"
+            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
+            @click="useDefault"
+          >
+            <RotateCcw class="w-3.5 h-3.5" />
+            <span class="hidden sm:inline">恢复默认</span>
+          </button>
+          <button
+            type="button"
+            title="打开单文件"
+            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
             @click="triggerFile"
           >
-            <FolderOpen class="w-3.5 h-3.5" />
-            <span>打开文件</span>
-          </Button>
+            <FolderOpen class="w-3.5 h-3.5 text-[#8E807C]" />
+            <span class="hidden sm:inline">打开单文件</span>
+          </button>
+          <button
+            type="button"
+            class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer disabled:opacity-50"
+            title="刷新地图列表"
+            :disabled="loading || refreshing"
+            @click="load({ force: true })"
+          >
+            <RefreshCw class="w-3.5 h-3.5" :class="loading || refreshing ? 'animate-spin' : ''" />
+          </button>
+        </div>
+      </div>
+
+      <!-- 搜索与分段排序 -->
+      <div class="flex flex-wrap items-center gap-2 bg-white rounded-2xl border border-[#EADFD9] p-2 sm:px-3 sm:py-2.5 shadow-2xs">
+        <div class="relative w-full sm:w-auto sm:flex-1 sm:min-w-[180px] sm:max-w-xs">
+          <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#B0A6A2] pointer-events-none" />
+          <Input
+            v-model="search"
+            placeholder="搜索世界名或文件名"
+            class="h-8 pl-8 pr-7 text-xs bg-[#FFF7F2]/70 border-[#EADFD9] text-[#4A3F3D] focus-visible:ring-[#739CBF]"
+          />
+          <button
+            v-if="search"
+            type="button"
+            class="absolute right-2 top-1/2 -translate-y-1/2 text-[#B0A6A2] hover:text-[#4A3F3D] cursor-pointer"
+            title="清空搜索"
+            @click="search = ''"
+          >
+            <X class="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <div class="inline-flex items-center bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5 text-xs">
+          <button
+            v-for="opt in [
+              { id: 'favorite', label: '收藏优先' },
+              { id: 'recent', label: '最近修改' },
+              { id: 'name', label: '名称' },
+            ] as const"
+            :key="opt.id"
+            type="button"
+            :class="[
+              'px-2.5 py-1 rounded-lg transition-colors cursor-pointer font-medium',
+              sortMode === opt.id
+                ? 'bg-white text-[#4A3F3D] shadow-2xs font-semibold'
+                : 'text-[#8E807C] hover:text-[#4A3F3D]'
+            ]"
+            @click="sortMode = opt.id"
+          >
+            {{ opt.label }}
+          </button>
         </div>
       </div>
     </div>
