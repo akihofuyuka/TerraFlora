@@ -64,8 +64,10 @@ export function toAppError(
 
 export function formatDiagnosticReport(err: AppError, extra: Record<string, unknown> = {}): string {
   const ctx = { ...err.context, ...extra };
+  const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
   const lines = [
     `[TerraFlora 诊断报告]`,
+    `版本: ${appVersion}`,
     `时间: ${new Date().toISOString()}`,
     `错误码: ${err.code}`,
     `标题: ${err.title}`,

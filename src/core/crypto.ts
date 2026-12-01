@@ -1,4 +1,4 @@
-import { AppError } from './errors';
+import { AppError, toAppError } from './errors';
 
 /**
  * Terraria .plr AES-128-CBC 加解密核心实现
@@ -141,9 +141,8 @@ function fallbackDecryptPlr(encryptedData: Uint8Array): Uint8Array {
     prev = encryptedData.subarray(offset, offset + 16) as any;
   }
 
-  // 移除尾部填充 (支持标准 PKCS#7 或非标多余尾部零)
+  // 移除 PKCS#7 填充
   let end = out.length;
-  while (end > 0 && out[end - 1] === 0) end--;
   if (end > 0) {
     const pad = out[end - 1];
     if (pad > 0 && pad <= 16 && end >= pad) {
@@ -189,6 +188,21 @@ export async function decryptPlr(rawEncryptedData: Uint8Array): Promise<Uint8Arr
       context: { rawLength: rawEncryptedData.length, cleanedLength: encryptedData.length },
     });
   }
+  const runFallback = () => {
+    try {
+      return fallbackDecryptPlr(encryptedData);
+    } catch (err) {
+      throw toAppError(err, {
+        code: 'CRYPTO_FAILED',
+        title: '存档解密失败',
+        context: {
+          rawLength: rawEncryptedData.length,
+          cleanedLength: encryptedData.length,
+          decryptMode: 'fallback',
+        },
+      });
+    }
+  };
   const cryptoObj = globalThis.crypto;
   if (cryptoObj?.subtle) {
     try {
@@ -200,10 +214,10 @@ export async function decryptPlr(rawEncryptedData: Uint8Array): Promise<Uint8Arr
       );
       return new Uint8Array(decrypted);
     } catch {
-      return fallbackDecryptPlr(encryptedData);
+      return runFallback();
     }
   }
-  return fallbackDecryptPlr(encryptedData);
+  return runFallback();
 }
 
 /**

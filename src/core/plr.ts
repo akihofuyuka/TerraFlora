@@ -1,5 +1,5 @@
 import { BinaryReader, BinaryWriter } from "./binary";
-import { AppError } from "./errors";
+import { AppError, toAppError } from "./errors";
 
 export interface ItemData {
   id: number;
@@ -327,13 +327,14 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
 
   const version = r.readInt32();
   let magic: Uint8Array = new TextEncoder().encode("relogic");
+  let magicStr = "relogic";
   let fileType = 3;
   let revision = 1;
   let isFavorite = 0n;
 
   if (version >= 135) {
     magic = r.readBytes(7);
-    const magicStr = new TextDecoder().decode(magic);
+    magicStr = new TextDecoder().decode(magic);
     if (magicStr !== "relogic" && magicStr !== "xindong") {
       throw new AppError(
         'FILE_FORMAT',
@@ -364,6 +365,24 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
     isFavorite = r.readUInt64();
   }
 
+  const parseState = { stage: "header" };
+  try {
+    return parsePlrBody(r, version, magic, fileType, revision, isFavorite, parseState);
+  } catch (err) {
+    throw toAppError(err, { context: { parsedVersion: version, parsedMagic: magicStr, stage: parseState.stage } });
+  }
+}
+
+function parsePlrBody(
+  r: BinaryReader,
+  version: number,
+  magic: Uint8Array,
+  fileType: number,
+  revision: number,
+  isFavorite: bigint,
+  parseState: { stage: string }
+): PlayerData {
+  parseState.stage = "basic";
   const name = r.readString();
   const difficulty = version >= 17 ? r.readUInt8() : (version >= 10 && r.readBoolean() ? 2 : 0);
   const playTime = version >= 138 ? r.readInt64() : 0n;
@@ -376,6 +395,7 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
   const hideMisc = version >= 119 ? r.readUInt8() : 0;
   const skinVariant = version >= 107 ? r.readUInt8() : (r.readBoolean() ? 0 : 4);
 
+  parseState.stage = "stats";
   const statLife = r.readInt32();
   const statLifeMax = r.readInt32();
   const statMana = r.readInt32();
@@ -423,6 +443,7 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
   };
 
   // 顶层装备 (20 防具/饰品 + 10 染料)
+  parseState.stage = "armor";
   const armorCount = version >= 124 ? 20 : 16;
   const armor: ItemData[] = [];
   for (let i = 0; i < armorCount; i++) armor.push(readEquip(version >= 322, version >= 81));
@@ -434,10 +455,12 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
   while (dye.length < 10) dye.push({ id: 0, stack: 1, prefix: 0 });
 
   // 主背包 (58 格)
+  parseState.stage = "inventory";
   const inventory: ItemData[] = [];
   for (let i = 0; i < 58; i++) inventory.push(readItemWithStack(version >= 114));
 
   // 特殊装备与染料 (5 对交错存储)
+  parseState.stage = "miscEquips";
   const miscEquips: ItemData[] = [];
   const miscDyes: ItemData[] = [];
   if (version >= 136) {
@@ -453,6 +476,7 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
   }
 
   // 四大个人仓库 (各 40 格)
+  parseState.stage = "banks";
   const bank: ItemData[] = [];
   for (let i = 0; i < 40; i++) bank.push(readItemWithStack(false));
   const bank2: ItemData[] = [];
@@ -474,6 +498,7 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
   const voidVaultByte = version >= 199 ? r.readUInt8() : 0;
 
   // 增益 Buff
+  parseState.stage = "buffs";
   const buffCount = version >= 252 ? 44 : (version < 74 ? 10 : 22);
   const buffs: { type: number; time: number }[] = [];
   for (let i = 0; i < buffCount; i++) {
@@ -485,6 +510,7 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
   }
 
   // 出生点 (最多 200 个，以 sx = -1 结尾)
+  parseState.stage = "spawns";
   const spawns: SpawnPoint[] = [];
   for (let i = 0; i < 200; i++) {
     const sx = r.readInt32();
@@ -492,6 +518,7 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
     spawns.push({ sx, sy: r.readInt32(), wid: r.readInt32(), sname: r.readString() });
   }
 
+  parseState.stage = "miscFlags";
   const hbLocked = version >= 200 ? r.readBoolean() : false;
   const hideInfo: boolean[] = Array(13).fill(false);
   if (version >= 115) {
@@ -516,6 +543,7 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
   const lastSaved = version >= 202 ? r.readInt64() : 0n;
   const golferScore = version >= 206 ? r.readInt32() : 0;
 
+  parseState.stage = "creativeUnlocks";
   let crFlag = false;
   const creativeUnlocks: { k: string; v: number }[] = [];
   if (version >= 218) {
@@ -528,6 +556,7 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
     }
   }
 
+  parseState.stage = "tempItems";
   const tempBitmask = version >= 214 ? r.readUInt8() : 0;
   const tempItems: ItemData[] = [];
   if (version >= 214) {
@@ -536,6 +565,7 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
     }
   }
 
+  parseState.stage = "creativePowers";
   const creativePowers: CreativePowerData[] = [];
   if (version >= 220) {
     while (r.readBoolean()) {
@@ -548,6 +578,7 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
     }
   }
 
+  parseState.stage = "loadouts";
   const superCart = version >= 253 ? r.readUInt8() : 0;
   let currentLoadoutIndex = 0;
   const loadouts: LoadoutData[] = [];
@@ -573,13 +604,16 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
     }
   }
 
-  const voiceVariant = version >= 280 ? r.readUInt8() : 0;
+  parseState.stage = "voice";
+  const voiceVariant = version >= 280 && (version >= 281 || r.remaining >= 1) ? r.readUInt8() : 0;
   const voicePitch = version >= 281 ? r.readFloat() : 0;
+  parseState.stage = "refunds";
   const refunds: ItemData[] = [];
   if (version >= 300) {
     const count = r.readInt32();
     for (let i = 0; i < count; i++) refunds.push(readItemWithStack(false));
   }
+  parseState.stage = "dialogues";
   const dialogues: string[] = [];
   if (version >= 310) {
     const count = r.readInt32();
@@ -671,6 +705,7 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
 export function serializePlr(p: PlayerData, overrideVersion?: number, overrideMagic?: string): Uint8Array {
   const w = new BinaryWriter();
   const version = overrideVersion !== undefined ? overrideVersion : p.version;
+  const magicStr = overrideMagic ? overrideMagic : new TextDecoder().decode(p.magic);
   const magic = overrideMagic ? new TextEncoder().encode(overrideMagic) : p.magic;
 
   w.writeInt32(version);
@@ -856,7 +891,7 @@ export function serializePlr(p: PlayerData, overrideVersion?: number, overrideMa
     }
   }
 
-  if (version >= 280) w.writeUInt8(p.voiceVariant);
+  if (version >= 280 && !(version === 280 && magicStr === "xindong")) w.writeUInt8(p.voiceVariant);
   if (version >= 281) w.writeFloat(p.voicePitch);
   if (version >= 300) {
     const validRefunds = p.refunds.filter((it) => it && it.id > 0 && it.stack > 0);

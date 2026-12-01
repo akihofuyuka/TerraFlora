@@ -48,6 +48,25 @@ fn show_in_folder(path: String) -> Result<(), String> {
   Ok(())
 }
 
+#[tauri::command]
+fn resolve_app_export_dir(app: tauri::AppHandle) -> Result<String, String> {
+  let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+  let root = exe.parent().ok_or_else(|| "无法定位软件根目录".to_string())?;
+  let dir = root.join("exports");
+  std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+
+  let probe = dir.join(".terraflora_write_test");
+  std::fs::write(&probe, b"ok").map_err(|e| e.to_string())?;
+  let _ = std::fs::remove_file(&probe);
+
+  app
+    .fs_scope()
+    .allow_directory(&dir, true)
+    .map_err(|e| e.to_string())?;
+
+  Ok(dir.to_string_lossy().to_string())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   let builder = tauri::Builder::default();
@@ -63,7 +82,7 @@ pub fn run() {
   builder
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_dialog::init())
-    .invoke_handler(tauri::generate_handler![allow_fs_path, show_in_folder])
+    .invoke_handler(tauri::generate_handler![allow_fs_path, show_in_folder, resolve_app_export_dir])
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(

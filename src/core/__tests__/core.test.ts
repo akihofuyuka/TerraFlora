@@ -13,7 +13,7 @@ import {
   serializePlr,
   unpackTempSlots,
 } from '../plr';
-import { AppError } from '../errors';
+import { AppError, formatDiagnosticReport } from '../errors';
 
 function hexToBytes(hex: string): Uint8Array {
   const out = new Uint8Array(hex.length / 2);
@@ -218,5 +218,56 @@ describe('PLR Parser & Serializer', () => {
       expect((e as AppError).code).toBe('FILE_FORMAT');
       expect((e as AppError).title).toContain('.wld');
     }
+  });
+
+  it('round-trips Xindong v280 .plr without voiceVariant and zero-padded to fixed length', async () => {
+    const hero = createDefaultPlayer('Xindong280', 280);
+    hero.magic = new TextEncoder().encode('xindong');
+    const plain = serializePlr(hero, 280, 'xindong');
+    const encrypted = await encryptPlr(plain);
+
+    const padded = new Uint8Array(encrypted.length + 304);
+    padded.set(encrypted, 0);
+
+    const decrypted = await decryptPlr(padded);
+    expect(decrypted).toEqual(plain);
+
+    const parsed = parsePlr(decrypted);
+    expect(parsed.version).toBe(280);
+    expect(new TextDecoder().decode(parsed.magic)).toBe('xindong');
+    expect(parsed.name).toBe('Xindong280');
+    expect(parsed.voiceVariant).toBe(0);
+    expect(serializePlr(parsed, 280, 'xindong')).toEqual(plain);
+  });
+
+  it('attaches parsedVersion and parsedMagic context on mid-parse TRUNCATED errors', () => {
+    const hero = createDefaultPlayer('TruncatedHero', 280);
+    const plain = serializePlr(hero, 280, 'xindong');
+    const truncated = plain.subarray(0, plain.length - 10);
+
+    try {
+      parsePlr(truncated);
+      expect.unreachable('should throw TRUNCATED');
+    } catch (e) {
+      expect(e).toBeInstanceOf(AppError);
+      expect((e as AppError).code).toBe('TRUNCATED');
+      expect((e as AppError).context).toMatchObject({
+        parsedVersion: 280,
+        parsedMagic: 'xindong',
+        stage: 'loadouts',
+      });
+    }
+  });
+
+  it('formats diagnostic reports with app version and serialized context', () => {
+    const err = new AppError('TRUNCATED', '存档数据不完整或已被截断', {
+      context: { fileName: 'sample.plr', stage: 'loadouts', parsedVersion: 280 },
+    });
+    const report = formatDiagnosticReport(err, { hasPlayer: false });
+    expect(report).toContain('[TerraFlora 诊断报告]');
+    expect(report).toMatch(/^版本: .+/m);
+    expect(report).toContain('"fileName":"sample.plr"');
+    expect(report).toContain('"stage":"loadouts"');
+    expect(report).toContain('"hasPlayer":false');
   });
 });

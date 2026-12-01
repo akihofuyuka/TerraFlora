@@ -5,6 +5,8 @@ import AppModal from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { showToast } from '@/store';
+import { copyText } from '@/platform/clipboard';
+import { exportFile, formatExportToast } from '@/platform/exportFile';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import {
   BUILTIN_FILTER_PRESETS,
@@ -149,20 +151,21 @@ function buildPresetJson(): string {
   return JSON.stringify(preset, null, 2);
 }
 
-function exportJsonFile() {
+async function exportJsonFile() {
   const keys = currentSet.value;
   if (keys.size === 0) {
     showToast('当前清单为空，先勾选一些材料再导出吧');
     return;
   }
-  const blob = new Blob([buildPresetJson()], { type: 'application/json;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `terraflora-materials-${activeTab.value}.json`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showToast(`已导出 ${keys.size} 种材料的筛选配置文件`);
+  const res = await exportFile({
+    fileName: `terraflora-materials-${activeTab.value}.json`,
+    mimeType: 'application/json;charset=utf-8',
+    category: 'json',
+    data: buildPresetJson(),
+  });
+  if (!res.cancelled) {
+    showToast(formatExportToast(`筛选配置 (${keys.size} 项)`, res));
+  }
 }
 
 async function copyPresetText() {
@@ -170,12 +173,8 @@ async function copyPresetText() {
     showToast('当前清单为空');
     return;
   }
-  try {
-    await navigator.clipboard.writeText(buildPresetJson());
-    showToast('已复制筛选配置 JSON 到剪贴板');
-  } catch {
-    showToast('复制失败，请使用导出文件');
-  }
+  const ok = await copyText(buildPresetJson(), '筛选配置');
+  showToast(ok ? '已复制筛选配置 JSON 到剪贴板' : '复制失败，请使用导出文件');
 }
 
 function applyImportedText(raw: string) {

@@ -75,9 +75,54 @@ interface SaveStoragePlugin {
     defaultName: string;
     base64: string;
   }): Promise<{ cancelled: boolean; uri?: string; name?: string }>;
+  copyText(options: { text: string; label?: string }): Promise<{ copied: boolean }>;
+  shareText(options: { text: string; title?: string }): Promise<{ shared: boolean }>;
+  saveExportFile(options: {
+    fileName: string;
+    mimeType: string;
+    category: 'image' | 'json';
+    base64: string;
+  }): Promise<{ saved: boolean; location: string }>;
 }
 
 const SaveStorage = registerPlugin<SaveStoragePlugin>('SaveStorage');
+
+export async function saveExportFileNative(
+  fileName: string,
+  mimeType: string,
+  category: 'image' | 'json',
+  bytes: Uint8Array
+): Promise<{ saved: boolean; location: string } | null> {
+  try {
+    const res = await SaveStorage.saveExportFile({
+      fileName,
+      mimeType,
+      category,
+      base64: uint8ToBase64(bytes),
+    });
+    return res?.saved ? res : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function copyTextNative(text: string, label?: string): Promise<boolean> {
+  try {
+    const res = await SaveStorage.copyText({ text, label });
+    return Boolean(res?.copied);
+  } catch {
+    return false;
+  }
+}
+
+export async function shareTextNative(text: string, title?: string): Promise<boolean> {
+  try {
+    const res = await SaveStorage.shareText({ text, title });
+    return Boolean(res?.shared);
+  } catch {
+    return false;
+  }
+}
 
 const uriMeta = new Map<string, { treeUri: string; name: string; kind: SaveKind }>();
 
