@@ -1,5 +1,5 @@
 import { BinaryReader, BinaryWriter } from "./binary";
-import { AppError } from "./errors";
+import { AppError, toAppError } from "./errors";
 import type { EditionType } from "./plr";
 import {
   type WldBestiary,
@@ -1867,6 +1867,31 @@ export async function parseWldFile(file: File | Blob, fileNameOverride?: string)
     return fallbackResult("文件头不完整，已启用签名互转模式。");
   }
 
+  const parseState = { stage: "pointers" };
+  try {
+    return await parseWldSections(file, fileSize, baseHeader, headBytes, pointerTableEnd, fallbackResult, parseState);
+  } catch (err) {
+    throw toAppError(err, {
+      context: {
+        fileName,
+        fileSize,
+        parsedVersion: baseHeader.version,
+        parsedMagic: baseHeader.rawMagic,
+        stage: parseState.stage,
+      },
+    });
+  }
+}
+
+async function parseWldSections(
+  file: File | Blob,
+  fileSize: number,
+  baseHeader: WldHeaderInfo,
+  headBytes: Uint8Array,
+  pointerTableEnd: number,
+  fallbackResult: (reason: string) => WldWorldData,
+  parseState: { stage: string }
+): Promise<WldWorldData> {
   const r = new BinaryReader(headBytes);
   r.pos = 12;
   const revision = r.readUInt32();
@@ -1896,6 +1921,7 @@ export async function parseWldFile(file: File | Blob, fileNameOverride?: string)
     headBytes = new Uint8Array(await file.slice(0, sec1).arrayBuffer());
   }
 
+  parseState.stage = "headerFlags";
   const rawTileFrameImportant = headBytes.slice(pointerTableEnd, sec0);
   const headerFlagsBytes = headBytes.slice(sec0, sec1);
 
@@ -1926,6 +1952,7 @@ export async function parseWldFile(file: File | Blob, fileNameOverride?: string)
     sectionPointers[5] >= sectionPointers[4] &&
     sectionPointers[5] <= lastPtr
   ) {
+    parseState.stage = "midSections";
     const midBase = sectionPointers[2];
     const midBytes = new Uint8Array(await file.slice(midBase, sectionPointers[5]).arrayBuffer());
     const chestsSlice = midBytes.subarray(0, sectionPointers[3] - midBase);
@@ -1986,6 +2013,7 @@ export async function parseWldFile(file: File | Blob, fileNameOverride?: string)
     return fallbackResult("尾部校验区偏移异常，已启用签名互转模式。");
   }
 
+  parseState.stage = "tailSections";
   const tailBytes = new Uint8Array(await file.slice(tailStart, fileSize).arrayBuffer());
 
   let canEditBestiary = false;

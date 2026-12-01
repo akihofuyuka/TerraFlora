@@ -14,6 +14,7 @@ import {
   type WldMapPalette,
 } from '@/core/wldMapRenderer';
 import { ensureWorldMapPalette, showToast, store } from '@/store';
+import { exportFile, formatExportToast } from '@/platform/exportFile';
 import { TOWN_NPC_META } from '@/data/worldStyles';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -475,18 +476,18 @@ function onTouchEnd(e: TouchEvent) {
 function exportMapPng() {
   const off = offscreenCanvas.value;
   if (!off || !worldData.value) return;
-  off.toBlob((blob) => {
+  off.toBlob(async (blob) => {
     if (!blob) return;
     const baseName = (worldData.value?.worldName || worldData.value?.fileName || 'world').replace(/\.wld$/i, '');
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${baseName}_map.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(`已导出地图全景图: ${a.download}`);
+    const res = await exportFile({
+      fileName: `${baseName}_map.png`,
+      mimeType: 'image/png',
+      category: 'image',
+      data: blob,
+    });
+    if (!res.cancelled) {
+      showToast(formatExportToast('地图全景图', res));
+    }
   }, 'image/png');
 }
 

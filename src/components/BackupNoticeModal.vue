@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { store, closeBackupNotice } from '@/store';
+import AboutContent from '@/components/AboutContent.vue';
 import AppModal from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
-import { getItemSpriteStyle } from '@/utils/sprite';
 
+const appVersion = __APP_VERSION__;
 const dontShowAgain = ref(true);
 
 function handleConfirm() {
@@ -15,49 +16,26 @@ function handleConfirm() {
 <template>
   <AppModal
     :open="store.backupNoticeOpen"
-    title="注意事项"
-    max-width-class="max-w-md"
+    max-width-class="max-w-lg"
     body-class="p-3.5 overflow-y-auto overscroll-contain flex-1"
     z-index-class="z-[70]"
     @close="closeBackupNotice(false)"
   >
-    <template #icon>
-      <div class="w-8 h-8 rounded-lg bg-[#F9D6DB] flex items-center justify-center shrink-0 border border-[#E598A3]">
-        <span :style="getItemSpriteStyle(327, 20)"></span>
+    <template #header>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[#FFF7F2] flex items-center justify-center shrink-0 border border-[#EADFD9]">
+          <img src="/logo.png" alt="TerraFlora Logo" class="w-6 h-6 object-contain" />
+        </div>
+        <div class="flex items-center gap-2 min-w-0">
+          <h3 class="text-sm font-bold text-[#4A3F3D] truncate">关于与使用须知</h3>
+          <span class="text-[11px] font-mono text-[#8E807C] px-1.5 py-0.2 rounded bg-white border border-[#EADFD9] shrink-0">
+            v{{ appVersion }}
+          </span>
+        </div>
       </div>
     </template>
 
-    <div class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-3.5 flex flex-col gap-3 text-xs text-[#4A3F3D] leading-relaxed">
-      <div class="flex items-start gap-2">
-        <span class="shrink-0 mt-0.5" :style="getItemSpriteStyle(3099, 16)"></span>
-        <div>
-          <strong class="text-[#B84A5A]">提前备份并退回主页面：</strong>
-          <p class="text-[#5E504D] mt-0.5">
-            修改或转换 <code class="px-1 py-0.5 bg-white rounded border border-[#EADFD9] font-mono text-[11px]">.plr</code> / <code class="px-1 py-0.5 bg-white rounded border border-[#EADFD9] font-mono text-[11px]">.wld</code> 前，请先复制备份原文件（可连同 <code class="px-1 py-0.5 bg-white rounded border border-[#EADFD9] font-mono text-[11px]">.bak</code> 一并保留），并确保游戏已退回主页面后再覆盖替换。
-          </p>
-        </div>
-      </div>
-
-      <div class="flex items-start gap-2">
-        <span class="shrink-0 mt-0.5" :style="getItemSpriteStyle(544, 16)"></span>
-        <div>
-          <strong class="text-[#4A3F3D]">跨版本与修改风险：</strong>
-          <p class="text-[#8E807C] mt-0.5">
-            跨大版本降级、国服/国际服互转或非常规数值修改，可能触发游戏校验、清理不兼容物品或导致存档无法加载。
-          </p>
-        </div>
-      </div>
-
-      <div class="flex items-start gap-2">
-        <span class="shrink-0 mt-0.5" :style="getItemSpriteStyle(156, 16)"></span>
-        <div>
-          <strong class="text-[#2F658D]">纯本地处理：</strong>
-          <p class="text-[#8E807C] mt-0.5">
-            存档解析、签名转换与像素画计算均在本地完成，不会上传任何文件。
-          </p>
-        </div>
-      </div>
-    </div>
+    <AboutContent :show-brand="false" :show-downloads="false" :show-credits="false" />
 
     <template #footer>
       <div class="flex items-center justify-between">

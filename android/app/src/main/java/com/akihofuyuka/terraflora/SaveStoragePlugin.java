@@ -1,18 +1,24 @@
 package com.akihofuyuka.terraflora;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.provider.DocumentsContract;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
 import androidx.activity.result.ActivityResult;
@@ -25,6 +31,8 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
@@ -637,6 +645,161 @@ public class SaveStoragePlugin extends Plugin {
         } catch (Exception e) {
             call.reject("导出文件失败: " + e.getMessage(), e);
         }
+    }
+
+    @PluginMethod
+    public void copyText(PluginCall call) {
+        String text = call.getString("text");
+        if (text == null) {
+            call.reject("缺少复制内容");
+            return;
+        }
+        String label = call.getString("label", "TerraFlora");
+        mainHandler.post(() -> {
+            try {
+                ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm == null) {
+                    call.reject("系统剪贴板服务不可用");
+                    return;
+                }
+                cm.setPrimaryClip(ClipData.newPlainText(label != null && !label.isEmpty() ? label : "TerraFlora", text));
+                call.resolve(new JSObject().put("copied", true));
+            } catch (Exception e) {
+                call.reject("写入系统剪贴板失败: " + e.getMessage(), e);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void shareText(PluginCall call) {
+        String text = call.getString("text");
+        if (text == null) {
+            call.reject("缺少分享内容");
+            return;
+        }
+        String title = call.getString("title", "TerraFlora 诊断报告");
+        String safeTitle = title != null && !title.isEmpty() ? title : "TerraFlora 诊断报告";
+        mainHandler.post(() -> {
+            try {
+                Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                sendIntent.setType("text/plain");
+                sendIntent.putExtra(Intent.EXTRA_TEXT, text);
+                sendIntent.putExtra(Intent.EXTRA_SUBJECT, safeTitle);
+                Intent chooser = Intent.createChooser(sendIntent, safeTitle);
+                Activity activity = getActivity();
+                if (activity != null) {
+                    activity.startActivity(chooser);
+                } else {
+                    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    getContext().startActivity(chooser);
+                }
+                call.resolve(new JSObject().put("shared", true));
+            } catch (Exception e) {
+                call.reject("拉起系统分享失败: " + e.getMessage(), e);
+            }
+        });
+    }
+
+    @PluginMethod
+    public void saveExportFile(PluginCall call) {
+        String rawName = call.getString("fileName", "export.bin");
+        String mimeType = call.getString("mimeType", "application/octet-stream");
+        String category = call.getString("category", "json");
+        String b64 = call.getString("base64");
+        if (b64 == null) {
+            call.reject("缺少导出内容");
+            return;
+        }
+
+        String safeName = sanitizeExportFileName(rawName);
+        boolean isImage = "image".equals(category);
+        String safeMime = (mimeType != null && !mimeType.isEmpty())
+            ? mimeType
+            : (isImage ? "image/png" : "application/octet-stream");
+
+        try {
+            byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ContentResolver resolver = getContext().getContentResolver();
+                Uri collection = isImage
+                    ? MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+                    : MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+                String relDir = (isImage ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS) + "/TerraFlora";
+
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                values.put(MediaStore.MediaColumns.MIME_TYPE, safeMime);
+                values.put(MediaStore.MediaColumns.RELATIVE_PATH, relDir);
+                values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+
+                Uri itemUri = resolver.insert(collection, values);
+                if (itemUri == null) {
+                    call.reject("创建系统导出文件失败");
+                    return;
+                }
+                try {
+                    try (OutputStream out = resolver.openOutputStream(itemUri, "w")) {
+                        if (out == null) throw new IllegalStateException("无法打开写入流");
+                        out.write(bytes);
+                        out.flush();
+                    }
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                    resolver.update(itemUri, done, null, null);
+
+                    String finalName = queryDisplayName(itemUri);
+                    String shownName = (finalName != null && !finalName.isEmpty()) ? finalName : safeName;
+                    String location = (isImage ? "相册 Pictures/TerraFlora/" : "Download/TerraFlora/") + shownName;
+                    call.resolve(new JSObject().put("saved", true).put("location", location));
+                } catch (Exception writeErr) {
+                    try {
+                        resolver.delete(itemUri, null, null);
+                    } catch (Exception ignored) {
+                    }
+                    throw writeErr;
+                }
+                return;
+            }
+
+            File baseDir = getContext().getExternalFilesDir(isImage ? Environment.DIRECTORY_PICTURES : Environment.DIRECTORY_DOWNLOADS);
+            if (baseDir == null) {
+                baseDir = getContext().getFilesDir();
+            }
+            File targetDir = new File(baseDir, "TerraFlora");
+            if (!targetDir.exists() && !targetDir.mkdirs()) {
+                throw new IllegalStateException("无法创建导出目录");
+            }
+            File dest = nextAvailableFile(targetDir, safeName);
+            try (FileOutputStream fos = new FileOutputStream(dest)) {
+                fos.write(bytes);
+                fos.flush();
+            }
+            call.resolve(new JSObject().put("saved", true).put("location", dest.getAbsolutePath()));
+        } catch (Exception e) {
+            call.reject("保存导出文件失败: " + e.getMessage(), e);
+        }
+    }
+
+    private static String sanitizeExportFileName(String rawName) {
+        String name = rawName == null ? "" : rawName.trim();
+        int slash = Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\'));
+        if (slash >= 0) name = name.substring(slash + 1);
+        while (name.startsWith(".")) name = name.substring(1);
+        name = name.replaceAll("[<>:\"/\\\\|?*\\x00-\\x1F]", "_").trim();
+        return name.isEmpty() ? "export.bin" : name;
+    }
+
+    private static File nextAvailableFile(File dir, String fileName) {
+        File candidate = new File(dir, fileName);
+        if (!candidate.exists()) return candidate;
+        int dot = fileName.lastIndexOf('.');
+        String stem = dot > 0 ? fileName.substring(0, dot) : fileName;
+        String ext = dot > 0 ? fileName.substring(dot) : "";
+        for (int i = 1; i < 1000; i++) {
+            File alt = new File(dir, stem + " (" + i + ")" + ext);
+            if (!alt.exists()) return alt;
+        }
+        return new File(dir, stem + "_" + System.currentTimeMillis() + ext);
     }
 
     private byte[] readShizukuBytes(IShizukuFileService svc, String path, int maxBytes) throws Exception {

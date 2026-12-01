@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { showToast, store } from '@/store';
+import { copyText } from '@/platform/clipboard';
+import { exportFile, formatExportToast } from '@/platform/exportFile';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import {
   exportBlueprintPng,
@@ -161,21 +163,8 @@ async function copyBomText() {
       lines.push(`- ${p.paintName} (物品ID ${p.paintItemId}): ${p.count} 桶`);
     }
   }
-  try {
-    await navigator.clipboard.writeText(lines.join('\n'));
-    showToast('已复制完整材料采购清单');
-  } catch {
-    showToast('复制失败，请手动复制');
-  }
-}
-
-function triggerDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const ok = await copyText(lines.join('\n'), '材料采购清单');
+  showToast(ok ? '已复制完整材料采购清单' : '复制失败，请手动复制');
 }
 
 async function downloadBlueprint() {
@@ -183,8 +172,13 @@ async function downloadBlueprint() {
   exportingBlueprint.value = true;
   try {
     const blob = await exportBlueprintPng(props.previewCanvas);
-    triggerDownload(blob, `terraflora-blueprint-${props.result.columns}x${props.result.rows}.png`);
-    showToast('已导出带坐标标尺的施工图纸');
+    const res = await exportFile({
+      fileName: `terraflora-blueprint-${props.result.columns}x${props.result.rows}.png`,
+      mimeType: 'image/png',
+      category: 'image',
+      data: blob,
+    });
+    if (!res.cancelled) showToast(formatExportToast('施工图纸', res));
   } catch {
     showToast('图纸导出失败（画布可能过大）');
   } finally {
@@ -201,8 +195,13 @@ async function downloadRawPixelPng() {
     showToast('导出失败');
     return;
   }
-  triggerDownload(blob, `terraflora-pixels-${props.result.columns}x${props.result.rows}.png`);
-  showToast('已导出 1:1 像素预览图');
+  const res = await exportFile({
+    fileName: `terraflora-pixels-${props.result.columns}x${props.result.rows}.png`,
+    mimeType: 'image/png',
+    category: 'image',
+    data: blob,
+  });
+  if (!res.cancelled) showToast(formatExportToast('1:1 像素图', res));
 }
 
 function grantMaterialsToPlayer() {

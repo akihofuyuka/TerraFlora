@@ -8,7 +8,6 @@ import {
   savePlrAs,
   saveWldToDisk,
   saveWldAs,
-  openBackupNotice,
   setActiveTool,
 } from '@/store';
 import { Button } from '@/components/ui/button';
@@ -106,21 +105,8 @@ function openAbout() {
           </div>
         </div>
 
-        <!-- 右侧：注意事项、关于与存档保存/导出操作 -->
+        <!-- 右侧：关于与存档保存/导出操作 -->
         <div class="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            :class="[
-              hasSaveActions ? 'hidden sm:inline-flex' : 'inline-flex',
-              'text-xs text-[#8E807C] hover:text-[#739CBF] transition-colors cursor-pointer items-center gap-1'
-            ]"
-            @click="openBackupNotice"
-            title="查看注意事项与备份说明"
-          >
-            <span :style="getItemSpriteStyle(3099, 12)"></span>
-            <span>注意事项</span>
-          </button>
-
           <button
             type="button"
             :class="[
@@ -131,7 +117,7 @@ function openAbout() {
                 : 'text-[#8E807C] hover:text-[#739CBF]'
             ]"
             @click="openAbout"
-            title="关于项目"
+            title="关于与使用须知"
           >
             <span :style="getItemSpriteStyle(757, 12)"></span>
             <span>关于</span>

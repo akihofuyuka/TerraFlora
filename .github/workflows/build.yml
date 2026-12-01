@@ -146,6 +146,10 @@ jobs:
           name: TerraFlora-android-apk
           path: release-artifacts
 
+      - name: Generate SHA256 checksums
+        working-directory: release-artifacts
+        run: sha256sum * > SHA256SUMS.txt
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:

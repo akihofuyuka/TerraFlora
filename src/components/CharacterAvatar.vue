@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
-import { store } from '@/store';
+import { showToast, store } from '@/store';
+import { exportFile, formatExportToast } from '@/platform/exportFile';
 import {
   AVATAR_HEIGHT,
   AVATAR_WIDTH,
@@ -118,7 +119,6 @@ watch(
 
 function downloadAvatar() {
   if (!canvasRef.value || !store.player) return;
-  // Create high-res export canvas (320x320)
   const exportCanvas = document.createElement('canvas');
   exportCanvas.width = AVATAR_WIDTH * 4;
   exportCanvas.height = AVATAR_HEIGHT * 4;
@@ -137,10 +137,22 @@ function downloadAvatar() {
     exportCanvas.height
   );
 
-  const link = document.createElement('a');
-  link.download = `${store.player.name || 'character'}_avatar.png`;
-  link.href = exportCanvas.toDataURL('image/png');
-  link.click();
+  const fileName = `${store.player.name || 'character'}_avatar.png`;
+  exportCanvas.toBlob(async (blob) => {
+    if (!blob) {
+      showToast('角色头像导出失败');
+      return;
+    }
+    const res = await exportFile({
+      fileName,
+      mimeType: 'image/png',
+      category: 'image',
+      data: blob,
+    });
+    if (!res.cancelled) {
+      showToast(formatExportToast('角色头像', res));
+    }
+  }, 'image/png');
 }
 </script>
 

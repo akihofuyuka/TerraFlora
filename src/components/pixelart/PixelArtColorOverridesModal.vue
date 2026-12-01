@@ -15,6 +15,8 @@ import AppModal from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { showToast } from '@/store';
+import { copyText } from '@/platform/clipboard';
+import { exportFile, formatExportToast } from '@/platform/exportFile';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import {
   PAINT_ITEM_IDS,
@@ -233,20 +235,20 @@ function buildPresetJson(): string {
   return JSON.stringify(preset, null, 2);
 }
 
-function exportJsonFile() {
+async function exportJsonFile() {
   if (overrideRows.value.length === 0) {
     showToast('当前色号映射表为空');
     return;
   }
-  const json = buildPresetJson();
-  const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `terraflora-color-overrides-${overrideRows.value.length}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-  showToast(`已导出 ${overrideRows.value.length} 条色号映射`);
+  const res = await exportFile({
+    fileName: `terraflora-color-overrides-${overrideRows.value.length}.json`,
+    mimeType: 'application/json;charset=utf-8',
+    category: 'json',
+    data: buildPresetJson(),
+  });
+  if (!res.cancelled) {
+    showToast(formatExportToast(`色号映射 (${overrideRows.value.length} 条)`, res));
+  }
 }
 
 async function copyPresetText() {
@@ -254,12 +256,8 @@ async function copyPresetText() {
     showToast('当前色号映射表为空');
     return;
   }
-  try {
-    await navigator.clipboard.writeText(buildPresetJson());
-    showToast(`已复制 ${overrideRows.value.length} 条色号映射`);
-  } catch {
-    showToast('复制失败，可使用「导出」下载文件');
-  }
+  const ok = await copyText(buildPresetJson(), '色号映射');
+  showToast(ok ? `已复制 ${overrideRows.value.length} 条色号映射` : '复制失败，可使用「导出」下载文件');
 }
 
 function applyImportedText(text: string) {

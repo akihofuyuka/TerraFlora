@@ -255,14 +255,17 @@ export function reportError(
 ) {
   const appErr = toAppError(err, fallback);
   console.error('[TerraFlora]', appErr, appErr.cause ?? '');
+  const extra: Record<string, unknown> = {
+    hasPlayer: Boolean(store.player),
+  };
+  if (store.player) {
+    extra.targetEdition = store.targetEdition;
+    extra.targetVersion = store.targetVersion;
+  }
   store.errorModal = {
     error: appErr,
     onRetry,
-    extra: {
-      targetEdition: store.targetEdition,
-      targetVersion: store.targetVersion,
-      hasPlayer: Boolean(store.player),
-    },
+    extra,
   };
 }
 
@@ -443,10 +446,6 @@ export function setGuideSubTab(tab: GuideSubTab) {
   if (store.activeTool === 'guide') {
     syncToolHash('guide', tab);
   }
-}
-
-export function openBackupNotice() {
-  store.backupNoticeOpen = true;
 }
 
 export function closeBackupNotice(dismissForever = false) {

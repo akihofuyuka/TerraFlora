@@ -2,6 +2,7 @@
 import { ref, computed, watch } from 'vue';
 import { store, clearError, showToast } from '@/store';
 import { formatDiagnosticReport } from '@/core/errors';
+import { copyText, canShareText, shareText } from '@/platform/clipboard';
 import AppModal from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
 import { getItemSpriteStyle } from '@/utils/sprite';
@@ -10,6 +11,7 @@ const showDetails = ref(false);
 const copied = ref(false);
 
 const modal = computed(() => store.errorModal);
+const canShare = computed(() => canShareText());
 
 watch(modal, () => {
   showDetails.value = false;
@@ -23,12 +25,20 @@ const diagnosticText = computed(() => {
 
 async function copyReport() {
   if (!diagnosticText.value) return;
-  try {
-    await navigator.clipboard.writeText(diagnosticText.value);
+  const ok = await copyText(diagnosticText.value, 'TerraFlora 诊断报告');
+  if (ok) {
     copied.value = true;
     showToast('诊断报告已复制到剪贴板');
-  } catch {
+  } else {
     showToast('复制失败，请展开详情后手动复制');
+  }
+}
+
+async function shareReport() {
+  if (!diagnosticText.value) return;
+  const result = await shareText(diagnosticText.value, 'TerraFlora 诊断报告');
+  if (result === 'unsupported') {
+    showToast('当前环境不支持系统分享，请改用复制功能');
   }
 }
 
@@ -86,15 +96,26 @@ function handleRetry() {
     </template>
 
     <template #footer>
-      <div v-if="modal" class="flex items-center justify-between gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          class="h-8 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-3"
-          @click="copyReport"
-        >
-          {{ copied ? '已复制报告' : '复制诊断报告' }}
-        </Button>
+      <div v-if="modal" class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <Button
+            variant="outline"
+            size="sm"
+            class="h-8 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-3"
+            @click="copyReport"
+          >
+            {{ copied ? '已复制报告' : '复制诊断报告' }}
+          </Button>
+          <Button
+            v-if="canShare"
+            variant="outline"
+            size="sm"
+            class="h-8 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5"
+            @click="shareReport"
+          >
+            分享
+          </Button>
+        </div>
 
         <div class="flex items-center gap-2">
           <Button
