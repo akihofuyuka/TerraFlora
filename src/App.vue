@@ -229,7 +229,7 @@ function onFileSelected(e: Event) {
     <transition name="toast-fade">
       <div
         v-if="store.toastMessage"
-        class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#FFF7FA]/95 text-[#4A3F3D] border border-[#EBCBD5] text-xs font-semibold px-4 py-2 rounded-xl shadow-md z-50 backdrop-blur-xs pointer-events-none"
+        class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#4A3F3D]/95 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-lg z-50 backdrop-blur-xs pointer-events-none"
       >
         {{ store.toastMessage }}
       </div>

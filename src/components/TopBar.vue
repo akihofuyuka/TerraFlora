@@ -49,7 +49,7 @@ function openAbout() {
             </h1>
 
             <!-- 桌面端内联功能切换器 -->
-            <div v-if="!(store.activeTool === 'plr' && store.player)" class="hidden md:flex items-center gap-1 ml-2 bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5">
+            <div class="hidden md:flex items-center gap-1 ml-2 bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5">
               <button
                 type="button"
                 :class="[
@@ -141,9 +141,14 @@ function openAbout() {
           <template v-if="nativeWriteBack">
             <Button
               v-if="store.plrSourcePath"
-              variant="default"
+              :variant="store.isModified ? 'default' : 'outline'"
               size="sm"
-              class="h-8 text-xs font-semibold px-2.5 gap-1.5 bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-2xs"
+              :class="[
+                'h-8 text-xs font-semibold px-2.5 gap-1.5',
+                store.isModified
+                  ? 'bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm'
+                  : 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#dfeBF5]'
+              ]"
               @click="savePlrToDisk"
             >
               <span v-if="store.isModified" class="w-1.5 h-1.5 rounded-full bg-white/95 shrink-0"></span>
@@ -177,9 +182,14 @@ function openAbout() {
           <template v-if="nativeWriteBack">
             <Button
               v-if="store.worldSourcePath"
-              variant="default"
+              :variant="store.worldModified ? 'default' : 'outline'"
               size="sm"
-              class="h-8 text-xs font-semibold px-2.5 gap-1.5 bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-2xs"
+              :class="[
+                'h-8 text-xs font-semibold px-2.5 gap-1.5',
+                store.worldModified
+                  ? 'bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm'
+                  : 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#dfeBF5]'
+              ]"
               @click="saveWldToDisk"
             >
               <span v-if="store.worldModified" class="w-1.5 h-1.5 rounded-full bg-white/95 shrink-0"></span>
@@ -213,7 +223,7 @@ function openAbout() {
       </div>
 
       <!-- 移动端紧凑功能切换栏 -->
-      <div v-if="!(store.activeTool === 'plr' && store.player)" class="grid grid-cols-4 gap-1 md:hidden bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5">
+      <div class="grid grid-cols-4 gap-1 md:hidden bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5">
         <button
           type="button"
           :class="[

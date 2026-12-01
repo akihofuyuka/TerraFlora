@@ -51,12 +51,7 @@ const isXindong = computed(
     Boolean(player.value && new TextDecoder().decode(player.value.magic) === 'xindong')
 );
 const displayName = computed(() => player.value?.name || props.summary.item.ownerBase);
-const showFile = computed(() =>
-  Boolean(
-    player.value &&
-      player.value.name.trim().toLowerCase() !== props.summary.item.ownerBase.trim().toLowerCase()
-  )
-);
+const showFile = computed(() => Boolean(player.value && player.value.name !== props.summary.item.ownerBase));
 
 const lifeMax = computed(() => player.value?.statLifeMax ?? 0);
 const manaMax = computed(() => player.value?.statManaMax ?? 0);
