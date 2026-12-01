@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { Globe } from 'lucide-vue-next';
 import type { WldHeaderInfo } from '@/core/wld';
+import { ATLAS_VERSION } from '@/utils/sprite';
 
 const props = defineProps<{
   header: WldHeaderInfo | null;
@@ -11,7 +12,7 @@ const CELL_W = 60;
 const CELL_H = 58;
 const ATLAS_W = CELL_W * 8;
 const ATLAS_H = CELL_H * 4;
-const ATLAS_URL = `${import.meta.env.BASE_URL}atlas/world_icons.png`;
+const ATLAS_URL = `${import.meta.env.BASE_URL}atlas/world_icons.png?v=${ATLAS_VERSION}`;
 
 const spriteStyle = computed(() => {
   const h = props.header;
