@@ -303,6 +303,16 @@ export interface WldHeaderInfo {
   sizeLabel: string | null;
   gameMode: number | null;
   gameModeLabel: string | null;
+  isCrimson?: boolean;
+  hardMode?: boolean;
+  drunkWorld?: boolean;
+  getGoodWorld?: boolean;
+  tenthAnniversaryWorld?: boolean;
+  dontStarveWorld?: boolean;
+  notTheBeesWorld?: boolean;
+  remixWorld?: boolean;
+  noTrapsWorld?: boolean;
+  zenithWorld?: boolean;
 }
 
 export interface WldWorldData extends WldHeaderInfo {
@@ -1718,6 +1728,7 @@ export function parseWldHeader(
   let maxTilesX: number | null = null;
   let maxTilesY: number | null = null;
   let gameMode: number | null = null;
+  let worldFlags: Partial<WldHeaderInfo> = {};
 
   if (magicOffset === 4 && bytes.length >= 26) {
     reader.pos = 12;
@@ -1730,6 +1741,7 @@ export function parseWldHeader(
       if (sectionCount >= 1 && sectionCount <= 64 && 26 + sectionCount * 4 <= bytes.length) {
         reader.pos = 26;
         const headerSectionOffset = reader.readInt32();
+        const section1Offset = sectionCount >= 2 ? reader.readInt32() : 0;
         if (headerSectionOffset > 0 && headerSectionOffset < bytes.length) {
           reader.pos = headerSectionOffset;
           worldName = reader.readString();
@@ -1754,6 +1766,29 @@ export function parseWldHeader(
             gameMode = reader.readBoolean() ? 2 : 0;
           } else if (version >= 112) {
             gameMode = reader.readBoolean() ? 1 : 0;
+          }
+
+          if (section1Offset > headerSectionOffset && section1Offset <= bytes.length) {
+            try {
+              const p = parseHeaderFlagsSection(
+                bytes.subarray(headerSectionOffset, section1Offset),
+                version
+              );
+              worldFlags = {
+                isCrimson: p.isCrimson,
+                hardMode: p.hardMode,
+                drunkWorld: p.drunkWorld,
+                getGoodWorld: p.getGoodWorld,
+                tenthAnniversaryWorld: p.tenthAnniversaryWorld,
+                dontStarveWorld: p.dontStarveWorld,
+                notTheBeesWorld: p.notTheBeesWorld,
+                remixWorld: p.remixWorld,
+                noTrapsWorld: p.noTrapsWorld,
+                zenithWorld: p.zenithWorld,
+              };
+            } catch {
+              // 头部部分字段缺失时保留已解析的基础信息
+            }
           }
         }
       }
@@ -1781,6 +1816,7 @@ export function parseWldHeader(
     sizeLabel: getWorldSizeLabel(maxTilesX, maxTilesY),
     gameMode,
     gameModeLabel: getGameModeLabel(gameMode),
+    ...worldFlags,
   };
 }
 

@@ -76,13 +76,13 @@ async function handleFileChange(e: Event) {
           v-else-if="nativeWriteBack && store.plrSourcePath"
           class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EEF4F9] border border-[#C4D6E5] text-[#2F658D] shrink-0"
         >
-          原位已绑定
+          已保存
         </span>
         <span
           v-else-if="nativeWriteBack"
           class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EFE7E2] border border-[#EADFD9] text-[#6E5D59] shrink-0"
         >
-          未绑定原文件
+          未保存
         </span>
       </div>
 
