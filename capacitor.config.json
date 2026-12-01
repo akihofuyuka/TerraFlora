@@ -1,0 +1,8 @@
+{
+  "appId": "com.akihofuyuka.terraflora",
+  "appName": "TerraFlora",
+  "webDir": "dist",
+  "android": {
+    "adjustMarginsForEdgeToEdge": "auto"
+  }
+}
