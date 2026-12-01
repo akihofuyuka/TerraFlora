@@ -277,16 +277,17 @@ const shimmerItems = [
 
 <template>
   <div v-if="p" class="flex flex-col gap-3">
-    <!-- 顶部子分类导航栏 (轻量化文字底线) -->
-    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_#EADFD9] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <!-- 顶部子分类导航栏 -->
+    <div class="bg-white border border-[#EADFD9] rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
       <button
         v-for="tab in subTabs"
         :key="tab.id"
+        type="button"
         :class="[
-          'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
+          'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer select-none border shrink-0',
           store.characterSubTab === tab.id
-            ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
-            : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40'
+            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
+            : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]/70'
         ]"
         @click="store.characterSubTab = tab.id"
       >
