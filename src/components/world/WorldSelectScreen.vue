@@ -480,60 +480,57 @@ onUnmounted(() => {
     <div v-if="!needsAndroidAuth" class="bg-white rounded-2xl border border-[#EADFD9] p-3 flex flex-col gap-2.5 shadow-2xs">
       <!-- Android 横向版本胶囊栏 -->
       <div v-if="isAndroid" class="flex items-center gap-1.5">
-        <div class="relative flex-1 min-w-0">
-          <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 pr-6 no-scrollbar">
+        <div class="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto pb-0.5 no-scrollbar">
+          <button
+            type="button"
+            :class="[
+              'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer shrink-0',
+              activeSourceId === 'all'
+                ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
+                : 'bg-[#FFF7F2] border-[#EADFD9] text-[#5E504D] hover:bg-[#EFE7E2]/70'
+            ]"
+            @click="activeSourceId = 'all'"
+          >
+            <span>全部 ({{ summaries.length }})</span>
+          </button>
+
+          <div
+            v-for="src in androidSources"
+            :key="src.id"
+            :class="[
+              'inline-flex items-center rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0',
+              activeSourceId === src.id
+                ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
+                : 'bg-[#FFF7F2] border-[#EADFD9] text-[#5E504D] hover:bg-[#EFE7E2]/70'
+            ]"
+          >
             <button
               type="button"
-              :class="[
-                'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer shrink-0',
-                activeSourceId === 'all'
-                  ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
-                  : 'bg-[#FFF7F2] border-[#EADFD9] text-[#5E504D] hover:bg-[#EFE7E2]/70'
-              ]"
-              @click="activeSourceId = 'all'"
+              class="px-2.5 py-1 cursor-pointer"
+              :class="src.isCustom ? 'pr-1' : ''"
+              @click="activeSourceId = src.id"
             >
-              <span>全部 ({{ summaries.length }})</span>
+              {{ src.label }} ({{ sourceCounts.get(src.id) ?? 0 }})
             </button>
-
-            <div
-              v-for="src in androidSources"
-              :key="src.id"
-              :class="[
-                'inline-flex items-center rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0',
-                activeSourceId === src.id
-                  ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
-                  : 'bg-[#FFF7F2] border-[#EADFD9] text-[#5E504D] hover:bg-[#EFE7E2]/70'
-              ]"
-            >
-              <button
-                type="button"
-                class="px-2.5 py-1 cursor-pointer"
-                :class="src.isCustom ? 'pr-1' : ''"
-                @click="activeSourceId = src.id"
-              >
-                {{ src.label }} ({{ sourceCounts.get(src.id) ?? 0 }})
-              </button>
-              <button
-                v-if="src.isCustom"
-                type="button"
-                title="移除目录"
-                class="pr-2 pl-0.5 py-1 opacity-75 hover:opacity-100 cursor-pointer"
-                @click.stop="removeCustomFolder(src.id)"
-              >
-                <X class="w-3 h-3" />
-              </button>
-            </div>
-
             <button
+              v-if="src.isCustom"
               type="button"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-dashed border-[#D8CAC4] bg-white text-[#6E625F] hover:text-[#4A3F3D] hover:border-[#739CBF] transition-colors cursor-pointer shrink-0"
-              @click="addCustomFolder"
+              title="移除目录"
+              class="pr-2 pl-0.5 py-1 opacity-75 hover:opacity-100 cursor-pointer"
+              @click.stop="removeCustomFolder(src.id)"
             >
-              <Plus class="w-3 h-3" />
-              <span>添加目录</span>
+              <X class="w-3 h-3" />
             </button>
           </div>
-          <div class="pointer-events-none absolute right-0 top-0 bottom-0.5 w-6 bg-gradient-to-l from-white to-transparent"></div>
+
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-dashed border-[#D8CAC4] bg-white text-[#6E625F] hover:text-[#4A3F3D] hover:border-[#739CBF] transition-colors cursor-pointer shrink-0"
+            @click="addCustomFolder"
+          >
+            <Plus class="w-3 h-3" />
+            <span>添加目录</span>
+          </button>
         </div>
 
         <Button
