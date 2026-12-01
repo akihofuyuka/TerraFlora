@@ -8,7 +8,7 @@ import {
   saveExtOf,
   type SaveBackupEntry,
 } from './backups';
-import { getCustomDir, setCustomDir } from './saveStorage';
+import { getCustomDir, setCustomDir, splitSaveDir } from './saveStorage';
 import type {
   SaveEntry,
   SaveKind,
@@ -17,10 +17,25 @@ import type {
   WriteSaveResult,
 } from './types';
 
-export interface ShizukuStatus {
+export interface AndroidSaveSource {
+  id: string;
+  label: string;
+  path: string;
+  edition: 'relogic' | 'xindong';
+  isCustom: boolean;
+}
+
+export interface DiscoverAndroidSourcesResult {
+  sources: AndroidSaveSource[];
   installed: boolean;
   running: boolean;
   granted: boolean;
+}
+
+interface StoredCustomSource {
+  id: string;
+  label: string;
+  path: string;
 }
 
 interface NativeSaveEntry {
@@ -31,10 +46,10 @@ interface NativeSaveEntry {
 }
 
 interface SaveStoragePlugin {
-  getShizukuStatus(): Promise<ShizukuStatus>;
+  getShizukuStatus(): Promise<{ installed: boolean; running: boolean; granted: boolean }>;
   requestShizukuPermission(): Promise<{ granted: boolean }>;
-  findShizukuSaveDir(options: { candidates: string[]; subDirName: string }): Promise<{ path: string }>;
-  pickSaveFolder(): Promise<{ cancelled: boolean; uri?: string }>;
+  discoverSaveSources(options: { kind: SaveKind }): Promise<DiscoverAndroidSourcesResult>;
+  pickSaveFolder(options?: { initialRelativePath?: string }): Promise<{ cancelled: boolean; uri?: string }>;
   checkFolderAccess(options: { uri: string }): Promise<{ accessible: boolean; transientOffline?: boolean }>;
   listSavesIn(options: { uri: string }): Promise<{ entries: NativeSaveEntry[] }>;
   readSaveBytes(options: { uri: string; maxBytes?: number }): Promise<{ base64: string }>;
@@ -67,21 +82,9 @@ const SaveStorage = registerPlugin<SaveStoragePlugin>('SaveStorage');
 const uriMeta = new Map<string, { treeUri: string; name: string; kind: SaveKind }>();
 
 const CHUNK_SIZE = 0x8000;
-
-const SHIZUKU_CANDIDATES: Record<SaveKind, string[]> = {
-  player: [
-    '/storage/emulated/0/Android/data/com.and.games505.TerrariaPaid/Players',
-    '/storage/emulated/0/Android/data/com.and.games505.Terraria/Players',
-    '/storage/emulated/0/Terraria/Players',
-    '/storage/emulated/0/Download/Terraria/Players',
-  ],
-  world: [
-    '/storage/emulated/0/Android/data/com.and.games505.TerrariaPaid/Worlds',
-    '/storage/emulated/0/Android/data/com.and.games505.Terraria/Worlds',
-    '/storage/emulated/0/Terraria/Worlds',
-    '/storage/emulated/0/Download/Terraria/Worlds',
-  ],
-};
+const customDirsKey = (kind: SaveKind) => `terraflora.androidCustomDirs.${kind}`;
+const builtInSafKey = (kind: SaveKind, editionKey: 'global' | 'cn') =>
+  `terraflora.androidBuiltInUri.${kind}.${editionKey}`;
 
 function uint8ToBase64(bytes: Uint8Array): string {
   const parts: string[] = [];
@@ -162,49 +165,152 @@ function inferKindFromName(name: string | null): SaveKind | null {
 function requireTreeUri(entry: { path: string; kind: SaveKind }): string {
   const { treeUri } = resolveTreeContext(entry.path, entry.kind);
   if (!treeUri) {
-    throw new Error('缺少存档文件夹授权，请先点击“更换文件夹”或使用 Shizuku 授权');
+    throw new Error('缺少存档目录授权');
   }
   return treeUri;
 }
 
-async function findShizukuDir(kind: SaveKind): Promise<string> {
-  const subDirName = kind === 'player' ? 'Players' : 'Worlds';
-  const { path } = await SaveStorage.findShizukuSaveDir({
-    candidates: SHIZUKU_CANDIDATES[kind],
-    subDirName,
-  });
-  return path;
+export function getCustomSources(kind: SaveKind): StoredCustomSource[] {
+  try {
+    const raw = localStorage.getItem(customDirsKey(kind));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
 
-export async function getShizukuStatus(): Promise<ShizukuStatus> {
-  return SaveStorage.getShizukuStatus();
+function saveCustomSources(kind: SaveKind, list: StoredCustomSource[]) {
+  try {
+    localStorage.setItem(customDirsKey(kind), JSON.stringify(list));
+  } catch {
+    // 忽略存储异常
+  }
 }
 
-export async function authorizeShizukuFolder(kind: SaveKind): Promise<string | null> {
+export function addCustomSource(kind: SaveKind, path: string): StoredCustomSource {
+  const existing = getCustomSources(kind);
+  const duplicate = existing.find((item) => item.path === path);
+  if (duplicate) return duplicate;
+
+  const label = splitSaveDir(path).name || '自定义目录';
+  const entry: StoredCustomSource = {
+    id: `custom:${Date.now().toString(36)}`,
+    label,
+    path,
+  };
+  saveCustomSources(kind, [...existing, entry]);
+  return entry;
+}
+
+export function removeCustomSource(kind: SaveKind, id: string) {
+  saveCustomSources(
+    kind,
+    getCustomSources(kind).filter((item) => item.id !== id)
+  );
+}
+
+export function saveBuiltInSafSource(kind: SaveKind, key: 'global' | 'cn', uri: string) {
+  try {
+    localStorage.setItem(builtInSafKey(kind, key), uri);
+  } catch {
+    // 忽略存储异常
+  }
+}
+
+function getBuiltInSafSource(kind: SaveKind, key: 'global' | 'cn'): string | null {
+  try {
+    return localStorage.getItem(builtInSafKey(kind, key));
+  } catch {
+    return null;
+  }
+}
+
+function clearBuiltInSafSource(kind: SaveKind, key: 'global' | 'cn') {
+  try {
+    localStorage.removeItem(builtInSafKey(kind, key));
+  } catch {
+    // 忽略存储异常
+  }
+}
+
+export async function authorizeAndroidShizuku(): Promise<boolean> {
   const status = await SaveStorage.getShizukuStatus();
   if (!status.installed) {
-    throw new Error('未检测到 Shizuku App，请先安装并启动 Shizuku');
+    throw new Error('未检测到 Shizuku，请先安装并启动服务');
   }
   if (!status.running) {
-    throw new Error('Shizuku 服务未启动，请先在 Shizuku App 中启动服务');
+    throw new Error('Shizuku 服务未启动');
   }
-  if (!status.granted) {
-    const { granted } = await SaveStorage.requestShizukuPermission();
-    if (!granted) {
-      throw new Error('未获得 Shizuku 授权');
+  if (status.granted) return true;
+  const { granted } = await SaveStorage.requestShizukuPermission();
+  return granted;
+}
+
+export async function pickAndroidFolder(initialRelativePath?: string): Promise<string | null> {
+  const res = await SaveStorage.pickSaveFolder(initialRelativePath ? { initialRelativePath } : {});
+  if (res.cancelled || !res.uri) return null;
+  return res.uri;
+}
+
+export async function discoverAndroidSources(kind: SaveKind): Promise<DiscoverAndroidSourcesResult> {
+  const res = await SaveStorage.discoverSaveSources({ kind });
+  const sources: AndroidSaveSource[] = [...(res.sources ?? [])];
+
+  const globalSaf = getBuiltInSafSource(kind, 'global');
+  if (globalSaf && !sources.some((s) => s.id === 'global')) {
+    const check = await SaveStorage.checkFolderAccess({ uri: globalSaf }).catch(() => ({ accessible: false }));
+    if (check.accessible) {
+      sources.push({ id: 'global', label: '国际服', path: globalSaf, edition: 'relogic', isCustom: false });
+    } else {
+      clearBuiltInSafSource(kind, 'global');
     }
   }
 
-  const saved = getCustomDir(kind);
-  if (saved && isFsPath(saved)) {
-    const check = await SaveStorage.checkFolderAccess({ uri: saved });
-    if (check.accessible) return saved;
+  const cnSaf = getBuiltInSafSource(kind, 'cn');
+  if (cnSaf && !sources.some((s) => s.edition === 'xindong')) {
+    const check = await SaveStorage.checkFolderAccess({ uri: cnSaf }).catch(() => ({ accessible: false }));
+    if (check.accessible) {
+      sources.push({ id: 'cn:saf', label: '国服', path: cnSaf, edition: 'xindong', isCustom: false });
+    } else {
+      clearBuiltInSafSource(kind, 'cn');
+    }
   }
 
-  const found = await findShizukuDir(kind);
-  if (!found) return null;
-  setCustomDir(kind, found);
-  return found;
+  for (const item of getCustomSources(kind)) {
+    if (sources.some((s) => s.path === item.path)) continue;
+    const check = await SaveStorage.checkFolderAccess({ uri: item.path }).catch(() => ({
+      accessible: false,
+      transientOffline: false,
+    }));
+    if (check.accessible) {
+      sources.push({ id: item.id, label: item.label, path: item.path, edition: 'relogic', isCustom: true });
+    }
+  }
+
+  return {
+    sources,
+    installed: res.installed,
+    running: res.running,
+    granted: res.granted,
+  };
+}
+
+export async function writeNewSaveInDir(
+  dir: string,
+  fileName: string,
+  bytes: Uint8Array,
+  kind: SaveKind = 'player'
+): Promise<WriteSaveResult> {
+  const safeName = ensureSaveExtension(fileName, kind);
+  const created = await SaveStorage.upsertChildInTree({
+    treeUri: dir,
+    fileName: safeName,
+    base64: uint8ToBase64(bytes),
+  });
+  uriMeta.set(created.uri, { treeUri: dir, name: created.name || safeName, kind });
+  return { path: created.uri, backupPath: null };
 }
 
 export const androidAdapter: SaveStorageAdapter = {
@@ -219,45 +325,32 @@ export const androidAdapter: SaveStorageAdapter = {
   },
 
   async resolveDefaultDirs() {
-    try {
-      const status = await SaveStorage.getShizukuStatus();
-      if (!status.granted) return { players: '', worlds: '' };
-      const [players, worlds] = await Promise.all([findShizukuDir('player'), findShizukuDir('world')]);
-      return { players, worlds };
-    } catch {
-      return { players: '', worlds: '' };
-    }
+    const [p, w] = await Promise.all([
+      discoverAndroidSources('player'),
+      discoverAndroidSources('world'),
+    ]);
+    return {
+      players: p.sources[0]?.path ?? '',
+      worlds: w.sources[0]?.path ?? '',
+    };
   },
 
   async resolveSaveDir(kind) {
     const custom = getCustomDir(kind);
     if (custom) {
-      try {
-        const res = await SaveStorage.checkFolderAccess({ uri: custom });
-        if (res.accessible) return custom;
-        if (!res.transientOffline) {
-          setCustomDir(kind, null);
-        }
-        return '';
-      } catch {
-        if (!isFsPath(custom)) setCustomDir(kind, null);
-        return '';
-      }
+      const check = await SaveStorage.checkFolderAccess({ uri: custom }).catch(() => ({
+        accessible: false,
+        transientOffline: false,
+      }));
+      if (check.accessible) return custom;
+      if (!check.transientOffline) setCustomDir(kind, null);
     }
-
-    try {
-      const status = await SaveStorage.getShizukuStatus();
-      if (!status.granted) return '';
-      return await findShizukuDir(kind);
-    } catch {
-      return '';
-    }
+    const { sources } = await discoverAndroidSources(kind);
+    return sources[0]?.path ?? '';
   },
 
   async pickSaveFolder() {
-    const res = await SaveStorage.pickSaveFolder();
-    if (res.cancelled || !res.uri) return null;
-    return res.uri;
+    return pickAndroidFolder();
   },
 
   async pickSaveFile(kind) {
@@ -367,7 +460,7 @@ export const androidAdapter: SaveStorageAdapter = {
           }
         }
       } catch {
-        // 独立打开外部单文件无目录权限时跳过自动备份，继续覆盖写回原文件
+        // 独立单文件无目录权限时直接覆盖写回原文件
       }
     }
 

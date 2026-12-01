@@ -8,6 +8,7 @@ import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -27,6 +28,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -43,6 +45,8 @@ public class SaveStoragePlugin extends Plugin {
     private static final int SHIZUKU_CHUNK_SIZE = 256 * 1024;
     private static final String SHIZUKU_PKG = "moe.shizuku.privileged.api";
     private static final String TMP_SUFFIX = ".terraflora.tmp";
+    private static final String GLOBAL_BASE = "/storage/emulated/0/Android/data/com.and.games505.TerrariaPaid";
+    private static final String CN_BASE = "/storage/emulated/0/Android/data/com.xd.terraria";
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final AtomicInteger nextShizukuReqCode = new AtomicInteger(2100);
@@ -212,23 +216,62 @@ public class SaveStoragePlugin extends Plugin {
     }
 
     @PluginMethod
-    public void findShizukuSaveDir(PluginCall call) {
-        String subDirName = call.getString("subDirName", "");
-        JSArray arr = call.getArray("candidates");
-        List<String> candidates = new ArrayList<>();
-        if (arr != null) {
-            for (int i = 0; i < arr.length(); i++) {
-                String val = arr.optString(i, "");
-                if (!val.isEmpty()) candidates.add(val);
+    public void discoverSaveSources(PluginCall call) {
+        String kind = call.getString("kind", "player");
+        String subDir = "world".equals(kind) ? "Worlds" : "Players";
+        boolean running = isShizukuRunning();
+        boolean granted = isShizukuGranted();
+        boolean installed = running || isShizukuInstalled();
+
+        JSArray sources = new JSArray();
+        if (granted) {
+            try {
+                IShizukuFileService svc = requireShizukuService();
+                String globalPath = GLOBAL_BASE + "/" + subDir;
+                if (svc.isDirectory(globalPath)) {
+                    sources.put(
+                        new JSObject()
+                            .put("id", "global")
+                            .put("label", "国际服")
+                            .put("path", globalPath)
+                            .put("edition", "relogic")
+                            .put("isCustom", false)
+                    );
+                }
+
+                List<String> subDirs = svc.listSubDirs(CN_BASE);
+                List<String> cnAccounts = new ArrayList<>();
+                if (subDirs != null) {
+                    for (String name : subDirs) {
+                        if (name != null && name.matches("\\d+") && svc.isDirectory(CN_BASE + "/" + name + "/" + subDir)) {
+                            cnAccounts.add(name);
+                        }
+                    }
+                }
+                Collections.sort(cnAccounts);
+                boolean multi = cnAccounts.size() > 1;
+                for (String accountId : cnAccounts) {
+                    sources.put(
+                        new JSObject()
+                            .put("id", "cn:" + accountId)
+                            .put("label", multi ? "国服 · " + accountId : "国服")
+                            .put("path", CN_BASE + "/" + accountId + "/" + subDir)
+                            .put("edition", "xindong")
+                            .put("isCustom", false)
+                    );
+                }
+            } catch (Exception ignored) {
+                // Shizuku 未就绪时仅返回状态
             }
         }
-        try {
-            IShizukuFileService svc = requireShizukuService();
-            String found = svc.findFirstSaveDir(candidates, subDirName);
-            call.resolve(new JSObject().put("path", found != null ? found : ""));
-        } catch (Exception e) {
-            call.reject(e.getMessage(), e);
-        }
+
+        call.resolve(
+            new JSObject()
+                .put("sources", sources)
+                .put("installed", installed)
+                .put("running", running)
+                .put("granted", granted)
+        );
     }
 
     @PluginMethod
@@ -240,6 +283,13 @@ public class SaveStoragePlugin extends Plugin {
             Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION |
             Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
         );
+        String initialRel = call.getString("initialRelativePath", "");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && initialRel != null && !initialRel.isEmpty()) {
+            Uri initialUri = Uri.parse(
+                "content://com.android.externalstorage.documents/document/" + Uri.encode("primary:" + initialRel)
+            );
+            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, initialUri);
+        }
         startActivityForResult(call, intent, "onFolderPicked");
     }
 

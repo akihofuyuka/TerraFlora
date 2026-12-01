@@ -19,6 +19,7 @@ const props = defineProps<{
   summary: PlayerLibrarySummary;
   favorite: boolean;
   hideEditionBadge?: boolean;
+  sourceBadge?: string;
 }>();
 
 const emit = defineEmits<{
@@ -180,6 +181,12 @@ function cancelPress() {
           </span>
           <span v-if="showFile" class="text-[11px] font-mono text-[#A69B97] truncate max-w-[110px] sm:max-w-[150px]">
             {{ summary.previewName }}
+          </span>
+          <span
+            v-if="sourceBadge"
+            class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#EEF4F8] text-[#2F658D] shrink-0"
+          >
+            {{ sourceBadge }}
           </span>
           <span
             v-if="isXindong"

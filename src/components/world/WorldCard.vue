@@ -9,6 +9,7 @@ const props = defineProps<{
   summary: WorldLibrarySummary;
   favorite: boolean;
   hideEditionBadge?: boolean;
+  sourceBadge?: string;
 }>();
 
 const emit = defineEmits<{
@@ -80,6 +81,12 @@ function cancelPress() {
         <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
           <span class="text-sm font-bold text-[#4A3F3D] truncate">{{ displayName }}</span>
           <span v-if="showFile" class="text-[10px] text-[#B0A6A2] truncate">{{ summary.previewName }}</span>
+          <span
+            v-if="sourceBadge"
+            class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#EEF4F8] border border-[#C4D6E5]/70 text-[#2F658D] shrink-0"
+          >
+            {{ sourceBadge }}
+          </span>
           <span
             v-if="isXindong"
             class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#F9D6DB]/55 border border-[#E598A3]/60 text-[#9C3B4B] shrink-0"
