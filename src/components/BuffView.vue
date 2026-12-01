@@ -268,7 +268,7 @@ const filteredBuffs = computed(() => {
       <CardHeader class="p-3 pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#EADFD9]/60">
         <div class="flex items-center gap-2">
           <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-            <span :style="{ ...getItemSpriteStyle(292, 14), imageRendering: 'pixelated' }"></span>
+            <span :style="getItemSpriteStyle(292, 14)"></span>
             <span>状态增益</span>
           </CardTitle>
           <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#FFF7F2] border border-[#EADFD9] text-[#739CBF]">
@@ -284,7 +284,7 @@ const filteredBuffs = computed(() => {
             class="h-6.5 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-2xs px-2.5 flex items-center gap-1"
             @click="applyAllCombatBuffs"
           >
-            <span :style="{ ...getItemSpriteStyle(292, 12), imageRendering: 'pixelated' }"></span>
+            <span :style="getItemSpriteStyle(292, 12)"></span>
             <span>常用战斗增益</span>
           </Button>
 
@@ -362,7 +362,7 @@ const filteredBuffs = computed(() => {
       @close="cancelSlotEditor"
     >
       <template #icon>
-        <span :style="{ ...getItemSpriteStyle(292, 16), imageRendering: 'pixelated' }"></span>
+        <span :style="getItemSpriteStyle(292, 16)"></span>
       </template>
 
       <template v-if="selectedSlotIndex !== null">

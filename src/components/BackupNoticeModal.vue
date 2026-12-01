@@ -23,13 +23,13 @@ function handleConfirm() {
   >
     <template #icon>
       <div class="w-8 h-8 rounded-lg bg-[#F9D6DB] flex items-center justify-center shrink-0 border border-[#E598A3]">
-        <span :style="{ ...getItemSpriteStyle(327, 20), imageRendering: 'pixelated' }"></span>
+        <span :style="getItemSpriteStyle(327, 20)"></span>
       </div>
     </template>
 
     <div class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-3.5 flex flex-col gap-3 text-xs text-[#4A3F3D] leading-relaxed">
       <div class="flex items-start gap-2">
-        <span class="shrink-0 mt-0.5" :style="{ ...getItemSpriteStyle(3099, 16), imageRendering: 'pixelated' }"></span>
+        <span class="shrink-0 mt-0.5" :style="getItemSpriteStyle(3099, 16)"></span>
         <div>
           <strong class="text-[#B84A5A]">提前备份并退回主页面：</strong>
           <p class="text-[#5E504D] mt-0.5">
@@ -39,7 +39,7 @@ function handleConfirm() {
       </div>
 
       <div class="flex items-start gap-2">
-        <span class="shrink-0 mt-0.5" :style="{ ...getItemSpriteStyle(544, 16), imageRendering: 'pixelated' }"></span>
+        <span class="shrink-0 mt-0.5" :style="getItemSpriteStyle(544, 16)"></span>
         <div>
           <strong class="text-[#4A3F3D]">跨版本与修改风险：</strong>
           <p class="text-[#8E807C] mt-0.5">
@@ -49,11 +49,11 @@ function handleConfirm() {
       </div>
 
       <div class="flex items-start gap-2">
-        <span class="shrink-0 mt-0.5" :style="{ ...getItemSpriteStyle(156, 16), imageRendering: 'pixelated' }"></span>
+        <span class="shrink-0 mt-0.5" :style="getItemSpriteStyle(156, 16)"></span>
         <div>
           <strong class="text-[#2F658D]">纯本地处理：</strong>
           <p class="text-[#8E807C] mt-0.5">
-            存档解析、签名转换与像素画计算均在浏览器本地完成，不会上传任何文件。
+            存档解析、签名转换与像素画计算均在本地完成，不会上传任何文件。
           </p>
         </div>
       </div>

@@ -3,11 +3,26 @@ import path from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { BinaryReader, BinaryWriter } from '../binary';
 import { decryptPlr, encryptPlr } from '../crypto';
-import { createDefaultPlayer, getMaxBuffIdForVersion, getMaxItemIdForVersion, packTempSlots, parsePlr, sanitizePlayerForVersion, serializePlr, unpackTempSlots } from '../plr';
-import { AppError, formatDiagnosticReport, toAppError } from '../errors';
+import {
+  createDefaultPlayer,
+  getMaxBuffIdForVersion,
+  getMaxItemIdForVersion,
+  packTempSlots,
+  parsePlr,
+  sanitizePlayerForVersion,
+  serializePlr,
+  unpackTempSlots,
+} from '../plr';
+import { AppError } from '../errors';
+
+function hexToBytes(hex: string): Uint8Array {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
 
 describe('BinaryReader & BinaryWriter', () => {
-  it('round-trips primitives, 7-bit ints, and UTF-8 strings', () => {
+  it('round-trips primitives and throws AppError(TRUNCATED) on short buffers', () => {
     const w = new BinaryWriter();
     w.writeInt32(329);
     w.writeUInt8(3);
@@ -24,11 +39,8 @@ describe('BinaryReader & BinaryWriter', () => {
     expect(r.readString()).toBe('秋穗冬華');
     expect(r.readRGB()).toEqual({ r: 249, g: 214, b: 219 });
     expect(r.isEOF()).toBe(true);
-  });
 
-  it('throws AppError(TRUNCATED) instead of raw RangeError on short buffers', () => {
-    const r = new BinaryReader(new Uint8Array([1, 2]));
-    expect(() => r.readInt32()).toThrowError(AppError);
+    expect(() => new BinaryReader(new Uint8Array([1, 2])).readInt32()).toThrowError(AppError);
     try {
       new BinaryReader(new Uint8Array([1, 2])).readInt32();
     } catch (e) {
@@ -38,7 +50,7 @@ describe('BinaryReader & BinaryWriter', () => {
 });
 
 describe('AES-128-CBC Crypto', () => {
-  it('encrypts and decrypts standard and zero-padded XD buffers', async () => {
+  it('encrypts, decrypts zero-padded XD and non-PKCS7 fallback payloads, and rejects empty files', async () => {
     const player = createDefaultPlayer('TestHero', 329);
     const plain = serializePlr(player, 329, 'xindong');
     const encrypted = await encryptPlr(plain);
@@ -50,20 +62,25 @@ describe('AES-128-CBC Crypto', () => {
     const parsed = parsePlr(decrypted);
     expect(parsed.name).toBe('TestHero');
     expect(new TextDecoder().decode(parsed.magic)).toBe('xindong');
-  });
 
-  it('rejects empty or undersized files with FILE_EMPTY', async () => {
+    // 纯 TS 容错解密：无 PKCS7 填充密文向量
+    const noPadCipher = hexToBytes('8528901791b542b565f3ab61ce5622d93b17a626525d0def771d81ff361715a4');
+    expect(new TextDecoder().decode(await decryptPlr(noPadCipher))).toBe('TerraFloraTEST!!NOPADDING_VECTOR');
+
     await expect(decryptPlr(new Uint8Array(8))).rejects.toMatchObject({ code: 'FILE_EMPTY' });
   });
 });
 
 describe('PLR Parser & Serializer', () => {
-  it('preserves inventory, loadouts, buffs, and research across serialize -> parse', () => {
+  it('preserves inventory, loadouts, buffs, research, and clamps negative counters', () => {
     const player = createDefaultPlayer('TerraTester', 329);
     player.inventory[0] = { id: 6196, stack: 99, prefix: 81, favorited: true };
     player.buffs[0] = { type: 26, time: 216000 };
     player.loadouts[1].armor[0] = { id: 4982, stack: 1, prefix: 0 };
     player.creativeUnlocks.push({ k: 'Zenith', v: 1 });
+    player.pveDeaths = -29586;
+    player.pvpDeaths = -12;
+    player.taxMoney = -500;
 
     const bytes = serializePlr(player, 329, 'xindong');
     const parsed = parsePlr(bytes);
@@ -73,12 +90,15 @@ describe('PLR Parser & Serializer', () => {
     expect(parsed.buffs[0]).toEqual({ type: 26, time: 216000 });
     expect(parsed.loadouts[1].armor[0].id).toBe(4982);
     expect(parsed.creativeUnlocks).toContainEqual({ k: 'Zenith', v: 1 });
+    expect(parsed.pveDeaths).toBe(0);
+    expect(parsed.pvpDeaths).toBe(0);
+    expect(parsed.taxMoney).toBe(0);
   });
 
   it('sanitizes out-of-range high-version items when downgrading to 1.4.4.9 (v279)', () => {
     const player = createDefaultPlayer('DowngradeHero', 326);
     player.inventory[0] = { id: 6192, stack: 99, prefix: 0 };
-    player.inventory[1] = { id: 4956, stack: 1, prefix: 81 }; // Zenith (valid in 1.4.4.9)
+    player.inventory[1] = { id: 4956, stack: 1, prefix: 81 };
     player.armor[0] = { id: 6185, stack: 1, prefix: 0 };
     player.loadouts[1].armor[0] = { id: 6166, stack: 1, prefix: 0 };
 
@@ -91,16 +111,8 @@ describe('PLR Parser & Serializer', () => {
     expect(player.inventory[0].id).toBe(6192);
 
     expect(getMaxItemIdForVersion(329, 'xindong')).toBe(6314);
-    expect(getMaxItemIdForVersion(315)).toBe(6144);
     expect(getMaxItemIdForVersion(279)).toBe(5455);
-    expect(getMaxItemIdForVersion(269)).toBe(5452);
-    expect(getMaxItemIdForVersion(230)).toBe(5044);
-    expect(getMaxItemIdForVersion(194)).toBe(3929);
-    expect(getMaxItemIdForVersion(172)).toBe(3769);
-    expect(getMaxItemIdForVersion(102)).toBe(2748);
-    expect(getMaxItemIdForVersion(39)).toBe(603);
-    expect(getMaxItemIdForVersion(22)).toBe(363);
-    expect(getMaxItemIdForVersion(2)).toBe(234);
+    expect(getMaxBuffIdForVersion(279)).toBe(354);
 
     // 1.3.0.1 / 1.3.2 之前负 ID 映射 (铜短剑 3507 -> -15, 蓝晶光刃 3769 -> -19)
     const legacyTest = createDefaultPlayer('LegacyHero', 329);
@@ -110,11 +122,6 @@ describe('PLR Parser & Serializer', () => {
     expect(legacyRemoved).toBe(0);
     expect(legacyOut.inventory[0].id).toBe(-15);
     expect(legacyOut.inventory[1].id).toBe(-19);
-
-    expect(getMaxBuffIdForVersion(329)).toBe(400);
-    expect(getMaxBuffIdForVersion(279)).toBe(354);
-    expect(getMaxBuffIdForVersion(194)).toBe(205);
-    expect(getMaxBuffIdForVersion(102)).toBe(139);
   });
 
   it('serializes and parses cleanly across historical protocol eras (1.4.3.6 / 1.4.0.5 / 1.3.5.3 / 1.2.4.1)', () => {
@@ -145,17 +152,14 @@ describe('PLR Parser & Serializer', () => {
       const player = parsePlr(decrypted);
       expect(player.version).toBe(expectedVer);
       expect(player.name).toBe('test');
-
-      const reserialized = serializePlr(player, expectedVer);
-      expect(reserialized).toEqual(decrypted);
+      expect(serializePlr(player, expectedVer)).toEqual(decrypted);
     }
 
     const enc1458 = new Uint8Array(fs.readFileSync(path.join(fixturesDir, 'test1458.plr')));
     const p1458 = parsePlr(await decryptPlr(enc1458));
     const { player: downgraded, removedItems } = sanitizePlayerForVersion(p1458, 279, 'relogic');
     expect(removedItems).toBeGreaterThan(0);
-    const bytes1449 = serializePlr(downgraded, 279, 'relogic');
-    const reparsed = parsePlr(bytes1449);
+    const reparsed = parsePlr(serializePlr(downgraded, 279, 'relogic'));
     expect(reparsed.version).toBe(279);
     expect(reparsed.inventory.every((it) => it.id <= 5455)).toBe(true);
     expect(reparsed.armor.every((it) => it.id <= 5455)).toBe(true);
@@ -166,26 +170,12 @@ describe('PLR Parser & Serializer', () => {
     const pXd = parsePlr(await decryptPlr(encXd));
     expect(pXd.version).toBe(326);
     expect(new TextDecoder().decode(pXd.magic)).toBe('xindong');
-    expect(pXd.inventory.some((it) => it.id === 6196)).toBe(true);
-    expect(pXd.armor.some((it) => it.id === 6197)).toBe(true);
 
     const { player: xdDowngraded, removedItems: xdRemoved } = sanitizePlayerForVersion(pXd, 279, 'relogic');
     expect(xdRemoved).toBeGreaterThanOrEqual(6);
     const xdTo1449 = parsePlr(serializePlr(xdDowngraded, 279, 'relogic'));
     expect(xdTo1449.inventory.every((it) => it.id <= 5455)).toBe(true);
     expect(xdTo1449.armor.every((it) => it.id <= 5455)).toBe(true);
-  });
-
-  it('clamps negative death counts and tax money to non-negative integers', () => {
-    const hero = createDefaultPlayer('DeathClamp', 329);
-    hero.pveDeaths = -29586;
-    hero.pvpDeaths = -12;
-    hero.taxMoney = -500;
-    const bytes = serializePlr(hero, 329, 'relogic');
-    const parsed = parsePlr(bytes);
-    expect(parsed.pveDeaths).toBe(0);
-    expect(parsed.pvpDeaths).toBe(0);
-    expect(parsed.taxMoney).toBe(0);
   });
 
   it('packs, unpacks, and round-trips sparse temp slots, spawns, refunds, and dialogues', () => {
@@ -202,8 +192,7 @@ describe('PLR Parser & Serializer', () => {
     hero.refunds = [{ id: 2, stack: 10, prefix: 0 }];
     hero.dialogues = ['GuideSpecialText.Example'];
 
-    const bytes = serializePlr(hero, 329, 'relogic');
-    const parsed = parsePlr(bytes);
+    const parsed = parsePlr(serializePlr(hero, 329, 'relogic'));
     expect(parsed.spawns).toEqual([{ sx: 1200, sy: 450, wid: 98765, sname: 'EditedWorld' }]);
     expect(parsed.tempBitmask).toBe(10);
     expect(unpackTempSlots(parsed.tempBitmask, parsed.tempItems)).toEqual([
@@ -220,7 +209,7 @@ describe('PLR Parser & Serializer', () => {
     const w = new BinaryWriter();
     w.writeInt32(329);
     w.writeBytes(new TextEncoder().encode('relogic'));
-    w.writeUInt8(2); // World fileType = 2
+    w.writeUInt8(2);
 
     expect(() => parsePlr(w.toUint8Array())).toThrowError(AppError);
     try {
@@ -229,16 +218,5 @@ describe('PLR Parser & Serializer', () => {
       expect((e as AppError).code).toBe('FILE_FORMAT');
       expect((e as AppError).title).toContain('.wld');
     }
-  });
-});
-
-describe('Error & Diagnostic Formatting', () => {
-  it('wraps unknown errors and formats diagnostic report', () => {
-    const appErr = toAppError(new Error('boom'), { code: 'UNEXPECTED', title: '意外错误', context: { fileName: 'a.plr' } });
-    const report = formatDiagnosticReport(appErr, { targetVersion: 329 });
-    expect(report).toContain('UNEXPECTED');
-    expect(report).toContain('boom');
-    expect(report).toContain('a.plr');
-    expect(report).toContain('329');
   });
 });

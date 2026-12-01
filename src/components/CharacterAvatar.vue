@@ -1,7 +1,14 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { store } from '@/store';
-import { drawCharacterAvatar, initAvatarAssets, type ArmorDataFile } from '@/utils/avatar';
+import {
+  AVATAR_HEIGHT,
+  AVATAR_WIDTH,
+  initAvatarAssets,
+  prepareCharacterAvatar,
+  startAvatarAnimationLoop,
+  type ArmorDataFile,
+} from '@/utils/avatar';
 import { Button } from '@/components/ui/button';
 
 withDefaults(
@@ -36,22 +43,42 @@ const activeLoadoutIdx = computed({
 
 let isRendering = false;
 let renderPending = false;
+let stopAnim: (() => void) | null = null;
+let renderToken = 0;
+
+function stopAnimation() {
+  stopAnim?.();
+  stopAnim = null;
+}
 
 async function renderAvatar() {
-  if (!canvasRef.value || !store.player) return;
+  if (!canvasRef.value || !store.player) {
+    stopAnimation();
+    return;
+  }
   if (isRendering) {
     renderPending = true;
     return;
   }
   isRendering = true;
   renderFailed.value = false;
+  stopAnimation();
+  const token = ++renderToken;
   try {
     do {
       renderPending = false;
-      await drawCharacterAvatar(canvasRef.value, store.player, {
+      const canvas = canvasRef.value;
+      const player = store.player;
+      if (!canvas || !player) break;
+      const prepared = await prepareCharacterAvatar(player, {
         showGear: showGear.value,
         loadoutIndex: activeLoadoutIdx.value,
       });
+      if (token !== renderToken) break;
+      prepared.drawFrame(canvas);
+      if (prepared.animated && !renderPending) {
+        stopAnim = startAvatarAnimationLoop(canvas, prepared, { fps: 20 });
+      }
     } while (renderPending);
   } catch (err) {
     renderFailed.value = true;
@@ -60,6 +87,11 @@ async function renderAvatar() {
     isRendering = false;
   }
 }
+
+onBeforeUnmount(() => {
+  renderToken++;
+  stopAnimation();
+});
 
 onMounted(async () => {
   try {
@@ -86,14 +118,24 @@ watch(
 
 function downloadAvatar() {
   if (!canvasRef.value || !store.player) return;
-  // Create high-res export canvas (160x224)
+  // Create high-res export canvas (320x320)
   const exportCanvas = document.createElement('canvas');
-  exportCanvas.width = 160;
-  exportCanvas.height = 224;
+  exportCanvas.width = AVATAR_WIDTH * 4;
+  exportCanvas.height = AVATAR_HEIGHT * 4;
   const ctx = exportCanvas.getContext('2d');
   if (!ctx) return;
   ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(canvasRef.value, 0, 0, 40, 56, 0, 0, 160, 224);
+  ctx.drawImage(
+    canvasRef.value,
+    0,
+    0,
+    AVATAR_WIDTH,
+    AVATAR_HEIGHT,
+    0,
+    0,
+    exportCanvas.width,
+    exportCanvas.height
+  );
 
   const link = document.createElement('a');
   link.download = `${store.player.name || 'character'}_avatar.png`;
@@ -106,13 +148,16 @@ function downloadAvatar() {
   <!-- 紧凑型展示 (适合嵌入侧边栏或列表) -->
   <div v-if="compact" class="flex flex-col items-center gap-1.5">
     <div
-      class="relative flex items-center justify-center p-2 rounded-xl bg-gradient-to-b from-[#FFF7F2] to-[#EFE7E2] border border-[#EADFD9] shadow-inner"
+      class="relative flex items-center justify-center p-1.5 rounded-xl bg-gradient-to-b from-[#2A394C] via-[#33465C] to-[#263445] border border-[#5B7894]/40 shadow-inner"
     >
+      <div
+        class="absolute bottom-1.5 w-11 h-2 rounded-full bg-black/25 blur-[1px] pointer-events-none"
+      ></div>
       <canvas
         ref="canvasRef"
-        width="40"
-        height="56"
-        class="w-16 h-[89.6px] drop-shadow-[0_4px_6px_rgba(74,63,61,0.18)]"
+        :width="AVATAR_WIDTH"
+        :height="AVATAR_HEIGHT"
+        class="relative z-10 w-20 h-20 drop-shadow-[0_4px_6px_rgba(0,0,0,0.35)]"
         style="image-rendering: pixelated; image-rendering: crisp-edges;"
       ></canvas>
     </div>
@@ -121,36 +166,36 @@ function downloadAvatar() {
   <!-- 嵌入卡片型展示 (专为装备大卡片内部左侧设计) -->
   <div
     v-else-if="embedded"
-    class="flex flex-row lg:flex-col items-center justify-center gap-3 p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] w-full lg:w-44 xl:w-48 shrink-0 shadow-2xs"
+    class="flex flex-row lg:flex-col items-center justify-center gap-3 p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] w-full lg:w-48 xl:w-52 shrink-0 shadow-2xs"
   >
     <!-- 像素人物画布与地台效果 -->
     <div class="flex flex-col items-center shrink-0">
       <div
-        class="relative w-28 h-36 flex items-center justify-center rounded-xl bg-gradient-to-b from-[#FFFDFB] to-[#EFE7E2] border border-[#EADFD9] shadow-inner group overflow-hidden"
+        class="relative w-40 h-40 flex items-center justify-center rounded-xl bg-gradient-to-b from-[#2A394C] via-[#33465C] to-[#263445] border border-[#5B7894]/40 shadow-inner group overflow-hidden"
       >
-        <!-- 微弱地台阴影环 -->
+        <!-- 地台阴影环 -->
         <div
-          class="absolute bottom-2.5 w-16 h-3 rounded-full bg-[#4A3F3D]/10 blur-[1px] pointer-events-none"
+          class="absolute bottom-3 w-20 h-3 rounded-full bg-black/30 blur-[1.5px] pointer-events-none"
         ></div>
 
-        <!-- 人物 Canvas 40x56 -->
+        <!-- 人物 Canvas 80x80 -->
         <canvas
           ref="canvasRef"
-          width="40"
-          height="56"
-          class="relative z-10 w-20 h-28 drop-shadow-[0_5px_8px_rgba(74,63,61,0.22)] transition-transform duration-200 group-hover:scale-105"
+          :width="AVATAR_WIDTH"
+          :height="AVATAR_HEIGHT"
+          class="relative z-10 w-40 h-40 drop-shadow-[0_5px_8px_rgba(0,0,0,0.4)] transition-transform duration-200 group-hover:scale-105"
           style="image-rendering: pixelated; image-rendering: crisp-edges;"
         ></canvas>
         <span
           v-if="renderFailed"
-          class="absolute inset-0 z-10 flex items-center justify-center text-[10px] text-[#8E807C] bg-[#FFF7F2]/80 text-center px-2"
+          class="absolute inset-0 z-10 flex items-center justify-center text-[10px] text-slate-200 bg-slate-900/80 text-center px-2"
         >
           纸娃娃加载失败
         </span>
 
         <!-- 右上角快捷导出按钮 -->
         <button
-          class="absolute top-1.5 right-1.5 p-1 rounded-md bg-white/80 hover:bg-white text-[#4A3F3D] border border-[#EADFD9] shadow-2xs opacity-70 group-hover:opacity-100 transition-opacity cursor-pointer z-20"
+          class="absolute top-1.5 right-1.5 p-1 rounded-md bg-slate-900/45 hover:bg-slate-900/70 text-white/90 border border-white/15 shadow-2xs opacity-75 group-hover:opacity-100 transition-opacity cursor-pointer z-20"
           title="导出人物像素头像 (PNG)"
           @click="downloadAvatar"
         >
@@ -199,31 +244,31 @@ function downloadAvatar() {
     <!-- 左侧: 像素人物画布与地台效果 -->
     <div class="flex flex-col items-center gap-2 shrink-0">
       <div
-        class="relative w-28 h-36 flex items-center justify-center rounded-xl bg-gradient-to-b from-[#FFFDFB] to-[#EFE7E2] border border-[#EADFD9] shadow-inner group overflow-hidden"
+        class="relative w-40 h-40 flex items-center justify-center rounded-xl bg-gradient-to-b from-[#2A394C] via-[#33465C] to-[#263445] border border-[#5B7894]/40 shadow-inner group overflow-hidden"
       >
-        <!-- 微弱地台阴影环 -->
+        <!-- 地台阴影环 -->
         <div
-          class="absolute bottom-2.5 w-16 h-3 rounded-full bg-[#4A3F3D]/10 blur-[1px] pointer-events-none"
+          class="absolute bottom-3 w-20 h-3 rounded-full bg-black/30 blur-[1.5px] pointer-events-none"
         ></div>
 
-        <!-- 人物 Canvas 40x56 -->
+        <!-- 人物 Canvas 80x80 -->
         <canvas
           ref="canvasRef"
-          width="40"
-          height="56"
-          class="relative z-10 w-20 h-28 drop-shadow-[0_5px_8px_rgba(74,63,61,0.22)] transition-transform duration-200 group-hover:scale-105"
+          :width="AVATAR_WIDTH"
+          :height="AVATAR_HEIGHT"
+          class="relative z-10 w-40 h-40 drop-shadow-[0_5px_8px_rgba(0,0,0,0.4)] transition-transform duration-200 group-hover:scale-105"
           style="image-rendering: pixelated; image-rendering: crisp-edges;"
         ></canvas>
         <span
           v-if="renderFailed"
-          class="absolute inset-0 z-10 flex items-center justify-center text-[10px] text-[#8E807C] bg-[#FFF7F2]/80 text-center px-2"
+          class="absolute inset-0 z-10 flex items-center justify-center text-[10px] text-slate-200 bg-slate-900/80 text-center px-2"
         >
           纸娃娃加载失败
         </span>
 
         <!-- 右上角快捷导出按钮 -->
         <button
-          class="absolute top-1.5 right-1.5 p-1 rounded-md bg-white/80 hover:bg-white text-[#4A3F3D] border border-[#EADFD9] shadow-2xs opacity-70 group-hover:opacity-100 transition-opacity cursor-pointer z-20"
+          class="absolute top-1.5 right-1.5 p-1 rounded-md bg-slate-900/45 hover:bg-slate-900/70 text-white/90 border border-white/15 shadow-2xs opacity-75 group-hover:opacity-100 transition-opacity cursor-pointer z-20"
           title="导出人物像素头像 (PNG)"
           @click="downloadAvatar"
         >

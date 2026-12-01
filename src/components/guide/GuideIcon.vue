@@ -23,7 +23,7 @@ const spriteStyle = computed(() =>
   <span
     v-if="!standalone && spriteStyle"
     class="inline-block shrink-0"
-    :style="{ ...spriteStyle, imageRendering: 'pixelated' }"
+    :style="spriteStyle"
   ></span>
   <slot v-else />
 </template>

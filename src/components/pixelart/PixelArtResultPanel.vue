@@ -272,13 +272,13 @@ function toggleIncludeCandidate(c: MatchCandidate) {
 
         <!-- 游戏内物品与油漆贴图 -->
         <div class="relative w-8 h-8 rounded-lg bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
-          <span :style="{ ...getItemSpriteStyle(c.material.itemId, 24), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(c.material.itemId, 24)"></span>
           <span
             v-if="c.paintItemId"
             class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-white border border-[#EADFD9] flex items-center justify-center shadow-2xs"
             :title="c.paintName"
           >
-            <span :style="{ ...getItemSpriteStyle(c.paintItemId, 12), imageRendering: 'pixelated' }"></span>
+            <span :style="getItemSpriteStyle(c.paintItemId, 12)"></span>
           </span>
         </div>
 

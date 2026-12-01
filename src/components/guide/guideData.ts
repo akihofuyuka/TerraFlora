@@ -92,7 +92,9 @@ export function detectDeviceHint(): DeviceHint {
   if (/android/i.test(ua)) {
     return { platform: 'mobile', mobileOs: 'android', desktopOs: 'windows' };
   }
-  if (/iPhone|iPad|iPod/i.test(ua)) {
+  // iPadOS 13+ Safari 默认把 UA 汇报为 Macintosh，结合触控点数识别为 iOS/iPadOS
+  const isIpadDesktopUa = /Mac OS X|Macintosh/i.test(ua) && (navigator.maxTouchPoints ?? 0) > 1;
+  if (/iPhone|iPad|iPod/i.test(ua) || isIpadDesktopUa) {
     return { platform: 'mobile', mobileOs: 'ios', desktopOs: 'macos' };
   }
   if (/Mac OS X|Macintosh/i.test(ua)) {

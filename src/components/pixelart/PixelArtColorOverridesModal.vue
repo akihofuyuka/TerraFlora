@@ -414,7 +414,7 @@ function onImportFileChange(e: Event) {
                 :style="{ backgroundColor: `#${m.baseHex}` }"
               ></span>
               <span class="w-6 h-6 rounded bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
-                <span :style="{ ...getItemSpriteStyle(m.itemId, 18), imageRendering: 'pixelated' }"></span>
+                <span :style="getItemSpriteStyle(m.itemId, 18)"></span>
               </span>
               <span class="text-xs font-bold text-[#4A3F3D] truncate flex-1">{{ m.name }}</span>
               <span
@@ -465,7 +465,7 @@ function onImportFileChange(e: Event) {
               <span
                 v-if="pc.itemId"
                 class="inline-block shrink-0"
-                :style="{ ...getItemSpriteStyle(pc.itemId, 13), imageRendering: 'pixelated' }"
+                :style="getItemSpriteStyle(pc.itemId, 13)"
               ></span>
               <span>{{ pc.name }}</span>
             </button>
@@ -496,12 +496,12 @@ function onImportFileChange(e: Event) {
                 :style="{ backgroundColor: `#${previewCandidate.hex}` }"
               ></span>
               <span class="relative w-6 h-6 rounded bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
-                <span :style="{ ...getItemSpriteStyle(previewCandidate.material.itemId, 18), imageRendering: 'pixelated' }"></span>
+                <span :style="getItemSpriteStyle(previewCandidate.material.itemId, 18)"></span>
                 <span
                   v-if="previewCandidate.paintItemId"
                   class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-white border border-[#EADFD9] flex items-center justify-center"
                 >
-                  <span :style="{ ...getItemSpriteStyle(previewCandidate.paintItemId, 10), imageRendering: 'pixelated' }"></span>
+                  <span :style="getItemSpriteStyle(previewCandidate.paintItemId, 10)"></span>
                 </span>
               </span>
               <span class="text-xs font-bold text-[#4A3F3D] truncate">
@@ -578,12 +578,12 @@ function onImportFileChange(e: Event) {
             ></span>
 
             <div class="relative w-7 h-7 rounded bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
-              <span :style="{ ...getItemSpriteStyle(row.candidate.material.itemId, 20), imageRendering: 'pixelated' }"></span>
+              <span :style="getItemSpriteStyle(row.candidate.material.itemId, 20)"></span>
               <span
                 v-if="row.candidate.paintItemId"
                 class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-white border border-[#EADFD9] flex items-center justify-center"
               >
-                <span :style="{ ...getItemSpriteStyle(row.candidate.paintItemId, 10), imageRendering: 'pixelated' }"></span>
+                <span :style="getItemSpriteStyle(row.candidate.paintItemId, 10)"></span>
               </span>
             </div>
 

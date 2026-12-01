@@ -105,7 +105,7 @@ function handleTabClick(tabKey: EquipmentTabKey) {
       >
         <span
           class="inline-block shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,0.12)]"
-          :style="{ ...getItemSpriteStyle(t.itemId, 16), imageRendering: 'pixelated' }"
+          :style="getItemSpriteStyle(t.itemId, 16)"
         ></span>
         <span>{{ t.label }}</span>
 
@@ -137,15 +137,12 @@ function handleTabClick(tabKey: EquipmentTabKey) {
           <div class="flex items-center gap-2">
             <span
               class="inline-block shrink-0"
-              :style="{
-                ...getItemSpriteStyle(
+              :style="getItemSpriteStyle(
                   currentTab === 'misc'
                     ? 84
                     : (equipmentTabs.find(tab => tab.id === currentTab)?.itemId || 559),
                   16
-                ),
-                imageRendering: 'pixelated'
-              }"
+                )"
             ></span>
             <span>
               {{ currentTab === 'misc' ? '特殊装备' : `装备配置 ${activeLoadoutNum + 1}` }}

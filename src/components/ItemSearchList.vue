@@ -149,7 +149,7 @@ onUnmounted(() => {
       <div class="flex items-center gap-1.5">
         <span
           class="inline-block shrink-0"
-          :style="{ ...getItemSpriteStyle(48, 14), imageRendering: 'pixelated' }"
+          :style="getItemSpriteStyle(48, 14)"
         ></span>
         <span class="text-xs font-bold text-[#4A3F3D]">物品库</span>
         <Badge variant="secondary" class="text-xs px-1.5 py-0 h-4 font-normal text-[#8E807C] bg-[#EFE7E2]">
@@ -211,7 +211,6 @@ onUnmounted(() => {
             <div
               :style="{
                 ...getItemSpriteStyle(it.id, 28),
-                imageRendering: 'pixelated',
               }"
             ></div>
           </div>

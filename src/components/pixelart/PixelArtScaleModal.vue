@@ -158,7 +158,7 @@ function handleConfirm() {
   >
     <template #icon>
       <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center shrink-0 border border-[#EADFD9]">
-        <span :style="{ ...getItemSpriteStyle(149, 18), imageRendering: 'pixelated' }"></span>
+        <span :style="getItemSpriteStyle(149, 18)"></span>
       </div>
     </template>
 

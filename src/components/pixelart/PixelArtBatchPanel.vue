@@ -260,7 +260,7 @@ function grantMaterialsToPlayer() {
     <Card class="border-[#EADFD9]">
       <CardHeader class="p-3.5 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <span :style="{ ...getItemSpriteStyle(1071, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(1071, 14)"></span>
           <span>预览与筛选控制</span>
         </CardTitle>
       </CardHeader>
@@ -331,7 +331,7 @@ function grantMaterialsToPlayer() {
       <CardHeader class="p-3.5 pb-2 flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-            <span :style="{ ...getItemSpriteStyle(149, 14), imageRendering: 'pixelated' }"></span>
+            <span :style="getItemSpriteStyle(149, 14)"></span>
             <span>导出与材料清单</span>
           </CardTitle>
           <div class="text-[11px] flex items-center gap-1.5 flex-wrap">
@@ -405,7 +405,7 @@ function grantMaterialsToPlayer() {
               :key="p.paintId"
               class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-[#EADFD9] text-xs"
             >
-              <span :style="{ ...getItemSpriteStyle(p.paintItemId, 16), imageRendering: 'pixelated' }"></span>
+              <span :style="getItemSpriteStyle(p.paintItemId, 16)"></span>
               <span class="font-semibold text-[#4A3F3D]">{{ p.paintName }}</span>
               <span class="font-mono text-[#2F658D] font-bold">×{{ p.count }}</span>
             </div>
@@ -480,13 +480,13 @@ function grantMaterialsToPlayer() {
               ></div>
 
               <div class="relative w-8 h-8 rounded-lg bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
-                <span :style="{ ...getItemSpriteStyle(b.material.itemId, 24), imageRendering: 'pixelated' }"></span>
+                <span :style="getItemSpriteStyle(b.material.itemId, 24)"></span>
                 <span
                   v-if="b.paintItemId"
                   class="absolute -bottom-1 -right-1 w-4 h-4 rounded-md bg-white border border-[#EADFD9] flex items-center justify-center shadow-2xs"
                   :title="b.paintName"
                 >
-                  <span :style="{ ...getItemSpriteStyle(b.paintItemId, 12), imageRendering: 'pixelated' }"></span>
+                  <span :style="getItemSpriteStyle(b.paintItemId, 12)"></span>
                 </span>
               </div>
 

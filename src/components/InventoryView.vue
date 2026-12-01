@@ -40,7 +40,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
         >
           <span
             class="inline-block shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,0.12)]"
-            :style="{ ...getItemSpriteStyle(st.itemId, 16), imageRendering: 'pixelated' }"
+            :style="getItemSpriteStyle(st.itemId, 16)"
           ></span>
           <span>{{ st.label }}</span>
         </button>
@@ -52,7 +52,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
         class="h-7 mb-1 text-xs gap-1.5 font-medium border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/45 shrink-0 whitespace-nowrap"
         @click="store.inventorySubTab === 'main' ? maxStackAllInventory() : maxStackCurrentBank()"
       >
-        <span :style="{ ...getItemSpriteStyle(74, 14), imageRendering: 'pixelated' }"></span>
+        <span :style="getItemSpriteStyle(74, 14)"></span>
         <span>全满堆叠</span>
       </Button>
     </div>
@@ -63,7 +63,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
       <Card class="bg-white border-[#EADFD9] shadow-sm">
         <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between">
           <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-            <span :style="{ ...getItemSpriteStyle(3507, 14), imageRendering: 'pixelated' }"></span>
+            <span :style="getItemSpriteStyle(3507, 14)"></span>
             <span>快捷栏</span>
           </CardTitle>
           <div v-if="store.player" class="flex items-center gap-2 text-xs">
@@ -92,7 +92,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
       <Card class="bg-white border-[#EADFD9] shadow-sm">
         <CardHeader class="p-3 pb-2">
           <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-            <span :style="{ ...getItemSpriteStyle(48, 14), imageRendering: 'pixelated' }"></span>
+            <span :style="getItemSpriteStyle(48, 14)"></span>
             <span>主背包</span>
           </CardTitle>
         </CardHeader>
@@ -115,7 +115,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
         <Card class="bg-white border-[#EADFD9] shadow-sm">
           <CardHeader class="p-3 pb-2">
             <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-              <span :style="{ ...getItemSpriteStyle(74, 14), imageRendering: 'pixelated' }"></span>
+              <span :style="getItemSpriteStyle(74, 14)"></span>
               <span>钱币</span>
             </CardTitle>
           </CardHeader>
@@ -137,7 +137,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
         <Card class="bg-white border-[#EADFD9] shadow-sm">
           <CardHeader class="p-3 pb-2">
             <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-              <span :style="{ ...getItemSpriteStyle(97, 14), imageRendering: 'pixelated' }"></span>
+              <span :style="getItemSpriteStyle(97, 14)"></span>
               <span>弹药</span>
             </CardTitle>
           </CardHeader>
@@ -163,7 +163,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
         <CardHeader class="p-3 pb-2">
           <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
             <span
-              :style="{ ...getItemSpriteStyle(subTabs.find(s => s.id === store.inventorySubTab)?.itemId || 87, 16), imageRendering: 'pixelated' }"
+              :style="getItemSpriteStyle(subTabs.find(s => s.id === store.inventorySubTab)?.itemId || 87, 16)"
             ></span>
             <span>{{ subTabs.find((s) => s.id === store.inventorySubTab)?.label }} (40 格)</span>
           </CardTitle>
