@@ -85,6 +85,9 @@ function makeLibrarySignature(items: SaveLibraryItem[]): string {
 
 const displayOf = (s: WorldLibrarySummary) => s.header?.worldName || s.item.ownerBase;
 const dirParts = computed(() => splitSaveDir(dir.value));
+const needsAndroidAuth = computed(
+  () => adapter.kind === 'android' && !dir.value && !loading.value && !error.value
+);
 
 const visible = computed(() => {
   const q = search.value.trim().toLowerCase();
@@ -361,14 +364,14 @@ onUnmounted(() => {
   <div class="w-full max-w-5xl mx-auto flex flex-col gap-3">
     <input ref="fileInput" type="file" accept=".wld, application/octet-stream, application/*" class="hidden" @change="onFileSelected" />
 
-    <!-- 上层：来源目录与刷新 -->
-    <div class="bg-white rounded-2xl border border-[#EADFD9] p-3 flex flex-col gap-2.5 shadow-2xs">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+    <!-- 上层：来源目录与刷新（Android 未授权目录时隐藏，避免与引导卡片重复） -->
+    <div v-if="!needsAndroidAuth" class="bg-white rounded-2xl border border-[#EADFD9] p-3 flex flex-col gap-2.5 shadow-2xs">
+      <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-1.5 min-w-0 flex-1 text-xs text-[#8E807C]">
           <FolderOpen class="w-3.5 h-3.5 text-[#739CBF] shrink-0" />
           <span class="flex items-center min-w-0 font-mono" :title="dir">
             <span v-if="dirParts.prefix" class="hidden sm:inline truncate min-w-0 text-[#8E807C]">{{ dirParts.prefix }}</span>
-            <span class="font-semibold text-[#5E504D] truncate">{{ dirParts.name || (adapter.kind === 'android' ? '未授权地图目录' : '读取默认地图目录…') }}</span>
+            <span class="font-semibold text-[#5E504D] truncate">{{ dirParts.name || '读取默认地图目录…' }}</span>
           </span>
           <span class="shrink-0 font-semibold text-[#5E504D]">· {{ summaries.length }}</span>
         </div>
@@ -378,21 +381,23 @@ onUnmounted(() => {
             v-if="adapter.capabilities.pickFolder"
             variant="outline"
             size="xs"
-            class="h-8 md:h-7 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            title="更换文件夹"
+            class="h-8 w-8 p-0 sm:w-auto sm:px-2.5 md:h-7 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
             @click="changeFolder"
           >
             <FolderSearch class="w-3.5 h-3.5" />
-            <span>{{ adapter.kind === 'android' && !dir ? '授权文件夹' : '更换文件夹' }}</span>
+            <span class="hidden sm:inline">更换文件夹</span>
           </Button>
           <Button
             v-if="adapter.capabilities.pickFolder && adapter.kind === 'tauri' && custom"
             variant="outline"
             size="xs"
-            class="h-8 md:h-7 text-xs border-[#EADFD9] bg-white text-[#8E807C] hover:bg-[#EFE7E2] gap-1"
+            title="恢复默认"
+            class="h-8 w-8 p-0 sm:w-auto sm:px-2.5 md:h-7 text-xs border-[#EADFD9] bg-white text-[#8E807C] hover:bg-[#EFE7E2] gap-1"
             @click="useDefault"
           >
             <RotateCcw class="w-3.5 h-3.5" />
-            <span>默认</span>
+            <span class="hidden sm:inline">默认</span>
           </Button>
           <Button
             variant="outline"
@@ -446,7 +451,7 @@ onUnmounted(() => {
     <div v-else-if="error" class="py-16 text-center text-xs text-[#B84A5A]">{{ error }}</div>
 
     <div
-      v-else-if="visible.length === 0 && adapter.kind === 'android' && !dir && !search"
+      v-else-if="needsAndroidAuth"
       class="bg-white rounded-2xl border border-[#EADFD9] p-6 sm:p-8 text-center flex flex-col items-center gap-3 shadow-2xs"
     >
       <div class="w-10 h-10 rounded-full bg-[#EEF4F8] text-[#739CBF] flex items-center justify-center">

@@ -85,6 +85,9 @@ function makeLibrarySignature(items: SaveLibraryItem[]): string {
 
 const displayOf = (s: PlayerLibrarySummary) => s.player?.name || s.item.ownerBase;
 const dirParts = computed(() => splitSaveDir(dir.value));
+const needsAndroidAuth = computed(
+  () => adapter.kind === 'android' && !dir.value && !loading.value && !error.value
+);
 
 const visible = computed(() => {
   const q = search.value.trim().toLowerCase();
@@ -361,15 +364,15 @@ onUnmounted(() => {
   <div class="w-full flex flex-col gap-2.5 sm:gap-3">
     <input ref="fileInput" type="file" accept=".plr, application/octet-stream, application/*" class="hidden" @change="onFileSelected" />
 
-    <!-- 目录来源与操作栏 -->
-    <div class="flex flex-col gap-2">
+    <!-- 目录来源与操作栏（Android 未授权目录时隐藏，避免与引导卡片重复） -->
+    <div v-if="!needsAndroidAuth" class="flex flex-col gap-2">
       <!-- 路径来源与辅助操作 -->
-      <div class="flex flex-wrap items-center justify-between gap-1.5 px-1 text-xs text-[#8E807C]">
+      <div class="flex items-center justify-between gap-2 px-1 text-xs text-[#8E807C]">
         <div class="flex items-center gap-1.5 min-w-0 flex-1">
           <FolderOpen class="w-3.5 h-3.5 text-[#739CBF] shrink-0" />
           <span class="flex items-center min-w-0 font-mono" :title="dir">
             <span v-if="dirParts.prefix" class="hidden sm:inline truncate min-w-0 text-[#8E807C]">{{ dirParts.prefix }}</span>
-            <span class="font-semibold text-[#5E504D] truncate">{{ dirParts.name || (adapter.kind === 'android' ? '未授权存档目录' : '读取默认存档目录…') }}</span>
+            <span class="font-semibold text-[#5E504D] truncate">{{ dirParts.name || '读取默认存档目录…' }}</span>
           </span>
           <span class="shrink-0 text-[#B0A6A2]">·</span>
           <span class="shrink-0 tabular-nums text-[#8E807C]">{{ summaries.length }} 个角色</span>
@@ -379,28 +382,31 @@ onUnmounted(() => {
           <button
             v-if="adapter.capabilities.pickFolder"
             type="button"
-            class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
+            title="更换文件夹"
+            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
             @click="changeFolder"
           >
             <FolderSearch class="w-3.5 h-3.5 text-[#8E807C]" />
-            <span>{{ adapter.kind === 'android' && !dir ? '授权文件夹' : '更换文件夹' }}</span>
+            <span class="hidden sm:inline">更换文件夹</span>
           </button>
           <button
             v-if="adapter.capabilities.pickFolder && adapter.kind === 'tauri' && custom"
             type="button"
-            class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
+            title="恢复默认"
+            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
             @click="useDefault"
           >
             <RotateCcw class="w-3.5 h-3.5" />
-            <span>恢复默认</span>
+            <span class="hidden sm:inline">恢复默认</span>
           </button>
           <button
             type="button"
-            class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
+            title="打开单文件"
+            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
             @click="triggerFile"
           >
             <FolderOpen class="w-3.5 h-3.5 text-[#8E807C]" />
-            <span>打开单文件</span>
+            <span class="hidden sm:inline">打开单文件</span>
           </button>
           <button
             type="button"
@@ -474,7 +480,7 @@ onUnmounted(() => {
     <div v-else-if="error" class="py-16 text-center text-xs text-[#B84A5A]">{{ error }}</div>
 
     <div
-      v-else-if="visible.length === 0 && adapter.kind === 'android' && !dir && !search"
+      v-else-if="needsAndroidAuth"
       class="bg-white rounded-2xl border border-[#EADFD9] p-6 sm:p-8 text-center flex flex-col items-center gap-3 shadow-2xs"
     >
       <div class="w-10 h-10 rounded-full bg-[#EEF4F8] text-[#739CBF] flex items-center justify-center">
@@ -501,6 +507,13 @@ onUnmounted(() => {
           <span>打开单文件</span>
         </Button>
       </div>
+      <button
+        type="button"
+        class="text-xs text-[#739CBF] hover:text-[#5f87a8] hover:underline cursor-pointer pt-0.5"
+        @click="createNewPlayer('Player', 'relogic')"
+      >
+        或从零新建角色
+      </button>
     </div>
 
     <div v-else-if="visible.length === 0" class="py-16 text-center text-xs text-[#8E807C]">
