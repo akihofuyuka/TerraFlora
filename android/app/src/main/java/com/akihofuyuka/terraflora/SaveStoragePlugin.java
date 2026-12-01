@@ -1,10 +1,16 @@
 package com.akihofuyuka.terraflora;
 
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.util.Base64;
@@ -20,11 +26,210 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import rikka.shizuku.Shizuku;
 
 @CapacitorPlugin(name = "SaveStorage")
 public class SaveStoragePlugin extends Plugin {
 
     private static final int IO_BUFFER_SIZE = 32 * 1024;
+    private static final int SHIZUKU_CHUNK_SIZE = 256 * 1024;
+    private static final String SHIZUKU_PKG = "moe.shizuku.privileged.api";
+    private static final String TMP_SUFFIX = ".terraflora.tmp";
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final AtomicInteger nextShizukuReqCode = new AtomicInteger(2100);
+    private final Map<Integer, PluginCall> pendingShizukuPermCalls = new ConcurrentHashMap<>();
+    private final Object shizukuLock = new Object();
+
+    private volatile IShizukuFileService shizukuService;
+    private volatile CountDownLatch bindLatch;
+    private boolean listenerRegistered = false;
+
+    private final Shizuku.OnRequestPermissionResultListener shizukuPermListener = (requestCode, grantResult) -> {
+        PluginCall pending = pendingShizukuPermCalls.remove(requestCode);
+        if (pending != null) {
+            pending.resolve(new JSObject().put("granted", grantResult == PackageManager.PERMISSION_GRANTED));
+        }
+    };
+
+    private final ServiceConnection shizukuConn = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+            shizukuService = IShizukuFileService.Stub.asInterface(binder);
+            CountDownLatch latch = bindLatch;
+            if (latch != null) latch.countDown();
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            shizukuService = null;
+        }
+    };
+
+    @Override
+    public void load() {
+        super.load();
+        if (!listenerRegistered) {
+            Shizuku.addRequestPermissionResultListener(shizukuPermListener);
+            listenerRegistered = true;
+        }
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (listenerRegistered) {
+            Shizuku.removeRequestPermissionResultListener(shizukuPermListener);
+            listenerRegistered = false;
+        }
+        try {
+            if (shizukuService != null && Shizuku.pingBinder()) {
+                Shizuku.unbindUserService(buildUserServiceArgs(), shizukuConn, true);
+            }
+        } catch (Throwable ignored) {
+            // 忽略销毁阶段解绑异常
+        }
+        shizukuService = null;
+        pendingShizukuPermCalls.clear();
+        super.handleOnDestroy();
+    }
+
+    private Shizuku.UserServiceArgs buildUserServiceArgs() {
+        return new Shizuku.UserServiceArgs(new ComponentName(getContext(), ShizukuFileService.class))
+            .daemon(false)
+            .processNameSuffix("shizuku_fs")
+            .debuggable(BuildConfig.DEBUG)
+            .version(BuildConfig.VERSION_CODE);
+    }
+
+    private boolean isShizukuInstalled() {
+        try {
+            getContext().getPackageManager().getPackageInfo(SHIZUKU_PKG, 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private boolean isShizukuRunning() {
+        try {
+            return Shizuku.pingBinder();
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    private boolean isShizukuGranted() {
+        try {
+            return isShizukuRunning()
+                && !Shizuku.isPreV11()
+                && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
+        } catch (Throwable e) {
+            return false;
+        }
+    }
+
+    private IShizukuFileService requireShizukuService() throws Exception {
+        if (!isShizukuRunning()) {
+            throw new IllegalStateException("Shizuku 服务未启动，请先在 Shizuku App 中启动服务");
+        }
+        if (Shizuku.isPreV11()) {
+            throw new IllegalStateException("当前 Shizuku 版本过低，请升级到 v11 及以上版本");
+        }
+        if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            throw new IllegalStateException("尚未授予 Shizuku 权限，请点击“Shizuku 授权”");
+        }
+        synchronized (shizukuLock) {
+            IShizukuFileService existing = shizukuService;
+            if (existing != null && existing.asBinder().pingBinder()) {
+                return existing;
+            }
+            shizukuService = null;
+            CountDownLatch latch = new CountDownLatch(1);
+            bindLatch = latch;
+            mainHandler.post(() -> {
+                try {
+                    Shizuku.bindUserService(buildUserServiceArgs(), shizukuConn);
+                } catch (Throwable ignored) {
+                    latch.countDown();
+                }
+            });
+            boolean ok = latch.await(6, TimeUnit.SECONDS);
+            bindLatch = null;
+            if (!ok || shizukuService == null) {
+                throw new IllegalStateException("连接 Shizuku 文件服务超时，请确认 Shizuku 仍在运行");
+            }
+            return shizukuService;
+        }
+    }
+
+    private static boolean isFsPath(String target) {
+        return target != null && target.startsWith("/");
+    }
+
+    @PluginMethod
+    public void getShizukuStatus(PluginCall call) {
+        boolean running = isShizukuRunning();
+        boolean granted = isShizukuGranted();
+        boolean installed = running || isShizukuInstalled();
+        call.resolve(
+            new JSObject()
+                .put("installed", installed)
+                .put("running", running)
+                .put("granted", granted)
+        );
+    }
+
+    @PluginMethod
+    public void requestShizukuPermission(PluginCall call) {
+        if (!isShizukuRunning()) {
+            call.reject("Shizuku 服务未启动，请先打开 Shizuku App 启动服务");
+            return;
+        }
+        if (Shizuku.isPreV11()) {
+            call.reject("当前 Shizuku 版本过低，请升级到 v11 及以上版本");
+            return;
+        }
+        if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+            call.resolve(new JSObject().put("granted", true));
+            return;
+        }
+        int code = nextShizukuReqCode.incrementAndGet();
+        pendingShizukuPermCalls.put(code, call);
+        try {
+            Shizuku.requestPermission(code);
+        } catch (Throwable e) {
+            pendingShizukuPermCalls.remove(code);
+            call.reject("发起 Shizuku 授权失败: " + e.getMessage(), e);
+        }
+    }
+
+    @PluginMethod
+    public void findShizukuSaveDir(PluginCall call) {
+        String subDirName = call.getString("subDirName", "");
+        JSArray arr = call.getArray("candidates");
+        List<String> candidates = new ArrayList<>();
+        if (arr != null) {
+            for (int i = 0; i < arr.length(); i++) {
+                String val = arr.optString(i, "");
+                if (!val.isEmpty()) candidates.add(val);
+            }
+        }
+        try {
+            IShizukuFileService svc = requireShizukuService();
+            String found = svc.findFirstSaveDir(candidates, subDirName);
+            call.resolve(new JSObject().put("path", found != null ? found : ""));
+        } catch (Exception e) {
+            call.reject(e.getMessage(), e);
+        }
+    }
 
     @PluginMethod
     public void pickSaveFolder(PluginCall call) {
@@ -58,15 +263,28 @@ public class SaveStoragePlugin extends Plugin {
     public void checkFolderAccess(PluginCall call) {
         String uriStr = call.getString("uri", "");
         if (uriStr == null || uriStr.isEmpty()) {
-            call.resolve(new JSObject().put("accessible", false));
+            call.resolve(new JSObject().put("accessible", false).put("transientOffline", false));
+            return;
+        }
+        if (isFsPath(uriStr)) {
+            if (!isShizukuGranted()) {
+                call.resolve(new JSObject().put("accessible", false).put("transientOffline", true));
+                return;
+            }
+            try {
+                IShizukuFileService svc = requireShizukuService();
+                call.resolve(new JSObject().put("accessible", svc.isDirectory(uriStr)).put("transientOffline", false));
+            } catch (Exception e) {
+                call.resolve(new JSObject().put("accessible", false).put("transientOffline", true));
+            }
             return;
         }
         try {
             DocumentFile tree = DocumentFile.fromTreeUri(getContext(), Uri.parse(uriStr));
             boolean ok = tree != null && tree.exists() && tree.canRead();
-            call.resolve(new JSObject().put("accessible", ok));
+            call.resolve(new JSObject().put("accessible", ok).put("transientOffline", false));
         } catch (Exception e) {
-            call.resolve(new JSObject().put("accessible", false));
+            call.resolve(new JSObject().put("accessible", false).put("transientOffline", false));
         }
     }
 
@@ -75,6 +293,38 @@ public class SaveStoragePlugin extends Plugin {
         String uriStr = call.getString("uri", "");
         if (uriStr == null || uriStr.isEmpty()) {
             call.resolve(new JSObject().put("entries", new JSArray()));
+            return;
+        }
+        if (isFsPath(uriStr)) {
+            try {
+                IShizukuFileService svc = requireShizukuService();
+                if (!svc.isDirectory(uriStr)) {
+                    call.reject("目录不存在或无法读取: " + uriStr);
+                    return;
+                }
+                String base = uriStr.replaceAll("/+$", "");
+                JSArray entries = new JSArray();
+                List<String> rows = svc.listFiles(base);
+                if (rows != null) {
+                    for (String row : rows) {
+                        String[] parts = row.split("\\|", 3);
+                        if (parts.length < 3) continue;
+                        long modifiedMs = Long.parseLong(parts[0]);
+                        long size = Long.parseLong(parts[1]);
+                        String name = parts[2];
+                        entries.put(
+                            new JSObject()
+                                .put("name", name)
+                                .put("path", base + "/" + name)
+                                .put("size", size)
+                                .put("modifiedMs", modifiedMs)
+                        );
+                    }
+                }
+                call.resolve(new JSObject().put("entries", entries));
+            } catch (Exception e) {
+                call.reject("通过 Shizuku 读取目录失败: " + e.getMessage(), e);
+            }
             return;
         }
         try {
@@ -111,9 +361,10 @@ public class SaveStoragePlugin extends Plugin {
         Integer maxBytes = call.getInt("maxBytes", 0);
         int limit = maxBytes != null && maxBytes > 0 ? maxBytes : 0;
         try {
-            byte[] data = readUriBytes(Uri.parse(uriStr), limit);
-            String b64 = Base64.encodeToString(data, Base64.NO_WRAP);
-            call.resolve(new JSObject().put("base64", b64));
+            byte[] data = isFsPath(uriStr)
+                ? readShizukuBytes(requireShizukuService(), uriStr, limit)
+                : readUriBytes(Uri.parse(uriStr), limit);
+            call.resolve(new JSObject().put("base64", Base64.encodeToString(data, Base64.NO_WRAP)));
         } catch (Exception e) {
             call.reject("读取文件失败: " + e.getMessage(), e);
         }
@@ -123,12 +374,20 @@ public class SaveStoragePlugin extends Plugin {
     public void writeSaveBytes(PluginCall call) {
         String uriStr = call.getString("uri");
         String b64 = call.getString("base64");
+        boolean backup = Boolean.TRUE.equals(call.getBoolean("backup", true));
         if (uriStr == null || uriStr.isEmpty() || b64 == null) {
             call.reject("缺少写入参数");
             return;
         }
         try {
             byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+            if (isFsPath(uriStr)) {
+                String backupPath = writeShizukuAtomic(requireShizukuService(), uriStr, bytes, backup);
+                JSObject out = new JSObject().put("path", uriStr);
+                if (backupPath != null) out.put("backupPath", backupPath);
+                call.resolve(out);
+                return;
+            }
             writeUriBytes(Uri.parse(uriStr), bytes);
             call.resolve(new JSObject().put("path", uriStr));
         } catch (Exception e) {
@@ -146,6 +405,13 @@ public class SaveStoragePlugin extends Plugin {
             return;
         }
         try {
+            byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+            if (isFsPath(treeUriStr)) {
+                String targetPath = treeUriStr.replaceAll("/+$", "") + "/" + fileName;
+                writeShizukuAtomic(requireShizukuService(), targetPath, bytes, false);
+                call.resolve(new JSObject().put("uri", targetPath).put("name", fileName));
+                return;
+            }
             DocumentFile tree = DocumentFile.fromTreeUri(getContext(), Uri.parse(treeUriStr));
             if (tree == null || !tree.exists() || !tree.canWrite()) {
                 call.reject("当前目录没有写入权限");
@@ -159,7 +425,6 @@ public class SaveStoragePlugin extends Plugin {
                 call.reject("无法在目录内创建文件: " + fileName);
                 return;
             }
-            byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
             writeUriBytes(target.getUri(), bytes);
             call.resolve(
                 new JSObject()
@@ -180,6 +445,18 @@ public class SaveStoragePlugin extends Plugin {
             return;
         }
         try {
+            if (isFsPath(uriStr)) {
+                int slash = uriStr.lastIndexOf('/');
+                String parent = slash >= 0 ? uriStr.substring(0, slash) : "";
+                String newPath = parent + "/" + newName;
+                IShizukuFileService svc = requireShizukuService();
+                if (!svc.renameTo(uriStr, newPath)) {
+                    call.reject("重命名失败");
+                    return;
+                }
+                call.resolve(new JSObject().put("uri", newPath).put("name", newName));
+                return;
+            }
             Uri uri = Uri.parse(uriStr);
             Uri renamed = DocumentsContract.renameDocument(getContext().getContentResolver(), uri, newName);
             if (renamed == null) {
@@ -200,6 +477,14 @@ public class SaveStoragePlugin extends Plugin {
             return;
         }
         try {
+            if (isFsPath(uriStr)) {
+                if (!requireShizukuService().deleteFile(uriStr)) {
+                    call.reject("删除文件失败");
+                    return;
+                }
+                call.resolve(new JSObject().put("deleted", true));
+                return;
+            }
             Uri uri = Uri.parse(uriStr);
             boolean deleted = DocumentsContract.deleteDocument(getContext().getContentResolver(), uri);
             if (!deleted) {
@@ -288,6 +573,7 @@ public class SaveStoragePlugin extends Plugin {
             call.resolve(new JSObject().put("cancelled", true));
             return;
         }
+        tryPersistPermission(uri, result.getData().getFlags());
         try {
             byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
             writeUriBytes(uri, bytes);
@@ -301,6 +587,90 @@ public class SaveStoragePlugin extends Plugin {
         } catch (Exception e) {
             call.reject("导出文件失败: " + e.getMessage(), e);
         }
+    }
+
+    private byte[] readShizukuBytes(IShizukuFileService svc, String path, int maxBytes) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        long offset = 0L;
+        while (true) {
+            int toRead = SHIZUKU_CHUNK_SIZE;
+            if (maxBytes > 0) {
+                int remaining = (int) (maxBytes - offset);
+                if (remaining <= 0) break;
+                toRead = Math.min(toRead, remaining);
+            }
+            byte[] chunk = svc.readChunk(path, offset, toRead);
+            if (chunk == null) {
+                throw new IllegalStateException("无法读取文件: " + path);
+            }
+            if (chunk.length == 0) break;
+            out.write(chunk);
+            offset += chunk.length;
+            if (chunk.length < toRead) break;
+        }
+        return out.toByteArray();
+    }
+
+    private String writeShizukuAtomic(
+        IShizukuFileService svc,
+        String targetPath,
+        byte[] bytes,
+        boolean shouldBackup
+    ) throws Exception {
+        String tmpPath = targetPath + TMP_SUFFIX;
+        String backupPath = null;
+        try {
+            svc.deleteFile(tmpPath);
+            if (bytes.length == 0) {
+                if (!svc.writeStart(tmpPath, new byte[0])) {
+                    throw new IllegalStateException("创建临时文件失败");
+                }
+            } else {
+                for (int offset = 0; offset < bytes.length; offset += SHIZUKU_CHUNK_SIZE) {
+                    int len = Math.min(SHIZUKU_CHUNK_SIZE, bytes.length - offset);
+                    byte[] slice = new byte[len];
+                    System.arraycopy(bytes, offset, slice, 0, len);
+                    boolean ok = offset == 0 ? svc.writeStart(tmpPath, slice) : svc.writeAppend(tmpPath, slice);
+                    if (!ok) {
+                        throw new IllegalStateException("写入临时文件失败");
+                    }
+                }
+            }
+
+            if (shouldBackup && svc.exists(targetPath)) {
+                String candidate = autoBackupPathForFs(targetPath);
+                if (candidate != null) {
+                    svc.deleteFile(candidate);
+                    if (!svc.copyFile(targetPath, candidate)) {
+                        throw new IllegalStateException("创建自动备份失败");
+                    }
+                    backupPath = candidate;
+                }
+            }
+
+            if (!svc.renameTo(tmpPath, targetPath)) {
+                throw new IllegalStateException("覆盖目标文件失败");
+            }
+            return backupPath;
+        } catch (Exception e) {
+            try {
+                svc.deleteFile(tmpPath);
+            } catch (Exception ignored) {
+                // 忽略临时文件清理失败
+            }
+            throw e;
+        }
+    }
+
+    private static String autoBackupPathForFs(String path) {
+        String lower = path.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".plr")) {
+            return path.substring(0, path.length() - 4) + ".terraflora.plr.bak";
+        }
+        if (lower.endsWith(".wld")) {
+            return path.substring(0, path.length() - 4) + ".terraflora.wld.bak";
+        }
+        return null;
     }
 
     private void tryPersistPermission(Uri uri, int intentFlags) {

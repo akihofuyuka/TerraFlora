@@ -14,7 +14,8 @@
 
 # Uncomment this to preserve the line number information for
 # debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+-keep class com.akihofuyuka.terraflora.ShizukuFileService { *; }
+-keep class com.akihofuyuka.terraflora.IShizukuFileService** { *; }
 
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
