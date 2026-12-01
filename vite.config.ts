@@ -32,6 +32,7 @@ const pwaPlugin = VitePWA({
     'atlas/dye_noise.png',
     'atlas/dye_prismatic.png',
     'atlas/armor.png',
+    'atlas/world_icons.png',
     'data/dyes.json',
     'data/materials.json'
   ],
