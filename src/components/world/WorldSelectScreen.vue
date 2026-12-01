@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { FolderOpen, FolderSearch, Loader2, RefreshCw, RotateCcw, Search } from 'lucide-vue-next';
+import { FolderOpen, FolderSearch, Loader2, RefreshCw, RotateCcw, Search, ShieldCheck } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppModal from '@/components/ui/AppModal.vue';
@@ -9,6 +9,7 @@ import SaveContextMenu from '@/components/player/SaveContextMenu.vue';
 import WorldCard from './WorldCard.vue';
 import { loadWldFile, showToast } from '@/store';
 import {
+  authorizeShizuku,
   getCustomDir,
   getStorageAdapter,
   listSaveLibrary,
@@ -178,6 +179,23 @@ async function changeFolder() {
     await load({ force: true });
   } catch (err: any) {
     showToast(`选择文件夹失败：${err?.message || '未知错误'}`);
+  } finally {
+    isPickingNative = false;
+  }
+}
+
+async function authorizeViaShizuku() {
+  isPickingNative = true;
+  try {
+    const path = await authorizeShizuku('world');
+    if (!path) {
+      showToast('已获取 Shizuku 权限，但未在 Android/data 下找到泰拉瑞亚地图目录，请尝试手动选择文件夹');
+      return;
+    }
+    lastSignature = '';
+    await load({ force: true });
+  } catch (err: any) {
+    showToast(err?.message || 'Shizuku 授权失败');
   } finally {
     isPickingNative = false;
   }
@@ -378,6 +396,17 @@ onUnmounted(() => {
 
         <div class="flex items-center gap-1.5 shrink-0">
           <Button
+            v-if="adapter.kind === 'android' && !dir.startsWith('/')"
+            variant="outline"
+            size="xs"
+            title="使用 Shizuku 直连 Android/data"
+            class="h-8 w-8 p-0 sm:w-auto sm:px-2.5 md:h-7 text-xs border-[#EADFD9] bg-[#EEF4F8] text-[#5f87a8] hover:bg-[#dceaf3] gap-1"
+            @click="authorizeViaShizuku"
+          >
+            <ShieldCheck class="w-3.5 h-3.5" />
+            <span class="hidden sm:inline">Shizuku</span>
+          </Button>
+          <Button
             v-if="adapter.capabilities.pickFolder"
             variant="outline"
             size="xs"
@@ -455,28 +484,39 @@ onUnmounted(() => {
       class="bg-white rounded-2xl border border-[#EADFD9] p-6 sm:p-8 text-center flex flex-col items-center gap-3 shadow-2xs"
     >
       <div class="w-10 h-10 rounded-full bg-[#EEF4F8] text-[#739CBF] flex items-center justify-center">
-        <FolderSearch class="w-5 h-5" />
+        <ShieldCheck class="w-5 h-5" />
       </div>
       <div class="space-y-1 max-w-md">
         <div class="text-sm font-semibold text-[#4A3F3D]">授权地图文件夹以管理手机世界</div>
         <p class="text-xs text-[#8E807C] leading-relaxed">
-          受系统存储权限限制，首次使用需授权地图存档所在目录（如 <span class="font-mono">Android/data/com.and.games505.TerrariaPaid/Worlds</span> 或自定义备份目录）；也可以直接打开单个 <span class="font-mono">.wld</span> 文件。
+          推荐使用 <span class="font-semibold text-[#5E504D]">Shizuku 授权</span>，可直接读写 <span class="font-mono">Android/data</span> 下的泰拉瑞亚世界存档；也可以通过系统文件选择器授权普通文件夹或打开单个 <span class="font-mono">.wld</span> 文件。
         </p>
       </div>
-      <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-        <Button size="sm" class="bg-[#739CBF] hover:bg-[#5f87a8] text-white gap-1.5" @click="changeFolder">
-          <FolderSearch class="w-4 h-4" />
-          <span>授权地图文件夹</span>
+      <div class="flex flex-col items-center gap-2 pt-1 w-full max-w-xs">
+        <Button size="sm" class="w-full bg-[#739CBF] hover:bg-[#5f87a8] text-white gap-1.5" @click="authorizeViaShizuku">
+          <ShieldCheck class="w-4 h-4" />
+          <span>Shizuku 一键授权（直连存档）</span>
         </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1.5"
-          @click="triggerFile"
-        >
-          <FolderOpen class="w-4 h-4" />
-          <span>打开单文件</span>
-        </Button>
+        <div class="flex items-center justify-center gap-2 w-full">
+          <Button
+            variant="outline"
+            size="sm"
+            class="flex-1 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1.5"
+            @click="changeFolder"
+          >
+            <FolderSearch class="w-4 h-4" />
+            <span>普通文件夹</span>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            class="flex-1 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1.5"
+            @click="triggerFile"
+          >
+            <FolderOpen class="w-4 h-4" />
+            <span>打开单文件</span>
+          </Button>
+        </div>
       </div>
     </div>
 

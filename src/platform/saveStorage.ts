@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { androidAdapter } from './androidAdapter';
+import { androidAdapter, authorizeShizukuFolder } from './androidAdapter';
 import { tauriAdapter } from './tauriAdapter';
 import type {
   PickedSaveFile,
@@ -39,6 +39,11 @@ export function getStorageAdapter(): SaveStorageAdapter {
   if (isDesktop()) return tauriAdapter;
   if (isAndroidApp()) return androidAdapter;
   return webAdapter;
+}
+
+export async function authorizeShizuku(kind: SaveKind): Promise<string | null> {
+  if (!isAndroidApp()) return null;
+  return authorizeShizukuFolder(kind);
 }
 
 export function hasNativeLibrary(): boolean {

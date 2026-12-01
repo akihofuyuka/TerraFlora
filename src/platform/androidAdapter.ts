@@ -17,6 +17,12 @@ import type {
   WriteSaveResult,
 } from './types';
 
+export interface ShizukuStatus {
+  installed: boolean;
+  running: boolean;
+  granted: boolean;
+}
+
 interface NativeSaveEntry {
   name: string;
   path: string;
@@ -25,11 +31,17 @@ interface NativeSaveEntry {
 }
 
 interface SaveStoragePlugin {
+  getShizukuStatus(): Promise<ShizukuStatus>;
+  requestShizukuPermission(): Promise<{ granted: boolean }>;
+  findShizukuSaveDir(options: { candidates: string[]; subDirName: string }): Promise<{ path: string }>;
   pickSaveFolder(): Promise<{ cancelled: boolean; uri?: string }>;
-  checkFolderAccess(options: { uri: string }): Promise<{ accessible: boolean }>;
+  checkFolderAccess(options: { uri: string }): Promise<{ accessible: boolean; transientOffline?: boolean }>;
   listSavesIn(options: { uri: string }): Promise<{ entries: NativeSaveEntry[] }>;
   readSaveBytes(options: { uri: string; maxBytes?: number }): Promise<{ base64: string }>;
-  writeSaveBytes(options: { uri: string; base64: string }): Promise<{ path: string }>;
+  writeSaveBytes(options: { uri: string; base64: string; backup?: boolean }): Promise<{
+    path: string;
+    backupPath?: string;
+  }>;
   upsertChildInTree(options: {
     treeUri: string;
     fileName: string;
@@ -55,6 +67,21 @@ const SaveStorage = registerPlugin<SaveStoragePlugin>('SaveStorage');
 const uriMeta = new Map<string, { treeUri: string; name: string; kind: SaveKind }>();
 
 const CHUNK_SIZE = 0x8000;
+
+const SHIZUKU_CANDIDATES: Record<SaveKind, string[]> = {
+  player: [
+    '/storage/emulated/0/Android/data/com.and.games505.TerrariaPaid/Players',
+    '/storage/emulated/0/Android/data/com.and.games505.Terraria/Players',
+    '/storage/emulated/0/Terraria/Players',
+    '/storage/emulated/0/Download/Terraria/Players',
+  ],
+  world: [
+    '/storage/emulated/0/Android/data/com.and.games505.TerrariaPaid/Worlds',
+    '/storage/emulated/0/Android/data/com.and.games505.Terraria/Worlds',
+    '/storage/emulated/0/Terraria/Worlds',
+    '/storage/emulated/0/Download/Terraria/Worlds',
+  ],
+};
 
 function uint8ToBase64(bytes: Uint8Array): string {
   const parts: string[] = [];
@@ -89,12 +116,24 @@ function ensureSaveExtension(name: string, kind: SaveKind): string {
   return name.toLowerCase().endsWith(ext) ? name : `${name}${ext}`;
 }
 
+function isFsPath(target: string): boolean {
+  return target.startsWith('/');
+}
+
 function inferTreeUriFromChild(uri: string): string | null {
+  if (isFsPath(uri)) {
+    const slash = uri.lastIndexOf('/');
+    return slash > 0 ? uri.slice(0, slash) : '/';
+  }
   const m = /^(content:\/\/[^/]+\/tree\/[^/]+)\/document\//.exec(uri);
   return m ? m[1] : null;
 }
 
 function inferFileNameFromUri(uri: string): string | null {
+  if (isFsPath(uri)) {
+    const slash = uri.lastIndexOf('/');
+    return slash >= 0 ? uri.slice(slash + 1) : uri;
+  }
   try {
     const decoded = decodeURIComponent(uri);
     const tail = decoded.split('/').pop() || '';
@@ -123,9 +162,49 @@ function inferKindFromName(name: string | null): SaveKind | null {
 function requireTreeUri(entry: { path: string; kind: SaveKind }): string {
   const { treeUri } = resolveTreeContext(entry.path, entry.kind);
   if (!treeUri) {
-    throw new Error('缺少存档文件夹授权，请先点击“更换文件夹”选择目标目录');
+    throw new Error('缺少存档文件夹授权，请先点击“更换文件夹”或使用 Shizuku 授权');
   }
   return treeUri;
+}
+
+async function findShizukuDir(kind: SaveKind): Promise<string> {
+  const subDirName = kind === 'player' ? 'Players' : 'Worlds';
+  const { path } = await SaveStorage.findShizukuSaveDir({
+    candidates: SHIZUKU_CANDIDATES[kind],
+    subDirName,
+  });
+  return path;
+}
+
+export async function getShizukuStatus(): Promise<ShizukuStatus> {
+  return SaveStorage.getShizukuStatus();
+}
+
+export async function authorizeShizukuFolder(kind: SaveKind): Promise<string | null> {
+  const status = await SaveStorage.getShizukuStatus();
+  if (!status.installed) {
+    throw new Error('未检测到 Shizuku App，请先安装并启动 Shizuku');
+  }
+  if (!status.running) {
+    throw new Error('Shizuku 服务未启动，请先在 Shizuku App 中启动服务');
+  }
+  if (!status.granted) {
+    const { granted } = await SaveStorage.requestShizukuPermission();
+    if (!granted) {
+      throw new Error('未获得 Shizuku 授权');
+    }
+  }
+
+  const saved = getCustomDir(kind);
+  if (saved && isFsPath(saved)) {
+    const check = await SaveStorage.checkFolderAccess({ uri: saved });
+    if (check.accessible) return saved;
+  }
+
+  const found = await findShizukuDir(kind);
+  if (!found) return null;
+  setCustomDir(kind, found);
+  return found;
 }
 
 export const androidAdapter: SaveStorageAdapter = {
@@ -140,20 +219,39 @@ export const androidAdapter: SaveStorageAdapter = {
   },
 
   async resolveDefaultDirs() {
-    return { players: '', worlds: '' };
+    try {
+      const status = await SaveStorage.getShizukuStatus();
+      if (!status.granted) return { players: '', worlds: '' };
+      const [players, worlds] = await Promise.all([findShizukuDir('player'), findShizukuDir('world')]);
+      return { players, worlds };
+    } catch {
+      return { players: '', worlds: '' };
+    }
   },
 
   async resolveSaveDir(kind) {
     const custom = getCustomDir(kind);
-    if (!custom) return '';
-    try {
-      const { accessible } = await SaveStorage.checkFolderAccess({ uri: custom });
-      if (accessible) return custom;
-    } catch {
-      // 权限失效或目录不可访问时清除记录
+    if (custom) {
+      try {
+        const res = await SaveStorage.checkFolderAccess({ uri: custom });
+        if (res.accessible) return custom;
+        if (!res.transientOffline) {
+          setCustomDir(kind, null);
+        }
+        return '';
+      } catch {
+        if (!isFsPath(custom)) setCustomDir(kind, null);
+        return '';
+      }
     }
-    setCustomDir(kind, null);
-    return '';
+
+    try {
+      const status = await SaveStorage.getShizukuStatus();
+      if (!status.granted) return '';
+      return await findShizukuDir(kind);
+    } catch {
+      return '';
+    }
   },
 
   async pickSaveFolder() {
@@ -238,9 +336,18 @@ export const androidAdapter: SaveStorageAdapter = {
   },
 
   async writeSaveBytes(path: string, bytes: Uint8Array, options?: WriteSaveOptions): Promise<WriteSaveResult> {
+    const shouldBackup = options?.backup !== false;
+    if (isFsPath(path)) {
+      const res = await SaveStorage.writeSaveBytes({
+        uri: path,
+        base64: uint8ToBase64(bytes),
+        backup: shouldBackup,
+      });
+      return { path: res.path, backupPath: res.backupPath ?? null };
+    }
+
     const inferredKind = uriMeta.get(path)?.kind ?? inferKindFromName(inferFileNameFromUri(path)) ?? undefined;
     const { treeUri, fileName } = resolveTreeContext(path, inferredKind);
-    const shouldBackup = options?.backup !== false;
     let backupPath: string | null = null;
 
     if (shouldBackup && treeUri && fileName && (fileName.toLowerCase().endsWith('.plr') || fileName.toLowerCase().endsWith('.wld'))) {
