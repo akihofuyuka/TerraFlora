@@ -207,7 +207,7 @@ public class SaveStoragePlugin extends Plugin {
             Shizuku.requestPermission(code);
         } catch (Throwable e) {
             pendingShizukuPermCalls.remove(code);
-            call.reject("发起 Shizuku 授权失败: " + e.getMessage(), e);
+            call.reject("发起 Shizuku 授权失败: " + e.getMessage());
         }
     }
 
