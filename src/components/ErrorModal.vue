@@ -50,7 +50,7 @@ function handleRetry() {
     <template #header>
       <div v-if="modal" class="flex items-center gap-2.5 min-w-0">
         <div class="w-8 h-8 rounded-lg bg-[#FDECEF] flex items-center justify-center shrink-0 border border-[#F2C4CD]">
-          <span :style="{ ...getItemSpriteStyle(3099, 20), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(3099, 20)"></span>
         </div>
         <div class="min-w-0">
           <h3 class="text-sm font-bold text-[#B84A5A] truncate">{{ modal.error.title }}</h3>

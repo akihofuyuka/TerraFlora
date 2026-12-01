@@ -25,6 +25,7 @@ import type { WldMapPalette } from "./core/wldMapRenderer";
 
 export { SUPPORTED_EDITIONS, SUPPORTED_VERSIONS, VERSION_GROUPS, ALL_VERSIONS, findVersionInfo };
 import { decryptPlr, encryptPlr } from "./core/crypto";
+import { saveBytesAs, writeSaveBytes } from "./platform/saveStorage";
 
 export interface MinItem {
   id: number;
@@ -154,6 +155,7 @@ export interface StoreState {
   guideSubTab: GuideSubTab;
   player: PlayerData | null;
   fileName: string;
+  plrSourcePath: string | null;
   isModified: boolean;
   activeTab: "inventory" | "equipment" | "character" | "research" | "buff" | "about";
   inventorySubTab: "main" | "piggy" | "safe" | "forge" | "void";
@@ -164,6 +166,7 @@ export interface StoreState {
   targetEdition: EditionType;
   targetVersion: number;
   worldFile: File | null;
+  worldSourcePath: string | null;
   worldData: WldWorldData | null;
   worldTargetEdition: EditionType;
   worldTargetVersion: number;
@@ -197,6 +200,7 @@ export const store = reactive<StoreState>({
   guideSubTab: detectInitialGuideSubTab(),
   player: null,
   fileName: "character.plr",
+  plrSourcePath: null,
   isModified: false,
   activeTab: "character",
   inventorySubTab: "main",
@@ -217,6 +221,7 @@ export const store = reactive<StoreState>({
   targetEdition: "relogic",
   targetVersion: 279,
   worldFile: null,
+  worldSourcePath: null,
   worldData: null,
   worldTargetEdition: "relogic",
   worldTargetVersion: 329,
@@ -456,7 +461,7 @@ export function closeBackupNotice(dismissForever = false) {
 /**
  * 读取并解析用户上传的 .plr 存档 (自动识别 Relogic 及心动版)
  */
-export async function loadPlrFile(file: File) {
+export async function loadPlrFile(file: File, options?: { sourcePath?: string | null }) {
   try {
     store.isLoading = true;
     const buffer = new Uint8Array(await file.arrayBuffer());
@@ -474,6 +479,7 @@ export async function loadPlrFile(file: File) {
 
     store.player = player;
     store.fileName = file.name;
+    store.plrSourcePath = options?.sourcePath ?? null;
     store.isModified = false;
     store.selectedSlot = null;
     store.loadoutTab = player.currentLoadoutIndex || 0;
@@ -508,6 +514,7 @@ export async function createNewPlayer(name = "Player", edition: EditionType = "r
     const player = createDefaultPlayer(name, 329);
     store.player = player;
     store.fileName = `${name}.plr`;
+    store.plrSourcePath = null;
     store.isModified = true;
     store.selectedSlot = null;
     store.loadoutTab = 0;
@@ -559,6 +566,37 @@ export function setTargetVersion(version: number) {
   showToast(`已切换目标版本为：${vInfo.label}`);
 }
 
+const basenameOf = (path: string) => path.split(/[\\/]/).pop() || path;
+
+async function buildEncryptedPlr(): Promise<{
+  bytes: Uint8Array;
+  defaultName: string;
+  removedItems: number;
+}> {
+  const player = store.player!;
+  const { player: exportPlayer, removedItems } = sanitizePlayerForVersion(
+    player,
+    store.targetVersion,
+    store.targetEdition
+  );
+  const serialized = serializePlr(exportPlayer, store.targetVersion, store.targetEdition);
+  try {
+    const verified = parsePlr(serialized);
+    if (!verified.name && player.name) {
+      throw new Error('角色名称回读校验异常');
+    }
+  } catch (verifyErr) {
+    throw new AppError('EXPORT_VERIFY', '导出前存档一致性校验未通过', {
+      suggestion: '为防止生成损坏的存档，本次导出已拦截。请复制下方诊断报告以便排查。',
+      context: { fileName: store.fileName, targetVersion: store.targetVersion, targetEdition: store.targetEdition },
+      cause: verifyErr,
+    });
+  }
+  const bytes = await encryptPlr(serialized);
+  const defaultName = store.fileName || `${player.name || 'character'}.plr`;
+  return { bytes, defaultName, removedItems };
+}
+
 /**
  * 序列化、加密并触发浏览器下载 .plr 存档
  */
@@ -569,31 +607,13 @@ export async function exportPlrFile() {
   }
   try {
     store.isLoading = true;
-    const { player: exportPlayer, removedItems } = sanitizePlayerForVersion(
-      store.player,
-      store.targetVersion,
-      store.targetEdition
-    );
-    const serialized = serializePlr(exportPlayer, store.targetVersion, store.targetEdition);
-    try {
-      const verified = parsePlr(serialized);
-      if (!verified.name && store.player.name) {
-        throw new Error('角色名称回读校验异常');
-      }
-    } catch (verifyErr) {
-      throw new AppError('EXPORT_VERIFY', '导出前存档一致性校验未通过', {
-        suggestion: '为防止生成损坏的存档，本次导出已拦截。请复制下方诊断报告以便排查。',
-        context: { fileName: store.fileName, targetVersion: store.targetVersion, targetEdition: store.targetEdition },
-        cause: verifyErr,
-      });
-    }
-    const encrypted = await encryptPlr(serialized);
+    const { bytes, defaultName, removedItems } = await buildEncryptedPlr();
 
-    const blob = new Blob([encrypted as any], { type: "application/octet-stream" });
+    const blob = new Blob([bytes as any], { type: "application/octet-stream" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = store.fileName || `${store.player.name || "character"}.plr`;
+    a.download = defaultName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -618,11 +638,76 @@ export async function exportPlrFile() {
 }
 
 /**
+ * 桌面端原位写回 .plr 存档（写前自动生成独立 .terraflora.bak 备份；无来源路径时走另存为）
+ */
+export async function savePlrToDisk() {
+  if (!store.player) {
+    showToast("当前未载入任何角色！");
+    return;
+  }
+  if (!store.plrSourcePath) {
+    return savePlrAs();
+  }
+  try {
+    store.isLoading = true;
+    const { bytes, defaultName, removedItems } = await buildEncryptedPlr();
+    const res = await writeSaveBytes(store.plrSourcePath, bytes, { backup: true });
+    store.isModified = false;
+
+    const name = basenameOf(res.path) || defaultName;
+    const backupTip = res.backupPath ? `（已自动备份 ${basenameOf(res.backupPath)}）` : '';
+    const cleanTip = removedItems > 0 ? `（已自动清理 ${removedItems} 个不兼容目标版本的物品）` : '';
+    showToast(`已保存写回: ${name}${backupTip}${cleanTip}`, removedItems > 0 ? 4000 : 3000);
+  } catch (err: any) {
+    reportError(err, {
+      code: 'EXPORT_VERIFY',
+      title: '写回 .plr 存档失败',
+      context: { fileName: store.fileName, sourcePath: store.plrSourcePath },
+    });
+  } finally {
+    store.isLoading = false;
+  }
+}
+
+/**
+ * 桌面端另存为 .plr 存档并绑定新的来源路径
+ */
+export async function savePlrAs() {
+  if (!store.player) {
+    showToast("当前未载入任何角色！");
+    return;
+  }
+  try {
+    store.isLoading = true;
+    const { bytes, defaultName, removedItems } = await buildEncryptedPlr();
+    const res = await saveBytesAs(defaultName, bytes, 'player');
+    if (!res) return;
+
+    store.plrSourcePath = res.path;
+    store.fileName = basenameOf(res.path);
+    store.isModified = false;
+
+    const backupTip = res.backupPath ? `（原文件已备份 ${basenameOf(res.backupPath)}）` : '';
+    const cleanTip = removedItems > 0 ? `（已自动清理 ${removedItems} 个不兼容目标版本的物品）` : '';
+    showToast(`已保存: ${store.fileName}${backupTip}${cleanTip}`, removedItems > 0 ? 4000 : 3000);
+  } catch (err: any) {
+    reportError(err, {
+      code: 'EXPORT_VERIFY',
+      title: '另存为 .plr 存档失败',
+      context: { fileName: store.fileName },
+    });
+  } finally {
+    store.isLoading = false;
+  }
+}
+
+/**
  * 关闭当前已载入的角色存档，回到迎宾导入页
  */
 export function closePlrFile() {
   store.player = null;
   store.fileName = 'character.plr';
+  store.plrSourcePath = null;
   store.isModified = false;
   store.selectedSlot = null;
   store.itemPickerOpen = false;
@@ -666,12 +751,13 @@ export async function ensureWorldMapPalette(): Promise<WldMapPalette | null> {
   return store.worldMapPalette;
 }
 
-export async function loadWldFile(file: File) {
+export async function loadWldFile(file: File, options?: { sourcePath?: string | null }) {
   try {
     store.isLoading = true;
     const [data] = await Promise.all([parseWldFile(file), ensureWorldMeta()]);
 
     store.worldFile = markRaw(file);
+    store.worldSourcePath = options?.sourcePath ?? null;
     store.worldData = data;
     store.worldTargetEdition = data.edition === 'xindong' ? 'xindong' : 'relogic';
     store.worldTargetVersion = data.version > 0 ? data.version : 329;
@@ -734,6 +820,42 @@ export function setWorldModifiedTiles(bytes: Uint8Array | null, markModified = t
   }
 }
 
+async function buildExportedWld() {
+  const { blob, report } = await buildConvertedWldBlob(
+    store.worldFile!,
+    store.worldData!,
+    store.worldTargetEdition,
+    store.worldTargetVersion,
+    store.worldModifiedTiles
+  );
+  const rawName = store.worldData!.fileName || 'world.wld';
+  const outName = rawName.toLowerCase().endsWith('.wld') ? rawName : `${rawName}.wld`;
+  return { blob, report, outName };
+}
+
+function showWldResultToast(actionText: string, outName: string, report: Awaited<ReturnType<typeof buildConvertedWldBlob>>['report'], backupPath?: string | null) {
+  const editionLabel = store.worldTargetEdition === 'xindong' ? '国服' : '国际服';
+  const targetInfo = findVersionInfo(store.worldTargetVersion);
+  const verLabel = targetInfo ? targetInfo.gameVersion : `v${store.worldTargetVersion}`;
+  const backupTip = backupPath ? `（已自动备份 ${basenameOf(backupPath)}）` : '';
+
+  if (report) {
+    const cleaned: string[] = [];
+    if (report.tilesCleared > 0) cleaned.push(`${report.tilesCleared} 格方块`);
+    if (report.wallsCleared > 0) cleaned.push(`${report.wallsCleared} 格墙`);
+    if (report.orphanChestsRemoved > 0) cleaned.push(`${report.orphanChestsRemoved} 个容器记录`);
+    if (report.chestItemsCleared > 0) cleaned.push(`${report.chestItemsCleared} 件箱物`);
+    if (report.chestPrefixesReset > 0) cleaned.push(`${report.chestPrefixesReset} 个词缀`);
+    if (report.tileEntitiesRemoved > 0) cleaned.push(`${report.tileEntitiesRemoved} 个实体`);
+    if (report.tileEntityItemsCleared > 0) cleaned.push(`${report.tileEntityItemsCleared} 件展示物品`);
+    if (report.npcsRemoved + report.mobsRemoved > 0) cleaned.push(`${report.npcsRemoved + report.mobsRemoved} 个 NPC`);
+    const cleanTip = cleaned.length > 0 ? `（已自动清理 ${cleaned.join('、')}）` : '';
+    showToast(`${actionText} ${outName} [${editionLabel} ${verLabel}]${backupTip}${cleanTip}`, cleaned.length > 0 ? 4500 : 3000);
+  } else {
+    showToast(`${actionText} ${outName} [${editionLabel} ${verLabel}]${backupTip}`, 3000);
+  }
+}
+
 /**
  * 导出修改或跨版本转换后的 .wld 地图文件
  */
@@ -744,15 +866,7 @@ export async function exportWldFile() {
   }
   try {
     store.isLoading = true;
-    const { blob, report } = await buildConvertedWldBlob(
-      store.worldFile,
-      store.worldData,
-      store.worldTargetEdition,
-      store.worldTargetVersion,
-      store.worldModifiedTiles
-    );
-    const rawName = store.worldData.fileName || 'world.wld';
-    const outName = rawName.toLowerCase().endsWith('.wld') ? rawName : `${rawName}.wld`;
+    const { blob, report, outName } = await buildExportedWld();
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -763,28 +877,7 @@ export async function exportWldFile() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 
     store.worldModified = false;
-    const editionLabel = store.worldTargetEdition === 'xindong' ? '国服' : '国际服';
-    const targetInfo = findVersionInfo(store.worldTargetVersion);
-    const verLabel = targetInfo ? targetInfo.gameVersion : `v${store.worldTargetVersion}`;
-
-    if (report) {
-      const cleaned: string[] = [];
-      if (report.tilesCleared > 0) cleaned.push(`${report.tilesCleared} 格方块`);
-      if (report.wallsCleared > 0) cleaned.push(`${report.wallsCleared} 格墙`);
-      if (report.orphanChestsRemoved > 0) cleaned.push(`${report.orphanChestsRemoved} 个容器记录`);
-      if (report.chestItemsCleared > 0) cleaned.push(`${report.chestItemsCleared} 件箱物`);
-      if (report.chestPrefixesReset > 0) cleaned.push(`${report.chestPrefixesReset} 个词缀`);
-      if (report.tileEntitiesRemoved > 0) cleaned.push(`${report.tileEntitiesRemoved} 个实体`);
-      if (report.tileEntityItemsCleared > 0) cleaned.push(`${report.tileEntityItemsCleared} 件展示物品`);
-      if (report.npcsRemoved + report.mobsRemoved > 0) cleaned.push(`${report.npcsRemoved + report.mobsRemoved} 个 NPC`);
-      if (cleaned.length > 0) {
-        showToast(`已导出 ${outName} [${editionLabel} ${verLabel}]（已自动清理 ${cleaned.join('、')}）`, 4500);
-      } else {
-        showToast(`已导出 ${outName} [${editionLabel} ${verLabel}]`, 3000);
-      }
-    } else {
-      showToast(`已生成导出: ${outName} [${editionLabel} ${verLabel}]`);
-    }
+    showWldResultToast(report ? '已导出' : '已生成导出:', outName, report);
   } catch (err: any) {
     reportError(err, {
       code: 'EXPORT_VERIFY',
@@ -797,10 +890,69 @@ export async function exportWldFile() {
 }
 
 /**
+ * 桌面端原位写回 .wld 地图存档（写前自动生成独立 .terraflora.bak 备份；无来源路径时走另存为）
+ */
+export async function saveWldToDisk() {
+  if (!store.worldFile || !store.worldData) {
+    showToast('当前未载入任何地图存档！');
+    return;
+  }
+  if (!store.worldSourcePath) {
+    return saveWldAs();
+  }
+  try {
+    store.isLoading = true;
+    const { blob, report, outName } = await buildExportedWld();
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const res = await writeSaveBytes(store.worldSourcePath, bytes, { backup: true });
+    // 保持原 worldFile/worldData 偏移引用不变，避免二次编辑时 section 偏移错乱
+    store.worldModified = false;
+    showWldResultToast('已保存写回:', basenameOf(res.path) || outName, report, res.backupPath);
+  } catch (err: any) {
+    reportError(err, {
+      code: 'EXPORT_VERIFY',
+      title: '写回 .wld 存档失败',
+      context: { fileName: store.worldData.fileName, sourcePath: store.worldSourcePath },
+    });
+  } finally {
+    store.isLoading = false;
+  }
+}
+
+/**
+ * 桌面端另存为 .wld 地图存档并绑定新的来源路径
+ */
+export async function saveWldAs() {
+  if (!store.worldFile || !store.worldData) {
+    showToast('当前未载入任何地图存档！');
+    return;
+  }
+  try {
+    store.isLoading = true;
+    const { blob, report, outName } = await buildExportedWld();
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const res = await saveBytesAs(outName, bytes, 'world');
+    if (!res) return;
+    store.worldSourcePath = res.path;
+    store.worldModified = false;
+    showWldResultToast('已保存:', basenameOf(res.path), report, res.backupPath);
+  } catch (err: any) {
+    reportError(err, {
+      code: 'EXPORT_VERIFY',
+      title: '另存为 .wld 存档失败',
+      context: { fileName: store.worldData.fileName },
+    });
+  } finally {
+    store.isLoading = false;
+  }
+}
+
+/**
  * 关闭当前已载入的地图存档，回到迎宾导入页
  */
 export function closeWldFile() {
   store.worldFile = null;
+  store.worldSourcePath = null;
   store.worldData = null;
   store.worldTargetVersion = 329;
   store.worldModified = false;

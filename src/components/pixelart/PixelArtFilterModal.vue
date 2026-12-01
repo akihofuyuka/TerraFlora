@@ -393,7 +393,7 @@ async function onImportFileChange(e: Event) {
         ></span>
 
         <span class="w-6 h-6 rounded-md bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
-          <span class="inline-block shrink-0" :style="{ ...getItemSpriteStyle(m.itemId, 18), imageRendering: 'pixelated' }"></span>
+          <span class="inline-block shrink-0" :style="getItemSpriteStyle(m.itemId, 18)"></span>
         </span>
 
         <span class="text-xs font-bold text-[#4A3F3D] truncate flex-1">{{ m.name }}</span>

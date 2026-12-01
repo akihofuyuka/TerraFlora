@@ -418,7 +418,7 @@ function getRarityColor(r: number) {
         class="p-3 rounded-xl bg-amber-50/90 border border-amber-200 text-[#4A3F3D] text-xs flex flex-row md:flex-col items-center md:items-start justify-between gap-2 shadow-2xs"
       >
         <div class="flex items-center gap-2">
-          <span class="shrink-0" :style="{ ...getItemSpriteStyle(5011, 14), imageRendering: 'pixelated' }"></span>
+          <span class="shrink-0" :style="getItemSpriteStyle(5011, 14)"></span>
           <span class="font-semibold">当前非旅途模式 ({{ p.difficulty === 0 ? '经典' : p.difficulty === 1 ? '中核' : '硬核' }})</span>
         </div>
         <Button
@@ -436,7 +436,7 @@ function getRarityColor(r: number) {
         <CardHeader class="p-2.5 sm:p-3 pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-              <span :style="{ ...getItemSpriteStyle(149, 14), imageRendering: 'pixelated' }"></span>
+              <span :style="getItemSpriteStyle(149, 14)"></span>
               <span>旅途物品复制图鉴</span>
             </CardTitle>
             <span class="text-[10px] font-mono font-bold text-[#739CBF] px-1.5 py-0.5 rounded bg-[#FFF7F2] border border-[#EADFD9]">
@@ -480,7 +480,7 @@ function getRarityColor(r: number) {
     <Card class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <span :style="{ ...getItemSpriteStyle(5337, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(5337, 14)"></span>
           <span>旅途专属特权与世界调控</span>
         </CardTitle>
         <button
@@ -495,7 +495,7 @@ function getRarityColor(r: number) {
           <!-- 无敌模式 -->
           <div class="flex items-center justify-between p-2.5 rounded-lg bg-[#FFF7F2] border border-[#EADFD9]">
             <div class="flex items-center gap-2">
-              <span :style="{ ...getItemSpriteStyle(5337, 18), imageRendering: 'pixelated' }"></span>
+              <span :style="getItemSpriteStyle(5337, 18)"></span>
               <span class="text-xs font-bold text-[#4A3F3D]">无敌模式</span>
             </div>
             <Switch :checked="godMode" @update:checked="godMode = $event" />
@@ -504,7 +504,7 @@ function getRarityColor(r: number) {
           <!-- 扩大交互与放置范围 -->
           <div class="flex items-center justify-between p-2.5 rounded-lg bg-[#FFF7F2] border border-[#EADFD9]">
             <div class="flex items-center gap-2">
-              <span :style="{ ...getItemSpriteStyle(5010, 18), imageRendering: 'pixelated' }"></span>
+              <span :style="getItemSpriteStyle(5010, 18)"></span>
               <span class="text-xs font-bold text-[#4A3F3D]">扩大放置范围</span>
             </div>
             <Switch :checked="placementRange" @update:checked="placementRange = $event" />
@@ -515,7 +515,7 @@ function getRarityColor(r: number) {
         <div class="flex flex-col gap-1.5 p-2.5 rounded-lg bg-[#FFF7F2] border border-[#EADFD9]">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-1.5">
-              <span :style="{ ...getItemSpriteStyle(5043, 14), imageRendering: 'pixelated' }"></span>
+              <span :style="getItemSpriteStyle(5043, 14)"></span>
               <span class="text-xs font-bold text-[#4A3F3D]">敌人生成倍率</span>
             </div>
             <span class="text-xs font-mono font-bold text-[#739CBF]">{{ spawnRate.toFixed(1) }}x</span>
@@ -562,7 +562,7 @@ function getRarityColor(r: number) {
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center justify-between">
           <div class="flex items-center gap-1.5">
-            <span :style="{ ...getItemSpriteStyle(5011, 14), imageRendering: 'pixelated' }"></span>
+            <span :style="getItemSpriteStyle(5011, 14)"></span>
             <span>物品研究列表</span>
           </div>
           <span class="text-xs font-normal text-[#8E807C]">共 {{ filteredItems.length }} 件</span>
@@ -652,7 +652,7 @@ function getRarityColor(r: number) {
               <!-- 物品信息 (图标 + 名称 + 分类 + ID) -->
               <div class="flex items-center gap-2 min-w-0 flex-1 pr-2">
                 <div class="w-8 h-8 rounded bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
-                  <div :style="{ ...getItemSpriteStyle(item.id, 28), imageRendering: 'pixelated' }"></div>
+                  <div :style="getItemSpriteStyle(item.id, 28)"></div>
                 </div>
                 <div class="flex flex-col min-w-0">
                   <div class="flex items-center gap-1.5">

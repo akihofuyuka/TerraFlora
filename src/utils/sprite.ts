@@ -1,10 +1,16 @@
 /**
  * 泰拉瑞亚物品分片图集计算工具
  * 5 张分片图集 (items-0.png ~ items-4.png)
- * 每张图集 32 列，每格 40x40 像素，总宽 1280px
+ * 每张图集 32 列，每格 44x44 像素（内框 40x40 + 四周 2px 透明防串边留白），总宽 1408px
  * 每张图集 48 行 (末张按实际物品数截断)
  * 单张图集容纳 32 * 48 = 1536 个物品
  */
+
+const ITEM_INNER = 40;
+const ITEM_PAD = 2;
+const ITEM_CELL = ITEM_INNER + ITEM_PAD * 2; // 44
+const ITEM_COLS = 32;
+const ITEM_SHEET_WIDTH = ITEM_COLS * ITEM_CELL; // 1408
 
 /** 图集缓存号：自动跟随 package.json 版本号，随打包同步刷新缓存 */
 export const ATLAS_VERSION = __APP_VERSION__;
@@ -12,8 +18,8 @@ export const ATLAS_VERSION = __APP_VERSION__;
 export interface SpriteCoords {
   sheetIndex: number;
   sheetUrl: string;
-  x: number; // 原始 40x40 下的 x
-  y: number; // 原始 40x40 下的 y
+  x: number; // 图集内 40x40 内容框左上角 x
+  y: number; // 图集内 40x40 内容框左上角 y
 }
 
 export function getItemSpriteCoords(itemId: number): SpriteCoords {
@@ -28,8 +34,8 @@ export function getItemSpriteCoords(itemId: number): SpriteCoords {
 
   const sheetIndex = Math.floor(itemId / 1536);
   const localIndex = itemId % 1536;
-  const col = localIndex % 32;
-  const row = Math.floor(localIndex / 32);
+  const col = localIndex % ITEM_COLS;
+  const row = Math.floor(localIndex / ITEM_COLS);
 
   const base = import.meta.env.BASE_URL || './';
   const prefix = base.endsWith('/') ? base : `${base}/`;
@@ -37,8 +43,8 @@ export function getItemSpriteCoords(itemId: number): SpriteCoords {
   return {
     sheetIndex,
     sheetUrl: `${prefix}atlas/items-${sheetIndex}.png?v=${ATLAS_VERSION}`,
-    x: col * 40,
-    y: row * 40
+    x: col * ITEM_CELL + ITEM_PAD,
+    y: row * ITEM_CELL + ITEM_PAD
   };
 }
 
@@ -66,8 +72,8 @@ export function getItemSpriteStyle(itemId: number, displaySize = 36): Record<str
   }
 
   const { sheetUrl, x, y } = getItemSpriteCoords(itemId);
-  const scale = displaySize / 40;
-  const bgWidth = 1280 * scale;
+  const scale = displaySize / ITEM_INNER;
+  const bgWidth = ITEM_SHEET_WIDTH * scale;
   const posX = -x * scale;
   const posY = -y * scale;
 
@@ -78,7 +84,8 @@ export function getItemSpriteStyle(itemId: number, displaySize = 36): Record<str
     backgroundRepeat: 'no-repeat',
     width: `${displaySize}px`,
     height: `${displaySize}px`,
-    imageRendering: 'pixelated'
+    // 缩小显示（<40px）改用线性过滤消除最近邻丢行导致的台阶锯齿；原大/放大保持像素脆感
+    imageRendering: displaySize < ITEM_INNER ? 'auto' : 'pixelated'
   };
 }
 

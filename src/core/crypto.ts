@@ -35,7 +35,11 @@ const RCON = [0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36];
   let p = 1, q = 1;
   do {
     p = p ^ (p << 1) ^ (p & 0x80 ? 0x11b : 0);
-    q ^= q << 1; q ^= q << 2; q ^= q << 4; q ^= q & 0x80 ? 0x09 : 0;
+    q ^= q << 1;
+    q ^= q << 2;
+    q ^= q << 4;
+    q &= 0xff;
+    if (q & 0x80) q ^= 0x09;
     const xformed = q ^ ((q << 1) | (q >>> 7)) ^ ((q << 2) | (q >>> 6)) ^ ((q << 3) | (q >>> 5)) ^ ((q << 4) | (q >>> 4));
     SBOX[p] = (xformed ^ 0x63) & 0xff;
   } while (p !== 1);
@@ -93,9 +97,9 @@ function invSubBytesAndShiftRows(s: Uint8Array) {
   const t12 = INV_SBOX[s[3]], t13 = INV_SBOX[s[7]], t14 = INV_SBOX[s[11]], t15 = INV_SBOX[s[15]];
 
   s[0] = t0;   s[4] = t1;   s[8] = t2;   s[12] = t3;
-  s[1] = t13;  s[5] = t4;   s[9] = t5;   s[13] = t6;
+  s[1] = t7;   s[5] = t4;   s[9] = t5;   s[13] = t6;
   s[2] = t10;  s[6] = t11;  s[10] = t8;  s[14] = t9;
-  s[3] = t7;   s[7] = t14;  s[11] = t15; s[15] = t12;
+  s[3] = t13;  s[7] = t14;  s[11] = t15; s[15] = t12;
 }
 
 function addRoundKey(s: Uint8Array, w: Uint32Array, round: number) {

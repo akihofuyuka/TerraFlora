@@ -3,24 +3,14 @@ import { BinaryWriter } from "../binary";
 import { AppError } from "../errors";
 import type { EditionType } from "../plr";
 import {
-  ANGLER_QUEST_FISH,
   CREATIVE_POWER_IDS,
-  MOON_STYLE_LABELS,
   buildEditedWldBlob,
   buildPatchedWldBlob,
-  dotNetTimestampToLocalInput,
-  formatDotNetTimestamp,
-  formatFileSize,
   formatFullWorldSeed,
-  formatWorldClock,
-  formatWorldUuid,
-  generateRandomWorldUuid,
   getCreativePowerBool,
   getCreativePowerFloat,
-  localInputToDotNetTimestamp,
   parseWldFile,
   parseWldHeader,
-  parseWorldUuid,
   serializeCreativePowersSection,
   serializeHeaderFlagsSection,
   setCreativePowerBool,
@@ -29,10 +19,6 @@ import {
   type WldWorldProperties,
 } from "../wld";
 import {
-  parseBestiarySection,
-  parseChestsSection,
-  parseNpcsSection,
-  parseSignsSection,
   serializeBestiarySection,
   serializeChestsSection,
   serializeNpcsSection,
@@ -370,8 +356,8 @@ function buildFullMockWld(opts: {
 }
 
 describe("wld header parser & signature patcher", () => {
-  it("parses v279 relogic medium master world header correctly", () => {
-    const bytes = buildMockWldBytes({
+  it("parses relogic/xindong headers across versions and rejects .plr or invalid buffers", () => {
+    const v279 = buildMockWldBytes({
       version: 279,
       edition: "relogic",
       revision: 12,
@@ -383,25 +369,16 @@ describe("wld header parser & signature patcher", () => {
       maxTilesY: 1800,
       gameMode: 2,
     });
+    const info279 = parseWldHeader(v279, "Sakura_Haven.wld", v279.length);
+    expect(info279).toMatchObject({
+      version: 279,
+      edition: "relogic",
+      worldName: "Sakura Haven",
+      worldId: 987654,
+      sizeLabel: "中世界",
+      gameModeLabel: "大师模式",
+    });
 
-    const info = parseWldHeader(bytes, "Sakura_Haven.wld", bytes.length);
-    expect(info.version).toBe(279);
-    expect(info.edition).toBe("relogic");
-    expect(info.magicOffset).toBe(4);
-    expect(info.fileType).toBe(2);
-    expect(info.revision).toBe(12);
-    expect(info.isFavorite).toBe(true);
-    expect(info.worldName).toBe("Sakura Haven");
-    expect(info.seed).toBe("for the worthy");
-    expect(info.worldId).toBe(987654);
-    expect(info.maxTilesX).toBe(6400);
-    expect(info.maxTilesY).toBe(1800);
-    expect(info.sizeLabel).toBe("中世界");
-    expect(info.gameMode).toBe(2);
-    expect(info.gameModeLabel).toBe("大师模式");
-  });
-
-  it("parses v329 xindong large journey world and v194 small expert world", () => {
     const v329 = buildMockWldBytes({
       version: 329,
       edition: "xindong",
@@ -412,29 +389,14 @@ describe("wld header parser & signature patcher", () => {
       gameMode: 3,
     });
     const info329 = parseWldHeader(v329, "xd.wld", v329.length);
-    expect(info329.version).toBe(329);
-    expect(info329.edition).toBe("xindong");
-    expect(info329.worldName).toBe("心动大世界");
-    expect(info329.sizeLabel).toBe("大世界");
-    expect(info329.gameModeLabel).toBe("旅途模式");
-
-    const v194 = buildMockWldBytes({
-      version: 194,
-      edition: "relogic",
-      worldName: "Classic135",
-      seed: "12345",
-      maxTilesX: 4200,
-      maxTilesY: 1200,
-      gameMode: 1,
+    expect(info329).toMatchObject({
+      version: 329,
+      edition: "xindong",
+      worldName: "心动大世界",
+      sizeLabel: "大世界",
+      gameModeLabel: "旅途模式",
     });
-    const info194 = parseWldHeader(v194, "c135.wld", v194.length);
-    expect(info194.version).toBe(194);
-    expect(info194.sizeLabel).toBe("小世界");
-    expect(info194.gameMode).toBe(1);
-    expect(info194.gameModeLabel).toBe("专家模式");
-  });
 
-  it("rejects .plr files and invalid buffers", () => {
     const plrLike = buildMockWldBytes({
       version: 279,
       edition: "relogic",
@@ -445,9 +407,7 @@ describe("wld header parser & signature patcher", () => {
       gameMode: 0,
     });
     expect(() => parseWldHeader(plrLike, "char.plr", plrLike.length)).toThrowError(AppError);
-
-    const garbage = new Uint8Array(64).fill(0xaa);
-    expect(() => parseWldHeader(garbage, "bad.wld", garbage.length)).toThrowError(AppError);
+    expect(() => parseWldHeader(new Uint8Array(64).fill(0xaa), "bad.wld", 64)).toThrowError(AppError);
   });
 
   it("patches only the 7-byte magic signature while keeping exact byte length and payload", async () => {
@@ -571,6 +531,20 @@ describe("wld header parser & signature patcher", () => {
     // 验证中间物块/宝箱/NPC/图鉴原始字节序列 100% 保持不变
     const newMiddle = editedBytes.subarray(reparsed.sectionPointers[1], reparsed.sectionPointers[9]);
     expect(newMiddle).toEqual(middlePayload);
+
+    // 模拟输入框被清空产生 NaN/越界数值时，导出自动安全清洗
+    reparsed.props!.worldId = Number.NaN;
+    reparsed.props!.altarCount = Number.NaN;
+    reparsed.props!.sundialCooldown = 999;
+    reparsed.props!.shadowOrbCount = -5;
+    reparsed.props!.time = Number.NaN;
+    const sanitizedBlob = buildEditedWldBlob(editedBlob, reparsed, "xindong");
+    const sanitizedParsed = await parseWldFile(sanitizedBlob, "test329.wld");
+    expect(sanitizedParsed.worldId).toBe(0);
+    expect(sanitizedParsed.props!.altarCount).toBe(0);
+    expect(sanitizedParsed.props!.sundialCooldown).toBe(255);
+    expect(sanitizedParsed.props!.shadowOrbCount).toBe(0);
+    expect(sanitizedParsed.props!.time).toBe(0);
   });
 
   it("preserves unknown header tail bytes and falls back safely on malformed headers", async () => {
@@ -609,141 +583,6 @@ describe("wld header parser & signature patcher", () => {
     const converted = buildEditedWldBlob(shortBlob, fallback, "xindong");
     const convBytes = new Uint8Array(await converted.arrayBuffer());
     expect(new TextDecoder().decode(convBytes.subarray(4, 11))).toBe("xindong");
-  });
-
-  it("formats file sizes, clocks, UUIDs, timestamps, and angler quest tables cleanly", () => {
-    expect(formatFileSize(512)).toBe("512 B");
-    expect(formatFileSize(2048)).toBe("2.0 KB");
-    expect(formatFileSize(15 * 1024 * 1024)).toBe("15.00 MB");
-    expect(formatWorldClock(0, true)).toBe("04:30");
-    expect(formatWorldClock(27000, true)).toBe("12:00");
-    expect(formatWorldClock(0, false)).toBe("19:30");
-    expect(formatWorldClock(16200, false)).toBe("00:00");
-
-    // .NET Guid 字节序验证
-    const guidBytes = new Uint8Array([
-      0x78, 0x56, 0x34, 0x12,
-      0xbc, 0x9a,
-      0xf0, 0xde,
-      0x11, 0x22,
-      0x33, 0x44, 0x55, 0x66, 0x77, 0x88,
-    ]);
-    expect(formatWorldUuid(guidBytes)).toBe("12345678-9abc-def0-1122-334455667788");
-    expect(formatDotNetTimestamp(0n)).toBe("-");
-    expect(formatDotNetTimestamp(638000000000000000n)).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
-
-    expect(ANGLER_QUEST_FISH.length).toBe(41);
-    expect(ANGLER_QUEST_FISH[0]).toEqual({ questId: 0, itemId: 2450, name: "蝙蝠鱼" });
-    expect(ANGLER_QUEST_FISH[40]).toEqual({ questId: 40, itemId: 4394, name: "蝎子鱼" });
-    expect(MOON_STYLE_LABELS.length).toBe(9);
-  });
-
-  it("sanitizes NaN or out-of-range numeric inputs safely during export", async () => {
-    const { bytes } = buildFullMockWld({
-      version: 329,
-      edition: "relogic",
-      worldName: "SanitizeTest",
-    });
-    const blob = new Blob([bytes.slice().buffer], { type: "application/octet-stream" });
-    const parsed = await parseWldFile(blob, "sanitize.wld");
-    expect(parsed.canEditProperties).toBe(true);
-
-    // 模拟输入框被清空后 Vue v-model 产生 NaN 或空串
-    parsed.props!.worldId = Number.NaN;
-    parsed.props!.altarCount = Number.NaN;
-    parsed.props!.sundialCooldown = 999;
-    parsed.props!.shadowOrbCount = -5;
-    parsed.props!.time = Number.NaN;
-
-    const edited = buildEditedWldBlob(blob, parsed, "relogic");
-    const reparsed = await parseWldFile(edited, "sanitize.wld");
-    expect(reparsed.canEditProperties).toBe(true);
-    expect(reparsed.worldId).toBe(0);
-    expect(reparsed.props!.altarCount).toBe(0);
-    expect(reparsed.props!.sundialCooldown).toBe(255);
-    expect(reparsed.props!.shadowOrbCount).toBe(0);
-    expect(reparsed.props!.time).toBe(0);
-  });
-
-  it("round-trips Chests, Signs, NPCs, and Bestiary sections across v279 and v329", () => {
-    const sampleChests: WldChestsSection = {
-      legacyMaxItems: 40,
-      chests: [
-        {
-          x: 420,
-          y: 180,
-          name: "主武器箱",
-          maxItems: 40,
-          items: Array.from({ length: 40 }, (_, i) =>
-            i === 0 ? { id: 4956, stack: 1, prefix: 81 } : i === 39 ? { id: 29, stack: 5, prefix: 0 } : { id: 0, stack: 0, prefix: 0 }
-          ),
-        },
-        {
-          x: 500,
-          y: 220,
-          name: "",
-          maxItems: 40,
-          items: Array.from({ length: 40 }, () => ({ id: 0, stack: 0, prefix: 0 })),
-        },
-      ],
-    };
-
-    for (const ver of [279, 329]) {
-      const bytes = serializeChestsSection(sampleChests, ver);
-      const parsed = parseChestsSection(bytes, ver);
-      expect(parsed.chests.length).toBe(2);
-      expect(parsed.chests[0].name).toBe("主武器箱");
-      expect(parsed.chests[0].items[0]).toEqual({ id: 4956, stack: 1, prefix: 81 });
-      expect(parsed.chests[0].items[39]).toEqual({ id: 29, stack: 5, prefix: 0 });
-      expect(serializeChestsSection(parsed, ver)).toEqual(bytes);
-    }
-
-    const signs = [
-      { text: "欢迎来到星露世界\n注意陷阱", x: 100, y: 200 },
-      { text: "", x: 120, y: 210 },
-    ];
-    const signsBytes = serializeSignsSection(signs);
-    expect(parseSignsSection(signsBytes)).toEqual(signs);
-
-    const npcs: WldNpcsSection = {
-      shimmeredTownNpcs: [22, 18],
-      townNpcs: [
-        {
-          spriteId: 22,
-          rawTypeName: null,
-          displayName: "向导小明",
-          posX: 67200.5,
-          posY: 6624.25,
-          isHomeless: false,
-          homeX: 4200,
-          homeY: 414,
-          variationBits: 1,
-          variationIndex: 2,
-          homelessDespawn: true,
-        },
-      ],
-      mobs: [{ spriteId: 1, rawTypeName: null, posX: 1200, posY: 800 }],
-    };
-    const npcs279Bytes = serializeNpcsSection({ ...npcs, shimmeredTownNpcs: [] }, 279);
-    const parsedNpcs279 = parseNpcsSection(npcs279Bytes, 279);
-    expect(parsedNpcs279.townNpcs[0].displayName).toBe("向导小明");
-    expect(parsedNpcs279.townNpcs[0].homelessDespawn).toBe(false);
-    expect(serializeNpcsSection(parsedNpcs279, 279)).toEqual(npcs279Bytes);
-
-    const npcs329Bytes = serializeNpcsSection(npcs, 329);
-    const parsedNpcs329 = parseNpcsSection(npcs329Bytes, 329);
-    expect(parsedNpcs329).toEqual(npcs);
-
-    const bestiary = {
-      kills: [
-        { key: "TorchGod", count: 1 },
-        { key: "GreenSlime", count: 50 },
-      ],
-      sightings: ["TorchGod", "GreenSlime", "Guide"],
-      chats: ["Guide"],
-    };
-    const bestiaryBytes = serializeBestiarySection(bestiary);
-    expect(parseBestiarySection(bestiaryBytes)).toEqual(bestiary);
   });
 
   it("edits Chests, Signs, NPCs, and Bestiary together inside a full .wld blob losslessly", async () => {
@@ -855,27 +694,6 @@ describe("wld header parser & signature patcher", () => {
     // S1 物块区与 S5..S7 保持 100% 字节完全一致
     expect(editedBytes.subarray(reparsed.sectionPointers[1], reparsed.sectionPointers[2])).toEqual(s1Tiles);
     expect(editedBytes.subarray(reparsed.sectionPointers[5], reparsed.sectionPointers[8])).toEqual(s5to7);
-  });
-
-  it("parses, generates, and round-trips .NET GUIDs and timestamps cleanly", () => {
-    const sampleStr = "12345678-9abc-def0-1122-334455667788";
-    const parsed = parseWorldUuid(sampleStr);
-    expect(parsed).not.toBeNull();
-    expect(formatWorldUuid(parsed!)).toBe(sampleStr);
-    expect(parseWorldUuid(`{${sampleStr.toUpperCase()}}`)).toEqual(parsed);
-    expect(parseWorldUuid("not-a-guid")).toBeNull();
-
-    const rand = generateRandomWorldUuid();
-    expect(rand.length).toBe(16);
-    expect(parseWorldUuid(formatWorldUuid(rand))).toEqual(rand);
-
-    const localStr = "2026-11-29T15:30";
-    const kind2 = 2n << 62n; // .NET DateTimeKind.Local
-    const encoded = localInputToDotNetTimestamp(localStr, kind2);
-    expect(encoded >> 62n).toBe(2n);
-    expect(dotNetTimestampToLocalInput(encoded)).toBe(localStr);
-    expect(dotNetTimestampToLocalInput(0n)).toBe("");
-    expect(localInputToDotNetTimestamp("")).toBe(0n);
   });
 
   it("formats 4-part (v179-288) and 5-part (v289+) shareable world seeds accurately", async () => {

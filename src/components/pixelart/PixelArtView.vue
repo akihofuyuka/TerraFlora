@@ -910,7 +910,7 @@ onUnmounted(() => {
           ]"
           @click="mode = 'color'"
         >
-          <span :style="{ ...getItemSpriteStyle(1073, 16), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(1073, 16)"></span>
           <span>色号输入</span>
         </button>
 
@@ -924,7 +924,7 @@ onUnmounted(() => {
           ]"
           @click="mode = 'image'"
         >
-          <span :style="{ ...getItemSpriteStyle(149, 16), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(149, 16)"></span>
           <span>图片取色 / 整图转换</span>
         </button>
       </nav>
@@ -956,7 +956,7 @@ onUnmounted(() => {
       <Card class="border-[#EADFD9]">
         <CardContent class="p-4 flex flex-col gap-3.5">
           <div class="flex items-center gap-2">
-            <span :style="{ ...getItemSpriteStyle(1071, 18), imageRendering: 'pixelated' }"></span>
+            <span :style="getItemSpriteStyle(1071, 18)"></span>
             <h2 class="text-sm font-bold text-[#4A3F3D]">输入目标色号</h2>
           </div>
 
@@ -1070,7 +1070,7 @@ onUnmounted(() => {
             <div class="w-12 h-12 rounded-xl bg-[#F9D6DB]/35 border border-[#E598A3]/50 flex items-center justify-center shadow-2xs">
               <div
                 v-if="!imageLoading"
-                :style="{ ...getItemSpriteStyle(1071, 32), imageRendering: 'pixelated' }"
+                :style="getItemSpriteStyle(1071, 32)"
               ></div>
               <div v-else class="w-5 h-5 border-2 border-[#EADFD9] border-t-[#739CBF] rounded-full animate-spin"></div>
             </div>
@@ -1296,7 +1296,7 @@ onUnmounted(() => {
                   </span>
                   <template v-if="hoverPreview.topMatch">
                     <span class="text-[#EADFD9]">|</span>
-                    <span :style="{ ...getItemSpriteStyle(hoverPreview.topMatch.material.itemId, 16), imageRendering: 'pixelated' }"></span>
+                    <span :style="getItemSpriteStyle(hoverPreview.topMatch.material.itemId, 16)"></span>
                     <span class="font-bold">{{ hoverPreview.topMatch.material.name }}</span>
                     <span v-if="hoverPreview.topMatch.paintId > 0" class="text-[#2F658D] font-medium">
                       · {{ hoverPreview.topMatch.paintName }}

@@ -408,7 +408,7 @@ function resetBuilderAcc() {
     <Card class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <span :style="{ ...getItemSpriteStyle(3036, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(3036, 14)"></span>
           <span>游玩统计</span>
         </CardTitle>
       </CardHeader>
@@ -419,7 +419,7 @@ function resetBuilderAcc() {
           <div class="col-span-2 sm:col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 whitespace-nowrap">
-                <span class="shrink-0" :style="{ ...getItemSpriteStyle(17, 14), imageRendering: 'pixelated' }"></span>
+                <span class="shrink-0" :style="getItemSpriteStyle(17, 14)"></span>
                 <span>累计游玩时长</span>
               </span>
               <Button
@@ -454,7 +454,7 @@ function resetBuilderAcc() {
           <div class="col-span-2 sm:col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-1.5">
               <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 whitespace-nowrap">
-                <span class="shrink-0" :style="{ ...getItemSpriteStyle(3120, 14), imageRendering: 'pixelated' }"></span>
+                <span class="shrink-0" :style="getItemSpriteStyle(3120, 14)"></span>
                 <span>渔夫任务次数</span>
               </span>
               <div class="flex items-center gap-1 shrink-0">
@@ -489,7 +489,7 @@ function resetBuilderAcc() {
           <div class="col-span-2 sm:col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-1.5">
               <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 whitespace-nowrap">
-                <span class="shrink-0" :style="{ ...getItemSpriteStyle(73, 14), imageRendering: 'pixelated' }"></span>
+                <span class="shrink-0" :style="getItemSpriteStyle(73, 14)"></span>
                 <span>税收官待领钱币</span>
               </span>
               <div class="flex items-center gap-1 shrink-0">
@@ -519,7 +519,7 @@ function resetBuilderAcc() {
                   min="0"
                   class="w-12 h-7 px-1 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
                 />
-                <span class="shrink-0" :style="{ ...getItemSpriteStyle(73, 13), imageRendering: 'pixelated' }" title="金"></span>
+                <span class="shrink-0" :style="getItemSpriteStyle(73, 13)" title="金"></span>
               </div>
               <div class="flex items-center gap-1">
                 <input
@@ -529,7 +529,7 @@ function resetBuilderAcc() {
                   max="99"
                   class="w-10 h-7 px-1 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
                 />
-                <span class="shrink-0" :style="{ ...getItemSpriteStyle(72, 13), imageRendering: 'pixelated' }" title="银"></span>
+                <span class="shrink-0" :style="getItemSpriteStyle(72, 13)" title="银"></span>
               </div>
               <div class="flex items-center gap-1">
                 <input
@@ -539,7 +539,7 @@ function resetBuilderAcc() {
                   max="99"
                   class="w-10 h-7 px-1 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
                 />
-                <span class="shrink-0" :style="{ ...getItemSpriteStyle(71, 13), imageRendering: 'pixelated' }" title="铜"></span>
+                <span class="shrink-0" :style="getItemSpriteStyle(71, 13)" title="铜"></span>
               </div>
             </div>
           </div>
@@ -548,7 +548,7 @@ function resetBuilderAcc() {
           <div class="col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex items-center justify-between gap-1">
               <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 whitespace-nowrap">
-                <span class="shrink-0" :style="{ ...getItemSpriteStyle(4039, 14), imageRendering: 'pixelated' }"></span>
+                <span class="shrink-0" :style="getItemSpriteStyle(4039, 14)"></span>
                 <span>高尔夫积分</span>
               </span>
               <Button
@@ -573,7 +573,7 @@ function resetBuilderAcc() {
           <div class="col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-1">
               <span class="text-[11px] font-semibold text-[#4A3F3D] flex items-center gap-1 whitespace-nowrap">
-                <span class="shrink-0" :style="{ ...getItemSpriteStyle(3817, 13), imageRendering: 'pixelated' }"></span>
+                <span class="shrink-0" :style="getItemSpriteStyle(3817, 13)"></span>
                 <span>酒馆老板引导</span>
               </span>
               <Button
@@ -651,7 +651,7 @@ function resetBuilderAcc() {
     <Card class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <span :style="{ ...getItemSpriteStyle(5289, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(5289, 14)"></span>
           <span>杂项状态</span>
         </CardTitle>
       </CardHeader>
@@ -659,7 +659,7 @@ function resetBuilderAcc() {
         <div class="flex items-center justify-between gap-2 py-2 first:pt-0.5">
           <div class="flex flex-col min-w-0">
             <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-              <span :style="{ ...getItemSpriteStyle(75, 14), imageRendering: 'pixelated' }"></span>
+              <span :style="getItemSpriteStyle(75, 14)"></span>
               <span>选人界面标星收藏</span>
             </span>
             <span class="text-[10px] text-[#8E807C] truncate">开启后角色会在选人列表置顶收藏</span>
@@ -670,7 +670,7 @@ function resetBuilderAcc() {
         <div class="flex items-center justify-between gap-2 py-2">
           <div class="flex flex-col min-w-0">
             <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-              <span :style="{ ...getItemSpriteStyle(5289, 14), imageRendering: 'pixelated' }"></span>
+              <span :style="getItemSpriteStyle(5289, 14)"></span>
               <span>矿车升级包</span>
             </span>
             <span class="text-[10px] text-[#8E807C] truncate">
@@ -729,7 +729,7 @@ function resetBuilderAcc() {
     <Card class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <span :style="{ ...getItemSpriteStyle(3123, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(3123, 14)"></span>
           <span>信息饰品</span>
         </CardTitle>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -748,7 +748,7 @@ function resetBuilderAcc() {
           class="flex flex-col gap-1.5 p-2 rounded-lg bg-[#FFF7F2]/65"
         >
           <div class="flex items-center gap-1.5 text-[11px] font-bold text-[#4A3F3D]">
-            <span :style="{ ...getItemSpriteStyle(grp.itemId, 14), imageRendering: 'pixelated' }"></span>
+            <span :style="getItemSpriteStyle(grp.itemId, 14)"></span>
             <span>{{ grp.title }}</span>
           </div>
           <div class="flex flex-wrap gap-1.5">
@@ -767,7 +767,7 @@ function resetBuilderAcc() {
             >
               <span
                 :class="!p.hideInfo[item.index] ? '' : 'opacity-45 grayscale'"
-                :style="{ ...getItemSpriteStyle(item.itemId, 14), imageRendering: 'pixelated' }"
+                :style="getItemSpriteStyle(item.itemId, 14)"
               ></span>
               <span>{{ item.label }}</span>
             </button>
@@ -780,7 +780,7 @@ function resetBuilderAcc() {
     <Card class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <span :style="{ ...getItemSpriteStyle(3611, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(3611, 14)"></span>
           <span>建筑与电线</span>
         </CardTitle>
         <Button variant="outline" size="xs" class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]" @click="resetBuilderAcc">
@@ -804,7 +804,7 @@ function resetBuilderAcc() {
           >
             <span
               :class="(p.builderAcc[b.index] ?? 0) === 0 ? '' : 'opacity-40 grayscale'"
-              :style="{ ...getItemSpriteStyle(b.itemId, 16), imageRendering: 'pixelated' }"
+              :style="getItemSpriteStyle(b.itemId, 16)"
             ></span>
             <span>{{ b.label }}</span>
           </button>
@@ -825,7 +825,7 @@ function resetBuilderAcc() {
             <span
               class="shrink-0"
               :class="getWireTierIconClass(p.builderAcc[b.index] ?? 1)"
-              :style="{ ...getItemSpriteStyle(b.itemId, 15), imageRendering: 'pixelated' }"
+              :style="getItemSpriteStyle(b.itemId, 15)"
             ></span>
             <span>{{ b.label }}</span>
             <span
@@ -842,7 +842,7 @@ function resetBuilderAcc() {
     <Card class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between gap-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <span :style="{ ...getItemSpriteStyle(224, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(224, 14)"></span>
           <span>出生点 ({{ p.spawns.length }})</span>
         </CardTitle>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -932,7 +932,7 @@ function resetBuilderAcc() {
     <Card class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <span :style="{ ...getItemSpriteStyle(3099, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(3099, 14)"></span>
           <span>底层暂存与记录编辑</span>
         </CardTitle>
       </CardHeader>

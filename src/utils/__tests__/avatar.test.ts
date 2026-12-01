@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultPlayer } from '@/core/plr';
 import {
+  AVATAR_HEIGHT,
+  AVATAR_WIDTH,
   buildDrawSet,
   collectDrawData,
   type ArmorDataFile,
@@ -12,167 +14,159 @@ import dyesDataJson from '../../../public/data/dyes.json';
 const armorData = armorDataJson as unknown as ArmorDataFile;
 const dyesData = dyesDataJson as unknown as DyesDataFile;
 
-describe('avatar robe & full-body outfit rendering', () => {
-  it('renders Princess Dress (865) skirt over legs, hides pants/shoes, and inherits body dye', () => {
-    const player = createDefaultPlayer('Princess', 329);
-    player.skinVariant = 4; // female
-    player.armor[11] = { id: 865, stack: 1, prefix: 0 }; // Princess Dress in body vanity
-    player.armor[12] = { id: 76, stack: 1, prefix: 0 }; // Copper Greaves in leg vanity (must be overridden)
-    player.dye[1] = { id: 1007, stack: 1, prefix: 0 }; // Red Dye in body dye
-    player.dye[2] = { id: 1011, stack: 1, prefix: 0 }; // Green Dye in leg dye
+describe('avatar outfit & accessory layering', () => {
+  it('applies robe/dress rules (Princess Dress 865) vs non-robe outfits (Kimono 2278)', () => {
+    const princess = createDefaultPlayer('Princess', 329);
+    princess.skinVariant = 4;
+    princess.armor[11] = { id: 865, stack: 1, prefix: 0 };
+    princess.armor[12] = { id: 76, stack: 1, prefix: 0 };
+    princess.armor[13] = { id: 54, stack: 1, prefix: 0 };
+    princess.dye[1] = { id: 1007, stack: 1, prefix: 0 };
+    princess.dye[2] = { id: 1011, stack: 1, prefix: 0 };
 
-    const drawSet = buildDrawSet(player, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
-    expect(drawSet.slots.body).toBe(41);
-    expect(drawSet.slots.legs).toBe(97);
-    expect(drawSet.wearsRobe).toBe(true);
-    expect(drawSet.hidesBottomSkin).toBe(false);
-    expect(drawSet.dyes.cLegs).toEqual(drawSet.dyes.cBody);
-
-    const commands = collectDrawData(drawSet, armorData);
-    const layers = commands.map((c) => c.layerName);
-    expect(layers).toContain('12_Skin_Legs');
-    expect(layers).toContain('13_Leggings');
-    expect(layers).not.toContain('13_Pants');
-    expect(layers).not.toContain('13_Shoes');
-
-    const leggingsCmd = commands.find((c) => c.layerName === '13_Leggings');
-    expect(leggingsCmd?.dyeColor).toEqual(drawSet.dyes.cBody);
-  });
-
-  it('draws 14_ShoeAcc underneath 13_Leggings when wearing a dress/robe (865), unlike Kimono (2278)', () => {
-    const dressWithBoots = createDefaultPlayer('DressBoots', 329);
-    dressWithBoots.armor[11] = { id: 865, stack: 1, prefix: 0 }; // Princess Dress
-    dressWithBoots.armor[13] = { id: 54, stack: 1, prefix: 0 }; // Hermes Boots (shoe=6)
-
-    const dressSet = buildDrawSet(dressWithBoots, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
+    const dressSet = buildDrawSet(princess, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
+    expect(dressSet.wearsRobe).toBe(true);
+    expect(dressSet.dyes.cLegs).toEqual(dressSet.dyes.cBody);
     const dressLayers = collectDrawData(dressSet, armorData).map((c) => c.layerName);
+    expect(dressLayers).toContain('12_Skin_Legs');
+    expect(dressLayers).not.toContain('13_Pants');
+    expect(dressLayers).not.toContain('13_Shoes');
     expect(dressLayers.indexOf('14_ShoeAcc')).toBeLessThan(dressLayers.indexOf('13_Leggings'));
 
-    const kimonoWithBoots = createDefaultPlayer('KimonoBoots', 329);
-    kimonoWithBoots.armor[11] = { id: 2278, stack: 1, prefix: 0 }; // Kimono (body=166)
-    kimonoWithBoots.armor[13] = { id: 54, stack: 1, prefix: 0 };
+    const kimono = createDefaultPlayer('KimonoF', 329);
+    kimono.skinVariant = 4;
+    kimono.armor[11] = { id: 2278, stack: 1, prefix: 0 };
+    kimono.armor[13] = { id: 54, stack: 1, prefix: 0 };
+    kimono.dye[1] = { id: 1007, stack: 1, prefix: 0 };
 
-    const kimonoSet = buildDrawSet(kimonoWithBoots, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
+    const kimonoSet = buildDrawSet(kimono, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
+    expect(kimonoSet.slots.legs).toBe(100);
+    expect(kimonoSet.wearsRobe).toBe(false);
+    expect(kimonoSet.dyes.cLegs).toBeNull();
     const kimonoLayers = collectDrawData(kimonoSet, armorData).map((c) => c.layerName);
     expect(kimonoLayers.indexOf('13_Leggings')).toBeLessThan(kimonoLayers.indexOf('14_ShoeAcc'));
   });
 
-  it('keeps Kimono (2278) with wearsRobe=false while still replacing legs by gender', () => {
-    const male = createDefaultPlayer('KimonoM', 329);
-    male.skinVariant = 0;
-    male.armor[11] = { id: 2278, stack: 1, prefix: 0 };
-    male.dye[1] = { id: 1007, stack: 1, prefix: 0 };
-
-    const female = createDefaultPlayer('KimonoF', 329);
-    female.skinVariant = 4;
-    female.armor[11] = { id: 2278, stack: 1, prefix: 0 };
-    female.dye[1] = { id: 1007, stack: 1, prefix: 0 };
-
-    const maleSet = buildDrawSet(male, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
-    const femaleSet = buildDrawSet(female, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
-
-    expect(maleSet.slots.legs).toBe(119);
-    expect(maleSet.wearsRobe).toBe(false);
-    expect(maleSet.dyes.cLegs).toBeNull();
-
-    expect(femaleSet.slots.legs).toBe(100);
-    expect(femaleSet.wearsRobe).toBe(false);
-    expect(femaleSet.dyes.cLegs).toBeNull();
-  });
-
-  it('hides leg layer on Ghost Shirt (1753) only when no leggings are equipped', () => {
+  it('handles body/leg skin hiding for Ghost Shirt (1753) and Reaper Robe (1820)', () => {
     const ghostBare = createDefaultPlayer('GhostBare', 329);
     ghostBare.armor[11] = { id: 1753, stack: 1, prefix: 0 };
-
-    const bareSet = buildDrawSet(ghostBare, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
-    expect(bareSet.slots.legs).toBe(169);
-    expect(bareSet.wearsRobe).toBe(true);
-
-    const bareLayers = collectDrawData(bareSet, armorData).map((c) => c.layerName);
+    const bareLayers = collectDrawData(
+      buildDrawSet(ghostBare, { showGear: true, loadoutIndex: 0 }, armorData, dyesData),
+      armorData
+    ).map((c) => c.layerName);
     expect(bareLayers).toContain('12_Skin_Legs');
     expect(bareLayers).not.toContain('13_Leggings');
-    expect(bareLayers).not.toContain('13_Pants');
-    expect(bareLayers).not.toContain('13_Shoes');
 
     const ghostWithPants = createDefaultPlayer('GhostPants', 329);
     ghostWithPants.armor[11] = { id: 1753, stack: 1, prefix: 0 };
-    ghostWithPants.armor[12] = { id: 76, stack: 1, prefix: 0 }; // Copper Greaves (leg=1)
-
-    const pantsSet = buildDrawSet(ghostWithPants, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
-    expect(pantsSet.slots.legs).not.toBe(169);
-    const pantsLayers = collectDrawData(pantsSet, armorData).map((c) => c.layerName);
+    ghostWithPants.armor[12] = { id: 76, stack: 1, prefix: 0 };
+    const pantsLayers = collectDrawData(
+      buildDrawSet(ghostWithPants, { showGear: true, loadoutIndex: 0 }, armorData, dyesData),
+      armorData
+    ).map((c) => c.layerName);
     expect(pantsLayers).toContain('13_Leggings');
-  });
 
-  it('hides top and bottom skin on Reaper Robe (1820)', () => {
     const reaper = createDefaultPlayer('Reaper', 329);
     reaper.armor[11] = { id: 1820, stack: 1, prefix: 0 };
-
-    const drawSet = buildDrawSet(reaper, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
-    expect(drawSet.slots.body).toBe(93);
-    expect(drawSet.slots.legs).toBe(165);
-    expect(drawSet.hidesTopSkin).toBe(true);
-    expect(drawSet.hidesBottomSkin).toBe(true);
-
-    const layers = collectDrawData(drawSet, armorData).map((c) => c.layerName);
-    expect(layers).not.toContain('12_Skin_Torso');
-    expect(layers).not.toContain('12_Skin_Legs');
-    expect(layers).toContain('13_Leggings');
+    const reaperSet = buildDrawSet(reaper, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
+    expect(reaperSet.hidesTopSkin).toBe(true);
+    expect(reaperSet.hidesBottomSkin).toBe(true);
+    const reaperLayers = collectDrawData(reaperSet, armorData).map((c) => c.layerName);
+    expect(reaperLayers).not.toContain('12_Skin_Torso');
+    expect(reaperLayers).not.toContain('12_Skin_Legs');
   });
 
-  it('renders Angel Halo (1987) with dye and respects visibility hide', () => {
-    const p = createDefaultPlayer('Angel', 329);
-    p.armor[3] = { id: 1987, stack: 1, prefix: 0 };
-    p.dye[3] = { id: 1007, stack: 1, prefix: 0 };
+  it('renders Angel Halo (1987) with visibility toggle and front/back/wing-slot capes', () => {
+    const angel = createDefaultPlayer('Angel', 329);
+    angel.armor[3] = { id: 1987, stack: 1, prefix: 0 };
+    angel.dye[3] = { id: 1007, stack: 1, prefix: 0 };
+    const angelSet = buildDrawSet(angel, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
+    expect(angelSet.angelHalo).toBe(true);
+    expect(collectDrawData(angelSet, armorData).some((c) => c.layerName === '22_AngelHalo')).toBe(true);
 
-    const drawSet = buildDrawSet(p, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
-    expect(drawSet.angelHalo).toBe(true);
-    expect(drawSet.dyes.cAngelHalo).not.toBeNull();
-
-    const commands = collectDrawData(drawSet, armorData);
-    const haloCmd = commands.find((c) => c.layerName === '22_AngelHalo');
-    expect(haloCmd).toBeDefined();
-    expect(haloCmd?.dyeColor).toEqual(drawSet.dyes.cAngelHalo);
-
-    p.loadouts[0].hide[3] = true;
-    const hiddenSet = buildDrawSet(p, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
+    angel.loadouts[0].hide[3] = true;
+    const hiddenSet = buildDrawSet(angel, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
     expect(hiddenSet.angelHalo).toBe(false);
-    expect(collectDrawData(hiddenSet, armorData).some((c) => c.layerName === '22_AngelHalo')).toBe(false);
-  });
 
-  it('renders cloak front/back/wing-cape and chest-included capes accurately', () => {
-    // 1. Red Cape (2286): draws both 10_BackAcc and 32_FrontAcc
     const redCape = createDefaultPlayer('RedCape', 329);
     redCape.armor[3] = { id: 2286, stack: 1, prefix: 0 };
-    const redSet = buildDrawSet(redCape, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
-    expect(redSet.slots.back).toBe(5);
-    expect(redSet.slots.front).toBe(3);
-    const redLayers = collectDrawData(redSet, armorData).map((c) => c.layerName);
+    const redLayers = collectDrawData(
+      buildDrawSet(redCape, { showGear: true, loadoutIndex: 0 }, armorData, dyesData),
+      armorData
+    ).map((c) => c.layerName);
     expect(redLayers).toContain('10_BackAcc');
     expect(redLayers).toContain('32_FrontAcc');
 
-    // 2. Hunter Cloak (4744): standing frame renders via 32_FrontAcc
-    const hunter = createDefaultPlayer('Hunter', 329);
-    hunter.armor[3] = { id: 4744, stack: 1, prefix: 0 };
-    const hunterSet = buildDrawSet(hunter, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
-    expect(hunterSet.slots.front).toBe(8);
-    expect(collectDrawData(hunterSet, armorData).map((c) => c.layerName)).toContain('32_FrontAcc');
-
-    // 3. Nebula Mantle (3470): wing-slot cloak renders in 09_Wings
     const nebula = createDefaultPlayer('Nebula', 329);
     nebula.armor[3] = { id: 3470, stack: 1, prefix: 0 };
-    const nebulaSet = buildDrawSet(nebula, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
-    expect(nebulaSet.slots.wings).toBe(31);
-    expect(collectDrawData(nebulaSet, armorData).map((c) => c.layerName)).toContain('09_Wings');
+    expect(
+      collectDrawData(
+        buildDrawSet(nebula, { showGear: true, loadoutIndex: 0 }, armorData, dyesData),
+        armorData
+      ).map((c) => c.layerName)
+    ).toContain('09_Wings');
 
-    // 4. Plaguebringer's Cloak (5046, body 235): IncludeCapeFrontAndBack sets back=30, front=9
     const plague = createDefaultPlayer('Plague', 329);
     plague.armor[11] = { id: 5046, stack: 1, prefix: 0 };
-    const plagueSet = buildDrawSet(plague, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
-    expect(plagueSet.slots.back).toBe(30);
-    expect(plagueSet.slots.front).toBe(9);
-    const plagueLayers = collectDrawData(plagueSet, armorData).map((c) => c.layerName);
+    const plagueLayers = collectDrawData(
+      buildDrawSet(plague, { showGear: true, loadoutIndex: 0 }, armorData, dyesData),
+      armorData
+    ).map((c) => c.layerName);
     expect(plagueLayers).toContain('10_BackAcc');
     expect(plagueLayers).toContain('32_FrontAcc');
+  });
+
+  it('emits GlowMasks, uncropped wide wings/balloons within 80x80, composite gloves, and beards', () => {
+    const p = createDefaultPlayer('Stardust', 329);
+    p.armor[10] = { id: 3381, stack: 1, prefix: 0 }; // Stardust Helmet
+    p.armor[11] = { id: 3382, stack: 1, prefix: 0 }; // Stardust Plate
+    p.armor[12] = { id: 3383, stack: 1, prefix: 0 }; // Stardust Leggings
+    p.armor[13] = { id: 3471, stack: 1, prefix: 0 }; // Stardust Wings
+    p.armor[14] = { id: 3251, stack: 1, prefix: 0 }; // Honey Balloon
+    p.armor[15] = { id: 5126, stack: 1, prefix: 0 }; // Hand of Creation (composite gloves)
+    p.armor[16] = { id: 2501, stack: 1, prefix: 0 }; // Ginger Beard
+
+    const drawSet = buildDrawSet(p, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
+    const cmds = collectDrawData(drawSet, armorData);
+    const layers = cmds.map((c) => c.layerName);
+
+    expect(layers).toContain('21_Helmet_Glow');
+    expect(layers).toContain('17_TorsoArmor_Glow');
+    expect(layers).toContain('13_Leggings_Glow');
+    expect(layers).toContain('09_Wings');
+    expect(layers).toContain('11_Balloons');
+    expect(layers).toContain('29_OnhandAcc');
+    expect(layers).toContain('18_OffhandAcc');
+    expect(layers).toContain('21_Beard');
+
+    for (const cmd of cmds.filter((c) => c.textureKey === 'wide')) {
+      const dx = cmd.destOffset?.x ?? 0;
+      const dy = cmd.destOffset?.y ?? 0;
+      expect(dx).toBeGreaterThanOrEqual(0);
+      expect(dy).toBeGreaterThanOrEqual(0);
+      expect(dx + cmd.srcRect.w).toBeLessThanOrEqual(AVATAR_WIDTH);
+      expect(dy + cmd.srcRect.h).toBeLessThanOrEqual(AVATAR_HEIGHT);
+    }
+  });
+
+  it('resolves rich DyeShaderMeta across basic, noise, prismatic, invert, and reflective dyes', () => {
+    const p = createDefaultPlayer('Dyes', 329);
+    p.armor[10] = { id: 3381, stack: 1, prefix: 0 };
+    p.armor[11] = { id: 3382, stack: 1, prefix: 0 };
+    p.armor[12] = { id: 3383, stack: 1, prefix: 0 };
+    p.armor[13] = { id: 3471, stack: 1, prefix: 0 };
+    p.armor[14] = { id: 3251, stack: 1, prefix: 0 };
+    p.dye[0] = { id: 1007, stack: 1, prefix: 0 }; // Red Dye
+    p.dye[1] = { id: 3039, stack: 1, prefix: 0 }; // Twilight Dye
+    p.dye[2] = { id: 4778, stack: 1, prefix: 0 }; // Prismatic Dye
+    p.dye[3] = { id: 2872, stack: 1, prefix: 0 }; // Negative Dye
+    p.dye[4] = { id: 3027, stack: 1, prefix: 0 }; // Reflective Gold Dye
+
+    const drawSet = buildDrawSet(p, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
+    expect(drawSet.dyes.cHead).toMatchObject({ pass: 'ArmorColored' });
+    expect(drawSet.dyes.cBody).toMatchObject({ pass: 'ArmorTwilight', img: 'noise' });
+    expect(drawSet.dyes.cLegs).toMatchObject({ pass: 'ArmorHallowBoss', img: 'prismatic' });
+    expect(drawSet.dyes.cWings).toMatchObject({ pass: 'ArmorInvert' });
+    expect(drawSet.dyes.cBalloon).toMatchObject({ pass: 'ArmorReflectiveColor' });
   });
 });

@@ -292,7 +292,7 @@ const shimmerItems = [
       >
         <span
           class="inline-block shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,0.12)]"
-          :style="{ ...getItemSpriteStyle(tab.itemId, 16), imageRendering: 'pixelated' }"
+          :style="getItemSpriteStyle(tab.itemId, 16)"
         ></span>
         <span>{{ tab.label }}</span>
       </button>
@@ -304,7 +304,7 @@ const shimmerItems = [
     <Card v-if="store.characterSubTab === 'base'" class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <span :style="{ ...getItemSpriteStyle(29, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(29, 14)"></span>
           <span>基础属性</span>
         </CardTitle>
       </CardHeader>
@@ -354,7 +354,7 @@ const shimmerItems = [
           <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
             <div class="flex items-center justify-between text-xs font-bold text-[#4A3F3D]">
               <div class="flex items-center gap-1.5">
-                <span :style="{ ...getItemSpriteStyle(29, 14), imageRendering: 'pixelated' }"></span>
+                <span :style="getItemSpriteStyle(29, 14)"></span>
                 <span>生命值</span>
               </div>
               <div class="flex items-center gap-1">
@@ -398,7 +398,7 @@ const shimmerItems = [
           <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
             <div class="flex items-center justify-between text-xs font-bold text-[#4A3F3D]">
               <div class="flex items-center gap-1.5">
-                <span :style="{ ...getItemSpriteStyle(109, 14), imageRendering: 'pixelated' }"></span>
+                <span :style="getItemSpriteStyle(109, 14)"></span>
                 <span>魔力值</span>
               </div>
               <Button
@@ -433,7 +433,7 @@ const shimmerItems = [
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5">
-              <span :style="{ ...getItemSpriteStyle(5011, 14), imageRendering: 'pixelated' }"></span>
+              <span :style="getItemSpriteStyle(5011, 14)"></span>
               <span>存档版本与服务器签名</span>
             </span>
             <button
@@ -594,7 +594,7 @@ const shimmerItems = [
     <Card v-if="store.characterSubTab === 'appearance'" class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <span :style="{ ...getItemSpriteStyle(239, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(239, 14)"></span>
           <span>外观设置</span>
         </CardTitle>
       </CardHeader>
@@ -671,7 +671,7 @@ const shimmerItems = [
                   class="flex items-center gap-1.5 h-6.5 px-2 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2] transition-colors cursor-pointer text-xs font-semibold text-[#4A3F3D] shadow-2xs max-w-[170px] truncate"
                   @click="dyePickerOpen = true"
                 >
-                  <span :style="{ ...getItemSpriteStyle(currentHairDyeItem.itemId, 16), imageRendering: 'pixelated' }"></span>
+                  <span :style="getItemSpriteStyle(currentHairDyeItem.itemId, 16)"></span>
                   <span class="truncate">{{ currentHairDyeItem.label }}</span>
                   <span class="text-[10px] font-mono text-[#8E807C] shrink-0">#{{ p.hairDye }}</span>
                 </button>
@@ -915,7 +915,7 @@ const shimmerItems = [
     <Card v-if="store.characterSubTab === 'permanent'" class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <span :style="{ ...getItemSpriteStyle(5337, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(5337, 14)"></span>
           <span>永久物品与微光强化</span>
         </CardTitle>
         <div class="flex items-center gap-2">
@@ -942,7 +942,7 @@ const shimmerItems = [
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <span :style="{ ...getItemSpriteStyle(3335, 14), imageRendering: 'pixelated' }"></span>
+                <span :style="getItemSpriteStyle(3335, 14)"></span>
                 <span>恶魔之心 (第6饰品栏)</span>
               </span>
               <Switch
@@ -953,7 +953,7 @@ const shimmerItems = [
 
             <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <span :style="{ ...getItemSpriteStyle(5043, 14), imageRendering: 'pixelated' }"></span>
+                <span :style="getItemSpriteStyle(5043, 14)"></span>
                 <span>火把神的恩赐</span>
               </span>
               <Switch
@@ -964,7 +964,7 @@ const shimmerItems = [
 
             <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <span :style="{ ...getItemSpriteStyle(5326, 14), imageRendering: 'pixelated' }"></span>
+                <span :style="getItemSpriteStyle(5326, 14)"></span>
                 <span>工匠面包 (提高建造范围)</span>
               </span>
               <Switch
@@ -975,7 +975,7 @@ const shimmerItems = [
 
             <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <span :style="{ ...getItemSpriteStyle(3813, 14), imageRendering: 'pixelated' }"></span>
+                <span :style="getItemSpriteStyle(3813, 14)"></span>
                 <span>撒旦军队全通关 (第3酒馆饰品栏)</span>
               </span>
               <Switch
@@ -986,7 +986,7 @@ const shimmerItems = [
 
             <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs sm:col-span-2">
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <span :style="{ ...getItemSpriteStyle(5289, 14), imageRendering: 'pixelated' }"></span>
+                <span :style="getItemSpriteStyle(5289, 14)"></span>
                 <span>矿车升级包 (永久解锁 · 1.4.4+)</span>
               </span>
               <Switch
@@ -1007,7 +1007,7 @@ const shimmerItems = [
               class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs"
             >
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <span :style="{ ...getItemSpriteStyle(s.itemId, 14), imageRendering: 'pixelated' }"></span>
+                <span :style="getItemSpriteStyle(s.itemId, 14)"></span>
                 <span>{{ s.label }}</span>
               </span>
               <Switch
@@ -1034,7 +1034,7 @@ const shimmerItems = [
       @close="dyePickerOpen = false"
     >
       <template #icon>
-        <span :style="{ ...getItemSpriteStyle(1990, 16), imageRendering: 'pixelated' }"></span>
+        <span :style="getItemSpriteStyle(1990, 16)"></span>
       </template>
 
       <button
@@ -1050,7 +1050,7 @@ const shimmerItems = [
       >
         <div class="w-6 h-6 rounded-md bg-white border border-[#EADFD9] flex items-center justify-center shrink-0">
           <div
-            :style="{ ...getItemSpriteStyle(d.itemId, 16), imageRendering: 'pixelated' }"
+            :style="getItemSpriteStyle(d.itemId, 16)"
           ></div>
         </div>
         <div class="flex items-center justify-between min-w-0 flex-1 gap-1">

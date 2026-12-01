@@ -107,7 +107,6 @@ onMounted(() => {
             <div
               :style="{
                 ...getItemSpriteStyle(item.id, 40),
-                imageRendering: 'pixelated',
               }"
             ></div>
           </div>
@@ -172,7 +171,7 @@ onMounted(() => {
           @click="applySmartGodPrefix"
           title="自动匹配当前武器或饰品的最强词缀"
         >
-          <span :style="{ ...getItemSpriteStyle(989, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(989, 14)"></span>
           <span>最强词缀</span>
         </Button>
 
@@ -185,7 +184,7 @@ onMounted(() => {
           @click="maxStackSelectedSlot"
           title="补满至该物品最大堆叠数量"
         >
-          <span :style="{ ...getItemSpriteStyle(74, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(74, 14)"></span>
           <span>满堆叠</span>
         </Button>
 
@@ -197,7 +196,7 @@ onMounted(() => {
           @click="clearSelectedSlot"
           title="清空当前槽位"
         >
-          <span :style="{ ...getItemSpriteStyle(344, 14), imageRendering: 'pixelated' }"></span>
+          <span :style="getItemSpriteStyle(344, 14)"></span>
           <span>清空此格</span>
         </Button>
       </div>

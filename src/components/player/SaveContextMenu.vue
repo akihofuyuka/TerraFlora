@@ -1,0 +1,174 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import AppModal from '@/components/ui/AppModal.vue';
+
+const props = withDefaults(
+  defineProps<{
+    open: boolean;
+    x: number;
+    y: number;
+    showInFolder?: boolean;
+    backupCount?: number;
+    isOrphan?: boolean;
+    title?: string;
+  }>(),
+  { showInFolder: false, backupCount: 0, isOrphan: false }
+);
+
+const emit = defineEmits<{
+  (e: 'rename'): void;
+  (e: 'copy'): void;
+  (e: 'backup'): void;
+  (e: 'backups'): void;
+  (e: 'restore'): void;
+  (e: 'reveal'): void;
+  (e: 'delete'): void;
+  (e: 'close'): void;
+}>();
+
+const isMobile = ref(false);
+function checkMobile() {
+  isMobile.value = typeof window !== 'undefined' && window.innerWidth < 768;
+}
+
+onMounted(() => {
+  checkMobile();
+  window.addEventListener('resize', checkMobile);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('resize', checkMobile);
+});
+
+const MENU_WIDTH = 196;
+const MENU_HEIGHT = 264;
+
+const pos = computed(() => {
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1920;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 1080;
+  return {
+    x: Math.max(8, Math.min(props.x, vw - MENU_WIDTH - 8)),
+    y: Math.max(8, Math.min(props.y, vh - MENU_HEIGHT - 8)),
+  };
+});
+
+type MenuAction = 'rename' | 'copy' | 'backup' | 'backups' | 'restore' | 'reveal' | 'delete';
+
+function act(action: MenuAction) {
+  if (action === 'rename') emit('rename');
+  else if (action === 'copy') emit('copy');
+  else if (action === 'backup') emit('backup');
+  else if (action === 'backups') emit('backups');
+  else if (action === 'restore') emit('restore');
+  else if (action === 'reveal') emit('reveal');
+  else emit('delete');
+  emit('close');
+}
+</script>
+
+<template>
+  <AppModal
+    v-if="isMobile"
+    :open="open"
+    variant="sheet"
+    :title="title || '存档操作'"
+    max-width-class="max-w-md"
+    body-class="p-2 flex flex-col gap-1 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+    z-index-class="z-[120]"
+    @close="emit('close')"
+  >
+    <template v-if="isOrphan">
+      <button type="button" class="sheet-row text-[#2F658D]" @click="act('restore')">恢复为主存档</button>
+      <button v-if="backupCount > 0" type="button" class="sheet-row" @click="act('backups')">
+        查看所有备份 ({{ backupCount }})
+      </button>
+      <button v-if="showInFolder" type="button" class="sheet-row" @click="act('reveal')">在文件夹中显示</button>
+      <div class="my-1 h-px bg-[#EADFD9]" />
+      <button type="button" class="sheet-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">
+        删除孤本备份
+      </button>
+    </template>
+    <template v-else>
+      <button type="button" class="sheet-row" @click="act('rename')">重命名</button>
+      <button type="button" class="sheet-row" @click="act('copy')">复制</button>
+      <button type="button" class="sheet-row" @click="act('backup')">创建快照备份</button>
+      <button v-if="backupCount > 0" type="button" class="sheet-row text-[#2F658D]" @click="act('backups')">
+        查看与恢复备份 ({{ backupCount }})
+      </button>
+      <button v-if="showInFolder" type="button" class="sheet-row" @click="act('reveal')">在文件夹中显示</button>
+      <div class="my-1 h-px bg-[#EADFD9]" />
+      <button type="button" class="sheet-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">删除</button>
+    </template>
+  </AppModal>
+
+  <Teleport v-else to="body">
+    <div
+      v-if="open"
+      class="fixed inset-0 z-[120]"
+      @click="emit('close')"
+      @contextmenu.prevent="emit('close')"
+    >
+      <div
+        class="absolute w-48 rounded-xl border border-[#EADFD9] bg-white shadow-lg py-1 text-xs"
+        :style="{ left: `${pos.x}px`, top: `${pos.y}px` }"
+        @click.stop
+      >
+        <template v-if="isOrphan">
+          <button type="button" class="menu-row text-[#2F658D]" @click="act('restore')">恢复为主存档</button>
+          <button v-if="backupCount > 0" type="button" class="menu-row" @click="act('backups')">
+            查看所有备份 ({{ backupCount }})
+          </button>
+          <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">在文件夹中显示</button>
+          <div class="my-1 h-px bg-[#EADFD9]" />
+          <button type="button" class="menu-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">
+            删除孤本备份
+          </button>
+        </template>
+        <template v-else>
+          <button type="button" class="menu-row" @click="act('rename')">重命名</button>
+          <button type="button" class="menu-row" @click="act('copy')">复制</button>
+          <button type="button" class="menu-row" @click="act('backup')">创建快照备份</button>
+          <button v-if="backupCount > 0" type="button" class="menu-row text-[#2F658D]" @click="act('backups')">
+            查看与恢复备份 ({{ backupCount }})
+          </button>
+          <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">在文件夹中显示</button>
+          <div class="my-1 h-px bg-[#EADFD9]" />
+          <button type="button" class="menu-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">删除</button>
+        </template>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<style scoped>
+.menu-row {
+  display: block;
+  width: 100%;
+  padding: 0.42rem 0.75rem;
+  text-align: left;
+  font-weight: 500;
+  color: #4a3f3d;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+.menu-row:hover {
+  background: #fff7f2;
+}
+.sheet-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.875rem;
+  border-radius: 0.75rem;
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #4a3f3d;
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+.sheet-row:hover {
+  background: #fff7f2;
+}
+</style>

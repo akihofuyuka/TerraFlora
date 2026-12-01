@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { FolderUp, X } from 'lucide-vue-next';
-import { closePlrFile, loadPlrFile, store } from '@/store';
+import { ArrowLeft, FolderUp } from 'lucide-vue-next';
+import { closePlrFile, loadPlrFile, showToast, store } from '@/store';
+import { getStorageAdapter, hasNativeLibrary, hasNativeWriteBack, pickSaveFile } from '@/platform/saveStorage';
 import { getItemSpriteStyle } from '@/utils/sprite';
 
 const tabs = [
@@ -13,8 +14,22 @@ const tabs = [
 ] as const;
 
 const fileInput = ref<HTMLInputElement | null>(null);
+const adapter = getStorageAdapter();
+const nativeLibrary = hasNativeLibrary();
+const nativeWriteBack = hasNativeWriteBack();
 
-function triggerUpload() {
+async function triggerUpload() {
+  if (adapter.capabilities.pickFile) {
+    try {
+      const picked = await pickSaveFile('player');
+      if (picked) {
+        await loadPlrFile(picked.file, { sourcePath: picked.sourcePath });
+      }
+    } catch (err: any) {
+      showToast(`打开文件失败：${err?.message || '未知错误'}`);
+    }
+    return;
+  }
   fileInput.value?.click();
 }
 
@@ -29,7 +44,7 @@ async function handleFileChange(e: Event) {
 </script>
 
 <template>
-  <nav class="bg-white border border-[#EADFD9] rounded-xl p-1.5 flex flex-col xl:flex-row xl:items-center justify-between gap-1.5 shadow-2xs">
+  <div class="flex flex-col gap-2">
     <input
       ref="fileInput"
       type="file"
@@ -38,7 +53,50 @@ async function handleFileChange(e: Event) {
       @change="handleFileChange"
     />
 
-    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+    <div class="bg-white border border-[#EADFD9] rounded-xl px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+      <div class="flex items-center gap-2 min-w-0 flex-1">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FFF7F2] border border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] transition-colors cursor-pointer shrink-0"
+          @click="closePlrFile"
+        >
+          <ArrowLeft class="w-3.5 h-3.5 text-[#739CBF]" />
+          <span>{{ nativeLibrary ? '返回列表' : '返回' }}</span>
+        </button>
+        <span class="font-mono text-xs font-semibold text-[#4A3F3D] truncate" :title="store.plrSourcePath || store.fileName">
+          {{ store.fileName }}
+        </span>
+        <span
+          v-if="store.isModified"
+          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#F9D6DB]/60 border border-[#E598A3]/60 text-[#B84A5A] shrink-0"
+        >
+          {{ nativeWriteBack ? '未保存修改' : '未导出修改' }}
+        </span>
+        <span
+          v-else-if="nativeWriteBack && store.plrSourcePath"
+          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EEF4F9] border border-[#C4D6E5] text-[#2F658D] shrink-0"
+        >
+          原位已绑定
+        </span>
+        <span
+          v-else-if="nativeWriteBack"
+          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EFE7E2] border border-[#EADFD9] text-[#6E5D59] shrink-0"
+        >
+          未绑定原文件
+        </span>
+      </div>
+
+      <button
+        type="button"
+        class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer shrink-0"
+        @click="triggerUpload"
+      >
+        <FolderUp class="w-3.5 h-3.5 text-[#739CBF]" />
+        <span>更换角色</span>
+      </button>
+    </div>
+
+    <nav class="bg-white border border-[#EADFD9] rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
       <button
         v-for="t in tabs"
         :key="t.id"
@@ -53,35 +111,10 @@ async function handleFileChange(e: Event) {
       >
         <span
           class="inline-block shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.15)]"
-          :style="{ ...getItemSpriteStyle(t.itemId, 18), imageRendering: 'pixelated' }"
+          :style="getItemSpriteStyle(t.itemId, 18)"
         ></span>
         <span>{{ t.label }}</span>
       </button>
-    </div>
-
-    <div class="flex items-center justify-end gap-1.5 shrink-0 xl:ml-auto border-t border-[#EADFD9]/60 pt-1.5 xl:border-t-0 xl:pt-0 xl:border-l xl:pl-2">
-      <span
-        v-if="store.isModified"
-        class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#F9D6DB]/60 border border-[#E598A3]/60 text-[#B84A5A]"
-      >
-        未导出修改
-      </span>
-      <button
-        type="button"
-        class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
-        @click="triggerUpload"
-      >
-        <FolderUp class="w-3.5 h-3.5 text-[#739CBF]" />
-        <span>更换角色</span>
-      </button>
-      <button
-        type="button"
-        class="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
-        @click="closePlrFile"
-      >
-        <X class="w-3.5 h-3.5" />
-        <span>关闭</span>
-      </button>
-    </div>
-  </nav>
+    </nav>
+  </div>
 </template>

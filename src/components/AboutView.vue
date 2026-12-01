@@ -22,18 +22,14 @@ const appVersion = __APP_VERSION__;
               v{{ appVersion }}
             </span>
           </div>
-
-          <p class="text-xs text-[#8E807C] max-w-md leading-relaxed">
-            纯本地运行的《泰拉瑞亚》玩家工具箱，集成角色存档编辑、地图存档编辑与像素画方块/墙壁选色，所有解析与计算均在浏览器本地完成。
-          </p>
         </div>
 
-        <!-- 核心信息列表 (浅樱底色圆角卡片，细分割线分行，泰拉瑞亚小图标) -->
+        <!-- 协议、致谢与免责声明 -->
         <div class="w-full bg-[#FFF7F2] border border-[#EADFD9] rounded-xl flex flex-col text-xs text-[#4A3F3D] divide-y divide-[#EADFD9]/70 overflow-hidden shadow-2xs">
           <!-- 1. 作者与协议 -->
           <div class="p-3 sm:p-3.5 flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="shrink-0" :style="{ ...getItemSpriteStyle(149, 16), imageRendering: 'pixelated' }"></span>
+              <span class="shrink-0" :style="getItemSpriteStyle(149, 16)"></span>
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-[#8E807C]">作者</span>
                 <span
@@ -58,23 +54,37 @@ const appVersion = __APP_VERSION__;
             </a>
           </div>
 
-          <!-- 2. 灵感与致谢 -->
+          <!-- 2. 致谢与参考 -->
           <div class="p-3 sm:p-3.5 flex items-start gap-2 leading-relaxed">
-            <span class="shrink-0 mt-0.5" :style="{ ...getItemSpriteStyle(5011, 16), imageRendering: 'pixelated' }"></span>
+            <span class="shrink-0 mt-0.5" :style="getItemSpriteStyle(5011, 16)"></span>
             <div class="flex-1 min-w-0">
-              <span class="font-bold text-[#4A3F3D]">灵感与致谢：</span>
+              <span class="font-bold text-[#4A3F3D]">致谢与参考：</span>
               <span class="text-[#8E807C]">
-                界面交互与存档解析参考了 Terrasavr、TEdit、微信小程序：书呆子史莱姆的存档助手 及 Terraria Wiki 社区文档，特此致谢。
+                参考了 Terrasavr、TEdit、微信小程序：书呆子史莱姆的存档助手 及 Terraria Wiki 社区文档，特此致谢。
               </span>
+            </div>
+          </div>
+
+          <!-- 3. 免责声明 -->
+          <div class="p-3 sm:p-3.5 flex items-start gap-2 leading-relaxed">
+            <span class="shrink-0 mt-0.5" :style="getItemSpriteStyle(3099, 16)"></span>
+            <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+              <span class="font-bold text-[#4A3F3D]">免责声明</span>
+              <ul class="text-[#8E807C] flex flex-col gap-1 list-disc pl-4">
+                <li>
+                  本工具为非官方玩家自制工具，与 Re-Logic 或心动网络（XD）无任何从属、合作或授权关系。
+                </li>
+                <li>
+                  页面与工具内使用的 Terraria 相关图标、贴图、名称及游戏数据版权归原作者 Re-Logic 及心动网络所有，不适用本项目 AGPL-3.0 开源协议，仅供个人本地查看与编辑辅助，请勿用于任何商业用途。
+                </li>
+                <li>
+                  本工具免费提供，修改或转换存档前请务必自行备份原文件；作者不对因使用本工具导致的存档损坏、进度异常或数据丢失承担责任。
+                </li>
+              </ul>
             </div>
           </div>
         </div>
       </CardContent>
     </Card>
-
-    <!-- 底部免责声明 (卡片外底部，小号浅灰可可色文字居中) -->
-    <p class="text-[11px] text-[#8E807C] text-center leading-relaxed px-4">
-      本站为非官方玩家自制工具，修改或转换存档前请务必自行备份原文件。页面中使用的《泰拉瑞亚》（Terraria）相关图标、贴图及游戏数据版权均归 Re-Logic（及国服发行方心动网络）所有，不适用本项目 AGPL-3.0 开源协议。
-    </p>
   </div>
 </template>

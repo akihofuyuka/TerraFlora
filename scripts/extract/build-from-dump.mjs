@@ -38,7 +38,9 @@ const DATA = path.join(ROOT, 'public', 'data');
 /* 基础工具                                                            */
 /* ------------------------------------------------------------------ */
 
-const ITEM_CELL = 40;   // 物品格
+const ITEM_INNER = 40; // 物品实际内容盒
+const ITEM_PAD = 2;    // 四周 2px 透明留白，防止缩小线性过滤时邻格串边
+const ITEM_CELL = ITEM_INNER + ITEM_PAD * 2; // 44x44
 const ITEM_COLS = 32;   // 与 src/utils/sprite.ts 保持硬一致
 const ITEM_ROWS = 48;
 const ITEMS_PER_SHEET = ITEM_COLS * ITEM_ROWS; // 1536
@@ -88,6 +90,95 @@ function makePacker(cols) {
       return c;
     },
   };
+}
+
+/** 变尺寸紧致裁剪行打包器：先裁掉透明外框、内容寻址去重、再按行打包进图集 */
+function makeShelfPacker(maxWidth = 1024) {
+  const entries = [];
+  const byHash = new Map();
+  let curX = 0;
+  let curY = 0;
+  let shelfH = 0;
+  let usedW = 0;
+
+  return {
+    entries,
+    get width() { return Math.max(1, usedW); },
+    get height() { return Math.max(1, curY + shelfH); },
+    trimAndPack(png, sx, sy, sw, sh, baseRx = 0, baseRy = 0) {
+      const x0 = Math.max(0, sx | 0);
+      const y0 = Math.max(0, sy | 0);
+      const x1 = Math.min(png.width, (sx + sw) | 0);
+      const y1 = Math.min(png.height, (sy + sh) | 0);
+      if (x1 <= x0 || y1 <= y0) return null;
+
+      let minX = x1, maxX = -1, minY = y1, maxY = -1;
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          if (png.data[(y * png.width + x) * 4 + 3] > 4) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < minX || maxY < minY) return null;
+
+      const tw = maxX - minX + 1;
+      const th = maxY - minY + 1;
+      const buf = Buffer.alloc(tw * th * 4);
+      for (let y = 0; y < th; y++) {
+        for (let x = 0; x < tw; x++) {
+          const s = ((minY + y) * png.width + (minX + x)) * 4;
+          const d = (y * tw + x) * 4;
+          buf[d] = png.data[s];
+          buf[d + 1] = png.data[s + 1];
+          buf[d + 2] = png.data[s + 2];
+          buf[d + 3] = png.data[s + 3];
+        }
+      }
+
+      const tx = minX - x0;
+      const ty = minY - y0;
+      const hash = crypto.createHash('sha1').update(`${tw}x${th}:`).update(buf).digest('hex');
+      let placed = byHash.get(hash);
+      if (!placed) {
+        if (curX > 0 && curX + tw > maxWidth) {
+          curX = 0;
+          curY += shelfH + 1;
+          shelfH = 0;
+        }
+        placed = [curX, curY, tw, th];
+        entries.push({ x: curX, y: curY, w: tw, h: th, buf });
+        byHash.set(hash, placed);
+        curX += tw + 1;
+        if (curX - 1 > usedW) usedW = curX - 1;
+        if (th > shelfH) shelfH = th;
+      }
+
+      return [placed[0], placed[1], placed[2], placed[3], baseRx + tx, baseRy + ty];
+    },
+  };
+}
+
+function writeShelfAtlas(packer, file) {
+  const atlas = new PNG({ width: packer.width, height: packer.height });
+  atlas.data.fill(0);
+  for (const e of packer.entries) {
+    for (let y = 0; y < e.h; y++) {
+      for (let x = 0; x < e.w; x++) {
+        const s = (y * e.w + x) * 4;
+        const d = ((e.y + y) * atlas.width + (e.x + x)) * 4;
+        atlas.data[d] = e.buf[s];
+        atlas.data[d + 1] = e.buf[s + 1];
+        atlas.data[d + 2] = e.buf[s + 2];
+        atlas.data[d + 3] = e.buf[s + 3];
+      }
+    }
+  }
+  fs.writeFileSync(file, PNG.sync.write(atlas, { colorType: 6 }));
+  return `${atlas.width}x${atlas.height}`;
 }
 
 function writeAtlas(cells, file, cellW, cellH, cols) {
@@ -179,17 +270,17 @@ function fitItemCell(png) {
     png = firstFrame(png, frameHeight);
   }
 
-  const cell = Buffer.alloc(ITEM_CELL * ITEM_CELL * 4);
+  const cell = Buffer.alloc(ITEM_INNER * ITEM_INNER * 4);
   const { width: sw, height: sh } = png;
 
   // 直接放，避免任何重采样污染像素艺术
-  if (sw <= ITEM_CELL && sh <= ITEM_CELL) {
-    const ox = Math.floor((ITEM_CELL - sw) / 2);
-    const oy = Math.floor((ITEM_CELL - sh) / 2);
+  if (sw <= ITEM_INNER && sh <= ITEM_INNER) {
+    const ox = Math.floor((ITEM_INNER - sw) / 2);
+    const oy = Math.floor((ITEM_INNER - sh) / 2);
     for (let y = 0; y < sh; y++) {
       for (let x = 0; x < sw; x++) {
         const s = (y * sw + x) * 4;
-        const d = ((oy + y) * ITEM_CELL + (ox + x)) * 4;
+        const d = ((oy + y) * ITEM_INNER + (ox + x)) * 4;
         cell[d] = png.data[s];
         cell[d + 1] = png.data[s + 1];
         cell[d + 2] = png.data[s + 2];
@@ -200,11 +291,11 @@ function fitItemCell(png) {
   }
 
   // 缩图：alpha 加权的面积平均，防止半透明边缘发黑
-  const scale = Math.min(ITEM_CELL / sw, ITEM_CELL / sh);
-  const dw = Math.max(1, Math.min(ITEM_CELL, Math.round(sw * scale)));
-  const dh = Math.max(1, Math.min(ITEM_CELL, Math.round(sh * scale)));
-  const ox = Math.floor((ITEM_CELL - dw) / 2);
-  const oy = Math.floor((ITEM_CELL - dh) / 2);
+  const scale = Math.min(ITEM_INNER / sw, ITEM_INNER / sh);
+  const dw = Math.max(1, Math.min(ITEM_INNER, Math.round(sw * scale)));
+  const dh = Math.max(1, Math.min(ITEM_INNER, Math.round(sh * scale)));
+  const ox = Math.floor((ITEM_INNER - dw) / 2);
+  const oy = Math.floor((ITEM_INNER - dh) / 2);
   for (let dy = 0; dy < dh; dy++) {
     const y0 = Math.floor((dy * sh) / dh);
     const y1 = Math.max(y0 + 1, Math.floor(((dy + 1) * sh) / dh));
@@ -223,7 +314,7 @@ function fitItemCell(png) {
           n++;
         }
       }
-      const d = ((oy + dy) * ITEM_CELL + (ox + dx)) * 4;
+      const d = ((oy + dy) * ITEM_INNER + (ox + dx)) * 4;
       if (a > 0) {
         cell[d] = Math.round(r / a);
         cell[d + 1] = Math.round(g / a);
@@ -307,11 +398,11 @@ if (ONLY.includes('items')) {
     const cellBuf = fitItemCell(readPng(sprite));
     const sheet = sheets[Math.floor(it.id / ITEMS_PER_SHEET)];
     const local = it.id % ITEMS_PER_SHEET;
-    const ox = (local % ITEM_COLS) * ITEM_CELL;
-    const oy = Math.floor(local / ITEM_COLS) * ITEM_CELL;
-    for (let y = 0; y < ITEM_CELL; y++) {
-      for (let x = 0; x < ITEM_CELL; x++) {
-        const s = (y * ITEM_CELL + x) * 4;
+    const ox = (local % ITEM_COLS) * ITEM_CELL + ITEM_PAD;
+    const oy = Math.floor(local / ITEM_COLS) * ITEM_CELL + ITEM_PAD;
+    for (let y = 0; y < ITEM_INNER; y++) {
+      for (let x = 0; x < ITEM_INNER; x++) {
+        const s = (y * ITEM_INNER + x) * 4;
         const d = ((oy + y) * sheet.width + (ox + x)) * 4;
         sheet.data[d] = cellBuf[s];
         sheet.data[d + 1] = cellBuf[s + 1];
@@ -335,7 +426,7 @@ if (ONLY.includes('items')) {
     }
     fs.writeFileSync(path.join(ATLAS, `items-${i}.png`), PNG.sync.write(out, { colorType: 6 }));
   }
-  console.log(`items: ${placed} sprites -> ${sheets.length} sheets (1280xpng)${missing.length ? `, ${missing.length} 无贴图` : ''}`);
+  console.log(`items: ${placed} sprites -> ${sheets.length} sheets (${ITEM_COLS * ITEM_CELL}xpng, pad=${ITEM_PAD})${missing.length ? `, ${missing.length} 无贴图` : ''}`);
 
   const raw = items
     .filter((i) => i.id > 0)
@@ -454,6 +545,7 @@ if (ONLY.includes('avatar')) {
     console.log(`armor: ${armorSize} cells=${armorPacker.cells.length} heads=${Object.keys(heads).length} legs=${Object.keys(legs).length} bodies=${Object.keys(bodies).length}`);
 
     /* ---- accessories ---- */
+    const avatarMeta = loadJson(path.join(DUMP, 'avatar-meta.json'), null);
     const GROUPS = {
       back: 'Acc_Back',
       face: 'Acc_Face',
@@ -461,10 +553,10 @@ if (ONLY.includes('avatar')) {
       waist: 'Acc_Waist',
       shield: 'Acc_Shield',
       shoes: 'Acc_Shoes',
-      balloon: 'Acc_Balloon',
       handOn: 'Acc_HandsOn',
       handOff: 'Acc_HandsOff',
       front: 'Acc_Front',
+      beard: 'Acc_Beard',
     };
     const accPacker = makePacker(16);
     const accCoords = {};
@@ -480,55 +572,183 @@ if (ONLY.includes('avatar')) {
         .sort((a, b) => +a[0] - +b[0]);
       for (const [id, f] of list) {
         const png = readPng(path.join(dir, f));
-        // 气球饰品（Acc_Balloon）等宽于 40px 的贴图，左侧存在 12~16px 留白偏移
-        // 向左偏移 (png.width - PW) 即可将气球主体完整移入 40x56 切片，防止右侧被截断
-        const offsetX = (key === 'balloon' && png.width > PW) ? (png.width - PW) : 0;
-        const buf = sliceCell(png, 0, 0, offsetX);
-        if (isBlank(buf)) { empty++; continue; } // 空贴图不占格子
+        // 1.4+ 复合手部饰品 (360x224) 的站立前臂在 (2,0)，后臂在 (2,2)
+        let cx = 0, cy = 0;
+        if (png.width >= PW * 3) {
+          if (key === 'handOn') { cx = 2; cy = 0; }
+          else if (key === 'handOff') { cx = 2; cy = 2; }
+        }
+        const buf = sliceCell(png, cx, cy, 0);
+        if (isBlank(buf)) { empty++; continue; }
         accCoords[key][id] = accPacker.put(buf);
       }
     }
-
-    // 站立状态绘制的翅膀与斗篷型翅膀（Wings_31 星云斗篷 / Wings_41 Safeman 斗篷 等）第 0 帧居中对齐到 40x56
-    const AIRBORNE_ONLY_WINGS = new Set([22, 28, 34, 39, 40, 45, 47, 48, 49, 50, 51]);
-    const WING_OFFSETS = { 5: [4, -4], 12: [-1, -1], 27: [3, 0], 41: [-1, 0], 43: [-5, -7], 44: [0, 0] };
-    const WING_FRAMES = { 43: 7, 44: 7 };
-    accCoords.wings = {};
-    const wingList = files
-      .map((f) => {
-        const m = f.match(/^Wings_(\d+)\.png$/);
-        return m ? [+m[1], f] : null;
-      })
-      .filter(Boolean)
-      .sort((a, b) => a[0] - b[0]);
-    for (const [wid, f] of wingList) {
-      if (AIRBORNE_ONLY_WINGS.has(wid)) continue;
-      const png = readPng(path.join(dir, f));
-      const frames = WING_FRAMES[wid] ?? 4;
-      const fh = Math.floor(png.height / frames);
-      const [ox, oy] = WING_OFFSETS[wid] ?? [0, 0];
-      const dstX = Math.floor(11 + ox - png.width / 2);
-      const dstY = Math.floor(33 + oy - fh / 2);
-      const buf = Buffer.alloc(PW * PH * 4);
-      for (let sy = 0; sy < fh; sy++) {
-        const dy = dstY + sy;
-        if (dy < 0 || dy >= PH) continue;
-        for (let sx = 0; sx < png.width; sx++) {
-          const dx = dstX + sx;
-          if (dx < 0 || dx >= PW) continue;
-          const s = (sy * png.width + sx) * 4;
-          const d = (dy * PW + dx) * 4;
-          buf[d] = png.data[s];
-          buf[d + 1] = png.data[s + 1];
-          buf[d + 2] = png.data[s + 2];
-          buf[d + 3] = png.data[s + 3];
-        }
-      }
-      if (isBlank(buf)) { empty++; continue; }
-      accCoords.wings[String(wid)] = accPacker.put(buf);
-    }
     const accSize = writeAtlas(accPacker.cells, path.join(ATLAS, 'accessories.png'), PW, PH, 16);
     console.log(`accessories: ${accSize} cells=${accPacker.cells.length} skippedEmpty=${empty}`);
+
+    /* ---- avatar_wide.png (wings, balloons, wide armor/shields, GlowMasks) ---- */
+    const widePacker = makeShelfPacker(1024);
+    const wideSprites = { wings: {}, balloons: {}, heads: {}, legs: {}, shields: {} };
+    const glow = { head: {}, body: {}, legs: {}, back: {} };
+
+    // Wide heads (>40px)
+    for (const f of files) {
+      const m = f.match(/^Armor_Head_(\d+)\.png$/);
+      if (!m) continue;
+      const png = readPng(path.join(dir, f));
+      if (png.width <= PW) continue;
+      const fh = png.height === 1080 ? 40 : Math.min(PH, png.height);
+      const rx = Math.floor((PW - png.width) / 2);
+      const rect = widePacker.trimAndPack(png, 0, 0, png.width, fh, rx, 0);
+      if (rect) wideSprites.heads[m[1]] = rect;
+    }
+
+    // Wide legs (>40px)
+    for (const f of files) {
+      const m = f.match(/^Armor_Legs_(\d+)\.png$/);
+      if (!m) continue;
+      const png = readPng(path.join(dir, f));
+      if (png.width <= PW) continue;
+      const rx = Math.floor((PW - png.width) / 2);
+      const rect = widePacker.trimAndPack(png, 0, 0, png.width, Math.min(PH, png.height), rx, 0);
+      if (rect) wideSprites.legs[m[1]] = rect;
+    }
+
+    // Wide shields (>40px)
+    for (const f of files) {
+      const m = f.match(/^Acc_Shield_(\d+)\.png$/);
+      if (!m) continue;
+      const png = readPng(path.join(dir, f));
+      if (png.width <= PW) continue;
+      const rx = Math.floor((PW - png.width) / 2);
+      const rect = widePacker.trimAndPack(png, 0, 0, png.width, Math.min(PH, png.height), rx, 0);
+      if (rect) wideSprites.shields[m[1]] = rect;
+    }
+
+    const glowDir = path.join(DUMP, 'glow');
+    if (avatarMeta) {
+      // Balloons (uncropped)
+      for (const [bid, info] of Object.entries(avatarMeta.balloons || {})) {
+        const f = path.join(dir, `Acc_Balloon_${bid}.png`);
+        if (!has(f)) continue;
+        const rect = widePacker.trimAndPack(readPng(f), info.sx, info.sy, info.sw, info.sh, info.rx, info.ry);
+        if (rect) {
+          wideSprites.balloons[bid] = { rect, front: Boolean(info.front), torso: Boolean(info.torso) };
+        }
+      }
+
+      // Wings & wing flame/glow layers (uncropped)
+      for (const [wid, layers] of Object.entries(avatarMeta.wingsLayers || {})) {
+        const packedLayers = [];
+        for (const lyr of layers) {
+          let file;
+          if (lyr.tex === 'Wings') file = path.join(dir, `Wings_${lyr.id}.png`);
+          else if (lyr.tex === 'GlowMask') file = path.join(glowDir, `Glow_${lyr.id}.png`);
+          else if (lyr.tex === 'Flame' || lyr.tex === 'Flames') file = path.join(glowDir, `Flame_${lyr.id}.png`);
+          if (!file || !has(file)) continue;
+          const rect = widePacker.trimAndPack(readPng(file), lyr.sx, lyr.sy, lyr.sw, lyr.sh, lyr.rx, lyr.ry);
+          if (rect) {
+            packedLayers.push({ rect, color: lyr.color, isGlow: lyr.tex !== 'Wings' });
+          }
+        }
+        if (packedLayers.length) wideSprites.wings[wid] = packedLayers;
+      }
+
+      // Equipment GlowMasks
+      const gm = avatarMeta.glowMasks || {};
+      for (const [hid, rec] of Object.entries(gm.head || {})) {
+        const f = path.join(glowDir, `Glow_${rec.id}.png`);
+        if (!has(f)) continue;
+        const png = readPng(f);
+        const rx = Math.floor((PW - png.width) / 2);
+        const rect = widePacker.trimAndPack(png, 0, 0, png.width, Math.min(PH, png.height), rx, 0);
+        if (rect) glow.head[hid] = { rect, color: rec.color };
+      }
+
+      for (const [lid, rec] of Object.entries(gm.legs || {})) {
+        const f = path.join(glowDir, `Glow_${rec.id}.png`);
+        if (!has(f)) continue;
+        const png = readPng(f);
+        const rx = Math.floor((PW - png.width) / 2);
+        const rect = widePacker.trimAndPack(png, 0, 0, png.width, Math.min(PH, png.height), rx, 0);
+        if (rect) glow.legs[lid] = { rect, color: rec.color };
+      }
+
+      for (const [bkId, entries] of Object.entries(gm.back || {})) {
+        if (!Array.isArray(entries) || !entries.length) continue;
+        const primary = entries.find((e) => e.rx === 0 && e.ry === 0) || entries[0];
+        const f = path.join(glowDir, `Glow_${primary.id}.png`);
+        if (!has(f)) continue;
+        const png = readPng(f);
+        const rect = widePacker.trimAndPack(png, 0, 0, png.width, Math.min(PH, png.height), primary.rx || 0, primary.ry || 0);
+        if (rect) glow.back[bkId] = [{ rect, color: primary.color }];
+      }
+
+      for (const [bid, rec] of Object.entries(gm.body || {})) {
+        const bGlow = { color: rec.color };
+        if (rec.armColor) bGlow.armColor = rec.armColor;
+
+        const packBodySheet = (gid, isFemale) => {
+          if (gid === undefined || gid === null) return undefined;
+          const f = path.join(glowDir, `Glow_${gid}.png`);
+          if (!has(f)) return undefined;
+          const png = readPng(f);
+          if (png.width >= PW * 3) {
+            return widePacker.trimAndPack(png, 0, isFemale ? PH * 2 : 0, PW, PH, 0, 0);
+          }
+          return widePacker.trimAndPack(png, 0, 0, png.width, Math.min(PH, png.height), Math.floor((PW - png.width) / 2), 0);
+        };
+
+        const mr = packBodySheet(rec.male, false);
+        const fr = packBodySheet(rec.female, true);
+        if (mr) bGlow.male = mr;
+        if (fr) bGlow.female = fr;
+
+        if (rec.arm !== undefined && rec.arm !== null) {
+          const af = path.join(glowDir, `Glow_${rec.arm}.png`);
+          if (has(af)) {
+            const apng = readPng(af);
+            const armEntry = {};
+            if (apng.width >= PW * 3) {
+              const front = widePacker.trimAndPack(apng, 2 * PW, 0, PW, PH, 0, 0);
+              const back = widePacker.trimAndPack(apng, 2 * PW, 2 * PH, PW, PH, 0, 0);
+              const mfs = widePacker.trimAndPack(apng, 0, PH, PW, PH, 0, 0);
+              const mbs = widePacker.trimAndPack(apng, PW, PH, PW, PH, 0, 0);
+              const ffs = widePacker.trimAndPack(apng, 0, 3 * PH, PW, PH, 0, 0);
+              const fbs = widePacker.trimAndPack(apng, PW, 3 * PH, PW, PH, 0, 0);
+              if (front) armEntry.front = front;
+              if (back) armEntry.back = back;
+              if (mfs) armEntry.mfs = mfs;
+              if (mbs) armEntry.mbs = mbs;
+              if (ffs) armEntry.ffs = ffs;
+              if (fbs) armEntry.fbs = fbs;
+            } else {
+              const front = widePacker.trimAndPack(apng, 0, 0, apng.width, Math.min(PH, apng.height), Math.floor((PW - apng.width) / 2), 0);
+              if (front) armEntry.front = front;
+            }
+            if (Object.keys(armEntry).length) bGlow.arm = armEntry;
+          }
+        }
+
+        if (bGlow.male || bGlow.female || bGlow.arm) {
+          glow.body[bid] = bGlow;
+        }
+      }
+    }
+
+    const wideSize = writeShelfAtlas(widePacker, path.join(ATLAS, 'avatar_wide.png'));
+    console.log(`avatar_wide: ${wideSize} entries=${widePacker.entries.length} wings=${Object.keys(wideSprites.wings).length} balloons=${Object.keys(wideSprites.balloons).length} glowH=${Object.keys(glow.head).length} glowB=${Object.keys(glow.body).length} glowL=${Object.keys(glow.legs).length}`);
+
+    /* ---- 染料辅助纹理 ---- */
+    const miscDir = path.join(DUMP, 'misc');
+    for (const [srcName, dstName] of [['noise.png', 'dye_noise.png'], ['Extra_156.png', 'dye_prismatic.png']]) {
+      const sp = path.join(miscDir, srcName);
+      if (has(sp)) {
+        fs.copyFileSync(sp, path.join(ATLAS, dstName));
+      } else {
+        console.warn(`! 缺少 ${path.relative(ROOT, sp)}`);
+      }
+    }
 
     /* ---- armor-data.json ---- */
     const jsonPath = path.join(DATA, 'armor-data.json');
@@ -541,32 +761,38 @@ if (ONLY.includes('avatar')) {
       legs,
       bodies,
       accCoords,
+      wideSprites,
+      glow,
       slotWidth: PW,
       slotHeight: PH,
       cols: ITEM_COLS,
     };
 
-    if (items.length) {
+    if (avatarMeta) {
+      next.items = avatarMeta.items;
+      next.accItems = avatarMeta.accItems;
+      next.fullHairHeads = avatarMeta.fullHairHeads;
+      next.hatHairHeads = avatarMeta.hatHairHeads;
+      next.hideHairHeads = avatarMeta.hideHairHeads;
+      next.sets = avatarMeta.sets;
+      next.setMatch = avatarMeta.setMatch;
+      console.log(`armor-data (avatar-meta): items=${Object.keys(next.items).length} accItems=${Object.keys(next.accItems).length}`);
+    } else if (items.length) {
       const prevItems = prev.items || {};
       const prevAcc = prev.accItems || {};
       const itemMap = {};
       const accMap = {};
-      let keptOldSlots = 0;
       for (const it of items) {
-        // 若 dump 未提供独立槽位则沿用当前配置；有真实槽位则直接写入
         const slots = {};
         if (it.head > 0) slots.head = it.head;
         if (it.body > 0) slots.body = it.body;
         if (it.leg > 0) slots.leg = it.leg;
-        if (!Object.keys(slots).length && prevItems[it.id]) {
-          Object.assign(slots, prevItems[it.id]);
-          keptOldSlots++;
-        }
+        if (!Object.keys(slots).length && prevItems[it.id]) Object.assign(slots, prevItems[it.id]);
         if (Object.keys(slots).length) itemMap[it.id] = slots;
 
         const acc = {};
         const a = it.acc || {};
-        for (const k of ['wings', 'shoe', 'back', 'front', 'waist', 'neck', 'face', 'handOn', 'handOff', 'shield', 'balloon']) {
+        for (const k of ['wings', 'shoe', 'back', 'front', 'waist', 'neck', 'face', 'handOn', 'handOff', 'shield', 'balloon', 'beard']) {
           if (a[k] > 0) acc[k] = a[k];
         }
         if (!Object.keys(acc).length && prevAcc[it.id]) Object.assign(acc, prevAcc[it.id]);
@@ -574,13 +800,13 @@ if (ONLY.includes('avatar')) {
       }
       next.items = itemMap;
       next.accItems = accMap;
+      if (sets.fullHairHeads) next.fullHairHeads = sets.fullHairHeads;
+      if (sets.hatHairHeads) next.hatHairHeads = sets.hatHairHeads;
       console.log(`armor-data: items=${Object.keys(itemMap).length} accItems=${Object.keys(accMap).length}`);
     } else {
-      console.warn('! 没有 items.json，items/accItems 保持当前配置');
+      console.warn('! 没有 avatar-meta.json 或 items.json，items/accItems 保持当前配置');
     }
 
-    if (sets.fullHairHeads) next.fullHairHeads = sets.fullHairHeads;
-    if (sets.hatHairHeads) next.hatHairHeads = sets.hatHairHeads;
     if (sets.hairCount) next.hairCount = sets.hairCount;
 
     fs.writeFileSync(jsonPath, JSON.stringify(next));

@@ -105,9 +105,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #EADFD9;
-  border-radius: 4px;
+  background: #E8CFDA;
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #739CBF;
+  background: #D9AFC5;
 }

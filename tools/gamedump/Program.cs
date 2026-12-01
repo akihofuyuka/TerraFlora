@@ -57,6 +57,10 @@ public static class Program
         (new Regex("^Player_HairAlt_(\\d+)$"), "hair"),
         (new Regex("^Player_Hair_(\\d+)$"), "hair"),
         (new Regex("^Player_(\\d+)_(\\d+)$"), "avatar"),
+        (new Regex("^Glow_(\\d+)$"), "glow"),
+        (new Regex("^Flame_(\\d+)$"), "glow"),
+        (new Regex("^Extra_(156|300)$"), "misc"),
+        (new Regex("^(noise|Perlin|Ripples)$", RegexOptions.IgnoreCase), "misc"),
         (new Regex("^Buff_(\\d+)$"), "buffs"),
     };
 
@@ -66,7 +70,7 @@ public static class Program
         if (!Directory.Exists(images))
             throw new DirectoryNotFoundException($"找不到 {images}");
 
-        foreach (var dir in new[] { "items", "avatar", "hair", "buffs" })
+        foreach (var dir in new[] { "items", "avatar", "hair", "buffs", "glow", "misc" })
             Directory.CreateDirectory(Path.Combine(outDir, dir));
 
         int ok = 0, skipFormat = 0, skipOther = 0, fail = 0;
@@ -75,7 +79,7 @@ public static class Program
         // 躯干复合贴图在 Images/Armor/ 子目录（Images/Armor/Armor_{n}.xnb）。
         // 注意不要扫 Images/Accessories/：那里有同名 Acc_HandsOn_ 等“合成版”贴图，
         // 与顶层的手部条带贴图重名，会覆盖掉正确文件。
-        var scanDirs = new[] { images, Path.Combine(images, "Armor") };
+        var scanDirs = new[] { images, Path.Combine(images, "Armor"), Path.Combine(images, "Misc") };
         foreach (var scanDir in scanDirs)
         {
             if (!Directory.Exists(scanDir)) continue;

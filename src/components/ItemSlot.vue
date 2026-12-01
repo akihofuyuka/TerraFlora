@@ -273,7 +273,7 @@ onUnmounted(() => {
     <div
       v-if="item.id > 0"
       class="pointer-events-none drop-shadow-[0_2px_3px_rgba(74,63,61,0.14)] select-none"
-      :style="{ ...spriteStyle, imageRendering: 'pixelated' }"
+      :style="spriteStyle"
     ></div>
 
     <!-- 堆叠数量标签 -->
