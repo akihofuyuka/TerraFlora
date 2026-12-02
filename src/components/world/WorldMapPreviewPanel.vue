@@ -1,5 +1,20 @@
+<script lang="ts">
+interface MapPreviewCache {
+  file: File | Blob;
+  revision: number;
+  width: number;
+  height: number;
+  renderMs: number;
+  canvas: HTMLCanvasElement;
+  tileGrid: Uint16Array | null;
+  pngBlob: Blob | null;
+}
+
+let cachedMap: MapPreviewCache | null = null;
+</script>
+
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import {
   Compass,
   Download,
@@ -12,7 +27,10 @@ import {
   describeMapCell,
   renderWorldMap,
   type WldMapPalette,
+  type WldMapRenderResult,
 } from '@/core/wldMapRenderer';
+import WldMapWorker from '@/core/wldMapWorker?worker&inline';
+import type { WldMapWorkerRequest, WldMapWorkerResponse } from '@/core/wldMapWorker';
 import { ensureWorldMapPalette, showToast, store } from '@/store';
 import { exportFile, formatExportToast } from '@/platform/exportFile';
 import { TOWN_NPC_META } from '@/data/worldStyles';
@@ -31,12 +49,13 @@ const p = computed(() => store.worldData?.props ?? null);
 
 const canvasWrapRef = ref<HTMLDivElement | null>(null);
 const canvasRef = ref<HTMLCanvasElement | null>(null);
+const compactCanvasRef = ref<HTMLCanvasElement | null>(null);
 const offscreenCanvas = shallowRef<HTMLCanvasElement | null>(null);
-const previewUrl = ref<string | null>(null);
 const tileGrid = shallowRef<Uint16Array | null>(null);
 const palette = shallowRef<WldMapPalette | null>(null);
 
 const isRendering = ref(false);
+const isExportingPng = ref(false);
 const renderError = ref<string | null>(null);
 const renderMs = ref(0);
 const mapWidth = ref(0);
@@ -64,6 +83,14 @@ const hoverInfo = ref<{
 let rafId = 0;
 let resizeObserver: ResizeObserver | null = null;
 let renderToken = 0;
+let activeWorker: Worker | null = null;
+
+function stopWorker() {
+  if (activeWorker) {
+    activeWorker.terminate();
+    activeWorker = null;
+  }
+}
 
 // 交互指针状态（鼠标拖拽与双指缩放）
 let dragging = false;
@@ -250,24 +277,107 @@ function drawViewport() {
   }
 }
 
+function paintCompactPreview() {
+  const dst = compactCanvasRef.value;
+  const src = offscreenCanvas.value;
+  if (!dst || !src) return;
+  const w = src.width;
+  const h = src.height;
+  const dw = Math.min(w, 1680);
+  const dh = Math.max(1, Math.round((h * dw) / w));
+  if (dst.width !== dw) dst.width = dw;
+  if (dst.height !== dh) dst.height = dh;
+  const ctx = dst.getContext('2d');
+  if (!ctx) return;
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, dw, dh);
+  ctx.drawImage(src, 0, 0, dw, dh);
+}
+
+function renderInWorker(payload: WldMapWorkerRequest): Promise<WldMapRenderResult> {
+  stopWorker();
+  const runSync = () =>
+    renderWorldMap(
+      payload.sec1Bytes,
+      payload.tfiRaw,
+      payload.width,
+      payload.height,
+      payload.surfaceLayer,
+      payload.rockLayer,
+      payload.palette,
+      { skipTileGrid: payload.skipTileGrid }
+    );
+
+  if (props.standalone || typeof Worker === 'undefined') {
+    return Promise.resolve(runSync());
+  }
+
+  return new Promise((resolve) => {
+    try {
+      const worker = new WldMapWorker();
+      activeWorker = worker;
+      worker.onmessage = (ev: MessageEvent<WldMapWorkerResponse>) => {
+        if (activeWorker === worker) activeWorker = null;
+        worker.terminate();
+        resolve(ev.data);
+      };
+      worker.onerror = () => {
+        if (activeWorker === worker) activeWorker = null;
+        worker.terminate();
+        resolve(runSync());
+      };
+      worker.postMessage(payload);
+    } catch {
+      resolve(runSync());
+    }
+  });
+}
+
 async function generatePreview() {
   const file = worldFile.value;
   const w = worldData.value;
   if (!file || !w || !w.canEditProperties || !w.props || w.sectionPointers.length < 3) {
+    if (!file) cachedMap = null;
     return;
   }
+
+  const rev = store.worldTilesRevision;
+  const skipTileGrid = Boolean(props.compact);
+
+  const pal = await ensureWorldMapPalette();
+  if (!pal) {
+    renderError.value = '未能加载小地图配色表（map-palette.min.json）';
+    return;
+  }
+  palette.value = pal;
+
+  if (
+    cachedMap &&
+    cachedMap.file === file &&
+    cachedMap.revision === rev &&
+    (skipTileGrid || cachedMap.tileGrid !== null)
+  ) {
+    offscreenCanvas.value = cachedMap.canvas;
+    tileGrid.value = cachedMap.tileGrid;
+    mapWidth.value = cachedMap.width;
+    mapHeight.value = cachedMap.height;
+    renderMs.value = cachedMap.renderMs;
+    renderError.value = null;
+    isRendering.value = false;
+    await nextTick();
+    if (props.compact) {
+      paintCompactPreview();
+    } else {
+      fitToView();
+    }
+    return;
+  }
+
   const token = ++renderToken;
   isRendering.value = true;
   renderError.value = null;
 
   try {
-    const pal = await ensureWorldMapPalette();
-    if (token !== renderToken) return;
-    if (!pal) {
-      throw new Error('未能加载小地图配色表（map-palette.min.json）');
-    }
-    palette.value = pal;
-
     const sec1Bytes =
       store.worldModifiedTiles ??
       new Uint8Array(await file.slice(w.sectionPointers[1], w.sectionPointers[2]).arrayBuffer());
@@ -275,15 +385,17 @@ async function generatePreview() {
 
     const width = w.maxTilesX ?? w.props.maxTilesX;
     const height = w.maxTilesY ?? w.props.maxTilesY;
-    const rendered = renderWorldMap(
+    const rendered = await renderInWorker({
+      token,
       sec1Bytes,
-      w.rawTileFrameImportant,
+      tfiRaw: w.rawTileFrameImportant,
       width,
       height,
-      w.props.surfaceLayer,
-      w.props.rockLayer,
-      pal
-    );
+      surfaceLayer: w.props.surfaceLayer,
+      rockLayer: w.props.rockLayer,
+      palette: pal,
+      skipTileGrid,
+    });
     if (token !== renderToken) return;
 
     const off = document.createElement('canvas');
@@ -291,23 +403,30 @@ async function generatePreview() {
     off.height = height;
     const offCtx = off.getContext('2d');
     if (!offCtx) throw new Error('浏览器不支持 Canvas 2D');
-    const imgData = new ImageData(new Uint8ClampedArray(rendered.pixels), width, height);
+    const imgData = new ImageData(rendered.pixels as Uint8ClampedArray<ArrayBuffer>, width, height);
     offCtx.putImageData(imgData, 0, 0);
 
+    const grid = rendered.tileGrid.byteLength > 0 ? rendered.tileGrid : null;
+    cachedMap = {
+      file,
+      revision: rev,
+      width,
+      height,
+      renderMs: rendered.renderMs,
+      canvas: off,
+      tileGrid: grid,
+      pngBlob: null,
+    };
+
     offscreenCanvas.value = off;
-    tileGrid.value = rendered.tileGrid;
+    tileGrid.value = grid;
     mapWidth.value = width;
     mapHeight.value = height;
     renderMs.value = rendered.renderMs;
 
+    await nextTick();
     if (props.compact) {
-      off.toBlob((blob) => {
-        if (token !== renderToken) return;
-        revokePreviewUrl();
-        if (blob) {
-          previewUrl.value = URL.createObjectURL(blob);
-        }
-      }, 'image/png');
+      paintCompactPreview();
     } else {
       fitToView();
     }
@@ -473,11 +592,23 @@ function onTouchEnd(e: TouchEvent) {
   }
 }
 
-function exportMapPng() {
+async function exportMapPng() {
   const off = offscreenCanvas.value;
-  if (!off || !worldData.value) return;
-  off.toBlob(async (blob) => {
-    if (!blob) return;
+  if (!off || !worldData.value || isExportingPng.value) return;
+  isExportingPng.value = true;
+  try {
+    let blob = cachedMap?.canvas === off ? cachedMap.pngBlob : null;
+    if (!blob) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      blob = await new Promise<Blob | null>((resolve) => off.toBlob(resolve, 'image/png'));
+      if (blob && cachedMap?.canvas === off) {
+        cachedMap.pngBlob = blob;
+      }
+    }
+    if (!blob) {
+      showToast('地图全景图导出失败');
+      return;
+    }
     const baseName = (worldData.value?.worldName || worldData.value?.fileName || 'world').replace(/\.wld$/i, '');
     const res = await exportFile({
       fileName: `${baseName}_map.png`,
@@ -488,23 +619,26 @@ function exportMapPng() {
     if (!res.cancelled) {
       showToast(formatExportToast('地图全景图', res));
     }
-  }, 'image/png');
-}
-
-function revokePreviewUrl() {
-  if (previewUrl.value) {
-    URL.revokeObjectURL(previewUrl.value);
-    previewUrl.value = null;
+  } finally {
+    isExportingPng.value = false;
   }
 }
+
+watch(compactCanvasRef, (el) => {
+  if (el && offscreenCanvas.value) paintCompactPreview();
+});
 
 watch([showMarkers, showNpcs, showChests, showSigns], () => {
   if (!props.compact) scheduleDraw();
 });
 
 watch(
-  () => [worldFile.value, worldData.value?.worldName, worldData.value?.version, store.worldTilesRevision],
+  () => [worldFile.value, store.worldTilesRevision],
   () => {
+    if (!worldFile.value) {
+      cachedMap = null;
+      return;
+    }
     generatePreview();
   }
 );
@@ -519,9 +653,9 @@ onMounted(() => {
 
 onUnmounted(() => {
   renderToken++;
+  stopWorker();
   if (rafId) cancelAnimationFrame(rafId);
   resizeObserver?.disconnect();
-  revokePreviewUrl();
   offscreenCanvas.value = null;
   tileGrid.value = null;
 });
@@ -547,19 +681,19 @@ onUnmounted(() => {
         variant="secondary"
         size="xs"
         class="h-7 px-2.5 bg-[#F9D6DB]/60 hover:bg-[#F9D6DB] text-[#4A3F3D] border border-[#E598A3]/50 font-semibold text-[11px]"
-        :disabled="!offscreenCanvas || isRendering"
+        :disabled="!offscreenCanvas || isRendering || isExportingPng"
         @click="exportMapPng"
       >
-        <Download class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
-        下载 PNG
+        <Loader2 v-if="isExportingPng" class="w-3.5 h-3.5 mr-1 animate-spin text-[#739CBF]" />
+        <Download v-else class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+        {{ isExportingPng ? '导出中...' : '下载 PNG' }}
       </Button>
     </div>
 
     <div class="relative w-full rounded-lg overflow-hidden border border-[#EADFD9] bg-[#1E2430] min-h-[120px] flex items-center justify-center">
-      <img
-        v-if="previewUrl"
-        :src="previewUrl"
-        :alt="`${worldData.worldName || '世界'} 地图预览`"
+      <canvas
+        v-show="offscreenCanvas"
+        ref="compactCanvasRef"
         class="w-full h-auto max-h-[380px] object-contain block [image-rendering:pixelated]"
       />
       <div
@@ -667,11 +801,12 @@ onUnmounted(() => {
           variant="secondary"
           size="xs"
           class="h-7 px-2.5 bg-[#F9D6DB]/60 hover:bg-[#F9D6DB] text-[#4A3F3D] border border-[#E598A3]/50 font-semibold text-[11px]"
-          :disabled="!offscreenCanvas"
+          :disabled="!offscreenCanvas || isRendering || isExportingPng"
           @click="exportMapPng"
         >
-          <Download class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
-          导出 PNG
+          <Loader2 v-if="isExportingPng" class="w-3.5 h-3.5 mr-1 animate-spin text-[#739CBF]" />
+          <Download v-else class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+          {{ isExportingPng ? '导出中...' : '导出 PNG' }}
         </Button>
       </div>
     </CardHeader>

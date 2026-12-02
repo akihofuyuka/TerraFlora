@@ -507,7 +507,7 @@ async function copyText(text: string, label: string) {
               </div>
             </div>
             <p v-if="!canConvertVersion" class="text-[11px] text-[#8E807C]">
-              仅支持 1.4.4.9 ~ 1.4.6.1 互转，当前版本将原样导出。
+              仅支持 1.4.4.9 ~ 1.4.6.2 互转，当前版本将原样导出。
             </p>
           </div>
 

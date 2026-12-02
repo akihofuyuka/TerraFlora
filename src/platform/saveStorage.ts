@@ -3,12 +3,23 @@ import {
   addCustomSource,
   androidAdapter,
   authorizeAndroidShizuku,
+  consumePendingIncoming,
+  discardIncoming,
   discoverAndroidSources,
+  getAndroidShizukuStatus,
+  importIncomingToDir,
+  listAndroidShizukuDir,
   pickAndroidFolder,
+  readIncomingBytes,
   removeCustomSource,
   saveBuiltInSafSource,
   writeNewSaveInDir,
   type AndroidSaveSource,
+  type ConsumePendingIncomingResult,
+  type ImportIncomingOptions,
+  type ImportIncomingResult,
+  type IncomingSaveInfo,
+  type IncomingSaveKind,
 } from './androidAdapter';
 import { tauriAdapter } from './tauriAdapter';
 import type {
@@ -45,12 +56,25 @@ function isAndroidApp(): boolean {
 }
 
 /** 获取当前运行环境的存储适配器 */
-export type { AndroidSaveSource };
+export type {
+  AndroidSaveSource,
+  ConsumePendingIncomingResult,
+  ImportIncomingOptions,
+  ImportIncomingResult,
+  IncomingSaveInfo,
+  IncomingSaveKind,
+};
 export {
   addCustomSource,
   authorizeAndroidShizuku,
+  consumePendingIncoming,
+  discardIncoming,
   discoverAndroidSources,
+  getAndroidShizukuStatus,
+  importIncomingToDir,
+  listAndroidShizukuDir,
   pickAndroidFolder,
+  readIncomingBytes,
   removeCustomSource,
   saveBuiltInSafSource,
   writeNewSaveInDir,

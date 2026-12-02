@@ -32,6 +32,39 @@ export interface DiscoverAndroidSourcesResult {
   granted: boolean;
 }
 
+export type IncomingSaveKind = SaveKind | 'unknown';
+
+export interface IncomingSaveInfo {
+  id: string;
+  fileName: string;
+  kind: IncomingSaveKind;
+  size: number;
+  headBytes: Uint8Array;
+}
+
+export interface ConsumePendingIncomingResult {
+  hasPending: boolean;
+  info?: IncomingSaveInfo;
+  error?: string;
+}
+
+export interface ImportIncomingOptions {
+  id: string;
+  treeUri: string;
+  fileName: string;
+  conflictMode?: 'auto-rename' | 'overwrite';
+  backup?: boolean;
+  patchMagic?: 'relogic' | 'xindong';
+  magicOffset?: number;
+  bytesOverride?: Uint8Array;
+}
+
+export interface ImportIncomingResult {
+  path: string;
+  name: string;
+  backupPath?: string;
+}
+
 interface StoredCustomSource {
   id: string;
   label: string;
@@ -48,6 +81,11 @@ interface NativeSaveEntry {
 interface SaveStoragePlugin {
   getShizukuStatus(): Promise<{ installed: boolean; running: boolean; granted: boolean }>;
   requestShizukuPermission(): Promise<{ granted: boolean }>;
+  listShizukuDir(options: { path?: string; kind?: SaveKind }): Promise<{
+    path: string;
+    dirs: string[];
+    saveCount: number;
+  }>;
   discoverSaveSources(options: { kind: SaveKind }): Promise<DiscoverAndroidSourcesResult>;
   pickSaveFolder(options?: { initialRelativePath?: string }): Promise<{ cancelled: boolean; uri?: string }>;
   checkFolderAccess(options: { uri: string }): Promise<{ accessible: boolean; transientOffline?: boolean }>;
@@ -83,22 +121,109 @@ interface SaveStoragePlugin {
     category: 'image' | 'json';
     base64: string;
   }): Promise<{ saved: boolean; location: string }>;
+  exitApp(): Promise<void>;
+  consumePendingIncoming(): Promise<{
+    hasPending: boolean;
+    id?: string;
+    fileName?: string;
+    kind?: IncomingSaveKind;
+    size?: number;
+    headBase64?: string;
+    error?: string;
+  }>;
+  readIncomingBytes(options: { id: string }): Promise<{ base64: string }>;
+  importIncomingToDir(options: {
+    id: string;
+    treeUri: string;
+    fileName: string;
+    conflictMode?: 'auto-rename' | 'overwrite';
+    backup?: boolean;
+    patchMagic?: 'relogic' | 'xindong';
+    magicOffset?: number;
+    base64Override?: string;
+  }): Promise<{ path: string; name: string; backupPath?: string }>;
+  discardIncoming(options: { id: string }): Promise<void>;
 }
 
 const SaveStorage = registerPlugin<SaveStoragePlugin>('SaveStorage');
+
+export async function consumePendingIncoming(): Promise<ConsumePendingIncomingResult> {
+  const res = await SaveStorage.consumePendingIncoming();
+  if (!res.hasPending || !res.id) {
+    return { hasPending: false, error: res.error };
+  }
+  return {
+    hasPending: true,
+    info: {
+      id: res.id,
+      fileName: res.fileName || 'save.bin',
+      kind: res.kind || 'unknown',
+      size: res.size ?? 0,
+      headBytes: res.headBase64 ? base64ToUint8(res.headBase64) : new Uint8Array(0),
+    },
+  };
+}
+
+export async function readIncomingBytes(id: string): Promise<Uint8Array> {
+  const { base64 } = await SaveStorage.readIncomingBytes({ id });
+  return base64ToUint8(base64);
+}
+
+export async function importIncomingToDir(
+  options: ImportIncomingOptions
+): Promise<ImportIncomingResult> {
+  return await SaveStorage.importIncomingToDir({
+    id: options.id,
+    treeUri: options.treeUri,
+    fileName: options.fileName,
+    conflictMode: options.conflictMode ?? 'auto-rename',
+    backup: options.backup ?? true,
+    patchMagic: options.patchMagic,
+    magicOffset: options.magicOffset,
+    base64Override: options.bytesOverride ? uint8ToBase64(options.bytesOverride) : undefined,
+  });
+}
+
+export async function discardIncoming(id: string): Promise<void> {
+  try {
+    await SaveStorage.discardIncoming({ id });
+  } catch {
+  }
+}
+
+export async function exitAndroidApp(): Promise<void> {
+  try {
+    await SaveStorage.exitApp();
+  } catch {
+  }
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === 'string' ? reader.result : '';
+      const comma = result.indexOf(',');
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('FileReader failed'));
+    reader.readAsDataURL(blob);
+  });
+}
 
 export async function saveExportFileNative(
   fileName: string,
   mimeType: string,
   category: 'image' | 'json',
-  bytes: Uint8Array
+  data: Blob | Uint8Array
 ): Promise<{ saved: boolean; location: string } | null> {
   try {
+    const base64 = data instanceof Uint8Array ? uint8ToBase64(data) : await blobToBase64(data);
     const res = await SaveStorage.saveExportFile({
       fileName,
       mimeType,
       category,
-      base64: uint8ToBase64(bytes),
+      base64,
     });
     return res?.saved ? res : null;
   } catch {
@@ -239,7 +364,12 @@ export function addCustomSource(kind: SaveKind, path: string): StoredCustomSourc
   const duplicate = existing.find((item) => item.path === path);
   if (duplicate) return duplicate;
 
-  const label = splitSaveDir(path).name || '自定义目录';
+  const parts = splitSaveDir(path);
+  let label = parts.name || '自定义目录';
+  if ((label === 'Players' || label === 'Worlds') && parts.prefix) {
+    const parent = parts.prefix.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
+    if (parent) label = `${parent}/${label}`;
+  }
   const entry: StoredCustomSource = {
     id: `custom:${Date.now().toString(36)}`,
     label,
@@ -278,6 +408,21 @@ function clearBuiltInSafSource(kind: SaveKind, key: 'global' | 'cn') {
   } catch {
     // 忽略存储异常
   }
+}
+
+export async function getAndroidShizukuStatus(): Promise<{
+  installed: boolean;
+  running: boolean;
+  granted: boolean;
+}> {
+  return SaveStorage.getShizukuStatus();
+}
+
+export async function listAndroidShizukuDir(
+  path = '/storage/emulated/0',
+  kind: SaveKind = 'player'
+): Promise<{ path: string; dirs: string[]; saveCount: number }> {
+  return SaveStorage.listShizukuDir({ path, kind });
 }
 
 export async function authorizeAndroidShizuku(): Promise<boolean> {

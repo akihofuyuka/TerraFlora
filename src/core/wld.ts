@@ -2272,7 +2272,7 @@ export function buildEditedWldBlob(
 }
 
 /**
- * 构建修改或跨版本转换后的 .wld 地图文件（支持 1.4.4.9 ~ 1.4.6.1 互转与超版本数据自动清洗）
+ * 构建修改或跨版本转换后的 .wld 地图文件（支持 1.4.4.9 ~ 1.4.6.2 互转与超版本数据自动清洗）
  */
 export async function buildConvertedWldBlob(
   file: Blob,
@@ -2304,7 +2304,7 @@ export async function buildConvertedWldBlob(
     !isWldConvertibleVersion(effectiveVersion)
   ) {
     throw new AppError("FILE_FORMAT", "当前地图版本暂不支持跨版本转换", {
-      suggestion: "目前地图版本转换支持 1.4.4.9 (v279) 至 1.4.6.1 (v329) 之间互转。",
+      suggestion: "目前地图版本转换支持 1.4.4.9 (v279) 至 1.4.6.2 (v329) 之间互转。",
       context: {
         sourceVersion: worldData.version,
         targetVersion: effectiveVersion,

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ExternalLink, Copy, Download } from 'lucide-vue-next';
+import { ExternalLink, Copy, Download, RefreshCw } from 'lucide-vue-next';
 import { showToast } from '@/store';
 import { copyText } from '@/platform/clipboard';
+import { checkAppUpdate, updateState } from '@/platform/updateChecker';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import {
   ANDROID_SIGNING_SHA256,
@@ -29,6 +30,17 @@ const signingFingerprint = ANDROID_SIGNING_SHA256.trim();
 async function handleCopy(text: string, message: string) {
   const ok = await copyText(text, 'TerraFlora');
   showToast(ok ? message : '复制失败，请手动复制');
+}
+
+async function handleCheckUpdate() {
+  const res = await checkAppUpdate();
+  if (res.error) {
+    showToast(res.error);
+  } else if (res.hasUpdate) {
+    showToast(`发现新版本 v${res.latestVersion}`);
+  } else if (res.latestVersion) {
+    showToast(`当前已是最新版本 v${appVersion}`);
+  }
 }
 </script>
 
@@ -71,20 +83,50 @@ async function handleCopy(text: string, message: string) {
     </div>
 
     <section v-if="showDownloads" class="flex flex-col gap-2">
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
         <h3 class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(3123, 15)"></span>
           <span>客户端下载</span>
         </h3>
-        <a
-          :href="RELEASES_LATEST_URL"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-1 text-[11px] font-medium text-[#739CBF] hover:underline"
-        >
-          <span>Releases / SHA256</span>
-          <ExternalLink class="w-3 h-3" />
-        </a>
+        <div class="flex items-center gap-2.5">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#EADFD9] bg-[#FFF7F2] hover:bg-[#EFE7E2] text-[11px] font-medium text-[#4A3F3D] transition-colors cursor-pointer disabled:opacity-60"
+            :disabled="updateState.checking"
+            @click="handleCheckUpdate"
+          >
+            <RefreshCw :class="['w-3 h-3 text-[#739CBF]', updateState.checking && 'animate-spin']" />
+            <span>
+              {{
+                updateState.checking
+                  ? '检查中...'
+                  : updateState.hasUpdate
+                    ? `新版本 v${updateState.latestVersion}`
+                    : updateState.checkedAt > 0 && !updateState.error
+                      ? '已是最新'
+                      : '检查更新'
+              }}
+            </span>
+          </button>
+          <a
+            :href="RELEASES_LATEST_URL"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 text-[11px] font-medium text-[#739CBF] hover:underline"
+          >
+            <span>Releases / SHA256</span>
+            <ExternalLink class="w-3 h-3" />
+          </a>
+        </div>
+      </div>
+
+      <div
+        v-if="updateState.hasUpdate && updateState.latestVersion"
+        class="px-3 py-2 rounded-lg bg-[#F9D6DB]/55 border border-[#E598A3] text-xs text-[#4A3F3D] flex items-center justify-between gap-2 flex-wrap"
+      >
+        <span>
+          检测到新版本 <strong class="font-mono text-[#B84A5A]">v{{ updateState.latestVersion }}</strong>（当前 v{{ appVersion }}），请从下方下载覆盖更新。
+        </span>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

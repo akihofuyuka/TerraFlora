@@ -14,9 +14,9 @@ import {
   Wrench,
 } from 'lucide-vue-next';
 import {
-  closeWldFile,
   exportWldFile,
   loadWldFile,
+  requestCloseWldFile,
   setActiveTool,
   setGuideSubTab,
   showToast,
@@ -157,7 +157,7 @@ function openGuide() {
         <button
           type="button"
           class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FFF7F2] border border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] transition-colors cursor-pointer shrink-0"
-          @click="closeWldFile"
+          @click="requestCloseWldFile"
         >
           <ArrowLeft class="w-3.5 h-3.5 text-[#739CBF]" />
           <span>{{ desktop ? '返回列表' : '返回' }}</span>
