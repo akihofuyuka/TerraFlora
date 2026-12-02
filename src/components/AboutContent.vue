@@ -2,6 +2,7 @@
 import { ExternalLink, Copy, Download, RefreshCw } from 'lucide-vue-next';
 import { showToast } from '@/store';
 import { copyText } from '@/platform/clipboard';
+import { hasNativeLibrary } from '@/platform/saveStorage';
 import { checkAppUpdate, updateState } from '@/platform/updateChecker';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import {
@@ -25,6 +26,7 @@ withDefaults(
 );
 
 const appVersion = __APP_VERSION__;
+const isNativeApp = hasNativeLibrary();
 const signingFingerprint = ANDROID_SIGNING_SHA256.trim();
 
 async function handleCopy(text: string, message: string) {
@@ -90,6 +92,7 @@ async function handleCheckUpdate() {
         </h3>
         <div class="flex items-center gap-2.5">
           <button
+            v-if="isNativeApp"
             type="button"
             class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[#EADFD9] bg-[#FFF7F2] hover:bg-[#EFE7E2] text-[11px] font-medium text-[#4A3F3D] transition-colors cursor-pointer disabled:opacity-60"
             :disabled="updateState.checking"
@@ -121,7 +124,7 @@ async function handleCheckUpdate() {
       </div>
 
       <div
-        v-if="updateState.hasUpdate && updateState.latestVersion"
+        v-if="isNativeApp && updateState.hasUpdate && updateState.latestVersion"
         class="px-3 py-2 rounded-lg bg-[#F9D6DB]/55 border border-[#E598A3] text-xs text-[#4A3F3D] flex items-center justify-between gap-2 flex-wrap"
       >
         <span>
