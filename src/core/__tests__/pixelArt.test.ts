@@ -202,4 +202,88 @@ describe('pixelArt core behaviors', () => {
     expect(res.cells[1]?.material.kind).toBe(gemWall.kind);
     expect(res.cells[1]?.material.id).toBe(155);
   });
+
+  it('caps palette deterministically with maxColors and removes 8-isolated despeckle specks while preserving diagonals', () => {
+    const repo = loadRepo();
+    const paletteColors: Array<[number, number, number]> = [
+      [230, 40, 40],
+      [40, 200, 70],
+      [40, 110, 235],
+      [240, 210, 45],
+      [210, 65, 220],
+      [45, 210, 215],
+      [245, 130, 40],
+      [240, 240, 240],
+      [18, 52, 86], // locked colorOverride
+    ];
+    const rgba = new Uint8ClampedArray(paletteColors.length * 4);
+    paletteColors.forEach(([r, g, b], i) => {
+      rgba[i * 4] = r;
+      rgba[i * 4 + 1] = g;
+      rgba[i * 4 + 2] = b;
+      rgba[i * 4 + 3] = 255;
+    });
+
+    const opts: MatchOptions = {
+      filter: 'all',
+      includePaint: true,
+      algorithm: 'lab',
+      topN: 1,
+      colorOverrides: { '123456': { materialKey: 'tile:1', paintId: 1 } },
+    };
+    const r1 = batchConvertRgba(repo, rgba, paletteColors.length, 1, opts, {
+      dithering: false,
+      skipTransparent: true,
+      maxColors: 3,
+    });
+    const r2 = batchConvertRgba(repo, rgba, paletteColors.length, 1, opts, {
+      dithering: false,
+      skipTransparent: true,
+      maxColors: 3,
+    });
+    expect(r1.cells.map((c) => `${c?.material.kind}:${c?.material.id}:${c?.paintId}`)).toEqual(
+      r2.cells.map((c) => `${c?.material.kind}:${c?.material.id}:${c?.paintId}`)
+    );
+    expect(r1.cells[8]?.material.id).toBe(1);
+    expect(r1.cells[8]?.paintId).toBe(1);
+    const nonLockedBom = r1.bom.filter((b) => !(b.material.id === 1 && b.paintId === 1));
+    expect(nonLockedBom.length).toBeLessThanOrEqual(3);
+
+    // 6x3 grid: left 3x3 has isolated center speck; right 3x3 has 1px red diagonal
+    const bg: [number, number, number] = [40, 110, 235];
+    const fg: [number, number, number] = [230, 40, 40];
+    const grid = new Uint8ClampedArray(6 * 3 * 4);
+    for (let y = 0; y < 3; y++) {
+      for (let x = 0; x < 6; x++) {
+        const isSpeck = x === 1 && y === 1;
+        const isDiag = x >= 3 && x - 3 === y;
+        const [r, g, b] = isSpeck || isDiag ? fg : bg;
+        const idx = (y * 6 + x) * 4;
+        grid[idx] = r;
+        grid[idx + 1] = g;
+        grid[idx + 2] = b;
+        grid[idx + 3] = 255;
+      }
+    }
+
+    const cleanOpts: MatchOptions = { filter: 'all', includePaint: true, algorithm: 'lab', topN: 1 };
+    const noDespeckle = batchConvertRgba(repo, grid, 6, 3, cleanOpts, {
+      dithering: false,
+      skipTransparent: true,
+      despeckle: false,
+    });
+    const withDespeckle = batchConvertRgba(repo, grid, 6, 3, cleanOpts, {
+      dithering: false,
+      skipTransparent: true,
+      despeckle: true,
+    });
+
+    const bgHex = noDespeckle.cells[0]!.hex;
+    const fgHex = noDespeckle.cells[1 * 6 + 1]!.hex;
+    expect(fgHex).not.toBe(bgHex);
+    expect(withDespeckle.cells[1 * 6 + 1]!.hex).toBe(bgHex);
+    expect(withDespeckle.cells[0 * 6 + 3]!.hex).toBe(fgHex);
+    expect(withDespeckle.cells[1 * 6 + 4]!.hex).toBe(fgHex);
+    expect(withDespeckle.cells[2 * 6 + 5]!.hex).toBe(fgHex);
+  });
 });

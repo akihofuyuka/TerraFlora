@@ -1,6 +1,11 @@
 /*! @license AGPL-3.0 | Author: akihofuyuka */
 
 import { samplePixelGridFromRgba, type SampleStyle } from './pixelGrid';
+import {
+  candidateBomKey,
+  despeckleCells,
+  quantizeTerrariaPalette,
+} from './pixelQuantize';
 
 export type { SampleStyle } from './pixelGrid';
 export { samplePixelGridFromRgba } from './pixelGrid';
@@ -837,8 +842,18 @@ export class PixelArtColorIndex {
   readonly algorithm: MatchAlgorithm;
   readonly size: number;
 
-  constructor(repository: MaterialsRepository, options: MatchOptions) {
+  constructor(
+    repository: MaterialsRepository,
+    options: MatchOptions,
+    prebuiltEntries?: PaletteEntry[]
+  ) {
     this.algorithm = options.algorithm;
+    if (prebuiltEntries) {
+      this.size = prebuiltEntries.length;
+      this.root = buildKdTree(prebuiltEntries.slice());
+      return;
+    }
+
     const useLab = options.algorithm === 'lab';
     const excludedSet = toKeySet(options.excludedMaterialKeys);
     const includedSet = toKeySet(options.includedMaterialKeys);
@@ -872,20 +887,50 @@ export class PixelArtColorIndex {
       }
     }
 
-    const entries: PaletteEntry[] = [];
-    for (const candidate of byHex.values()) {
-      const rgb = repository.rgbOf(candidate.hex);
-      const point: [number, number, number] = useLab ? repository.labOf(candidate.hex) : rgb;
-      entries.push({ candidate, rgb, point });
-    }
+    const entries = PixelArtColorIndex.toPaletteEntries(repository, byHex.values(), useLab);
     this.size = entries.length;
     this.root = buildKdTree(entries);
   }
 
-  findClosestRgb(r: number, g: number, b: number): { candidate: MatchCandidate; rgb: RgbTuple } | null {
+  private static toPaletteEntries(
+    repository: MaterialsRepository,
+    candidates: Iterable<MatchCandidate>,
+    useLab: boolean
+  ): PaletteEntry[] {
+    const entries: PaletteEntry[] = [];
+    for (const candidate of candidates) {
+      const rgb = repository.rgbOf(candidate.hex);
+      const point: [number, number, number] = useLab ? repository.labOf(candidate.hex) : rgb;
+      entries.push({ candidate, rgb, point });
+    }
+    return entries;
+  }
+
+  static fromCandidates(
+    repository: MaterialsRepository,
+    candidates: MatchCandidate[],
+    algorithm: MatchAlgorithm
+  ): PixelArtColorIndex {
+    const useLab = algorithm === 'lab';
+    const byHex = new Map<string, MatchCandidate>();
+    for (const c of candidates) {
+      const existing = byHex.get(c.hex);
+      if (existing && (existing.paintId === 0 || (c.paintId !== 0 && existing.paintId <= c.paintId))) {
+        continue;
+      }
+      byHex.set(c.hex, { ...c, distance: 0, similarity: 1 });
+    }
+    const entries = PixelArtColorIndex.toPaletteEntries(repository, byHex.values(), useLab);
+    return new PixelArtColorIndex(
+      repository,
+      { filter: 'all', includePaint: true, algorithm, topN: 1 },
+      entries
+    );
+  }
+
+  findClosestPoint(p0: number, p1: number, p2: number): { candidate: MatchCandidate; rgb: RgbTuple } | null {
     if (!this.root) return null;
-    const target: [number, number, number] =
-      this.algorithm === 'lab' ? rgbToLab([r, g, b]) : [r, g, b];
+    const target: [number, number, number] = [p0, p1, p2];
 
     let bestEntry: PaletteEntry = this.root.entry;
     let bestDistSq = Infinity;
@@ -916,6 +961,15 @@ export class PixelArtColorIndex {
     search(this.root);
     return { candidate: bestEntry.candidate, rgb: bestEntry.rgb };
   }
+
+  findClosestRgb(r: number, g: number, b: number): { candidate: MatchCandidate; rgb: RgbTuple } | null {
+    if (!this.root) return null;
+    if (this.algorithm === 'lab') {
+      const [l, a, bb] = rgbToLab([r, g, b]);
+      return this.findClosestPoint(l, a, bb);
+    }
+    return this.findClosestPoint(r, g, b);
+  }
 }
 
 /* ==================== 全图批量转换 + Floyd-Steinberg 抖动 + 材料清单 ==================== */
@@ -923,6 +977,8 @@ export class PixelArtColorIndex {
 export interface BatchConvertOptions {
   dithering: boolean;
   skipTransparent: boolean;
+  maxColors?: number | null;
+  despeckle?: boolean;
   bgRgb?: RgbTuple;
 }
 
@@ -1016,11 +1072,31 @@ export function batchConvertRgba(
     origRgbInt[i] = (ir << 16) | (ig << 8) | ib;
   }
 
+  let activeIndex = index;
+  const rawMaxColors = batchOptions.maxColors;
+  if (
+    typeof rawMaxColors === 'number' &&
+    Number.isFinite(rawMaxColors) &&
+    rawMaxColors >= 2 &&
+    index.size > rawMaxColors
+  ) {
+    const limited = quantizeTerrariaPalette(
+      workRgb,
+      origRgbInt,
+      isTransparent,
+      totalCells,
+      overrideByRgbInt,
+      index,
+      matchOptions.algorithm,
+      Math.floor(rawMaxColors)
+    );
+    if (limited.length > 0) {
+      activeIndex = PixelArtColorIndex.fromCandidates(repository, limited, matchOptions.algorithm);
+    }
+  }
+
   const lookupCache = new Map<number, { candidate: MatchCandidate; rgb: RgbTuple }>();
-  const bomMap = new Map<string, BomEntry>();
-  let filledCells = 0;
-  let skippedCells = 0;
-  let paintedCells = 0;
+  const isLocked = new Uint8Array(totalCells);
 
   const diffuse = (nx: number, ny: number, factor: number, er: number, eg: number, eb: number) => {
     if (nx < 0 || nx >= columns || ny < 0 || ny >= rows) return;
@@ -1035,17 +1111,14 @@ export function batchConvertRgba(
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < columns; col++) {
       const idx = row * columns + col;
-      const p4 = idx * 4;
       if (isTransparent[idx]) {
-        skippedCells++;
-        previewRgba[p4] = 0;
-        previewRgba[p4 + 1] = 0;
-        previewRgba[p4 + 2] = 0;
-        previewRgba[p4 + 3] = 0;
         continue;
       }
 
       const locked = overrideByRgbInt.size > 0 ? overrideByRgbInt.get(origRgbInt[idx]) : undefined;
+      if (locked) {
+        isLocked[idx] = 1;
+      }
       let hit: { candidate: MatchCandidate; rgb: RgbTuple } | undefined = locked;
       let r = 0;
       let g = 0;
@@ -1060,13 +1133,8 @@ export function batchConvertRgba(
         const rgbKey = (r << 16) | (g << 8) | b;
         hit = lookupCache.get(rgbKey);
         if (!hit) {
-          const res = index.findClosestRgb(r, g, b);
+          const res = activeIndex.findClosestRgb(r, g, b);
           if (!res) {
-            skippedCells++;
-            previewRgba[p4] = 0;
-            previewRgba[p4 + 1] = 0;
-            previewRgba[p4 + 2] = 0;
-            previewRgba[p4 + 3] = 0;
             continue;
           }
           hit = res;
@@ -1076,29 +1144,6 @@ export function batchConvertRgba(
 
       const { candidate, rgb } = hit;
       cells[idx] = candidate;
-      filledCells++;
-      if (candidate.paintId > 0) paintedCells++;
-
-      previewRgba[p4] = rgb[0];
-      previewRgba[p4 + 1] = rgb[1];
-      previewRgba[p4 + 2] = rgb[2];
-      previewRgba[p4 + 3] = 255;
-
-      const bomKey = `${candidate.material.kind}:${candidate.material.id}:${candidate.paintId}`;
-      const existingBom = bomMap.get(bomKey);
-      if (existingBom) {
-        existingBom.count++;
-      } else {
-        bomMap.set(bomKey, {
-          key: bomKey,
-          material: candidate.material,
-          paintId: candidate.paintId,
-          paintName: candidate.paintName,
-          paintItemId: candidate.paintItemId,
-          hex: candidate.hex,
-          count: 1,
-        });
-      }
 
       // 锁定色跳过误差扩散
       if (!locked && batchOptions.dithering) {
@@ -1110,6 +1155,53 @@ export function batchConvertRgba(
         diffuse(col, row + 1, 5 / 16, er, eg, eb);
         diffuse(col + 1, row + 1, 1 / 16, er, eg, eb);
       }
+    }
+  }
+
+  if (batchOptions.despeckle && !batchOptions.dithering) {
+    despeckleCells(cells, isLocked, columns, rows);
+  }
+
+  const bomMap = new Map<string, BomEntry>();
+  let filledCells = 0;
+  let skippedCells = 0;
+  let paintedCells = 0;
+
+  for (let idx = 0; idx < totalCells; idx++) {
+    const candidate = cells[idx];
+    const p4 = idx * 4;
+    if (!candidate) {
+      skippedCells++;
+      previewRgba[p4] = 0;
+      previewRgba[p4 + 1] = 0;
+      previewRgba[p4 + 2] = 0;
+      previewRgba[p4 + 3] = 0;
+      continue;
+    }
+
+    const rgb = repository.rgbOf(candidate.hex);
+    filledCells++;
+    if (candidate.paintId > 0) paintedCells++;
+
+    previewRgba[p4] = rgb[0];
+    previewRgba[p4 + 1] = rgb[1];
+    previewRgba[p4 + 2] = rgb[2];
+    previewRgba[p4 + 3] = 255;
+
+    const bomKey = candidateBomKey(candidate);
+    const existingBom = bomMap.get(bomKey);
+    if (existingBom) {
+      existingBom.count++;
+    } else {
+      bomMap.set(bomKey, {
+        key: bomKey,
+        material: candidate.material,
+        paintId: candidate.paintId,
+        paintName: candidate.paintName,
+        paintItemId: candidate.paintItemId,
+        hex: candidate.hex,
+        count: 1,
+      });
     }
   }
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { Ban, Copy, Download, PackagePlus, Plus, Sparkles, Star, X } from 'lucide-vue-next';
+import { computed, onUnmounted, ref, watch } from 'vue';
+import { Ban, ChevronDown, ChevronUp, Copy, Download, PackagePlus, Plus, Star, X } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -29,18 +29,88 @@ const props = defineProps<{
   tagCounts: TagCounts;
   dithering: boolean;
   skipTransparent: boolean;
-  previewLayer: 'converted' | 'original';
+  maxColors: number | null;
+  despeckle: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'update:options', value: MatchOptions): void;
   (e: 'update:dithering', value: boolean): void;
   (e: 'update:skipTransparent', value: boolean): void;
-  (e: 'update:previewLayer', value: 'converted' | 'original'): void;
+  (e: 'update:maxColors', value: number | null): void;
+  (e: 'update:despeckle', value: boolean): void;
 }>();
 
 const exportingBlueprint = ref(false);
-const topExtractCount = ref(12);
+const showDetails = ref(false);
+const MAX_PLR_STACK = 2_147_483_647;
+
+const colorLimitPresets: Array<number | null> = [null, 8, 16, 24, 32, 64];
+const customMaxColorsText = ref('');
+let colorLimitTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearColorLimitTimer() {
+  if (colorLimitTimer !== null) {
+    clearTimeout(colorLimitTimer);
+    colorLimitTimer = null;
+  }
+}
+
+watch(
+  () => props.maxColors,
+  (val) => {
+    if (val == null) {
+      customMaxColorsText.value = '';
+    }
+  }
+);
+
+onUnmounted(() => {
+  clearColorLimitTimer();
+});
+
+function selectColorLimitPreset(preset: number | null) {
+  clearColorLimitTimer();
+  customMaxColorsText.value = '';
+  emit('update:maxColors', preset);
+}
+
+function commitCustomColorLimit(normalizeText = false) {
+  clearColorLimitTimer();
+  const raw = customMaxColorsText.value.trim();
+  if (!raw) {
+    emit('update:maxColors', null);
+    return;
+  }
+  const parsed = Number.parseInt(raw, 10);
+  if (Number.isNaN(parsed)) {
+    customMaxColorsText.value = '';
+    emit('update:maxColors', null);
+    return;
+  }
+  const clamped = Math.max(2, Math.min(256, parsed));
+  if (normalizeText) {
+    customMaxColorsText.value = String(clamped);
+  }
+  emit('update:maxColors', clamped);
+}
+
+function onCustomColorInput(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const clean = input.value.replace(/\D/g, '').slice(0, 3);
+  customMaxColorsText.value = clean;
+  if (input.value !== clean) {
+    input.value = clean;
+  }
+  clearColorLimitTimer();
+  if (!clean) {
+    emit('update:maxColors', null);
+    return;
+  }
+  colorLimitTimer = setTimeout(() => {
+    commitCustomColorLimit(false);
+  }, 180);
+}
 
 interface PaintSummary {
   paintId: number;
@@ -89,22 +159,7 @@ function getEmptyPlayerSlots(): Array<{ id: number; stack: number; prefix: numbe
 
 const availableEmptySlotCount = computed(() => getEmptyPlayerSlots().length);
 
-function formatStacks(count: number, itemId: number): string {
-  const maxStack = store.itemsMap.get(itemId)?.stack ?? 9999;
-  if (count <= maxStack) return `${count} 个`;
-  const stacks = Math.floor(count / maxStack);
-  const rem = count % maxStack;
-  return rem > 0 ? `${count} 个（${stacks}组 + ${rem}）` : `${count} 个（${stacks}组）`;
-}
-
 const includedSet = computed(() => new Set(normalizeKeyList(props.options.includedMaterialKeys)));
-const distinctBomMaterialCount = computed(() => {
-  const keys = new Set<string>();
-  for (const entry of props.result.bom) {
-    keys.add(materialKey(entry.material));
-  }
-  return keys.size;
-});
 
 function excludeBomMaterial(entry: BomEntry) {
   const key = materialKey(entry.material);
@@ -128,24 +183,6 @@ function toggleIncludeBom(entry: BomEntry) {
       ? `已将 ${entry.material.name} 加入自选清单（共 ${next.length} 项）`
       : `已将 ${entry.material.name} 移出自选清单`
   );
-}
-
-function focusTopBomAsInclude() {
-  const maxCount = Math.max(1, distinctBomMaterialCount.value);
-  const limit = Math.max(1, Math.min(maxCount, Math.floor(Number(topExtractCount.value) || 12)));
-  topExtractCount.value = limit;
-  const keys = new Set<string>();
-  for (const entry of props.result.bom) {
-    keys.add(materialKey(entry.material));
-    if (keys.size >= limit) break;
-  }
-  const next = Array.from(keys);
-  emit('update:options', {
-    ...props.options,
-    filterMode: 'include',
-    includedMaterialKeys: next,
-  });
-  showToast(`已将用量前 ${next.length} 种材料设为自选清单并重算整图`);
 }
 
 async function copyBomText() {
@@ -218,108 +255,128 @@ function grantMaterialsToPlayer() {
 
   const emptySlots = getEmptyPlayerSlots();
   let slotCursor = 0;
-  let placedStacks = 0;
-  let overflowStacks = 0;
+  let placedSlots = 0;
+  let overflowSlots = 0;
 
   for (const [itemId, totalCount] of itemCounts.entries()) {
-    const maxStack = store.itemsMap.get(itemId)?.stack ?? 9999;
     let remaining = totalCount;
     while (remaining > 0) {
-      const amt = Math.min(remaining, maxStack);
+      const amt = Math.min(remaining, MAX_PLR_STACK);
       remaining -= amt;
       if (slotCursor < emptySlots.length) {
         emptySlots[slotCursor].id = itemId;
         emptySlots[slotCursor].stack = amt;
         emptySlots[slotCursor].prefix = 0;
         slotCursor++;
-        placedStacks++;
+        placedSlots++;
       } else {
-        overflowStacks++;
+        overflowSlots++;
       }
     }
   }
 
-  if (placedStacks > 0) {
+  if (placedSlots > 0) {
     store.isModified = true;
   }
 
-  if (placedStacks === 0) {
+  if (placedSlots === 0) {
     showToast('当前角色背包与仓库已满，未能放入材料');
-  } else if (overflowStacks > 0) {
-    showToast(`已向「${player.name}」放入 ${placedStacks} 组材料，另有 ${overflowStacks} 组因空间不足未放入`);
+  } else if (overflowSlots > 0) {
+    showToast(`已向「${player.name}」放入 ${placedSlots} 格材料，另有 ${overflowSlots} 项因空位不足未放入`);
   } else {
-    showToast(`已向「${player.name}」背包与仓库放入全部 ${placedStacks} 组材料！`);
+    showToast(`已向「${player.name}」背包与仓库放入全部 ${placedSlots} 种材料（单格直写）！`);
   }
 }
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
-    <!-- 区块 1：预览控制与材料筛选 -->
+    <!-- 区块 1：画面调节与材料范围 -->
     <Card class="border-[#EADFD9]">
       <CardHeader class="p-3.5 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(1071, 14)"></span>
-          <span>预览与筛选控制</span>
+          <span>画面调节与材料范围</span>
         </CardTitle>
       </CardHeader>
-      <CardContent class="p-3.5 pt-0 flex flex-col gap-3">
-        <div class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-2.5 flex items-center justify-between gap-2.5 flex-wrap">
-          <!-- 原图 / 实景预览切换 -->
+      <CardContent class="p-3.5 pt-0 flex flex-col gap-2.5">
+        <!-- 限制配色数量 -->
+        <div class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs font-bold text-[#4A3F3D]">画布显示</span>
-            <div class="flex items-center bg-white border border-[#EADFD9] rounded-lg p-0.5 gap-0.5">
+            <span class="text-[11px] font-semibold text-[#8E807C]">限制配色数</span>
+            <div class="flex items-center bg-white border border-[#EADFD9] rounded-lg p-0.5 gap-0.5 flex-wrap">
               <button
+                v-for="preset in colorLimitPresets"
+                :key="preset === null ? 'unlimited' : preset"
                 type="button"
                 :class="[
-                  'px-2.5 py-1 rounded-md text-xs transition-all cursor-pointer select-none border',
-                  previewLayer === 'converted'
+                  'px-2 py-1 rounded-md text-[11px] transition-all cursor-pointer select-none border font-mono',
+                  maxColors === preset && !customMaxColorsText
                     ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
                     : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]'
                 ]"
-                @click="emit('update:previewLayer', 'converted')"
+                @click="selectColorLimitPreset(preset)"
               >
-                泰拉实景效果
-              </button>
-              <button
-                type="button"
-                :class="[
-                  'px-2.5 py-1 rounded-md text-xs transition-all cursor-pointer select-none border',
-                  previewLayer === 'original'
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                    : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]'
-                ]"
-                @click="emit('update:previewLayer', 'original')"
-              >
-                原图对比
+                {{ preset === null ? '不限' : preset }}
               </button>
             </div>
           </div>
 
-          <!-- 抖动与透明开关 -->
-          <div class="flex items-center gap-3.5 flex-wrap">
-            <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#4A3F3D]">
-              <Switch
-                :checked="dithering"
-                @update:checked="emit('update:dithering', $event)"
-              />
-              <span>颜色抖动 (Dithering)</span>
-            </label>
-
-            <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#4A3F3D]">
-              <Switch
-                :checked="skipTransparent"
-                @update:checked="emit('update:skipTransparent', $event)"
-              />
-              <span>跳过透明格</span>
-            </label>
+          <div class="flex items-center gap-1.5">
+            <input
+              :value="customMaxColorsText"
+              type="text"
+              inputmode="numeric"
+              placeholder="自定义"
+              title="输入 2~256 自定义颜色上限，留空即不限"
+              class="w-16 h-7 text-center font-mono text-[11px] font-semibold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none focus:border-[#739CBF] placeholder:text-[#A89A96]"
+              @input="onCustomColorInput"
+              @keydown.enter="commitCustomColorLimit(true)"
+              @blur="commitCustomColorLimit(true)"
+            />
+            <span class="text-[11px] text-[#8E807C]">种</span>
           </div>
+        </div>
+
+        <!-- 抖动、去杂点与透明开关 -->
+        <div class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl px-2.5 py-2 flex items-center gap-3.5 flex-wrap">
+          <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#4A3F3D]">
+            <Switch
+              :checked="dithering"
+              @update:checked="emit('update:dithering', $event)"
+            />
+            <span>颜色抖动</span>
+          </label>
+
+          <label
+            :class="[
+              'flex items-center gap-2 text-xs font-semibold',
+              dithering ? 'opacity-50 cursor-not-allowed text-[#8E807C]' : 'cursor-pointer text-[#4A3F3D]'
+            ]"
+            :title="dithering ? '开启颜色抖动时自动跳过，避免破坏抖动纹理' : '清除 8 邻域完全孤立的 1×1 单格杂点'"
+          >
+            <Switch
+              :checked="despeckle"
+              :disabled="dithering"
+              @update:checked="emit('update:despeckle', $event)"
+            />
+            <span>去孤立杂点</span>
+          </label>
+
+          <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#4A3F3D]">
+            <Switch
+              :checked="skipTransparent"
+              @update:checked="emit('update:skipTransparent', $event)"
+            />
+            <span>跳过透明格</span>
+          </label>
         </div>
 
         <PixelArtFilterBar
           :options="options"
           :tag-counts="tagCounts"
           :repository="repository"
+          collapsible
           @update:options="emit('update:options', $event)"
         />
       </CardContent>
@@ -334,14 +391,8 @@ function grantMaterialsToPlayer() {
             <span>导出与材料清单</span>
           </CardTitle>
           <div class="text-[11px] flex items-center gap-1.5 flex-wrap">
-            <span class="px-2 py-0.5 rounded-md bg-[#F9D6DB]/45 border border-[#E598A3]/50 text-[#4A3F3D] font-semibold">
-              已填充 {{ result.filledCells.toLocaleString() }} 格
-            </span>
             <span class="px-2 py-0.5 rounded-md bg-[#FFF7F2] border border-[#EADFD9] text-[#4A3F3D] font-semibold">
-              {{ result.bom.length }} 种材料
-            </span>
-            <span v-if="result.paintedCells > 0" class="px-2 py-0.5 rounded-md bg-[#EEF4F9] border border-[#C4D6E5] text-[#2F658D] font-semibold">
-              耗漆 {{ result.paintedCells.toLocaleString() }} 桶
+              {{ result.bom.length }} 种配色
             </span>
             <span class="text-[#8E807C] font-mono">{{ result.durationMs }}ms</span>
           </div>
@@ -395,166 +446,155 @@ function grantMaterialsToPlayer() {
           </Button>
         </div>
 
-        <!-- 油漆汇总条 -->
-        <div v-if="paintSummaries.length > 0" class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-2.5 flex flex-col gap-1.5">
-          <div class="text-[11px] font-bold text-[#4A3F3D]">油漆消耗汇总</div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <div
-              v-for="p in paintSummaries"
-              :key="p.paintId"
-              class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-[#EADFD9] text-xs"
-            >
-              <span :style="getItemSpriteStyle(p.paintItemId, 16)"></span>
-              <span class="font-semibold text-[#4A3F3D]">{{ p.paintName }}</span>
-              <span class="font-mono text-[#2F658D] font-bold">×{{ p.count }}</span>
-            </div>
-          </div>
+        <!-- 折叠材料与油漆明细（平时隐藏，需要屏蔽或核对再展开） -->
+        <div
+          v-if="result.bom.length === 0"
+          class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl py-6 px-4 text-center text-xs text-[#8E807C] flex flex-col items-center gap-2"
+        >
+          <span>
+            {{
+              (options.filterMode ?? 'exclude') === 'include' && includedSet.size === 0
+                ? '当前「自选」清单为空，请在上方「材料范围 → 筛选 → 管理清单」添加材料。'
+                : '当前筛选条件下无可用材料输出。'
+            }}
+          </span>
+          <button
+            v-if="(options.filterMode ?? 'exclude') === 'include'"
+            type="button"
+            class="text-[11px] px-2.5 py-1 rounded-lg bg-white border border-[#EADFD9] text-[#4A3F3D] font-semibold hover:bg-[#F9D6DB]/40 cursor-pointer"
+            @click="emit('update:options', { ...options, filterMode: 'exclude' })"
+          >
+            切回全库
+          </button>
         </div>
 
-        <!-- 方块/墙壁材料统计清单 -->
-        <div class="flex flex-col gap-2">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-xs font-bold text-[#4A3F3D]">材料采购清单</span>
-            <div class="flex items-center gap-2 flex-wrap">
-              <div
-                v-if="(options.filterMode ?? 'exclude') === 'exclude' && distinctBomMaterialCount > 1"
-                class="inline-flex items-center gap-1 rounded-lg bg-[#FFF7F2] border border-[#C4D6E5] p-0.5 pl-2 text-[11px] text-[#4A3F3D]"
-              >
-                <span>提取前</span>
-                <input
-                  v-model.number="topExtractCount"
-                  type="number"
-                  min="1"
-                  :max="Math.max(1, distinctBomMaterialCount)"
-                  class="w-11 h-5.5 text-center font-mono text-[11px] font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none focus:border-[#739CBF]"
-                  @keydown.enter="focusTopBomAsInclude"
-                />
-                <span>种</span>
-                <button
-                  type="button"
-                  class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[#EEF4F9] text-[#2F658D] font-semibold hover:bg-[#DCE9F4] cursor-pointer transition-colors"
-                  title="提取当前用量最高的指定数量主要材料，切换为只用自选模式重算整图"
-                  @click="focusTopBomAsInclude"
+        <template v-else>
+          <button
+            type="button"
+            class="w-full flex items-center justify-between gap-2 bg-[#FFF7F2] border border-[#EADFD9] hover:border-[#C4D6E5] rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer select-none"
+            @click="showDetails = !showDetails"
+          >
+            <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+              <span class="text-[11px] font-semibold text-[#8E807C]">材料与油漆明细</span>
+              <span class="text-xs font-bold text-[#4A3F3D]">
+                {{ result.bom.length }} 种配色
+                <template v-if="paintSummaries.length > 0">· {{ paintSummaries.length }} 种油漆</template>
+              </span>
+            </div>
+            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F658D] shrink-0">
+              <span>{{ showDetails ? '收起' : '展开查看 / 屏蔽' }}</span>
+              <ChevronUp v-if="showDetails" class="w-3.5 h-3.5" />
+              <ChevronDown v-else class="w-3.5 h-3.5" />
+            </span>
+          </button>
+
+          <div v-if="showDetails" class="flex flex-col gap-2.5">
+            <!-- 油漆汇总条 -->
+            <div v-if="paintSummaries.length > 0" class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-2.5 flex flex-col gap-1.5">
+              <div class="text-[11px] font-bold text-[#4A3F3D]">油漆消耗汇总</div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <div
+                  v-for="p in paintSummaries"
+                  :key="p.paintId"
+                  class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-[#EADFD9] text-xs"
                 >
-                  <Sparkles class="w-3 h-3" />
-                  <span>入自选重算</span>
-                </button>
+                  <span :style="getItemSpriteStyle(p.paintItemId, 16)"></span>
+                  <span class="font-semibold text-[#4A3F3D]">{{ p.paintName }}</span>
+                  <span class="font-mono text-[#2F658D] font-bold">×{{ p.count.toLocaleString() }}</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div
-            v-if="result.bom.length === 0"
-            class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl py-8 px-4 text-center text-xs text-[#8E807C] flex flex-col items-center gap-2"
-          >
-            <span>
-              {{
-                (options.filterMode ?? 'exclude') === 'include' && includedSet.size === 0
-                  ? '当前「自选」清单为空，请点击「管理清单」或「色号映射」添加材料。'
-                  : '当前筛选条件下无可用材料输出。'
-              }}
-            </span>
-            <button
-              v-if="(options.filterMode ?? 'exclude') === 'include'"
-              type="button"
-              class="text-[11px] px-2.5 py-1 rounded-lg bg-white border border-[#EADFD9] text-[#4A3F3D] font-semibold hover:bg-[#F9D6DB]/40 cursor-pointer"
-              @click="emit('update:options', { ...options, filterMode: 'exclude' })"
-            >
-              切回全库
-            </button>
-          </div>
-
-          <div
-            v-else
-            class="bg-white border border-[#EADFD9] rounded-xl divide-y divide-[#EADFD9]/70 max-h-[400px] overflow-y-auto"
-          >
-            <div
-              v-for="b in result.bom"
-              :key="b.key"
-              class="px-3 py-2 flex items-center gap-2.5 hover:bg-[#FFF7F2] transition-colors"
-            >
+            <!-- 方块/墙壁材料清单 -->
+            <div class="bg-white border border-[#EADFD9] rounded-xl divide-y divide-[#EADFD9]/70 max-h-[360px] overflow-y-auto">
               <div
-                class="w-6 h-6 rounded-lg border border-[#EADFD9] shrink-0"
-                :style="{ backgroundColor: `#${b.hex}` }"
-              ></div>
+                v-for="b in result.bom"
+                :key="b.key"
+                class="px-3 py-2 flex items-center gap-2.5 hover:bg-[#FFF7F2] transition-colors"
+              >
+                <div
+                  class="w-6 h-6 rounded-lg border border-[#EADFD9] shrink-0"
+                  :style="{ backgroundColor: `#${b.hex}` }"
+                ></div>
 
-              <div class="relative w-8 h-8 rounded-lg bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
-                <span :style="getItemSpriteStyle(b.material.itemId, 24)"></span>
-                <span
-                  v-if="b.paintItemId"
-                  class="absolute -bottom-1 -right-1 w-4 h-4 rounded-md bg-white border border-[#EADFD9] flex items-center justify-center shadow-2xs"
-                  :title="b.paintName"
-                >
-                  <span :style="getItemSpriteStyle(b.paintItemId, 12)"></span>
-                </span>
-              </div>
-
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-xs font-bold text-[#4A3F3D] truncate">{{ b.material.name }}</span>
+                <div class="relative w-8 h-8 rounded-lg bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
+                  <span :style="getItemSpriteStyle(b.material.itemId, 24)"></span>
                   <span
-                    :class="[
-                      'text-[10px] px-1.5 py-0 rounded font-semibold border',
-                      b.material.kind === 'tile'
-                        ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                        : 'bg-[#F9D6DB]/60 text-[#4A3F3D] border-[#E598A3]/50'
-                    ]"
+                    v-if="b.paintItemId"
+                    class="absolute -bottom-1 -right-1 w-4 h-4 rounded-md bg-white border border-[#EADFD9] flex items-center justify-center shadow-2xs"
+                    :title="b.paintName"
                   >
-                    {{ b.material.kind === 'tile' ? '方块' : '墙壁' }}
+                    <span :style="getItemSpriteStyle(b.paintItemId, 12)"></span>
                   </span>
                 </div>
-                <div class="text-[11px] font-mono text-[#5E504D] mt-0.5 truncate">
-                  物品ID {{ b.material.itemId }}-{{ b.paintName }}-#{{ b.hex }}
+
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-bold text-[#4A3F3D] truncate">{{ b.material.name }}</span>
+                    <span
+                      :class="[
+                        'text-[10px] px-1.5 py-0 rounded font-semibold border',
+                        b.material.kind === 'tile'
+                          ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
+                          : 'bg-[#F9D6DB]/60 text-[#4A3F3D] border-[#E598A3]/50'
+                      ]"
+                    >
+                      {{ b.material.kind === 'tile' ? '方块' : '墙壁' }}
+                    </span>
+                  </div>
+                  <div class="text-[11px] font-mono text-[#5E504D] mt-0.5 truncate">
+                    物品ID {{ b.material.itemId }}-{{ b.paintName }}-#{{ b.hex }}
+                  </div>
                 </div>
-              </div>
 
-              <div class="text-right shrink-0">
-                <div class="text-xs font-bold font-mono text-[#4A3F3D] tabular-nums">
-                  {{ formatStacks(b.count, b.material.itemId) }}
+                <div class="text-right shrink-0">
+                  <div class="text-xs font-bold font-mono text-[#4A3F3D] tabular-nums">
+                    {{ b.count.toLocaleString() }} 个
+                  </div>
                 </div>
-              </div>
-
-              <button
-                v-if="(options.filterMode ?? 'exclude') === 'include'"
-                type="button"
-                class="p-1.5 rounded-lg text-[#8E807C] hover:text-[#B84A5A] hover:bg-[#FDECEF] transition-colors cursor-pointer shrink-0"
-                title="从自选清单移出并重算整图"
-                @click="toggleIncludeBom(b)"
-              >
-                <X class="w-3.5 h-3.5" />
-              </button>
-
-              <template v-else>
-                <button
-                  type="button"
-                  :class="[
-                    'p-1.5 rounded-lg transition-colors cursor-pointer shrink-0',
-                    includedSet.has(materialKey(b.material))
-                      ? 'bg-[#EEF4F9] text-[#2F658D] hover:bg-[#FDECEF] hover:text-[#B84A5A]'
-                      : 'text-[#8E807C] hover:text-[#2F658D] hover:bg-[#EEF4F9]'
-                  ]"
-                  :title="includedSet.has(materialKey(b.material)) ? '已在自选清单（点击取消）' : '加入自选清单'"
-                  @click="toggleIncludeBom(b)"
-                >
-                  <Star
-                    v-if="includedSet.has(materialKey(b.material))"
-                    class="w-3.5 h-3.5 fill-current"
-                  />
-                  <Plus v-else class="w-3.5 h-3.5" />
-                </button>
 
                 <button
+                  v-if="(options.filterMode ?? 'exclude') === 'include'"
                   type="button"
                   class="p-1.5 rounded-lg text-[#8E807C] hover:text-[#B84A5A] hover:bg-[#FDECEF] transition-colors cursor-pointer shrink-0"
-                  title="屏蔽此材料并重新生成整图"
-                  @click="excludeBomMaterial(b)"
+                  title="从自选清单移出并重算整图"
+                  @click="toggleIncludeBom(b)"
                 >
-                  <Ban class="w-3.5 h-3.5" />
+                  <X class="w-3.5 h-3.5" />
                 </button>
-              </template>
+
+                <template v-else>
+                  <button
+                    type="button"
+                    :class="[
+                      'p-1.5 rounded-lg transition-colors cursor-pointer shrink-0',
+                      includedSet.has(materialKey(b.material))
+                        ? 'bg-[#EEF4F9] text-[#2F658D] hover:bg-[#FDECEF] hover:text-[#B84A5A]'
+                        : 'text-[#8E807C] hover:text-[#2F658D] hover:bg-[#EEF4F9]'
+                    ]"
+                    :title="includedSet.has(materialKey(b.material)) ? '已在自选清单（点击取消）' : '加入自选清单'"
+                    @click="toggleIncludeBom(b)"
+                  >
+                    <Star
+                      v-if="includedSet.has(materialKey(b.material))"
+                      class="w-3.5 h-3.5 fill-current"
+                    />
+                    <Plus v-else class="w-3.5 h-3.5" />
+                  </button>
+
+                  <button
+                    type="button"
+                    class="p-1.5 rounded-lg text-[#8E807C] hover:text-[#B84A5A] hover:bg-[#FDECEF] transition-colors cursor-pointer shrink-0"
+                    title="屏蔽此材料并重新生成整图"
+                    @click="excludeBomMaterial(b)"
+                  >
+                    <Ban class="w-3.5 h-3.5" />
+                  </button>
+                </template>
+              </div>
             </div>
           </div>
-        </div>
+        </template>
       </CardContent>
     </Card>
   </div>

@@ -28,11 +28,13 @@ const props = withDefaults(
     detail?: string;
     transparentHint?: boolean;
     maxListHeightClass?: string;
+    collapsibleFilter?: boolean;
   }>(),
   {
     detail: '',
     transparentHint: false,
     maxListHeightClass: 'max-h-[420px]',
+    collapsibleFilter: false,
   }
 );
 
@@ -218,6 +220,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
       :tag-counts="tagCounts ?? matcher.repository.tagCounts"
       :repository="matcher.repository"
       :initial-hex="normalizedHex ?? undefined"
+      :collapsible="collapsibleFilter"
       @update:options="emit('update:options', $event)"
     />
 
