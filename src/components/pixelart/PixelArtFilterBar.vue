@@ -18,12 +18,14 @@ const props = defineProps<{
   tagCounts?: TagCounts;
   repository?: MaterialsRepository | null;
   initialHex?: string;
+  collapsible?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'update:options', value: MatchOptions): void;
 }>();
 
+const panelExpanded = ref(!props.collapsible);
 const showAdvanced = ref(false);
 const filterModalOpen = ref(false);
 const overrideModalOpen = ref(false);
@@ -69,6 +71,15 @@ const advancedBadgeCount = computed(() => {
   return n;
 });
 
+const filterSummaryText = computed(() => {
+  const kindText =
+    props.options.filter === 'tile' ? '仅方块' : props.options.filter === 'wall' ? '仅墙壁' : '全部';
+  const paintText = props.options.includePaint ? '含漆' : '不含漆';
+  const poolText =
+    activeFilterMode.value === 'include' ? `自选 (${includedCount.value})` : '全库';
+  return `${kindText} · ${paintText} · ${poolText}`;
+});
+
 function patch(partial: Partial<MatchOptions>) {
   emit('update:options', { ...props.options, ...partial });
 }
@@ -80,6 +91,45 @@ function clearExcluded() {
 
 <template>
   <div class="flex flex-col gap-2">
+    <!-- 可折叠模式下的单行摘要头 -->
+    <button
+      v-if="collapsible"
+      type="button"
+      class="w-full flex items-center justify-between gap-2 bg-[#FFF7F2] border border-[#EADFD9] hover:border-[#C4D6E5] rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer select-none"
+      @click="panelExpanded = !panelExpanded"
+    >
+      <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+        <span class="text-[11px] font-semibold text-[#8E807C] shrink-0">材料范围</span>
+        <span class="text-xs font-bold text-[#4A3F3D] truncate">{{ filterSummaryText }}</span>
+        <span
+          v-if="activeFilterMode === 'exclude' && excludedCount > 0"
+          class="text-[10px] px-1.5 py-0.5 rounded bg-[#FDECEF] text-[#B84A5A] border border-[#F3C2CB] font-semibold"
+        >
+          屏蔽 {{ excludedCount }}
+        </span>
+        <span
+          v-if="overrideCount > 0"
+          class="text-[10px] px-1.5 py-0.5 rounded bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5] font-semibold"
+        >
+          映射 {{ overrideCount }}
+        </span>
+        <span
+          v-if="advancedBadgeCount > 0"
+          class="text-[10px] px-1.5 py-0.5 rounded bg-white text-[#2F658D] border border-[#C4D6E5] font-semibold"
+        >
+          高级 +{{ advancedBadgeCount }}
+        </span>
+      </div>
+
+      <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F658D] shrink-0">
+        <ListFilter class="w-3.5 h-3.5" />
+        <span>{{ panelExpanded ? '收起' : '筛选' }}</span>
+        <ChevronUp v-if="panelExpanded" class="w-3.5 h-3.5" />
+        <ChevronDown v-else class="w-3.5 h-3.5" />
+      </span>
+    </button>
+
+    <div v-if="!collapsible || panelExpanded" class="flex flex-col gap-2">
     <!-- 行 1：类型 + 油漆 -->
     <div class="grid grid-cols-2 gap-2">
       <div class="flex flex-col gap-1">
@@ -299,6 +349,7 @@ function clearExcluded() {
       <p v-else class="text-[11px] text-[#8E807C] pt-1.5 border-t border-[#EADFD9]/70">
         当前使用「自选」材料池，仅从自选清单中匹配，不受非常规材料开关限制。
       </p>
+    </div>
     </div>
 
     <PixelArtFilterModal

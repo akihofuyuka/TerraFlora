@@ -12,14 +12,12 @@ import {
 import {
   Eye,
   EyeOff,
-  Grid2x2Check,
   ImagePlus,
   Moon,
-  Move,
-  Pipette,
   RotateCcw,
   SlidersHorizontal,
   Sun,
+  X,
   ZoomIn,
   ZoomOut,
 } from 'lucide-vue-next';
@@ -62,7 +60,6 @@ import PixelArtResultModal from './PixelArtResultModal.vue';
 import PixelArtBatchPanel from './PixelArtBatchPanel.vue';
 
 type InputMode = 'color' | 'image';
-type PanelTool = 'move' | 'pick';
 type CanvasBackdrop = 'paper' | 'charcoal';
 
 const canvasBackdrop = ref<CanvasBackdrop>('paper');
@@ -128,7 +125,7 @@ function loadSavedColorOverrides(): ColorOverrideMap {
 }
 
 /* ==================== 模式与共享筛选选项 ==================== */
-const mode = ref<InputMode>('color');
+const mode = ref<InputMode>('image');
 const matchOptions = ref<MatchOptions>({
   filter: 'all',
   includePaint: true,
@@ -248,17 +245,18 @@ const imageError = ref<string | null>(null);
 const isDragOver = ref(false);
 
 const scaleModalOpen = ref(false);
-const panelTool = ref<PanelTool>('move');
 const showOverview = ref(true);
 const viewport = ref<Viewport | null>(null);
 const picked = ref<CellPick | null>(null);
 const resultModalOpen = ref(false);
 const hoverCell = ref<{ col: number; row: number } | null>(null);
 
-// 全图批量转换状态
+// 全图批量转换状态（≤30万格时导入后自动开启）
 const batchMode = ref(false);
 const batchDithering = ref(false);
 const batchSkipTransparent = ref(true);
+const batchMaxColors = ref<number | null>(null);
+const batchDespeckle = ref(false);
 const previewLayer = ref<'converted' | 'original'>('converted');
 
 const batchResult = computed<BatchConvertResult | null>(() => {
@@ -273,6 +271,8 @@ const batchResult = computed<BatchConvertResult | null>(() => {
       {
         dithering: batchDithering.value,
         skipTransparent: batchSkipTransparent.value,
+        maxColors: batchMaxColors.value,
+        despeckle: batchDespeckle.value,
       }
     )
   );
@@ -313,6 +313,15 @@ const hoverPreview = computed<{
     topMatch = list[0] ?? null;
   }
   return { col, row, hex: res.hex, transparent: res.transparent, topMatch };
+});
+
+const pickedMatch = computed<MatchCandidate | null>(() => {
+  if (!picked.value || !plan.value || !matcher.value) return null;
+  if (batchResult.value) {
+    return batchResult.value.cells[picked.value.row * plan.value.columns + picked.value.col] ?? null;
+  }
+  if (picked.value.transparent) return null;
+  return matcher.value.matchCandidates(picked.value.hex, { ...matchOptions.value, topN: 1 })[0] ?? null;
 });
 
 const viewerWrapRef = ref<HTMLDivElement | null>(null);
@@ -389,24 +398,17 @@ function onScaleConfirm(payload: {
     payload.sampleStyle
   );
   plan.value = markRaw(nextPlan);
-  if (nextPlan.columns * nextPlan.rows > MAX_BATCH_CELLS) {
-    batchMode.value = false;
+  const withinBatchLimit = nextPlan.columns * nextPlan.rows <= MAX_BATCH_CELLS;
+  batchMode.value = withinBatchLimit;
+  if (!withinBatchLimit) {
+    showToast(`超过 ${(MAX_BATCH_CELLS / 10000).toFixed(0)} 万格，当前仅支持缩放单点取色`);
   }
   picked.value = null;
   resultModalOpen.value = false;
-  panelTool.value = 'move';
   scaleModalOpen.value = false;
   nextTick(() => {
     resetViewport();
   });
-}
-
-function toggleBatchMode() {
-  if (!batchMode.value && plan.value && plan.value.columns * plan.value.rows > MAX_BATCH_CELLS) {
-    showToast(`超过 ${(MAX_BATCH_CELLS / 10000).toFixed(0)} 万格时仅支持单点取色，请先缩小图格尺寸`);
-    return;
-  }
-  batchMode.value = !batchMode.value;
 }
 
 function onScaleClose() {
@@ -526,7 +528,7 @@ function drawViewer() {
     ctx.stroke();
   }
 
-  if (panelTool.value === 'pick' && hoverCell.value) {
+  if (hoverCell.value) {
     const hx = (hoverCell.value.col - vp.originX) * scale;
     const hy = (hoverCell.value.row - vp.originY) * scale;
     ctx.strokeStyle = isCharcoal ? 'rgba(255, 247, 242, 0.9)' : '#2F658D';
@@ -603,7 +605,7 @@ function drawOverview() {
 }
 
 watch(
-  [plan, activeDisplayCanvas, viewport, viewerSize, panelTool, picked, hoverCell, canvasBackdrop],
+  [plan, activeDisplayCanvas, viewport, viewerSize, picked, hoverCell, canvasBackdrop],
   () => drawViewer(),
   { deep: true }
 );
@@ -613,7 +615,8 @@ watch([plan, activeDisplayCanvas, viewport, overviewSize, showOverview, canvasBa
 
 /* ==================== 指针交互 ==================== */
 const activePointers = new Map<number, { x: number; y: number }>();
-let tapStartPos: { x: number; y: number; pointerId: number } | null = null;
+let tapStartPos: { x: number; y: number; pointerId: number; time: number; moved: boolean } | null = null;
+let lastMultiTouchAt = 0;
 let lastPanMid: { x: number; y: number } | null = null;
 let lastPinchDist = 0;
 
@@ -639,11 +642,16 @@ function pickAtCanvasPoint(localX: number, localY: number) {
 
   const gridX = vp.originX + (localX / boxW) * vp.visibleW;
   const gridY = vp.originY + (localY / boxH) * vp.visibleH;
-  const col = Math.max(0, Math.min(curPlan.columns - 1, Math.floor(gridX)));
-  const row = Math.max(0, Math.min(curPlan.rows - 1, Math.floor(gridY)));
+  if (gridX < 0 || gridX >= curPlan.columns || gridY < 0 || gridY >= curPlan.rows) return;
+
+  const col = Math.floor(gridX);
+  const row = Math.floor(gridY);
   const res = samplePlanCell(curPlan, col, row);
+  const sameCell = picked.value && picked.value.col === col && picked.value.row === row;
   picked.value = { col, row, hex: res.hex, transparent: res.transparent };
-  resultModalOpen.value = true;
+  if (sameCell) {
+    resultModalOpen.value = true;
+  }
 }
 
 function onViewerPointerDown(e: PointerEvent) {
@@ -654,11 +662,12 @@ function onViewerPointerDown(e: PointerEvent) {
   activePointers.set(e.pointerId, pos);
 
   if (activePointers.size === 1) {
-    tapStartPos = { x: pos.x, y: pos.y, pointerId: e.pointerId };
+    tapStartPos = { x: pos.x, y: pos.y, pointerId: e.pointerId, time: performance.now(), moved: false };
     lastPanMid = pos;
     lastPinchDist = 0;
-  } else if (activePointers.size === 2) {
+  } else if (activePointers.size >= 2) {
     tapStartPos = null;
+    lastMultiTouchAt = performance.now();
     const stats = getTwoPointerStats();
     lastPanMid = stats.mid;
     lastPinchDist = stats.dist;
@@ -690,7 +699,14 @@ function onViewerPointerMove(e: PointerEvent) {
   if (!activePointers.has(e.pointerId)) return;
   activePointers.set(e.pointerId, pos);
 
+  if (tapStartPos && tapStartPos.pointerId === e.pointerId) {
+    if (Math.hypot(pos.x - tapStartPos.x, pos.y - tapStartPos.y) >= 4) {
+      tapStartPos.moved = true;
+    }
+  }
+
   if (activePointers.size >= 2) {
+    lastMultiTouchAt = performance.now();
     const { mid, dist } = getTwoPointerStats();
     const panX = lastPanMid ? mid.x - lastPanMid.x : 0;
     const panY = lastPanMid ? mid.y - lastPanMid.y : 0;
@@ -712,8 +728,7 @@ function onViewerPointerMove(e: PointerEvent) {
     return;
   }
 
-  const allowDragPan = panelTool.value === 'move' || e.buttons === 4 || e.buttons === 2;
-  if (allowDragPan && lastPanMid) {
+  if (lastPanMid) {
     const panX = pos.x - lastPanMid.x;
     const panY = pos.y - lastPanMid.y;
     viewport.value = transformViewport(
@@ -738,16 +753,20 @@ function onViewerPointerUp(e: PointerEvent) {
     el.releasePointerCapture(e.pointerId);
   }
   const pos = el ? pointerLocalPos(e, el) : null;
+  const now = performance.now();
 
   if (
-    panelTool.value === 'pick' &&
+    e.type !== 'pointercancel' &&
     tapStartPos &&
     tapStartPos.pointerId === e.pointerId &&
+    !tapStartPos.moved &&
     pos &&
-    e.button === 0
+    e.button === 0 &&
+    now - tapStartPos.time < 250 &&
+    now - lastMultiTouchAt > 200
   ) {
     const moved = Math.hypot(pos.x - tapStartPos.x, pos.y - tapStartPos.y);
-    if (moved < 6) {
+    if (moved < 4) {
       pickAtCanvasPoint(pos.x, pos.y);
     }
   }
@@ -875,7 +894,7 @@ function observeCanvases() {
   if (overviewCanvasRef.value) resizeObserver.observe(overviewCanvasRef.value);
 }
 
-watch([plan, showOverview, mode], () => {
+watch([plan, showOverview, mode, batchMode], () => {
   nextTick(() => {
     observeCanvases();
     drawViewer();
@@ -904,20 +923,6 @@ onUnmounted(() => {
           type="button"
           :class="[
             'flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer border',
-            mode === 'color'
-              ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-              : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]/70'
-          ]"
-          @click="mode = 'color'"
-        >
-          <span :style="getItemSpriteStyle(1073, 16)"></span>
-          <span>色号输入</span>
-        </button>
-
-        <button
-          type="button"
-          :class="[
-            'flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer border',
             mode === 'image'
               ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
               : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]/70'
@@ -925,7 +930,21 @@ onUnmounted(() => {
           @click="mode = 'image'"
         >
           <span :style="getItemSpriteStyle(149, 16)"></span>
-          <span>图片取色 / 整图转换</span>
+          <span>图片转像素画</span>
+        </button>
+
+        <button
+          type="button"
+          :class="[
+            'flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer border',
+            mode === 'color'
+              ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
+              : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]/70'
+          ]"
+          @click="mode = 'color'"
+        >
+          <span :style="getItemSpriteStyle(1073, 16)"></span>
+          <span>单色查方块</span>
         </button>
       </nav>
     </div>
@@ -1089,71 +1108,9 @@ onUnmounted(() => {
       </Card>
 
       <template v-else>
-        <!-- 工具条：左操作模式，右画布设置 -->
+        <!-- 工具条：尺寸/换图 + 交互提示 + 缩略图 -->
         <Card class="border-[#EADFD9]">
           <CardContent class="p-2.5 sm:p-3 flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <div class="flex items-center bg-[#FFF7F2] border border-[#EADFD9] rounded-lg p-0.5 gap-0.5">
-                <button
-                  type="button"
-                  :class="[
-                    'flex items-center gap-1 px-2.5 py-1 rounded-md text-xs transition-all cursor-pointer select-none border',
-                    panelTool === 'move'
-                      ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                      : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]'
-                  ]"
-                  @click="panelTool = 'move'"
-                >
-                  <Move class="w-3.5 h-3.5" />
-                  <span>移动</span>
-                </button>
-                <button
-                  type="button"
-                  :class="[
-                    'flex items-center gap-1 px-2.5 py-1 rounded-md text-xs transition-all cursor-pointer select-none border',
-                    panelTool === 'pick'
-                      ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                      : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]'
-                  ]"
-                  @click="panelTool = 'pick'"
-                >
-                  <Pipette class="w-3.5 h-3.5" />
-                  <span>取色</span>
-                </button>
-              </div>
-
-              <Button
-                :variant="batchMode ? 'outline' : 'default'"
-                size="sm"
-                :class="[
-                  'h-8 text-xs font-bold px-3 gap-1.5 transition-all',
-                  batchMode
-                    ? 'border-[#E598A3] bg-[#F9D6DB]/70 text-[#4A3F3D] hover:bg-[#F9D6DB] shadow-2xs'
-                    : 'bg-[#739CBF] hover:bg-[#5f87a8] text-white border border-transparent shadow-xs'
-                ]"
-                @click="toggleBatchMode"
-              >
-                <Grid2x2Check class="w-3.5 h-3.5" />
-                <span>{{ batchMode ? '退出全图转换' : '全图转换' }}</span>
-              </Button>
-
-              <Button
-                variant="outline"
-                size="sm"
-                :class="[
-                  'h-8 text-xs font-semibold px-2.5 gap-1.5',
-                  showOverview
-                    ? 'border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] hover:bg-[#EFE7E2]/70'
-                    : 'border-[#EADFD9] bg-white text-[#8E807C] hover:bg-[#EFE7E2]/70'
-                ]"
-                @click="showOverview = !showOverview"
-              >
-                <Eye v-if="showOverview" class="w-3.5 h-3.5" />
-                <EyeOff v-else class="w-3.5 h-3.5" />
-                <span>缩略图</span>
-              </Button>
-            </div>
-
             <div class="flex items-center gap-1.5 flex-wrap">
               <Button
                 variant="outline"
@@ -1174,7 +1131,30 @@ onUnmounted(() => {
                 <ImagePlus class="w-3.5 h-3.5 text-[#739CBF]" />
                 <span>换一张</span>
               </Button>
+
+              <span
+                v-if="!batchMode"
+                class="text-[11px] px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 font-medium"
+              >
+                超 {{ (MAX_BATCH_CELLS / 10000).toFixed(0) }} 万格 · 仅单点取色
+              </span>
             </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              :class="[
+                'h-8 text-xs font-semibold px-2.5 gap-1.5',
+                showOverview
+                  ? 'border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] hover:bg-[#EFE7E2]/70'
+                  : 'border-[#EADFD9] bg-white text-[#8E807C] hover:bg-[#EFE7E2]/70'
+              ]"
+              @click="showOverview = !showOverview"
+            >
+              <Eye v-if="showOverview" class="w-3.5 h-3.5" />
+              <EyeOff v-else class="w-3.5 h-3.5" />
+              <span>缩略图</span>
+            </Button>
           </CardContent>
         </Card>
 
@@ -1199,10 +1179,7 @@ onUnmounted(() => {
               <div ref="viewerWrapRef" class="relative flex-1 min-w-0 h-full">
                 <canvas
                   ref="viewerCanvasRef"
-                  :class="[
-                    'w-full h-full block touch-none select-none',
-                    panelTool === 'pick' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing'
-                  ]"
+                  class="w-full h-full block touch-none select-none cursor-grab active:cursor-grabbing"
                   @pointerdown="onViewerPointerDown"
                   @pointermove="onViewerPointerMove"
                   @pointerup="onViewerPointerUp"
@@ -1328,15 +1305,23 @@ onUnmounted(() => {
               v-if="picked"
               class="bg-white border border-[#EADFD9] rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs"
             >
-              <div class="flex items-center gap-2.5">
+              <div class="flex items-center gap-2 flex-wrap min-w-0">
                 <div
                   class="w-6 h-6 rounded-lg border border-[#EADFD9] shrink-0"
                   :style="{ backgroundColor: `#${picked.hex}` }"
                 ></div>
                 <span class="font-bold text-[#4A3F3D]">
-                  已选图格 列 {{ picked.col }} · 行 {{ picked.row }}
+                  ({{ picked.col }}, {{ picked.row }})
                 </span>
                 <span class="font-mono text-[#2F658D] font-semibold">#{{ picked.hex }}</span>
+                <template v-if="pickedMatch">
+                  <span class="text-[#EADFD9]">|</span>
+                  <span :style="getItemSpriteStyle(pickedMatch.material.itemId, 16)"></span>
+                  <span class="font-bold text-[#4A3F3D]">{{ pickedMatch.material.name }}</span>
+                  <span v-if="pickedMatch.paintId > 0" class="text-[#2F658D] font-medium">
+                    · {{ pickedMatch.paintName }}
+                  </span>
+                </template>
                 <span
                   v-if="matchOptions.colorOverrides?.[picked.hex]"
                   class="px-1.5 py-0.5 rounded bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5] text-[10px] font-semibold"
@@ -1344,14 +1329,24 @@ onUnmounted(() => {
                   已锁定映射
                 </span>
               </div>
-              <Button
-                variant="default"
-                size="sm"
-                class="h-7 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-3"
-                @click="resultModalOpen = true"
-              >
-                查看 Top 12 备选
-              </Button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <Button
+                  variant="default"
+                  size="sm"
+                  class="h-7 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-3"
+                  @click="resultModalOpen = true"
+                >
+                  查看 Top 12 备选
+                </Button>
+                <button
+                  type="button"
+                  class="p-1 rounded-lg text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2] cursor-pointer"
+                  title="取消选中"
+                  @click="picked = null"
+                >
+                  <X class="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1365,11 +1360,13 @@ onUnmounted(() => {
             :tag-counts="repository.tagCounts"
             :dithering="batchDithering"
             :skip-transparent="batchSkipTransparent"
-            :preview-layer="previewLayer"
+            :max-colors="batchMaxColors"
+            :despeckle="batchDespeckle"
             @update:options="matchOptions = $event"
             @update:dithering="batchDithering = $event"
             @update:skip-transparent="batchSkipTransparent = $event"
-            @update:preview-layer="previewLayer = $event"
+            @update:max-colors="batchMaxColors = $event"
+            @update:despeckle="batchDespeckle = $event"
           />
         </div>
       </template>

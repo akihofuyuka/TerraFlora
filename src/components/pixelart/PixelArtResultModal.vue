@@ -43,6 +43,7 @@ const emit = defineEmits<{
       :options="options"
       :tag-counts="matcher.repository.tagCounts"
       max-list-height-class="max-h-[52dvh]"
+      collapsible-filter
       @update:options="emit('update:options', $event)"
     />
   </AppModal>
