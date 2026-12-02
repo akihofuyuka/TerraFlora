@@ -4,6 +4,7 @@ import { FolderOpen, FolderSearch, Loader2, Plus, RefreshCw, RotateCcw, Search, 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppModal from '@/components/ui/AppModal.vue';
+import AndroidFolderPickerModal from '@/components/AndroidFolderPickerModal.vue';
 import SaveBackupModal from '@/components/SaveBackupModal.vue';
 import SaveContextMenu from '@/components/player/SaveContextMenu.vue';
 import WorldCard from './WorldCard.vue';
@@ -12,6 +13,7 @@ import {
   addCustomSource,
   authorizeAndroidShizuku,
   discoverAndroidSources,
+  getAndroidShizukuStatus,
   getCustomDir,
   getStorageAdapter,
   listSaveLibrary,
@@ -72,6 +74,7 @@ const deleteOpen = ref(false);
 const deleteTarget = ref<WorldLibrarySummary | null>(null);
 const backupOpen = ref(false);
 const backupTargetKey = ref<string | null>(null);
+const shizukuPickerOpen = ref(false);
 
 const backupTargetItem = computed<SaveLibraryItem | null>(() => {
   if (!backupTargetKey.value) return null;
@@ -149,7 +152,8 @@ async function load(options: { silent?: boolean; force?: boolean } = {}) {
       menu.value.open ||
       renameOpen.value ||
       deleteOpen.value ||
-      backupOpen.value
+      backupOpen.value ||
+      shizukuPickerOpen.value
     ) {
       return;
     }
@@ -272,17 +276,55 @@ async function authorizeBuiltInSaf(editionKey: 'global' | 'cn') {
   }
 }
 
-async function addCustomFolder() {
-  isPickingNative = true;
+async function selectCustomFolderPath(uri: string) {
+  const added = addCustomSource('world', uri);
+  activeSourceId.value = added.id;
+  lastSignature = '';
+  await load({ force: true });
+}
+
+async function pickSafCustomFolder() {
   try {
     const uri = await pickAndroidFolder();
     if (!uri) return;
-    const added = addCustomSource('world', uri);
-    activeSourceId.value = added.id;
-    lastSignature = '';
-    await load({ force: true });
+    await selectCustomFolderPath(uri);
   } catch (err: any) {
     showToast(`添加目录失败：${err?.message || '未知错误'}`);
+  }
+}
+
+async function addCustomFolder() {
+  isPickingNative = true;
+  try {
+    const status = await getAndroidShizukuStatus().catch(() => ({
+      installed: false,
+      running: false,
+      granted: false,
+    }));
+    if (status.granted || (status.running && (await authorizeAndroidShizuku().catch(() => false)))) {
+      shizukuPickerOpen.value = true;
+      return;
+    }
+    await pickSafCustomFolder();
+  } finally {
+    isPickingNative = false;
+  }
+}
+
+async function onShizukuFolderSelected(fsPath: string) {
+  shizukuPickerOpen.value = false;
+  try {
+    await selectCustomFolderPath(fsPath);
+  } catch (err: any) {
+    showToast(`添加目录失败：${err?.message || '未知错误'}`);
+  }
+}
+
+async function onFallbackSafFolder() {
+  shizukuPickerOpen.value = false;
+  isPickingNative = true;
+  try {
+    await pickSafCustomFolder();
   } finally {
     isPickingNative = false;
   }
@@ -460,15 +502,22 @@ function onFocusOrVisible() {
   load({ silent: true });
 }
 
+function onRefreshLibrary() {
+  lastSignature = '';
+  void load({ force: true });
+}
+
 onMounted(() => {
   load({ force: true });
   window.addEventListener('focus', onFocusOrVisible);
   document.addEventListener('visibilitychange', onFocusOrVisible);
+  window.addEventListener('terraflora-refresh-library', onRefreshLibrary);
 });
 
 onUnmounted(() => {
   window.removeEventListener('focus', onFocusOrVisible);
   document.removeEventListener('visibilitychange', onFocusOrVisible);
+  window.removeEventListener('terraflora-refresh-library', onRefreshLibrary);
 });
 </script>
 
@@ -790,5 +839,12 @@ onUnmounted(() => {
         </div>
       </div>
     </AppModal>
+    <AndroidFolderPickerModal
+      :open="shizukuPickerOpen"
+      kind="world"
+      @close="shizukuPickerOpen = false"
+      @select="onShizukuFolderSelected"
+      @fallback-saf="onFallbackSafFolder"
+    />
   </div>
 </template>

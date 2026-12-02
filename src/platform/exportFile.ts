@@ -74,15 +74,20 @@ async function pickAvailableName(dir: string, fileName: string): Promise<{ name:
 /** 统一跨端文件导出：Android 写入相册/下载专属目录，Windows 桌面写入软件根目录 exports/，浏览器走常规下载 */
 export async function exportFile(options: ExportFileOptions): Promise<ExportFileResult> {
   const safeName = sanitizeFileName(options.fileName);
-  const { bytes, blob } = await toBytesAndBlob(options.data, options.mimeType);
 
   if (isAndroidApp()) {
-    const res = await saveExportFileNative(safeName, options.mimeType, options.category, bytes);
+    const payload =
+      options.data instanceof Blob
+        ? options.data
+        : (await toBytesAndBlob(options.data, options.mimeType)).bytes;
+    const res = await saveExportFileNative(safeName, options.mimeType, options.category, payload);
     if (res?.saved) {
       return { saved: true, location: res.location, method: 'android' };
     }
     return { saved: false, method: 'android' };
   }
+
+  const { bytes, blob } = await toBytesAndBlob(options.data, options.mimeType);
 
   if (isDesktop()) {
     const { invoke } = await import('@tauri-apps/api/core');

@@ -13,13 +13,22 @@ android {
         buildConfig true
     }
     signingConfigs {
-        def ksPath = System.getenv("ANDROID_KEYSTORE_PATH")
-        if (ksPath && file(ksPath).exists()) {
+        def ksProps = new Properties()
+        def ksPropsFile = rootProject.file('keystore.properties')
+        if (ksPropsFile.exists()) {
+            ksPropsFile.withInputStream { ksProps.load(it) }
+        }
+        def ksPath = (System.getenv("ANDROID_KEYSTORE_PATH") ?: ksProps.getProperty("storeFile"))?.trim()
+        def ksFile = ksPath ? (new File(ksPath).isAbsolute() ? new File(ksPath) : rootProject.file(ksPath)) : null
+        def ksPass = (System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: ksProps.getProperty("storePassword"))?.replaceAll(/[\r\n]+$/, '')
+        def kAlias = (System.getenv("ANDROID_KEY_ALIAS") ?: ksProps.getProperty("keyAlias"))?.replaceAll(/[\r\n]+$/, '')
+        def kPass = (System.getenv("ANDROID_KEY_PASSWORD") ?: ksProps.getProperty("keyPassword"))?.replaceAll(/[\r\n]+$/, '')
+        if (ksFile != null && ksFile.exists() && ksPass && kAlias && kPass) {
             release {
-                storeFile file(ksPath)
-                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")?.replaceAll(/[\r\n]+$/, '')
-                keyAlias System.getenv("ANDROID_KEY_ALIAS")?.replaceAll(/[\r\n]+$/, '')
-                keyPassword System.getenv("ANDROID_KEY_PASSWORD")?.replaceAll(/[\r\n]+$/, '')
+                storeFile ksFile
+                storePassword ksPass
+                keyAlias kAlias
+                keyPassword kPass
             }
         }
     }

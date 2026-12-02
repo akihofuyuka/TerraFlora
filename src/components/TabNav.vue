@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { ArrowLeft, FolderUp } from 'lucide-vue-next';
-import { closePlrFile, loadPlrFile, showToast, store } from '@/store';
+import { loadPlrFile, requestClosePlrFile, showToast, store } from '@/store';
 import { getStorageAdapter, hasNativeLibrary, hasNativeWriteBack, pickSaveFile } from '@/platform/saveStorage';
 import { getItemSpriteStyle } from '@/utils/sprite';
 
@@ -58,7 +58,7 @@ async function handleFileChange(e: Event) {
         <button
           type="button"
           class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FFF7F2] border border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] transition-colors cursor-pointer shrink-0"
-          @click="closePlrFile"
+          @click="requestClosePlrFile"
         >
           <ArrowLeft class="w-3.5 h-3.5 text-[#739CBF]" />
           <span>{{ nativeLibrary ? '返回列表' : '返回' }}</span>

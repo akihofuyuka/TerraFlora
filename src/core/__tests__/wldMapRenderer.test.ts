@@ -94,5 +94,11 @@ describe("wld 2D map preview renderer", () => {
       depthLabel: "洞穴",
     });
     expect(describeMapCell(res.tileGrid[1 * width + 1], 1, height, 2, 3, miniPalette).name).toBe("背景墙 #1");
+
+    const fastRes = renderWorldMap(w.toUint8Array(), tfi, width, height, 2, 3, miniPalette, {
+      skipTileGrid: true,
+    });
+    expect(fastRes.pixels).toEqual(res.pixels);
+    expect(fastRes.tileGrid.length).toBe(0);
   });
 });

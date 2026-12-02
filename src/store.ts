@@ -25,7 +25,7 @@ import type { WldMapPalette } from "./core/wldMapRenderer";
 
 export { SUPPORTED_EDITIONS, SUPPORTED_VERSIONS, VERSION_GROUPS, ALL_VERSIONS, findVersionInfo };
 import { decryptPlr, encryptPlr } from "./core/crypto";
-import { saveBytesAs, writeNewSaveInDir, writeSaveBytes } from "./platform/saveStorage";
+import { listSavesIn, saveBytesAs, writeNewSaveInDir, writeSaveBytes } from "./platform/saveStorage";
 
 export interface MinItem {
   id: number;
@@ -194,6 +194,10 @@ export interface StoreState {
     onRetry?: () => void;
     extra?: Record<string, unknown>;
   } | null;
+  unsavedConfirm: {
+    message: string;
+    onConfirm: () => void;
+  } | null;
 }
 
 export const store = reactive<StoreState>({
@@ -246,6 +250,7 @@ export const store = reactive<StoreState>({
   isLoading: false,
   backupNoticeOpen: false,
   errorModal: null,
+  unsavedConfirm: null,
 });
 
 export function reportError(
@@ -426,7 +431,15 @@ function syncToolHash(tool: ActiveTool, guideSubTab: GuideSubTab) {
   }
 }
 
+let lastNonAboutTool: Exclude<ActiveTool, 'about'> = (() => {
+  const initial = detectInitialTool();
+  return initial === 'about' ? 'plr' : initial;
+})();
+
 export function setActiveTool(tool: ActiveTool) {
+  if (tool !== 'about') {
+    lastNonAboutTool = tool;
+  }
   store.activeTool = tool;
   if (tool === 'plr') {
     try {
@@ -439,6 +452,20 @@ export function setActiveTool(tool: ActiveTool) {
     }
   }
   syncToolHash(tool, store.guideSubTab);
+}
+
+export function leaveAboutTool() {
+  setActiveTool(lastNonAboutTool);
+}
+
+export function confirmUnsavedLeave() {
+  const fn = store.unsavedConfirm?.onConfirm;
+  store.unsavedConfirm = null;
+  fn?.();
+}
+
+export function cancelUnsavedLeave() {
+  store.unsavedConfirm = null;
 }
 
 export function setGuideSubTab(tab: GuideSubTab) {
@@ -644,6 +671,37 @@ export async function exportPlrFile() {
   }
 }
 
+async function resolveNewPlayerFileName(
+  targetDir: string,
+  playerName: string,
+  fallbackName: string
+): Promise<string> {
+  const cleanedName = playerName.trim().replace(/[\\/:*?"<>|]+/g, '_');
+  const rawBase = cleanedName || fallbackName.trim().replace(/[\\/:*?"<>|]+/g, '_') || 'Player';
+  const stem = rawBase.replace(/\.plr$/i, '') || 'Player';
+
+  const existingNames = new Set<string>();
+  try {
+    const entries = await listSavesIn(targetDir, 'player');
+    for (const entry of entries) {
+      existingNames.add(entry.name.toLowerCase());
+    }
+  } catch {
+  }
+
+  const primary = `${stem}.plr`;
+  if (!existingNames.has(primary.toLowerCase())) {
+    return primary;
+  }
+  for (let i = 1; i <= 999; i++) {
+    const candidate = `${stem} (${i}).plr`;
+    if (!existingNames.has(candidate.toLowerCase())) {
+      return candidate;
+    }
+  }
+  return primary;
+}
+
 /**
  * 桌面端原位写回 .plr 存档（写前自动生成独立 .terraflora.bak 备份；无来源路径时走另存为）
  */
@@ -659,13 +717,19 @@ export async function savePlrToDisk() {
     try {
       store.isLoading = true;
       const { bytes, defaultName, removedItems } = await buildEncryptedPlr();
-      const res = await writeNewSaveInDir(store.plrTargetDir, store.fileName || defaultName, bytes, 'player');
+      const targetName = await resolveNewPlayerFileName(
+        store.plrTargetDir,
+        store.player.name,
+        store.fileName || defaultName
+      );
+      const res = await writeNewSaveInDir(store.plrTargetDir, targetName, bytes, 'player');
       store.plrSourcePath = res.path;
+      store.fileName = basenameOf(res.path) || targetName;
       store.plrTargetDir = null;
       store.isModified = false;
-      const name = basenameOf(res.path) || defaultName;
+      window.dispatchEvent(new CustomEvent('terraflora-refresh-library'));
       const cleanTip = removedItems > 0 ? `（已自动清理 ${removedItems} 个不兼容目标版本的物品）` : '';
-      showToast(`已保存到当前目录: ${name}${cleanTip}`, removedItems > 0 ? 4000 : 3000);
+      showToast(`已保存到当前目录: ${store.fileName}${cleanTip}`, removedItems > 0 ? 4000 : 3000);
     } catch (err: any) {
       reportError(err, {
         code: 'EXPORT_VERIFY',
@@ -746,6 +810,17 @@ export function closePlrFile() {
   store.inventorySubTab = 'main';
   store.characterSubTab = 'base';
   removeXdOverlay();
+}
+
+export function requestClosePlrFile() {
+  if (!store.isModified) {
+    closePlrFile();
+    return;
+  }
+  store.unsavedConfirm = {
+    message: '当前角色有未保存的修改，确定放弃并返回存档列表吗？',
+    onConfirm: closePlrFile,
+  };
 }
 
 /**
@@ -989,6 +1064,17 @@ export function closeWldFile() {
   store.worldModifiedTiles = null;
   store.worldTilesRevision = 0;
   store.worldActiveTab = 'basic';
+}
+
+export function requestCloseWldFile() {
+  if (!store.worldModified) {
+    closeWldFile();
+    return;
+  }
+  store.unsavedConfirm = {
+    message: '当前地图有未保存的修改，确定放弃并返回存档列表吗？',
+    onConfirm: closeWldFile,
+  };
 }
 
 /**

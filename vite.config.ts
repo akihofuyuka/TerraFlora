@@ -11,6 +11,20 @@ const pkg = JSON.parse(
 // Tauri / Capacitor 原生壳打包时禁用 Service Worker，避免 WebView 缓存旧资源
 const isNativeBuild = Boolean(process.env.TAURI_ENV_PLATFORM || process.env.CAPACITOR_BUILD);
 
+function emitVersionJsonPlugin(version: string) {
+  return {
+    name: 'emit-version-json',
+    apply: 'build' as const,
+    generateBundle(this: { emitFile: (asset: { type: 'asset'; fileName: string; source: string }) => void }) {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify({ version, builtAt: new Date().toISOString() }, null, 2) + '\n',
+      });
+    },
+  };
+}
+
 const pwaPlugin = VitePWA({
   registerType: 'autoUpdate',
   includeAssets: [
@@ -73,5 +87,5 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
-  plugins: [vue(), ...(isNativeBuild ? [] : [pwaPlugin])],
+  plugins: [vue(), emitVersionJsonPlugin(pkg.version), ...(isNativeBuild ? [] : [pwaPlugin])],
 });

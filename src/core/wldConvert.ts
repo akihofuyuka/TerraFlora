@@ -14,10 +14,10 @@ export interface WldVersionItem {
 }
 
 /**
- * 1.4.4.9 (v279) ~ 1.4.6.1 (v329) 支持互转的地图目标版本
+ * 1.4.4.9 (v279) ~ 1.4.6.2 (v329) 支持互转的地图目标版本
  */
 export const WLD_TARGET_VERSIONS: WldVersionItem[] = [
-  { version: 329, gameVersion: "1.4.6.1", desc: "最新国际服正式版", highlight: true },
+  { version: 329, gameVersion: "1.4.6.2", desc: "最新国际服正式版", highlight: true },
   { version: 326, gameVersion: "1.4.5.8", desc: "法爷归来 / 国服最新版", highlight: true },
   { version: 325, gameVersion: "1.4.5.7" },
   { version: 319, gameVersion: "1.4.5.6" },

@@ -13,18 +13,10 @@ import {
 import { Button } from '@/components/ui/button';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import { hasNativeWriteBack } from '@/platform/saveStorage';
+import { updateState } from '@/platform/updateChecker';
 
 const nativeWriteBack = hasNativeWriteBack();
-
-const hasSaveActions = computed(
-  () =>
-    (store.activeTool === 'plr' && Boolean(store.player)) ||
-    (store.activeTool === 'wld' && Boolean(store.worldFile))
-);
-
-function openAbout() {
-  setActiveTool('about');
-}
+const canSavePlrDirect = computed(() => Boolean(store.plrSourcePath || store.plrTargetDir));
 </script>
 
 <template>
@@ -101,32 +93,39 @@ function openAbout() {
                 <span :style="getItemSpriteStyle(149, 14)"></span>
                 <span>存档向导</span>
               </button>
+              <button
+                type="button"
+                :class="[
+                  'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none',
+                  store.activeTool === 'about'
+                    ? 'bg-[#739CBF] text-white shadow-2xs'
+                    : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
+                ]"
+                title="关于与客户端下载"
+                @click="setActiveTool('about')"
+              >
+                <span :style="getItemSpriteStyle(757, 14)"></span>
+                <span>关于</span>
+                <span
+                  v-if="updateState.hasUpdate"
+                  :class="[
+                    'w-1.5 h-1.5 rounded-full bg-[#D96B7B] shrink-0',
+                    store.activeTool === 'about' ? 'ring-1 ring-white/80' : ''
+                  ]"
+                  :title="`发现新版本 v${updateState.latestVersion}`"
+                ></span>
+              </button>
             </div>
           </div>
         </div>
 
-        <!-- 右侧：关于与存档保存/导出操作 -->
+        <!-- 右侧：存档保存/导出操作 -->
         <div class="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            :class="[
-              hasSaveActions ? 'hidden sm:inline-flex' : 'inline-flex',
-              'text-xs transition-colors cursor-pointer items-center gap-1',
-              store.activeTool === 'about'
-                ? 'text-[#739CBF] font-bold'
-                : 'text-[#8E807C] hover:text-[#739CBF]'
-            ]"
-            @click="openAbout"
-            title="关于与使用须知"
-          >
-            <span :style="getItemSpriteStyle(757, 12)"></span>
-            <span>关于</span>
-          </button>
 
           <div v-if="store.activeTool === 'plr' && store.player" class="flex items-center gap-1.5 md:gap-2 shrink-0">
           <template v-if="nativeWriteBack">
             <Button
-              v-if="store.plrSourcePath"
+              v-if="canSavePlrDirect"
               :variant="store.isModified ? 'default' : 'outline'"
               size="sm"
               :class="[
@@ -138,20 +137,20 @@ function openAbout() {
               @click="savePlrToDisk"
             >
               <span v-if="store.isModified" class="w-1.5 h-1.5 rounded-full bg-white/95 shrink-0"></span>
-              <span>保存写回</span>
+              <span>{{ store.plrSourcePath ? '保存写回' : '保存到目录' }}</span>
             </Button>
             <Button
-              :variant="store.plrSourcePath ? 'outline' : 'default'"
+              :variant="canSavePlrDirect ? 'outline' : 'default'"
               size="sm"
               :class="[
                 'h-8 text-xs font-semibold px-2.5',
-                store.plrSourcePath
+                canSavePlrDirect
                   ? 'border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]'
                   : 'bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm'
               ]"
               @click="savePlrAs"
             >
-              {{ store.plrSourcePath ? '另存为' : '保存 .plr' }}
+              {{ canSavePlrDirect ? '另存为' : '保存 .plr' }}
             </Button>
           </template>
           <Button
@@ -209,7 +208,7 @@ function openAbout() {
       </div>
 
       <!-- 移动端紧凑功能切换栏 -->
-      <div class="grid grid-cols-4 gap-1 md:hidden bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5">
+      <div class="grid grid-cols-5 gap-1 md:hidden bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5">
         <button
           type="button"
           :class="[
@@ -221,7 +220,8 @@ function openAbout() {
           @click="setActiveTool('plr')"
         >
           <span :style="getItemSpriteStyle(48, 13)"></span>
-          <span>角色存档</span>
+          <span class="sm:hidden">角色</span>
+          <span class="hidden sm:inline">角色存档</span>
         </button>
         <button
           type="button"
@@ -234,7 +234,8 @@ function openAbout() {
           @click="setActiveTool('wld')"
         >
           <span :style="getItemSpriteStyle(893, 13)"></span>
-          <span>地图存档</span>
+          <span class="sm:hidden">地图</span>
+          <span class="hidden sm:inline">地图存档</span>
         </button>
         <button
           type="button"
@@ -261,7 +262,30 @@ function openAbout() {
           @click="setActiveTool('guide')"
         >
           <span :style="getItemSpriteStyle(149, 13)"></span>
-          <span>存档向导</span>
+          <span class="sm:hidden">向导</span>
+          <span class="hidden sm:inline">存档向导</span>
+        </button>
+        <button
+          type="button"
+          :class="[
+            'flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer select-none whitespace-nowrap',
+            store.activeTool === 'about'
+              ? 'bg-[#739CBF] text-white shadow-2xs'
+              : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
+          ]"
+          title="关于与客户端下载"
+          @click="setActiveTool('about')"
+        >
+          <span :style="getItemSpriteStyle(757, 13)"></span>
+          <span>关于</span>
+          <span
+            v-if="updateState.hasUpdate"
+            :class="[
+              'w-1.5 h-1.5 rounded-full bg-[#D96B7B] shrink-0',
+              store.activeTool === 'about' ? 'ring-1 ring-white/80' : ''
+            ]"
+            :title="`发现新版本 v${updateState.latestVersion}`"
+          ></span>
         </button>
       </div>
     </div>

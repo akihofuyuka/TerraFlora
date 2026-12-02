@@ -1,6 +1,6 @@
 [package]
 name = "app"
-version = "1.1.7"
+version = "1.1.8"
 description = "TerraFlora Desktop"
 authors = ["akihofuyuka"]
 license = "AGPL-3.0-only"

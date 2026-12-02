@@ -23,6 +23,7 @@ import android.provider.OpenableColumns;
 import android.util.Base64;
 import androidx.activity.result.ActivityResult;
 import androidx.documentfile.provider.DocumentFile;
+import com.getcapacitor.Bridge;
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -32,14 +33,18 @@ import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -55,6 +60,30 @@ public class SaveStoragePlugin extends Plugin {
     private static final String TMP_SUFFIX = ".terraflora.tmp";
     private static final String GLOBAL_BASE = "/storage/emulated/0/Android/data/com.and.games505.TerrariaPaid";
     private static final String CN_BASE = "/storage/emulated/0/Android/data/com.xd.terraria";
+    private static final int INCOMING_HEAD_BYTES = 64 * 1024;
+    private static final long INCOMING_CLEANUP_MS = 60 * 60 * 1000L;
+    private static final String INCOMING_SUBDIR = "incoming";
+    private static final Object INCOMING_LOCK = new Object();
+    private static volatile IncomingStage activeIncoming;
+    private static final Map<String, IncomingStage> stagedIncomingMap = new ConcurrentHashMap<>();
+
+    private static final class IncomingStage {
+        final String id;
+        final String fileName;
+        String kind;
+        final File tempFile;
+        final CountDownLatch doneLatch = new CountDownLatch(1);
+        volatile long size = 0L;
+        volatile String headBase64 = "";
+        volatile String error = null;
+
+        IncomingStage(String id, String fileName, String kind, File tempFile) {
+            this.id = id;
+            this.fileName = fileName;
+            this.kind = kind;
+            this.tempFile = tempFile;
+        }
+    }
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final AtomicInteger nextShizukuReqCode = new AtomicInteger(2100);
@@ -236,7 +265,7 @@ public class SaveStoragePlugin extends Plugin {
             try {
                 IShizukuFileService svc = requireShizukuService();
                 String globalPath = GLOBAL_BASE + "/" + subDir;
-                if (svc.isDirectory(globalPath)) {
+                if (svc.isDirectory(globalPath) || svc.isDirectory(GLOBAL_BASE)) {
                     sources.put(
                         new JSObject()
                             .put("id", "global")
@@ -251,7 +280,7 @@ public class SaveStoragePlugin extends Plugin {
                 List<String> cnAccounts = new ArrayList<>();
                 if (subDirs != null) {
                     for (String name : subDirs) {
-                        if (name != null && name.matches("\\d+") && svc.isDirectory(CN_BASE + "/" + name + "/" + subDir)) {
+                        if (name != null && name.matches("\\d+")) {
                             cnAccounts.add(name);
                         }
                     }
@@ -280,6 +309,58 @@ public class SaveStoragePlugin extends Plugin {
                 .put("running", running)
                 .put("granted", granted)
         );
+    }
+
+    @PluginMethod
+    public void listShizukuDir(PluginCall call) {
+        String rawPath = call.getString("path", "/storage/emulated/0");
+        String kind = call.getString("kind", "player");
+        String dirPath = (rawPath == null || rawPath.trim().isEmpty()) ? "/storage/emulated/0" : rawPath.trim();
+        while (dirPath.length() > 1 && dirPath.endsWith("/")) {
+            dirPath = dirPath.substring(0, dirPath.length() - 1);
+        }
+
+        try {
+            IShizukuFileService svc = requireShizukuService();
+            if (!svc.isDirectory(dirPath)) {
+                call.reject("目录不存在或无权访问");
+                return;
+            }
+
+            List<String> subDirs = svc.listSubDirs(dirPath);
+            List<String> sortedDirs = subDirs != null ? new ArrayList<>(subDirs) : new ArrayList<>();
+            Collections.sort(sortedDirs, String.CASE_INSENSITIVE_ORDER);
+            JSArray dirsArr = new JSArray();
+            for (String d : sortedDirs) {
+                dirsArr.put(d);
+            }
+
+            String targetExt = "world".equals(kind) ? ".wld" : ".plr";
+            int saveCount = 0;
+            List<String> files = svc.listFiles(dirPath);
+            if (files != null) {
+                for (String raw : files) {
+                    int lastBar = raw != null ? raw.lastIndexOf('|') : -1;
+                    if (lastBar < 0 || lastBar + 1 >= raw.length()) continue;
+                    String lower = raw.substring(lastBar + 1).toLowerCase(Locale.ROOT);
+                    if (lower.endsWith(".terraflora.plr.bak") || lower.endsWith(".terraflora.wld.bak") || lower.endsWith(".terraflora.bak")) {
+                        continue;
+                    }
+                    if (lower.endsWith(targetExt)) {
+                        saveCount++;
+                    }
+                }
+            }
+
+            call.resolve(
+                new JSObject()
+                    .put("path", dirPath)
+                    .put("dirs", dirsArr)
+                    .put("saveCount", saveCount)
+            );
+        } catch (Exception e) {
+            call.reject("读取 Shizuku 目录失败: " + e.getMessage(), e);
+        }
     }
 
     @PluginMethod
@@ -356,11 +437,20 @@ public class SaveStoragePlugin extends Plugin {
         if (isFsPath(uriStr)) {
             try {
                 IShizukuFileService svc = requireShizukuService();
-                if (!svc.isDirectory(uriStr)) {
+                String trimmed = uriStr.replaceAll("/+$", "");
+                if (!svc.isDirectory(trimmed)) {
+                    if (!svc.exists(trimmed)) {
+                        int slash = trimmed.lastIndexOf('/');
+                        String parent = slash > 0 ? trimmed.substring(0, slash) : "";
+                        if (!parent.isEmpty() && svc.isDirectory(parent)) {
+                            call.resolve(new JSObject().put("entries", new JSArray()));
+                            return;
+                        }
+                    }
                     call.reject("目录不存在或无法读取: " + uriStr);
                     return;
                 }
-                String base = uriStr.replaceAll("/+$", "");
+                String base = trimmed;
                 JSArray entries = new JSArray();
                 List<String> rows = svc.listFiles(base);
                 if (rows != null) {
@@ -701,6 +791,278 @@ public class SaveStoragePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void exitApp(PluginCall call) {
+        mainHandler.post(() -> {
+            Activity activity = getActivity();
+            if (activity != null) {
+                activity.finish();
+            }
+            call.resolve();
+        });
+    }
+
+    public static void stageIncomingUri(Context context, Uri uri, Bridge bridge) {
+        if (context == null || uri == null) return;
+        final Context appCtx = context.getApplicationContext();
+        final String rawName = queryDisplayNameFromResolver(appCtx.getContentResolver(), uri);
+        final String safeName = sanitizeIncomingFileName(rawName);
+        final String initialKind = inferIncomingKind(safeName);
+        final File incomingDir = new File(appCtx.getCacheDir(), INCOMING_SUBDIR);
+        if (!incomingDir.exists()) {
+            incomingDir.mkdirs();
+        }
+        cleanupOldIncomingFiles(incomingDir);
+
+        final String id = UUID.randomUUID().toString();
+        final File tempFile = new File(incomingDir, id + ".bin");
+        final IncomingStage stage = new IncomingStage(id, safeName, initialKind, tempFile);
+
+        InputStream openedStream;
+        try {
+            openedStream = appCtx.getContentResolver().openInputStream(uri);
+        } catch (Exception e) {
+            openedStream = null;
+            stage.error = "无法读取分享文件: " + e.getMessage();
+        }
+        if (openedStream == null && stage.error == null) {
+            stage.error = "无法打开分享的文件流（权限可能已过期）";
+        }
+
+        IncomingStage previousPending;
+        synchronized (INCOMING_LOCK) {
+            previousPending = activeIncoming;
+            activeIncoming = stage;
+        }
+        if (previousPending != null) {
+            deleteFileQuietly(previousPending.tempFile);
+        }
+
+        if (stage.error != null) {
+            stage.doneLatch.countDown();
+            dispatchIncomingEvent(bridge);
+            return;
+        }
+
+        final InputStream inputStream = openedStream;
+        Thread worker = new Thread(() -> {
+            try (InputStream in = inputStream;
+                 FileOutputStream out = new FileOutputStream(tempFile);
+                 ByteArrayOutputStream headOut = new ByteArrayOutputStream()) {
+                byte[] buf = new byte[IO_BUFFER_SIZE];
+                long total = 0L;
+                int n;
+                while ((n = in.read(buf)) >= 0) {
+                    if (n == 0) continue;
+                    out.write(buf, 0, n);
+                    total += n;
+                    int headRem = INCOMING_HEAD_BYTES - headOut.size();
+                    if (headRem > 0) {
+                        headOut.write(buf, 0, Math.min(n, headRem));
+                    }
+                }
+                out.flush();
+                byte[] headBytes = headOut.toByteArray();
+                stage.size = total;
+                stage.kind = detectIncomingKind(stage.kind, headBytes);
+                stage.headBase64 = Base64.encodeToString(headBytes, Base64.NO_WRAP);
+            } catch (Exception e) {
+                stage.error = "缓存分享文件失败: " + e.getMessage();
+                deleteFileQuietly(tempFile);
+            } finally {
+                stage.doneLatch.countDown();
+                dispatchIncomingEvent(bridge);
+            }
+        }, "terraflora-stage-incoming");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private static void dispatchIncomingEvent(Bridge bridge) {
+        if (bridge == null) return;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try {
+                bridge.eval("window.dispatchEvent(new CustomEvent('terraflora-incoming-save'));", null);
+            } catch (Exception ignored) {
+                // WebView 尚未就绪时由前端挂载后主动 consumePendingIncoming 兜底
+            }
+        });
+    }
+
+    @PluginMethod
+    public void consumePendingIncoming(PluginCall call) {
+        Thread worker = new Thread(() -> {
+            IncomingStage stage;
+            synchronized (INCOMING_LOCK) {
+                stage = activeIncoming;
+                activeIncoming = null;
+            }
+            if (stage == null) {
+                call.resolve(new JSObject().put("hasPending", false));
+                return;
+            }
+            try {
+                stage.doneLatch.await(30, TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            }
+            if (stage.error != null || !stage.tempFile.exists()) {
+                deleteFileQuietly(stage.tempFile);
+                JSObject out = new JSObject().put("hasPending", false);
+                if (stage.error != null) out.put("error", stage.error);
+                call.resolve(out);
+                return;
+            }
+            stagedIncomingMap.put(stage.id, stage);
+            JSObject out = new JSObject();
+            out.put("hasPending", true);
+            out.put("id", stage.id);
+            out.put("fileName", stage.fileName);
+            out.put("kind", stage.kind);
+            out.put("size", stage.size);
+            out.put("headBase64", stage.headBase64);
+            call.resolve(out);
+        }, "terraflora-consume-incoming");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    @PluginMethod
+    public void readIncomingBytes(PluginCall call) {
+        String id = call.getString("id");
+        IncomingStage stage = id != null ? stagedIncomingMap.get(id) : null;
+        if (stage == null || !stage.tempFile.exists()) {
+            call.reject("临时导入文件已失效，请重新从其他应用打开");
+            return;
+        }
+        Thread worker = new Thread(() -> {
+            try (InputStream in = new FileInputStream(stage.tempFile);
+                 ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buf = new byte[IO_BUFFER_SIZE];
+                int n;
+                while ((n = in.read(buf)) >= 0) {
+                    if (n > 0) out.write(buf, 0, n);
+                }
+                call.resolve(new JSObject().put("base64", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)));
+            } catch (Exception e) {
+                call.reject("读取临时导入文件失败: " + e.getMessage(), e);
+            }
+        }, "terraflora-read-incoming");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    @PluginMethod
+    public void discardIncoming(PluginCall call) {
+        String id = call.getString("id");
+        if (id != null) {
+            IncomingStage stage = stagedIncomingMap.remove(id);
+            if (stage != null) {
+                deleteFileQuietly(stage.tempFile);
+            }
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void importIncomingToDir(PluginCall call) {
+        String id = call.getString("id");
+        String treeUriStr = call.getString("treeUri");
+        String rawFileName = call.getString("fileName");
+        String conflictMode = call.getString("conflictMode", "auto-rename");
+        boolean backup = Boolean.TRUE.equals(call.getBoolean("backup", true));
+        String patchMagic = call.getString("patchMagic");
+        Integer magicOffsetObj = call.getInt("magicOffset");
+        String base64Override = call.getString("base64Override");
+
+        if (id == null || id.isEmpty() || treeUriStr == null || treeUriStr.isEmpty() || rawFileName == null || rawFileName.isEmpty()) {
+            call.reject("缺少导入参数");
+            return;
+        }
+        IncomingStage stage = stagedIncomingMap.get(id);
+        if ((base64Override == null || base64Override.isEmpty()) && (stage == null || !stage.tempFile.exists())) {
+            call.reject("临时导入文件已失效，请重新从其他应用打开");
+            return;
+        }
+
+        final String baseName = sanitizeIncomingFileName(rawFileName);
+        final byte[] magicBytes;
+        final int magicOffset = magicOffsetObj != null ? magicOffsetObj : -1;
+        if ("relogic".equals(patchMagic) || "xindong".equals(patchMagic)) {
+            magicBytes = patchMagic.getBytes(StandardCharsets.US_ASCII);
+        } else {
+            magicBytes = null;
+        }
+
+        Thread worker = new Thread(() -> {
+            try {
+                byte[] overrideBytes = (base64Override != null && !base64Override.isEmpty())
+                    ? Base64.decode(base64Override, Base64.DEFAULT)
+                    : null;
+
+                if (isFsPath(treeUriStr)) {
+                    IShizukuFileService svc = requireShizukuService();
+                    String baseDir = treeUriStr.replaceAll("/+$", "");
+                    String resolvedName = resolveUniqueFsName(svc, baseDir, baseName, conflictMode);
+                    String targetPath = baseDir + "/" + resolvedName;
+                    String backupPath;
+                    if (overrideBytes != null) {
+                        backupPath = writeShizukuAtomic(svc, targetPath, overrideBytes, backup);
+                    } else {
+                        backupPath = streamFileToShizukuAtomic(svc, stage.tempFile, targetPath, backup, magicBytes, magicOffset);
+                    }
+                    JSObject out = new JSObject().put("path", targetPath).put("name", resolvedName);
+                    if (backupPath != null) out.put("backupPath", backupPath);
+                    call.resolve(out);
+                    return;
+                }
+
+                DocumentFile tree = DocumentFile.fromTreeUri(getContext(), Uri.parse(treeUriStr));
+                if (tree == null || !tree.exists() || !tree.canWrite()) {
+                    call.reject("当前目录没有写入权限");
+                    return;
+                }
+                String resolvedName = resolveUniqueSafName(tree, baseName, conflictMode);
+                DocumentFile existing = tree.findFile(resolvedName);
+                String backupPath = null;
+                if (existing != null && existing.exists() && "overwrite".equals(conflictMode) && backup) {
+                    String backupName = autoBackupPathForFs(resolvedName);
+                    if (backupName != null) {
+                        DocumentFile backupDoc = tree.findFile(backupName);
+                        if (backupDoc == null || !backupDoc.exists()) {
+                            backupDoc = tree.createFile("application/octet-stream", backupName);
+                        }
+                        if (backupDoc != null) {
+                            copyUriToUri(existing.getUri(), backupDoc.getUri());
+                            backupPath = backupDoc.getUri().toString();
+                        }
+                    }
+                }
+                DocumentFile target = (existing != null && existing.exists())
+                    ? existing
+                    : tree.createFile("application/octet-stream", resolvedName);
+                if (target == null) {
+                    call.reject("无法在目录内创建文件: " + resolvedName);
+                    return;
+                }
+                if (overrideBytes != null) {
+                    writeUriBytes(target.getUri(), overrideBytes);
+                } else {
+                    streamFileToUri(stage.tempFile, target.getUri(), magicBytes, magicOffset);
+                }
+                JSObject out = new JSObject()
+                    .put("path", target.getUri().toString())
+                    .put("name", target.getName() != null ? target.getName() : resolvedName);
+                if (backupPath != null) out.put("backupPath", backupPath);
+                call.resolve(out);
+            } catch (Exception e) {
+                call.reject("导入存档失败: " + e.getMessage(), e);
+            }
+        }, "terraflora-import-incoming");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    @PluginMethod
     public void saveExportFile(PluginCall call) {
         String rawName = call.getString("fileName", "export.bin");
         String mimeType = call.getString("mimeType", "application/octet-stream");
@@ -922,25 +1284,18 @@ public class SaveStoragePlugin extends Plugin {
     }
 
     private void writeUriBytes(Uri uri, byte[] bytes) throws Exception {
-        ContentResolver resolver = getContext().getContentResolver();
-        OutputStream out = null;
-        try {
-            out = resolver.openOutputStream(uri, "wt");
-        } catch (Exception ignored) {
-            out = null;
-        }
-        if (out == null) {
-            out = resolver.openOutputStream(uri, "w");
-        }
-        if (out == null) throw new IllegalStateException("无法打开写入流");
-        try (OutputStream stream = out) {
+        try (OutputStream stream = openTruncatedOutputStream(uri, "无法打开写入流")) {
             stream.write(bytes);
             stream.flush();
         }
     }
 
     private String queryDisplayName(Uri uri) {
-        try (Cursor cursor = getContext().getContentResolver().query(
+        return queryDisplayNameFromResolver(getContext().getContentResolver(), uri);
+    }
+
+    private static String queryDisplayNameFromResolver(ContentResolver resolver, Uri uri) {
+        try (Cursor cursor = resolver.query(
             uri,
             new String[] { OpenableColumns.DISPLAY_NAME },
             null,
@@ -955,5 +1310,224 @@ public class SaveStoragePlugin extends Plugin {
             // 忽略查询异常
         }
         return uri.getLastPathSegment();
+    }
+
+    private static String sanitizeIncomingFileName(String raw) {
+        String base = raw != null ? raw.trim() : "";
+        int slash = Math.max(base.lastIndexOf('/'), base.lastIndexOf('\\'));
+        if (slash >= 0) base = base.substring(slash + 1);
+        base = base.replaceAll("[\\r\\n\\t\\u0000/:*?\"<>|]+", "_").trim();
+        if (base.isEmpty() || ".".equals(base) || "..".equals(base)) {
+            return "save.bin";
+        }
+        return base;
+    }
+
+    private static String inferIncomingKind(String fileName) {
+        String lower = fileName.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".wld")) return "world";
+        if (lower.endsWith(".plr")) return "player";
+        return "unknown";
+    }
+
+    private static String detectIncomingKind(String initialKind, byte[] head) {
+        if (!"unknown".equals(initialKind)) return initialKind;
+        if (head != null && head.length >= 11) {
+            String magic = new String(head, 4, 7, StandardCharsets.US_ASCII);
+            if ("relogic".equals(magic) || "xindong".equals(magic)) {
+                return "world";
+            }
+        }
+        return initialKind;
+    }
+
+    private static void cleanupOldIncomingFiles(File dir) {
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        long cutoff = System.currentTimeMillis() - INCOMING_CLEANUP_MS;
+        for (File file : files) {
+            if (file.lastModified() >= cutoff) continue;
+            boolean inUse = false;
+            for (IncomingStage stage : stagedIncomingMap.values()) {
+                if (file.equals(stage.tempFile)) {
+                    inUse = true;
+                    break;
+                }
+            }
+            if (!inUse) {
+                deleteFileQuietly(file);
+            }
+        }
+    }
+
+    private static void deleteFileQuietly(File file) {
+        if (file != null && file.exists()) {
+            file.delete();
+        }
+    }
+
+    private static String[] splitFileNameAndExt(String fileName) {
+        int dot = fileName.lastIndexOf('.');
+        if (dot > 0 && dot < fileName.length() - 1) {
+            return new String[] { fileName.substring(0, dot), fileName.substring(dot) };
+        }
+        return new String[] { fileName, "" };
+    }
+
+    private static String resolveUniqueFsName(
+        IShizukuFileService svc,
+        String baseDir,
+        String desiredName,
+        String conflictMode
+    ) throws Exception {
+        String firstPath = baseDir + "/" + desiredName;
+        if (!svc.exists(firstPath) || "overwrite".equals(conflictMode)) return desiredName;
+        String[] parts = splitFileNameAndExt(desiredName);
+        for (int i = 1; i <= 999; i++) {
+            String candidate = parts[0] + " (" + i + ")" + parts[1];
+            if (!svc.exists(baseDir + "/" + candidate)) {
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("同名文件过多，请先清理目录");
+    }
+
+    private static String resolveUniqueSafName(
+        DocumentFile tree,
+        String desiredName,
+        String conflictMode
+    ) {
+        DocumentFile first = tree.findFile(desiredName);
+        if (first == null || !first.exists() || "overwrite".equals(conflictMode)) return desiredName;
+        String[] parts = splitFileNameAndExt(desiredName);
+        for (int i = 1; i <= 999; i++) {
+            String candidate = parts[0] + " (" + i + ")" + parts[1];
+            DocumentFile probe = tree.findFile(candidate);
+            if (probe == null || !probe.exists()) {
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("同名文件过多，请先清理目录");
+    }
+
+    private static int readChunkFully(InputStream in, byte[] buf) throws Exception {
+        int total = 0;
+        while (total < buf.length) {
+            int n = in.read(buf, total, buf.length - total);
+            if (n < 0) break;
+            total += n;
+        }
+        return total;
+    }
+
+    private static String streamFileToShizukuAtomic(
+        IShizukuFileService svc,
+        File sourceFile,
+        String targetPath,
+        boolean shouldBackup,
+        byte[] magicBytes,
+        int magicOffset
+    ) throws Exception {
+        String tmpPath = targetPath + TMP_SUFFIX;
+        String backupPath = null;
+        try {
+            svc.deleteFile(tmpPath);
+            byte[] buf = new byte[SHIZUKU_CHUNK_SIZE];
+            try (InputStream in = new FileInputStream(sourceFile)) {
+                int chunkIndex = 0;
+                while (true) {
+                    int len = readChunkFully(in, buf);
+                    if (len == 0) {
+                        if (chunkIndex == 0 && !svc.writeStart(tmpPath, new byte[0])) {
+                            throw new IllegalStateException("创建临时文件失败");
+                        }
+                        break;
+                    }
+                    byte[] slice = Arrays.copyOf(buf, len);
+                    if (chunkIndex == 0 && magicBytes != null && magicOffset >= 0 && magicOffset + magicBytes.length <= len) {
+                        System.arraycopy(magicBytes, 0, slice, magicOffset, magicBytes.length);
+                    }
+                    boolean ok = chunkIndex == 0 ? svc.writeStart(tmpPath, slice) : svc.writeAppend(tmpPath, slice);
+                    if (!ok) {
+                        throw new IllegalStateException("写入临时文件失败");
+                    }
+                    chunkIndex++;
+                }
+            }
+
+            if (shouldBackup && svc.exists(targetPath)) {
+                String candidate = autoBackupPathForFs(targetPath);
+                if (candidate != null) {
+                    svc.deleteFile(candidate);
+                    if (!svc.copyFile(targetPath, candidate)) {
+                        throw new IllegalStateException("创建自动备份失败");
+                    }
+                    backupPath = candidate;
+                }
+            }
+
+            if (!svc.renameTo(tmpPath, targetPath)) {
+                throw new IllegalStateException("覆盖目标文件失败");
+            }
+            return backupPath;
+        } catch (Exception e) {
+            try {
+                svc.deleteFile(tmpPath);
+            } catch (Exception ignored) {
+                // 忽略临时文件清理失败
+            }
+            throw e;
+        }
+    }
+
+    private OutputStream openTruncatedOutputStream(Uri uri, String errorMessage) throws Exception {
+        ContentResolver resolver = getContext().getContentResolver();
+        OutputStream out = null;
+        try {
+            out = resolver.openOutputStream(uri, "wt");
+        } catch (Exception ignored) {
+            out = null;
+        }
+        if (out == null) {
+            out = resolver.openOutputStream(uri, "w");
+        }
+        if (out == null) throw new IllegalStateException(errorMessage);
+        return out;
+    }
+
+    private void streamFileToUri(File sourceFile, Uri targetUri, byte[] magicBytes, int magicOffset) throws Exception {
+        try (
+            InputStream in = new FileInputStream(sourceFile);
+            OutputStream stream = openTruncatedOutputStream(targetUri, "无法打开写入流")
+        ) {
+            byte[] buf = new byte[SHIZUKU_CHUNK_SIZE];
+            int chunkIndex = 0;
+            while (true) {
+                int len = readChunkFully(in, buf);
+                if (len == 0) break;
+                if (chunkIndex == 0 && magicBytes != null && magicOffset >= 0 && magicOffset + magicBytes.length <= len) {
+                    System.arraycopy(magicBytes, 0, buf, magicOffset, magicBytes.length);
+                }
+                stream.write(buf, 0, len);
+                chunkIndex++;
+            }
+            stream.flush();
+        }
+    }
+
+    private void copyUriToUri(Uri srcUri, Uri dstUri) throws Exception {
+        ContentResolver resolver = getContext().getContentResolver();
+        try (
+            InputStream in = resolver.openInputStream(srcUri);
+            OutputStream stream = openTruncatedOutputStream(dstUri, "无法打开备份写入流")
+        ) {
+            if (in == null) throw new IllegalStateException("无法打开原文件流进行备份");
+            byte[] buf = new byte[IO_BUFFER_SIZE];
+            int n;
+            while ((n = in.read(buf)) >= 0) {
+                if (n > 0) stream.write(buf, 0, n);
+            }
+            stream.flush();
+        }
     }
 }

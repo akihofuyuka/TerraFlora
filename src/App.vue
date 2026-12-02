@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent, onMounted, onUnmounted, ref, computed } from 'vue';
+import { Capacitor } from '@capacitor/core';
 import {
   store,
   initData,
@@ -8,8 +9,16 @@ import {
   deselectSlot,
   savePlrToDisk,
   saveWldToDisk,
-  setActiveTool
+  setActiveTool,
+  requestClosePlrFile,
+  requestCloseWldFile,
+  confirmUnsavedLeave,
+  cancelUnsavedLeave,
+  leaveAboutTool,
+  showToast,
 } from '@/store';
+import { exitAndroidApp } from '@/platform/androidAdapter';
+import { autoCheckAppUpdate } from '@/platform/updateChecker';
 import TopBar from '@/components/TopBar.vue';
 import TabNav from '@/components/TabNav.vue';
 import InventoryView from '@/components/InventoryView.vue';
@@ -20,15 +29,22 @@ import ResearchView from '@/components/ResearchView.vue';
 import SlotEditorPanel from '@/components/SlotEditorPanel.vue';
 import BackupNoticeModal from '@/components/BackupNoticeModal.vue';
 import ErrorModal from '@/components/ErrorModal.vue';
+import IncomingSaveModal from '@/components/IncomingSaveModal.vue';
 import WebSavePathHint from '@/components/WebSavePathHint.vue';
-import { hasNativeLibrary, hasNativeWriteBack } from '@/platform/saveStorage';
+import {
+  consumePendingIncoming,
+  discardIncoming,
+  hasNativeLibrary,
+  hasNativeWriteBack,
+  type IncomingSaveInfo,
+} from '@/platform/saveStorage';
 
 const AboutView = defineAsyncComponent(() => import('@/components/AboutView.vue'));
 const WorldView = defineAsyncComponent(() => import('@/components/world/WorldView.vue'));
 const PixelArtView = defineAsyncComponent(() => import('@/components/pixelart/PixelArtView.vue'));
 const GuideView = defineAsyncComponent(() => import('@/components/guide/GuideView.vue'));
 const PlayerSelectScreen = defineAsyncComponent(() => import('@/components/player/PlayerSelectScreen.vue'));
-import AppModal from '@/components/ui/AppModal.vue';
+import AppModal, { closeTopModal } from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
 import { getItemSpriteStyle } from '@/utils/sprite';
 
@@ -36,6 +52,26 @@ const fileInputRef = ref<HTMLInputElement | null>(null);
 const isMobile = ref(false);
 const desktop = hasNativeLibrary();
 const nativeWriteBack = hasNativeWriteBack();
+const isAndroidNative = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
+const incomingSave = ref<IncomingSaveInfo | null>(null);
+
+async function checkPendingIncomingSave() {
+  if (!isAndroidNative) return;
+  try {
+    const res = await consumePendingIncoming();
+    if (res.error) {
+      showToast(res.error, 4000);
+      return;
+    }
+    if (res.hasPending && res.info) {
+      if (incomingSave.value && incomingSave.value.id !== res.info.id) {
+        void discardIncoming(incomingSave.value.id);
+      }
+      incomingSave.value = res.info;
+    }
+  } catch {
+  }
+}
 
 function checkMobile() {
   isMobile.value = window.innerWidth < 768;
@@ -54,16 +90,61 @@ function onKeyDown(e: KeyboardEvent) {
   }
 }
 
+let lastBackAt = 0;
+
+function onBeforeUnload(e: BeforeUnloadEvent) {
+  const dirty = Boolean((store.player && store.isModified) || (store.worldFile && store.worldModified));
+  if (!dirty) return;
+  e.preventDefault();
+  e.returnValue = '';
+}
+
+function onAndroidBack() {
+  if (closeTopModal()) return;
+  if (store.activeTool === 'about') {
+    leaveAboutTool();
+    return;
+  }
+  if (store.activeTool === 'plr' && store.player) {
+    requestClosePlrFile();
+    return;
+  }
+  if (store.activeTool === 'wld' && store.worldFile) {
+    requestCloseWldFile();
+    return;
+  }
+  const now = Date.now();
+  if (now - lastBackAt < 2000) {
+    exitAndroidApp();
+    return;
+  }
+  lastBackAt = now;
+  showToast('再按一次返回键退出应用', 2000);
+}
+
 onMounted(() => {
-  initData();
+  initData().then(() => {
+    void autoCheckAppUpdate();
+  });
   checkMobile();
   window.addEventListener('resize', checkMobile);
   window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('beforeunload', onBeforeUnload);
+  window.addEventListener('terraflora-back', onAndroidBack);
+  if (isAndroidNative) {
+    window.addEventListener('terraflora-incoming-save', checkPendingIncomingSave);
+    void checkPendingIncomingSave();
+  }
 });
 
 onUnmounted(() => {
   window.removeEventListener('resize', checkMobile);
   window.removeEventListener('keydown', onKeyDown);
+  window.removeEventListener('beforeunload', onBeforeUnload);
+  window.removeEventListener('terraflora-back', onAndroidBack);
+  if (isAndroidNative) {
+    window.removeEventListener('terraflora-incoming-save', checkPendingIncomingSave);
+  }
 });
 
 const isMobileDrawerOpen = computed({
@@ -247,6 +328,36 @@ function onFileSelected(e: Event) {
     <!-- 首次访问/手动调起的备份与安全须知弹窗 -->
     <BackupNoticeModal />
     <ErrorModal />
+    <IncomingSaveModal :incoming="incomingSave" @close="incomingSave = null" />
+
+    <AppModal
+      :open="Boolean(store.unsavedConfirm)"
+      title="未保存修改"
+      max-width-class="max-w-sm"
+      z-index-class="z-[85]"
+      @close="cancelUnsavedLeave"
+    >
+      <div class="p-4 flex flex-col gap-3 text-xs">
+        <p class="text-[#4A3F3D] leading-relaxed">{{ store.unsavedConfirm?.message }}</p>
+        <div class="flex justify-end gap-2">
+          <Button
+            variant="outline"
+            size="xs"
+            class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]"
+            @click="cancelUnsavedLeave"
+          >
+            继续编辑
+          </Button>
+          <Button
+            size="xs"
+            class="h-8 md:h-7 bg-[#B84A5A] hover:bg-[#9f3b4a] text-white font-semibold"
+            @click="confirmUnsavedLeave"
+          >
+            放弃并返回
+          </Button>
+        </div>
+      </div>
+    </AppModal>
   </div>
 </template>
 

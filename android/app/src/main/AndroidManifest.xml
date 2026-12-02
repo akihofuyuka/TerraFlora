@@ -22,6 +22,54 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/octet-stream" />
+                <data android:scheme="file" android:mimeType="application/octet-stream" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.wld" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\..*\\.wld" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.WLD" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.plr" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\..*\\.plr" />
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.PLR" />
+                <data android:scheme="file" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.wld" />
+                <data android:scheme="file" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\..*\\.wld" />
+                <data android:scheme="file" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.WLD" />
+                <data android:scheme="file" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.plr" />
+                <data android:scheme="file" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\..*\\.plr" />
+                <data android:scheme="file" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.PLR" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.wld" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\..*\\.wld" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.WLD" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.plr" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\..*\\.plr" />
+                <data android:scheme="content" android:host="*" android:pathPattern=".*\\.PLR" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.wld" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\..*\\.wld" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.WLD" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.plr" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\..*\\.plr" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.PLR" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/*" />
+            </intent-filter>
+
         </activity>
 
         <provider

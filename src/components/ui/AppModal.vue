@@ -1,5 +1,20 @@
 <script lang="ts">
-const modalStack: symbol[] = [];
+interface ModalStackEntry {
+  id: symbol;
+  close: () => void;
+  closable: () => boolean;
+}
+
+const modalStack: ModalStackEntry[] = [];
+
+export function closeTopModal(): boolean {
+  if (modalStack.length === 0) return false;
+  const top = modalStack[modalStack.length - 1];
+  if (top.closable()) {
+    top.close();
+  }
+  return true;
+}
 </script>
 
 <script setup lang="ts">
@@ -39,12 +54,16 @@ const modalId = Symbol('app-modal');
 function syncStack(isOpen: boolean) {
   if (typeof document === 'undefined') return;
   if (isOpen) {
-    if (!modalStack.includes(modalId)) {
-      modalStack.push(modalId);
+    if (!modalStack.some((m) => m.id === modalId)) {
+      modalStack.push({
+        id: modalId,
+        close: () => emit('close'),
+        closable: () => props.showClose,
+      });
     }
     document.body.style.overflow = 'hidden';
   } else {
-    const idx = modalStack.indexOf(modalId);
+    const idx = modalStack.findIndex((m) => m.id === modalId);
     if (idx !== -1) {
       modalStack.splice(idx, 1);
     }
@@ -71,7 +90,7 @@ function handleKeydown(e: KeyboardEvent) {
     e.key === 'Escape' &&
     props.open &&
     props.showClose &&
-    modalStack[modalStack.length - 1] === modalId
+    modalStack[modalStack.length - 1]?.id === modalId
   ) {
     emit('close');
   }

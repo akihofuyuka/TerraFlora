@@ -223,21 +223,25 @@ export function renderWorldMap(
   height: number,
   surfaceLayer: number,
   rockLayer: number,
-  palette: WldMapPalette
+  palette: WldMapPalette,
+  options?: { skipTileGrid?: boolean }
 ): WldMapRenderResult {
   const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const skipTileGrid = Boolean(options?.skipTileGrid);
   const total = width * height;
   const pixels = new Uint8ClampedArray(total * 4);
   const pix32 = new Uint32Array(pixels.buffer);
-  const tileGrid = new Uint16Array(total);
+  const tileGrid = skipTileGrid ? new Uint16Array(0) : new Uint16Array(total);
 
   const rowBg = buildRowBackgroundColors(height, surfaceLayer, rockLayer, palette.bg);
-  const tileAbgr = new Uint32Array(palette.t.length);
-  for (let i = 0; i < palette.t.length; i++) {
+  const tileLen = palette.t.length;
+  const tileAbgr = new Uint32Array(tileLen);
+  for (let i = 0; i < tileLen; i++) {
     tileAbgr[i] = palette.t[i] > 0 ? rgbToAbgr(palette.t[i]) : 0;
   }
-  const wallAbgr = new Uint32Array(palette.w.length);
-  for (let i = 0; i < palette.w.length; i++) {
+  const wallLen = palette.w.length;
+  const wallAbgr = new Uint32Array(wallLen);
+  for (let i = 0; i < wallLen; i++) {
     wallAbgr[i] = palette.w[i] > 0 ? rgbToAbgr(palette.w[i]) : 0;
   }
   const liqAbgr: [number, number, number, number] = [
@@ -330,7 +334,7 @@ export function renderWorldMap(
 
     if (hasTile) {
       cellCode = 1 + tileId;
-      const baseRgb = tileId < palette.t.length ? palette.t[tileId] : 0;
+      const baseRgb = tileId < tileLen ? palette.t[tileId] : 0;
       if (baseRgb > 0) {
         const actuated = (f3 & 4) !== 0;
         if (tilePaint > 0 || actuated) {
@@ -341,7 +345,7 @@ export function renderWorldMap(
       } else if (liqIdx >= 0) {
         fixedAbgr = liqAbgr[liqIdx];
       } else if (hasWall) {
-        const wRgb = wallId < palette.w.length ? palette.w[wallId] : 0;
+        const wRgb = wallId < wallLen ? palette.w[wallId] : 0;
         if (wRgb > 0) {
           fixedAbgr = wallPaint > 0 ? applyPaintAbgr(wRgb, wallPaint, false) : wallAbgr[wallId];
         }
@@ -351,30 +355,54 @@ export function renderWorldMap(
       fixedAbgr = liqAbgr[liqIdx];
     } else if (hasWall) {
       cellCode = 3000 + wallId;
-      const wRgb = wallId < palette.w.length ? palette.w[wallId] : 0;
+      const wRgb = wallId < wallLen ? palette.w[wallId] : 0;
       if (wRgb > 0) {
         fixedAbgr = wallPaint > 0 ? applyPaintAbgr(wRgb, wallPaint, false) : wallAbgr[wallId];
       }
     }
 
-    const runCount = 1 + rle;
+    let remaining = 1 + rle;
     if (fixedAbgr !== 0) {
-      for (let k = 0; k < runCount && x < width; k++) {
-        const offset = y * width + x;
-        pix32[offset] = fixedAbgr;
-        tileGrid[offset] = cellCode;
-        y++;
+      while (remaining > 0 && x < width) {
+        const take = Math.min(remaining, height - y);
+        let offset = y * width + x;
+        if (skipTileGrid) {
+          for (let k = 0; k < take; k++) {
+            pix32[offset] = fixedAbgr;
+            offset += width;
+          }
+        } else {
+          for (let k = 0; k < take; k++) {
+            pix32[offset] = fixedAbgr;
+            tileGrid[offset] = cellCode;
+            offset += width;
+          }
+        }
+        remaining -= take;
+        y += take;
         if (y === height) {
           y = 0;
           x++;
         }
       }
     } else {
-      for (let k = 0; k < runCount && x < width; k++) {
-        const offset = y * width + x;
-        pix32[offset] = rowBg[y];
-        tileGrid[offset] = cellCode;
-        y++;
+      while (remaining > 0 && x < width) {
+        const take = Math.min(remaining, height - y);
+        let offset = y * width + x;
+        if (skipTileGrid) {
+          for (let k = 0; k < take; k++) {
+            pix32[offset] = rowBg[y + k];
+            offset += width;
+          }
+        } else {
+          for (let k = 0; k < take; k++) {
+            pix32[offset] = rowBg[y + k];
+            tileGrid[offset] = cellCode;
+            offset += width;
+          }
+        }
+        remaining -= take;
+        y += take;
         if (y === height) {
           y = 0;
           x++;
