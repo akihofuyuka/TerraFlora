@@ -44,6 +44,8 @@ export interface PcPathInfo {
   os: DesktopOs;
   label: string;
   path: string;
+  displayZh?: string;
+  displayEn?: string;
   shortcutZh: string;
   shortcutEn: string;
 }
@@ -110,9 +112,11 @@ export const PC_PATHS: PcPathInfo[] = [
   {
     os: 'windows',
     label: 'Windows',
-    path: '%USERPROFILE%\\Documents\\My Games\\Terraria',
-    shortcutZh: '按 Win + R，粘贴上方路径后回车即可直接打开',
-    shortcutEn: 'Press Win + R, paste the path above, and press Enter',
+    path: 'shell:Personal',
+    displayZh: '文档 \\ My Games \\ Terraria',
+    displayEn: 'Documents \\ My Games \\ Terraria',
+    shortcutZh: '资源管理器进「文档 → My Games → Terraria」；或 Win + R 粘贴下方命令直达真实文档目录（兼容改盘符 / OneDrive）',
+    shortcutEn: 'Open Documents -> My Games -> Terraria, or press Win + R and paste below to open your real Documents folder',
   },
   {
     os: 'macos',
@@ -136,10 +140,12 @@ export const QUICK_PATH_ENTRIES: QuickPathEntry[] = [
     group: 'pc',
     titleZh: 'Windows · Steam',
     titleEn: 'Windows · Steam',
-    savePath: '%USERPROFILE%\\Documents\\My Games\\Terraria',
-    copyText: '%USERPROFILE%\\Documents\\My Games\\Terraria',
-    tipZh: 'Win + R 粘贴打开',
-    tipEn: 'Press Win + R and paste',
+    savePath: '文档 \\ My Games \\ Terraria',
+    copyText: 'shell:Personal',
+    copyLabelZh: '复制 Win+R',
+    copyLabelEn: 'Copy Win+R',
+    tipZh: '文件管理器点「文档」进入，或 Win + R 粘贴 shell:Personal 直达真实文档目录（兼容改盘符 / OneDrive）',
+    tipEn: 'Open Documents in Explorer, or Win + R -> shell:Personal (works with moved Documents / OneDrive)',
     matchDevice: (h) => h.platform === 'pc' && h.desktopOs === 'windows',
   },
   {
@@ -334,7 +340,7 @@ export function buildSummaryText(state: WizardState, lang: GuideLang): { text: s
         };
       }
       return {
-        text: '【Terraria PC Steam Import/Export Saves Guide】\n1. Stay on the game main menu and open save path:\nWindows: %USERPROFILE%\\Documents\\My Games\\Terraria\nmacOS: ⌘⇧G to ~/Library/Application Support/Terraria\nLinux: ~/.local/share/Terraria\n2. Worlds (.wld) go into Worlds; Characters (.plr) go into Players. Re-enter the list from the main menu.\n3. To export, copy files directly to share. Files ending in .bak are auto-backups (delete .bak to restore). Temporarily disable Steam Cloud if files get overwritten.',
+        text: '【Terraria PC Steam Import/Export Saves Guide】\n1. Stay on the game main menu and open save path:\nWindows: Documents -> My Games -> Terraria (Win + R -> shell:Personal opens your real Documents folder)\nmacOS: ⌘⇧G to ~/Library/Application Support/Terraria\nLinux: ~/.local/share/Terraria\n2. Worlds (.wld) go into Worlds; Characters (.plr) go into Players. Re-enter the list from the main menu.\n3. To export, copy files directly to share. Files ending in .bak are auto-backups (delete .bak to restore). Temporarily disable Steam Cloud if files get overwritten.',
         toast: 'Copied route guide — ready to share or paste to AI',
       };
     }
@@ -399,7 +405,7 @@ export function buildSummaryText(state: WizardState, lang: GuideLang): { text: s
       };
     }
     return {
-      text: '【电脑 Steam 版 泰拉瑞亚导入/导出存档教程】\n1. 先退回游戏主页面，按系统打开存档目录：Windows 输入 %USERPROFILE%\\Documents\\My Games\\Terraria；macOS 按 ⌘⇧G 前往 ~/Library/Application Support/Terraria；Linux 按 Ctrl+L 输入 ~/.local/share/Terraria。\n2. 地图(.wld)放进 Worlds，人物(.plr)放进 Players，在游戏主页面点进列表即可看到。\n3. 导出时直接从这两个文件夹复制文件发给好友；带 .bak 的是自动备份，删掉后缀可当正式存档。若开了 Steam 云存档导致替换失效，可先关闭云存档。',
+      text: '【电脑 Steam 版 泰拉瑞亚导入/导出存档教程】\n1. 先退回游戏主页面，按系统打开存档目录：Windows 打开「文档 → My Games → Terraria」（Win + R 输入 shell:Personal 可直达真实文档目录）；macOS 按 ⌘⇧G 前往 ~/Library/Application Support/Terraria；Linux 按 Ctrl+L 输入 ~/.local/share/Terraria。\n2. 地图(.wld)放进 Worlds，人物(.plr)放进 Players，在游戏主页面点进列表即可看到。\n3. 导出时直接从这两个文件夹复制文件发给好友；带 .bak 的是自动备份，删掉后缀可当正式存档。若开了 Steam 云存档导致替换失效，可先关闭云存档。',
       toast: '已复制当前路线文字教程，可直接发群或粘贴给 AI 提问',
     };
   }
@@ -463,7 +469,7 @@ export function buildAllPlatformGuideText(lang: GuideLang): { text: string; toas
         '- Cross-edition worlds: XD and Global .wld signatures differ (`xindong` vs `relogic`); convert signatures in TerraFlora World Tool if worlds fail to show up.',
         '',
         '## PC Steam',
-        '- Windows: %USERPROFILE%\\Documents\\My Games\\Terraria (Win + R to open)',
+        '- Windows: Documents -> My Games -> Terraria (Win + R -> shell:Personal opens your real Documents folder)',
         '- macOS: ~/Library/Application Support/Terraria (Finder -> ⌘⇧G)',
         '- Linux: ~/.local/share/Terraria (File Manager -> Ctrl + L)',
         '- Disable Steam Cloud temporarily if replaced saves get overwritten; mods run via tModLoader.',
@@ -496,7 +502,7 @@ export function buildAllPlatformGuideText(lang: GuideLang): { text: string; toas
       '- 双服互通：国服(xindong)与国际服(relogic)地图签名不通用，可用 TerraFlora「地图存档」互转。',
       '',
       '## 电脑 Steam 版',
-      '- Windows：%USERPROFILE%\\Documents\\My Games\\Terraria（Win + R 粘贴回车打开）',
+      '- Windows：文档 → My Games → Terraria（Win + R 输入 shell:Personal 直达真实文档目录）',
       '- macOS：~/Library/Application Support/Terraria（访达按 ⌘⇧G 前往）',
       '- Linux：~/.local/share/Terraria（文件管理器按 Ctrl + L 输入）',
       '- 若替换后被还原，先关闭游戏属性里的 Steam 云存档；MOD 需安装并启动 Steam 免费工具 tModLoader。',

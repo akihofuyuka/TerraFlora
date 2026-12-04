@@ -10,13 +10,19 @@ import {
 } from "../wld";
 import { serializeSignsSection, type WldSign } from "../wldSections";
 import {
+  ANNOUNCEMENT_BOX_TILE_ID,
+  classifyWorldSigns,
   compileExcludeRegex,
   evaluateTombstoneClearPlan,
   filterSignsAfterTombstoneClear,
   isOfficialDeathMessage,
+  purifyWorldTilesSection,
   removeTombstonesFromTilesSection,
+  scanWorldInfection,
   scanWorldTombstones,
+  TATTERED_SIGN_TILE_ID,
   TOMBSTONE_TILE_ID,
+  WOODEN_SIGN_TILE_ID,
 } from "../wldTileTools";
 
 function makeTfi(count: number, bits: number[]): Uint8Array {
@@ -43,9 +49,16 @@ function writeFramedTile(
     f1 |= 1;
     f2 |= 2;
   }
+  if (tileId > 255) {
+    f1 |= 32;
+  }
   w.writeUInt8(f1);
   if (f1 & 1) w.writeUInt8(f2);
-  w.writeUInt8(tileId);
+  if (tileId > 255) {
+    w.writeUInt16(tileId);
+  } else {
+    w.writeUInt8(tileId);
+  }
   w.writeInt16(frameX);
   w.writeInt16(frameY);
   if (opts?.wallId) w.writeUInt8(opts.wallId);
@@ -121,6 +134,13 @@ describe("wldTileTools tombstone scanner & cleaner", () => {
       excludeRegex: regex,
     });
     expect(plan.map((e) => e.reason)).toEqual(["clear", "regex_excluded", "custom_kept"]);
+
+    const nonDeathOnly = evaluateTombstoneClearPlan(scanned.tombstones, {
+      includeDeath: false,
+      includeNonDeath: true,
+      excludeRegex: null,
+    });
+    expect(nonDeathOnly.map((e) => e.willClear)).toEqual([false, false, true]);
 
     const targetKeys = new Set(plan.filter((e) => e.willClear).map((e) => e.item.key));
     expect(Array.from(targetKeys)).toEqual(["0,0"]);
@@ -208,5 +228,183 @@ describe("wldTileTools tombstone scanner & cleaner", () => {
     const rescan = scanWorldTombstones(newSec1, reparsed.rawTileFrameImportant, 2, reparsed.signs);
     expect(rescan.tombstones.length).toBe(0);
     expect(rescan.nonTombstoneSignsCount).toBe(1);
+  });
+
+  it("classifies wooden signs, tattered signs, announcement boxes, tombstones, and orphan signs", () => {
+    // 5 columns x 2 rows = 10 tiles:
+    // (0,0): wooden sign (55)
+    // (1,0): announcement box (425)
+    // (2,0): tattered wood sign (573)
+    // (3,0): tombstone (85, style 5 -> frameX=180 -> 金十字墓碑)
+    // (4,0): empty / air
+    const height = 2;
+    const tfi = makeTfi(600, [
+      WOODEN_SIGN_TILE_ID,
+      TOMBSTONE_TILE_ID,
+      ANNOUNCEMENT_BOX_TILE_ID,
+      TATTERED_SIGN_TILE_ID,
+    ]);
+    const w = new BinaryWriter();
+
+    writeFramedTile(w, WOODEN_SIGN_TILE_ID, 0, 0);
+    w.writeUInt8(0); // (0,1) air
+    writeFramedTile(w, ANNOUNCEMENT_BOX_TILE_ID, 0, 0);
+    w.writeUInt8(0); // (1,1) air
+    writeFramedTile(w, TATTERED_SIGN_TILE_ID, 0, 0);
+    w.writeUInt8(0); // (2,1) air
+    writeFramedTile(w, TOMBSTONE_TILE_ID, 180, 0);
+    w.writeUInt8(0); // (3,1) air
+    w.writeUInt8(0); // (4,0) air
+    w.writeUInt8(0); // (4,1) air
+
+    const sec1 = w.toUint8Array();
+    // Deliberately unsorted order in signs array
+    const signs: WldSign[] = [
+      { x: 3, y: 0, text: "RIP" },
+      { x: 4, y: 0, text: "orphan" },
+      { x: 1, y: 0, text: "Boss Spawned!" },
+      { x: 2, y: 0, text: "Old Sign" },
+      { x: 0, y: 0, text: "Home" },
+    ];
+
+    const classified = classifyWorldSigns(sec1, tfi, height, signs);
+    expect(classified.map((c) => c.kind)).toEqual([
+      "tombstone",
+      "unknown",
+      "announcementBox",
+      "tatteredSign",
+      "sign",
+    ]);
+    expect(classified[0].styleName).toBe("金十字墓碑");
+    expect(classified[0].filterGroup).toBe("tombstone");
+    expect(classified[2].label).toBe("广播盒");
+    expect(classified[2].itemId).toBe(3617);
+    expect(classified[3].label).toBe("破旧木标牌");
+    expect(classified[3].itemId).toBe(4710);
+    expect(classified[4].label).toBe("标牌");
+    expect(classified[4].itemId).toBe(171);
+  });
+
+  it("scans and selectively purifies corruption, crimson, and hallow tiles and walls while preserving wiring, paint, bricks, and altars", () => {
+    // 8 entries covering:
+    // 1. CorruptJungleGrass (661, 2-byte tileId) x 3 (rle=2) with CorruptGrassEcho wall (264, wallHi=1) + tileColor=5
+    // 2. CorruptThorns (32) x 1 with wall=EbonstoneUnsafe (3) + redWire
+    // 3. CorruptPlants (24, framed) x 1
+    // 4. Crimsand (234) x 2 (rle=1) + slope(halfBrick f2|=16) + CrimsonUnsafe1 wall (192)
+    // 5. HallowedGrass (109) x 1 + HallowSandstoneEcho wall (307, wallHi=1)
+    // 6. EbonstoneBrick (152, player brick) + Demon Altar (26, framed) -> untouched
+    const tfi = makeTfi(700, [24, 26, 110, 113, 201]);
+    const w = new BinaryWriter();
+
+    const writeSimpleTile = (
+      tileId: number | null,
+      opts?: { wallId?: number; tileColor?: number; halfBrick?: boolean; redWire?: boolean; rle?: number }
+    ) => {
+      let f1 = 0;
+      let f2 = 0;
+      let f3 = 0;
+      if (tileId !== null) {
+        f1 |= 2;
+        if (tileId > 255) f1 |= 32;
+      }
+      if (opts?.wallId) {
+        f1 |= 4;
+        if (opts.wallId > 255) f3 |= 64;
+      }
+      if (opts?.tileColor) f3 |= 8;
+      if (opts?.halfBrick) f2 |= 16;
+      if (opts?.redWire) f2 |= 2;
+      const rle = opts?.rle ?? 0;
+      if (rle > 0 && rle <= 255) f1 |= 64;
+
+      if (f3 !== 0) f2 |= 1;
+      if (f2 !== 0) f1 |= 1;
+
+      w.writeUInt8(f1);
+      if (f1 & 1) {
+        w.writeUInt8(f2);
+        if (f2 & 1) w.writeUInt8(f3);
+      }
+      if (tileId !== null) {
+        if (tileId > 255) w.writeUInt16(tileId);
+        else w.writeUInt8(tileId);
+        if (opts?.tileColor) w.writeUInt8(opts.tileColor);
+      }
+      if (opts?.wallId) {
+        w.writeUInt8(opts.wallId & 0xff);
+      }
+      if (opts?.wallId && opts.wallId > 255) {
+        w.writeUInt8((opts.wallId >> 8) & 0xff);
+      }
+      if (rle > 0) w.writeUInt8(rle);
+    };
+
+    // 1. CorruptJungleGrass (661) x3 + CorruptGrassEcho (264) + tileColor=5
+    writeSimpleTile(661, { wallId: 264, tileColor: 5, rle: 2 });
+    // 2. CorruptThorns (32) x1 + EbonstoneUnsafe (3) + redWire
+    writeSimpleTile(32, { wallId: 3, redWire: true });
+    // 3. CorruptPlants (24, framed) x1
+    writeFramedTile(w, 24, 18, 0);
+    // 4. Crimsand (234) x2 + halfBrick + CrimsonUnsafe1 (192)
+    writeSimpleTile(234, { wallId: 192, halfBrick: true, rle: 1 });
+    // 5. HallowedGrass (109) x1 + HallowSandstoneEcho (307)
+    writeSimpleTile(109, { wallId: 307 });
+    // 6. EbonstoneBrick (152) x1 + Demon Altar (26) x1
+    writeSimpleTile(152);
+    writeFramedTile(w, 26, 0, 0);
+
+    const sec1 = w.toUint8Array();
+    const scan = scanWorldInfection(sec1, tfi);
+    expect(scan).toEqual({
+      totalTiles: 10,
+      corruption: { tiles: 5, walls: 4 }, // 661*3 + 32*1 + 24*1; walls: 264*3 + 3*1
+      crimson: { tiles: 2, walls: 2 },
+      hallow: { tiles: 1, walls: 1 },
+    });
+
+    // Purify ONLY corruption + crimson (keep hallow untouched)
+    const partial = purifyWorldTilesSection(sec1, tfi, {
+      corruption: true,
+      crimson: true,
+      hallow: false,
+    });
+    expect(partial.modified).toBe(true);
+    expect(partial.tilesConverted).toBe(5); // 661*3 -> 60*3, 234*2 -> 53*2
+    expect(partial.tilesCleared).toBe(2); // 32*1 + 24*1
+    expect(partial.wallsConverted).toBe(6); // 264*3 -> 66*3, 3*1 -> 1*1, 192*2 -> 212*2
+
+    const afterPartial = scanWorldInfection(partial.bytes, tfi);
+    expect(afterPartial).toEqual({
+      totalTiles: 10,
+      corruption: { tiles: 0, walls: 0 },
+      crimson: { tiles: 0, walls: 0 },
+      hallow: { tiles: 1, walls: 1 },
+    });
+
+    // Purify remaining hallow
+    const full = purifyWorldTilesSection(partial.bytes, tfi, {
+      corruption: true,
+      crimson: true,
+      hallow: true,
+    });
+    expect(full.modified).toBe(true);
+    expect(full.tilesConverted).toBe(1); // 109 -> 2
+    expect(full.wallsConverted).toBe(1); // 307 -> 275 (wallHi=1)
+
+    const afterFull = scanWorldInfection(full.bytes, tfi);
+    expect(afterFull).toEqual({
+      totalTiles: 10,
+      corruption: { tiles: 0, walls: 0 },
+      crimson: { tiles: 0, walls: 0 },
+      hallow: { tiles: 0, walls: 0 },
+    });
+
+    // No-op re-run stays unmodified
+    const noop = purifyWorldTilesSection(full.bytes, tfi, {
+      corruption: true,
+      crimson: true,
+      hallow: true,
+    });
+    expect(noop.modified).toBe(false);
   });
 });
