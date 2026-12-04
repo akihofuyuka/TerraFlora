@@ -1,0 +1,11 @@
+name: 功能建议 / Feature Request
+description: 提出新功能想法或交互优化建议
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: 功能描述与使用场景
+      placeholder: 希望解决什么问题，或希望在哪个页面增加什么功能？
+    validations:
+      required: true
