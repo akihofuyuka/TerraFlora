@@ -12,6 +12,10 @@ import {
   VERSION_GROUPS,
   findVersionInfo,
 } from '@/core/plr';
+import {
+  LATEST_RELOGIC_GAME_VERSION,
+  LATEST_RELOGIC_VERSION,
+} from '@/core/versionConfig';
 import AppModal from '@/components/ui/AppModal.vue';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -86,7 +90,7 @@ function setFullMana() {
 }
 
 function getVersionFeatureSummary(v: number): string {
-  if (v >= 329) return "1.4.6.2 · 最新官方正式版";
+  if (v >= LATEST_RELOGIC_VERSION) return `${LATEST_RELOGIC_GAME_VERSION} · 最新官方正式版`;
   if (v >= 315) return "1.4.5 · 法爷归来";
   if (v >= 279) return "1.4.4.9 · 三套独立配置与微光";
   if (v >= 262) return "1.4.4 · 包含三套独立装备配置";
@@ -437,6 +441,7 @@ const shimmerItems = [
               <span>存档版本与服务器签名</span>
             </span>
             <button
+              v-if="store.targetEdition === 'relogic'"
               type="button"
               class="text-xs text-[#2F658D] hover:underline font-medium cursor-pointer"
               @click="versionPanelOpen = !versionPanelOpen"
@@ -469,12 +474,19 @@ const shimmerItems = [
               <div class="flex items-center gap-1.5 shrink-0">
                 <span class="text-xs font-bold text-[#8E807C]">当前协议版本:</span>
                 <input
+                  v-if="store.targetEdition === 'relogic'"
                   :value="store.targetVersion"
                   type="number"
                   min="1"
                   class="w-14 h-6.5 text-center font-bold text-xs rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
                   @input="setTargetVersion(parseInt(($event.target as HTMLInputElement).value) || 1)"
                 />
+                <span
+                  v-else
+                  class="px-2 h-6.5 inline-flex items-center justify-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D]"
+                >
+                  v{{ store.targetVersion }}
+                </span>
               </div>
               <div class="flex items-center gap-2 min-w-0">
                 <span class="font-bold text-[#2F658D] truncate text-xs">{{ currentVersionInfo.label }}</span>
@@ -484,12 +496,16 @@ const shimmerItems = [
               </div>
             </div>
             <span class="text-[11px] text-[#8E807C] truncate">
-              {{ getVersionFeatureSummary(store.targetVersion) }}
+              {{
+                store.targetEdition === 'xindong'
+                  ? `国服强制更新机制 · 已自动对齐国服当前线上版本 (${currentVersionInfo.gameVersion})`
+                  : getVersionFeatureSummary(store.targetVersion)
+              }}
             </span>
           </div>
 
-          <!-- 展开后展示版本选择库 -->
-          <div v-if="versionPanelOpen" class="flex flex-col gap-2 pt-1 border-t border-[#EADFD9]/60">
+          <!-- 展开后展示版本选择库 (仅国际服支持向后兼容历史版本) -->
+          <div v-if="store.targetEdition === 'relogic' && versionPanelOpen" class="flex flex-col gap-2 pt-1 border-t border-[#EADFD9]/60">
             <!-- 快速筛选与展示切换 -->
             <div class="flex items-center justify-between gap-2">
               <div class="relative flex-1 max-w-xs">

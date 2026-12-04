@@ -10,9 +10,10 @@ const props = withDefaults(
     showInFolder?: boolean;
     backupCount?: number;
     isOrphan?: boolean;
+    mapFolder?: boolean;
     title?: string;
   }>(),
-  { showInFolder: false, backupCount: 0, isOrphan: false }
+  { showInFolder: false, backupCount: 0, isOrphan: false, mapFolder: false }
 );
 
 const emit = defineEmits<{
@@ -21,6 +22,7 @@ const emit = defineEmits<{
   (e: 'backup'): void;
   (e: 'backups'): void;
   (e: 'restore'): void;
+  (e: 'map-folder'): void;
   (e: 'reveal'): void;
   (e: 'delete'): void;
   (e: 'close'): void;
@@ -52,7 +54,7 @@ const pos = computed(() => {
   };
 });
 
-type MenuAction = 'rename' | 'copy' | 'backup' | 'backups' | 'restore' | 'reveal' | 'delete';
+type MenuAction = 'rename' | 'copy' | 'backup' | 'backups' | 'restore' | 'map-folder' | 'reveal' | 'delete';
 
 function act(action: MenuAction) {
   if (action === 'rename') emit('rename');
@@ -60,6 +62,7 @@ function act(action: MenuAction) {
   else if (action === 'backup') emit('backup');
   else if (action === 'backups') emit('backups');
   else if (action === 'restore') emit('restore');
+  else if (action === 'map-folder') emit('map-folder');
   else if (action === 'reveal') emit('reveal');
   else emit('delete');
   emit('close');
@@ -94,6 +97,9 @@ function act(action: MenuAction) {
       <button type="button" class="sheet-row" @click="act('backup')">创建快照备份</button>
       <button v-if="backupCount > 0" type="button" class="sheet-row text-[#2F658D]" @click="act('backups')">
         查看与恢复备份 ({{ backupCount }})
+      </button>
+      <button v-if="mapFolder" type="button" class="sheet-row text-[#2F658D]" @click="act('map-folder')">
+        小地图视野 (.map)
       </button>
       <button v-if="showInFolder" type="button" class="sheet-row" @click="act('reveal')">在文件夹中显示</button>
       <div class="my-1 h-px bg-[#EADFD9]" />
@@ -130,6 +136,9 @@ function act(action: MenuAction) {
           <button type="button" class="menu-row" @click="act('backup')">创建快照备份</button>
           <button v-if="backupCount > 0" type="button" class="menu-row text-[#2F658D]" @click="act('backups')">
             查看与恢复备份 ({{ backupCount }})
+          </button>
+          <button v-if="mapFolder" type="button" class="menu-row text-[#2F658D]" @click="act('map-folder')">
+            小地图视野 (.map)
           </button>
           <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">在文件夹中显示</button>
           <div class="my-1 h-px bg-[#EADFD9]" />

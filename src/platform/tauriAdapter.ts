@@ -14,9 +14,11 @@ import {
 import { getCustomDir, setCustomDir } from './saveStorage';
 import type {
   PickedSaveFile,
+  PlayerMapFileEntry,
   SaveEntry,
   SaveKind,
   SaveLibraryItem,
+  SaveSource,
   SaveStorageAdapter,
   WriteSaveOptions,
   WriteSaveResult,
@@ -36,6 +38,53 @@ async function tauriDialog() {
 
 async function tauriCore() {
   return import('@tauri-apps/api/core');
+}
+
+interface FastDirEntry {
+  name: string;
+  path: string;
+  size: number;
+  modified_ms: number;
+}
+
+function base64ToUint8(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function fastListDirMeta(dir: string): Promise<FastDirEntry[] | null> {
+  try {
+    await allowPath(dir, true);
+    const { invoke } = await tauriCore();
+    return await invoke<FastDirEntry[]>('fast_list_dir_meta', { dir });
+  } catch {
+    return null;
+  }
+}
+
+export async function readDesktopFilesHeadBatch(
+  paths: string[],
+  maxBytes = 4096
+): Promise<(Uint8Array | null)[]> {
+  if (paths.length === 0) return [];
+  const { invoke } = await tauriCore();
+  const chunkSize = maxBytes > 65536 ? 16 : 48;
+  const out: (Uint8Array | null)[] = new Array(paths.length).fill(null);
+
+  for (let i = 0; i < paths.length; i += chunkSize) {
+    const slice = paths.slice(i, i + chunkSize);
+    const b64List = await invoke<(string | null)[]>('fast_read_head_batch', {
+      paths: slice,
+      maxBytes,
+    });
+    for (let j = 0; j < slice.length; j++) {
+      const b64 = b64List[j];
+      out[i + j] = b64 ? base64ToUint8(b64) : null;
+    }
+  }
+  return out;
 }
 
 /** 把用户选择的目录/文件加入运行时 fs scope（Rust 侧 allow_fs_path 命令） */
@@ -79,6 +128,142 @@ async function buildAtomicFsOps(): Promise<AtomicFsOps> {
     rename: (oldP, newP) => rename(oldP, newP),
     remove: (p) => remove(p),
   };
+}
+
+interface StoredDesktopSource {
+  id: string;
+  label: string;
+  path: string;
+}
+
+const desktopCustomDirsKey = (kind: SaveKind) => `terraflora.desktopCustomDirs.${kind}`;
+
+function normalizeDesktopPath(p: string): string {
+  return p.trim().replace(/[\\/]+$/, '').toLowerCase();
+}
+
+function deriveDesktopSourceLabel(dirPath: string): string {
+  const parts = dirPath.trim().replace(/[\\/]+$/, '').split(/[\\/]/).filter(Boolean);
+  const leaf = parts[parts.length - 1] || dirPath;
+  if (/^(players|worlds)$/i.test(leaf) && parts.length >= 2) {
+    return `${parts[parts.length - 2]}/${leaf}`;
+  }
+  return leaf;
+}
+
+function saveDesktopCustomSources(kind: SaveKind, list: StoredDesktopSource[]) {
+  try {
+    localStorage.setItem(desktopCustomDirsKey(kind), JSON.stringify(list));
+  } catch {
+  }
+}
+
+function readStoredDesktopCustomSources(kind: SaveKind): StoredDesktopSource[] {
+  let list: StoredDesktopSource[] = [];
+  try {
+    const raw = localStorage.getItem(desktopCustomDirsKey(kind));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        list = parsed.filter(
+          (item) =>
+            item &&
+            typeof item.id === 'string' &&
+            typeof item.label === 'string' &&
+            typeof item.path === 'string' &&
+            item.path.trim()
+        );
+      }
+    }
+  } catch {
+  }
+
+  // 迁移旧版单目录配置到多目录列表
+  const legacyDir = getCustomDir(kind);
+  if (legacyDir && legacyDir.trim()) {
+    const normLegacy = normalizeDesktopPath(legacyDir);
+    if (!list.some((item) => normalizeDesktopPath(item.path) === normLegacy)) {
+      list = [
+        ...list,
+        {
+          id: `custom:${Date.now().toString(36)}`,
+          label: deriveDesktopSourceLabel(legacyDir),
+          path: legacyDir,
+        },
+      ];
+      saveDesktopCustomSources(kind, list);
+    }
+    setCustomDir(kind, null);
+  }
+  return list;
+}
+
+export function addDesktopCustomSource(kind: SaveKind, path: string): SaveSource {
+  const existing = readStoredDesktopCustomSources(kind);
+  const normTarget = normalizeDesktopPath(path);
+  const duplicate = existing.find((item) => normalizeDesktopPath(item.path) === normTarget);
+  if (duplicate) {
+    return { ...duplicate, edition: 'relogic', isCustom: true };
+  }
+  const entry: StoredDesktopSource = {
+    id: `custom:${Date.now().toString(36)}`,
+    label: deriveDesktopSourceLabel(path),
+    path,
+  };
+  saveDesktopCustomSources(kind, [...existing, entry]);
+  return { ...entry, edition: 'relogic', isCustom: true };
+}
+
+export function removeDesktopCustomSource(kind: SaveKind, id: string): void {
+  saveDesktopCustomSources(
+    kind,
+    readStoredDesktopCustomSources(kind).filter((item) => item.id !== id)
+  );
+}
+
+export async function discoverDesktopSources(kind: SaveKind): Promise<SaveSource[]> {
+  const dirs = await tauriAdapter.resolveDefaultDirs();
+  const defaultDir = kind === 'player' ? dirs.players : dirs.worlds;
+  const sources: SaveSource[] = [
+    {
+      id: 'default',
+      label: '默认',
+      path: defaultDir,
+      edition: 'relogic',
+      isCustom: false,
+    },
+  ];
+  const normDefault = normalizeDesktopPath(defaultDir);
+
+  for (const item of readStoredDesktopCustomSources(kind)) {
+    if (normalizeDesktopPath(item.path) === normDefault) continue;
+    try {
+      await allowPath(item.path, true);
+      sources.push({
+        id: item.id,
+        label: item.label,
+        path: item.path,
+        edition: 'relogic',
+        isCustom: true,
+      });
+    } catch {
+      // 单条自定义目录不可用时跳过，避免阻断其余目录
+    }
+  }
+  return sources;
+}
+
+export async function writeDesktopNewSaveInDir(
+  dir: string,
+  fileName: string,
+  bytes: Uint8Array,
+  kind: SaveKind = 'player'
+): Promise<WriteSaveResult> {
+  await allowPath(dir, true);
+  const { join } = await tauriPath();
+  const safeName = ensureSaveExtension(fileName, kind);
+  const fullPath = await join(dir, safeName);
+  return tauriAdapter.writeSaveBytes(fullPath, bytes, { backup: false });
 }
 
 export const tauriAdapter: SaveStorageAdapter = {
@@ -152,6 +337,37 @@ export const tauriAdapter: SaveStorageAdapter = {
   },
 
   async listSaveLibrary(dir, kind): Promise<SaveLibraryItem[]> {
+    const primaries: SaveEntry[] = [];
+    const backups: SaveBackupEntry[] = [];
+
+    const fastEntries = await fastListDirMeta(dir);
+    if (fastEntries !== null) {
+      for (const entry of fastEntries) {
+        const classified = classifySaveFileName(entry.name, kind);
+        if (!classified) continue;
+        if (classified.role === 'primary') {
+          primaries.push({
+            name: entry.name,
+            path: entry.path,
+            kind,
+            size: entry.size,
+            modifiedMs: entry.modified_ms,
+          });
+        } else {
+          backups.push({
+            name: entry.name,
+            path: entry.path,
+            kind,
+            ownerBase: classified.ownerBase,
+            source: classified.source,
+            size: entry.size,
+            modifiedMs: entry.modified_ms,
+          });
+        }
+      }
+      return groupSavesWithBackups(primaries, backups, kind);
+    }
+
     const { readDir, stat } = await tauriFs();
     const { join } = await tauriPath();
 
@@ -161,9 +377,6 @@ export const tauriAdapter: SaveStorageAdapter = {
     } catch {
       return [];
     }
-
-    const primaries: SaveEntry[] = [];
-    const backups: SaveBackupEntry[] = [];
 
     for (const entry of entries) {
       if (!entry.isFile) continue;
@@ -333,3 +546,99 @@ export const tauriAdapter: SaveStorageAdapter = {
     await invoke('show_in_folder', { path });
   },
 };
+
+function sanitizeMapSubDir(raw: string): string {
+  const cleaned = raw.trim().replace(/[\\/]/g, '');
+  if (!cleaned || cleaned === '.' || cleaned === '..') {
+    throw new Error('非法的角色小地图目录名');
+  }
+  return cleaned;
+}
+
+function sanitizeMapFileName(raw: string): string {
+  const cleaned = raw.trim().replace(/[\\/]/g, '');
+  if (!cleaned) throw new Error('非法的小地图文件名');
+  return cleaned.toLowerCase().endsWith('.map') ? cleaned : `${cleaned}.map`;
+}
+
+export async function listDesktopPlayerMapFiles(
+  parentDirPath: string,
+  playerBase: string
+): Promise<PlayerMapFileEntry[]> {
+  if (!parentDirPath || !playerBase) return [];
+  const subDir = sanitizeMapSubDir(playerBase);
+  const { join } = await tauriPath();
+  const folder = await join(parentDirPath, subDir);
+  const fastEntries = await fastListDirMeta(folder);
+  if (fastEntries !== null) {
+    return fastEntries
+      .filter((entry) => entry.name.toLowerCase().endsWith('.map'))
+      .map((entry) => ({
+        name: entry.name,
+        path: entry.path,
+        size: entry.size,
+        modifiedMs: entry.modified_ms,
+      }))
+      .sort((a, b) => b.modifiedMs - a.modifiedMs || a.name.localeCompare(b.name));
+  }
+
+  const { readDir, stat, exists } = await tauriFs();
+  await allowPath(folder, true);
+  if (!(await exists(folder))) return [];
+
+  const entries = await readDir(folder).catch(() => []);
+  const out: PlayerMapFileEntry[] = [];
+  for (const entry of entries) {
+    if (!entry.isFile || !entry.name.toLowerCase().endsWith('.map')) continue;
+    const fullPath = await join(folder, entry.name);
+    let size = 0;
+    let modifiedMs = 0;
+    try {
+      const info = await stat(fullPath);
+      size = info.size;
+      modifiedMs = info.mtime ? info.mtime.getTime() : 0;
+    } catch {
+      // 忽略单文件 stat 失败
+    }
+    out.push({ name: entry.name, path: fullPath, size, modifiedMs });
+  }
+  return out.sort((a, b) => b.modifiedMs - a.modifiedMs || a.name.localeCompare(b.name));
+}
+
+export async function writeDesktopPlayerMapFile(
+  parentDirPath: string,
+  playerBase: string,
+  fileName: string,
+  bytes: Uint8Array
+): Promise<WriteSaveResult> {
+  const subDir = sanitizeMapSubDir(playerBase);
+  const safeName = sanitizeMapFileName(fileName);
+  const { join } = await tauriPath();
+  const { exists, mkdir } = await tauriFs();
+  const folder = await join(parentDirPath, subDir);
+  await allowPath(folder, true);
+  if (!(await exists(folder))) {
+    await mkdir(folder, { recursive: true });
+  }
+  const fullPath = await join(folder, safeName);
+  await allowPath(fullPath, false);
+  const fsOps = await buildAtomicFsOps();
+  return atomicWriteWithBackup(fsOps, fullPath, bytes, { backup: false });
+}
+
+export async function revealDesktopPlayerMapFolder(
+  parentDirPath: string,
+  playerBase: string
+): Promise<void> {
+  const subDir = sanitizeMapSubDir(playerBase);
+  const { join } = await tauriPath();
+  const { exists, mkdir } = await tauriFs();
+  const folder = await join(parentDirPath, subDir);
+  await allowPath(folder, true);
+  if (!(await exists(folder))) {
+    await mkdir(folder, { recursive: true });
+  }
+  const files = await listDesktopPlayerMapFiles(parentDirPath, subDir).catch(() => []);
+  const target = files[0]?.path ?? folder;
+  await tauriAdapter.showInFolder?.(target);
+}

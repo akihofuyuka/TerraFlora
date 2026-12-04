@@ -1,35 +1,31 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { FolderOpen, FolderSearch, Loader2, Plus, RefreshCw, RotateCcw, Search, ShieldCheck, X } from 'lucide-vue-next';
+import { FolderOpen, FolderSearch, Loader2, Search, ShieldCheck, X } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppModal from '@/components/ui/AppModal.vue';
-import AndroidFolderPickerModal from '@/components/AndroidFolderPickerModal.vue';
 import SaveBackupModal from '@/components/SaveBackupModal.vue';
+import SaveSourceBar from '@/components/SaveSourceBar.vue';
 import SaveContextMenu from '@/components/player/SaveContextMenu.vue';
 import WorldCard from './WorldCard.vue';
 import { loadWldFile, showToast } from '@/store';
 import {
-  addCustomSource,
+  addCustomSaveSource,
   authorizeAndroidShizuku,
-  discoverAndroidSources,
-  getAndroidShizukuStatus,
-  getCustomDir,
+  discoverSaveSources,
   getStorageAdapter,
   listSaveLibrary,
   pickAndroidFolder,
+  pickAndroidFolderViaShizuku,
   pickSaveFile,
   pickSaveFolder,
   readPathAsFile,
   readSaveAsFile,
-  removeCustomSource,
-  resolveSaveDir,
+  removeCustomSaveSource,
   saveBuiltInSafSource,
-  setCustomDir,
-  splitSaveDir,
-  type AndroidSaveSource,
   type SaveBackupEntry,
   type SaveLibraryItem,
+  type SaveSource,
 } from '@/platform/saveStorage';
 import { loadWorldLibrarySummaries, type WorldLibrarySummary } from '@/platform/worldLibrary';
 import { readFavorites, removeFavorite, renameFavorite, toggleFavorite } from '@/platform/favorites';
@@ -46,10 +42,8 @@ import {
 type SortMode = 'favorite' | 'recent' | 'name';
 type TaggedWorldSummary = WorldLibrarySummary & { sourceId?: string; sourceLabel?: string };
 
-const dir = ref('');
-const custom = ref(false);
 const summaries = ref<TaggedWorldSummary[]>([]);
-const androidSources = ref<AndroidSaveSource[]>([]);
+const sources = ref<SaveSource[]>([]);
 const activeSourceId = ref('all');
 const loading = ref(false);
 const refreshing = ref(false);
@@ -74,7 +68,6 @@ const deleteOpen = ref(false);
 const deleteTarget = ref<WorldLibrarySummary | null>(null);
 const backupOpen = ref(false);
 const backupTargetKey = ref<string | null>(null);
-const shizukuPickerOpen = ref(false);
 
 const backupTargetItem = computed<SaveLibraryItem | null>(() => {
   if (!backupTargetKey.value) return null;
@@ -82,7 +75,6 @@ const backupTargetItem = computed<SaveLibraryItem | null>(() => {
 });
 
 let lastSignature = '';
-let lastDir = '';
 let lastLoadAt = 0;
 let isPickingNative = false;
 
@@ -98,9 +90,8 @@ function makeLibrarySignature(items: SaveLibraryItem[]): string {
 }
 
 const displayOf = (s: WorldLibrarySummary) => s.header?.worldName || s.item.ownerBase;
-const dirParts = computed(() => splitSaveDir(dir.value));
 const needsAndroidAuth = computed(
-  () => isAndroid && androidSources.value.length === 0 && !loading.value && !error.value
+  () => isAndroid && sources.value.length === 0 && !loading.value && !error.value
 );
 const sourceCounts = computed(() => {
   const counts = new Map<string, number>();
@@ -113,7 +104,7 @@ const sourceCounts = computed(() => {
 const visible = computed(() => {
   const q = search.value.trim().toLowerCase();
   let list = summaries.value.filter((s) => {
-    if (isAndroid && activeSourceId.value !== 'all' && s.sourceId !== activeSourceId.value) {
+    if (activeSourceId.value !== 'all' && s.sourceId !== activeSourceId.value) {
       return false;
     }
     if (!q) return true;
@@ -152,8 +143,7 @@ async function load(options: { silent?: boolean; force?: boolean } = {}) {
       menu.value.open ||
       renameOpen.value ||
       deleteOpen.value ||
-      backupOpen.value ||
-      shizukuPickerOpen.value
+      backupOpen.value
     ) {
       return;
     }
@@ -169,46 +159,34 @@ async function load(options: { silent?: boolean; force?: boolean } = {}) {
   if (!silent) error.value = null;
 
   try {
-    if (isAndroid) {
-      const res = await discoverAndroidSources('world');
-      androidSources.value = res.sources;
-      if (activeSourceId.value !== 'all' && !res.sources.some((s) => s.id === activeSourceId.value)) {
-        activeSourceId.value = 'all';
-      }
-      const perSource = await Promise.all(
-        res.sources.map(async (src) => ({ src, items: await listSaveLibrary(src.path, 'world') }))
-      );
-      const sig = `${res.sources.map((s) => `${s.id}:${s.path}`).join('|')}#${makeLibrarySignature(
-        perSource.flatMap((x) => x.items)
-      )}`;
-      if (!force && sig === lastSignature) {
-        favorites.value = readFavorites('world');
-        return;
-      }
-      const loaded = await Promise.all(
-        perSource.map(async ({ src, items }) => {
-          const list = await loadWorldLibrarySummaries(items);
-          return list.map((sum) => ({ ...sum, sourceId: src.id, sourceLabel: src.label }));
-        })
-      );
-      summaries.value = loaded.flat();
-      lastSignature = sig;
+    const nextSources = await discoverSaveSources('world');
+    sources.value = nextSources;
+    if (activeSourceId.value !== 'all' && !nextSources.some((s) => s.id === activeSourceId.value)) {
+      activeSourceId.value = 'all';
+    }
+    const perSource = await Promise.all(
+      nextSources.map(async (src) => ({ src, items: await listSaveLibrary(src.path, 'world') }))
+    );
+    const sig = `${nextSources.map((s) => `${s.id}:${s.path}`).join('|')}#${makeLibrarySignature(
+      perSource.flatMap((x) => x.items)
+    )}`;
+    if (!force && sig === lastSignature) {
       favorites.value = readFavorites('world');
       return;
     }
-
-    custom.value = Boolean(getCustomDir('world'));
-    const nextDir = await resolveSaveDir('world');
-    dir.value = nextDir;
-    const items = await listSaveLibrary(nextDir, 'world');
-    const sig = makeLibrarySignature(items);
-    if (!force && sig === lastSignature && nextDir === lastDir) {
-      favorites.value = readFavorites('world');
-      return;
-    }
-    summaries.value = await loadWorldLibrarySummaries(items);
+    const showBadge = isAndroid || nextSources.length > 1;
+    const loaded = await Promise.all(
+      perSource.map(async ({ src, items }) => {
+        const list = await loadWorldLibrarySummaries(items);
+        return list.map((sum) => ({
+          ...sum,
+          sourceId: src.id,
+          sourceLabel: showBadge ? src.label : undefined,
+        }));
+      })
+    );
+    summaries.value = loaded.flat();
     lastSignature = sig;
-    lastDir = nextDir;
     favorites.value = readFavorites('world');
   } catch (err: any) {
     if (!silent) {
@@ -218,21 +196,6 @@ async function load(options: { silent?: boolean; force?: boolean } = {}) {
   } finally {
     loading.value = false;
     refreshing.value = false;
-  }
-}
-
-async function changeFolder() {
-  isPickingNative = true;
-  try {
-    const path = await pickSaveFolder();
-    if (!path) return;
-    setCustomDir('world', path);
-    lastSignature = '';
-    await load({ force: true });
-  } catch (err: any) {
-    showToast(`选择文件夹失败：${err?.message || '未知错误'}`);
-  } finally {
-    isPickingNative = false;
   }
 }
 
@@ -246,7 +209,7 @@ async function authorizeViaShizuku() {
     }
     lastSignature = '';
     await load({ force: true });
-    if (androidSources.value.length === 0) {
+    if (sources.value.length === 0) {
       showToast('未检测到主流服存档，可点击“添加目录”手动添加');
     }
   } catch (err: any) {
@@ -276,69 +239,31 @@ async function authorizeBuiltInSaf(editionKey: 'global' | 'cn') {
   }
 }
 
-async function selectCustomFolderPath(uri: string) {
-  const added = addCustomSource('world', uri);
+async function selectCustomFolderPath(path: string) {
+  const added = addCustomSaveSource('world', path);
   activeSourceId.value = added.id;
   lastSignature = '';
   await load({ force: true });
 }
 
-async function pickSafCustomFolder() {
-  try {
-    const uri = await pickAndroidFolder();
-    if (!uri) return;
-    await selectCustomFolderPath(uri);
-  } catch (err: any) {
-    showToast(`添加目录失败：${err?.message || '未知错误'}`);
-  }
-}
-
 async function addCustomFolder() {
   isPickingNative = true;
   try {
-    const status = await getAndroidShizukuStatus().catch(() => ({
-      installed: false,
-      running: false,
-      granted: false,
-    }));
-    if (status.granted || (status.running && (await authorizeAndroidShizuku().catch(() => false)))) {
-      shizukuPickerOpen.value = true;
-      return;
-    }
-    await pickSafCustomFolder();
-  } finally {
-    isPickingNative = false;
-  }
-}
-
-async function onShizukuFolderSelected(fsPath: string) {
-  shizukuPickerOpen.value = false;
-  try {
-    await selectCustomFolderPath(fsPath);
+    const path = isAndroid
+      ? await pickAndroidFolderViaShizuku('world')
+      : await pickSaveFolder();
+    if (!path) return;
+    await selectCustomFolderPath(path);
   } catch (err: any) {
     showToast(`添加目录失败：${err?.message || '未知错误'}`);
-  }
-}
-
-async function onFallbackSafFolder() {
-  shizukuPickerOpen.value = false;
-  isPickingNative = true;
-  try {
-    await pickSafCustomFolder();
   } finally {
     isPickingNative = false;
   }
 }
 
 async function removeCustomFolder(id: string) {
-  removeCustomSource('world', id);
+  removeCustomSaveSource('world', id);
   if (activeSourceId.value === id) activeSourceId.value = 'all';
-  lastSignature = '';
-  await load({ force: true });
-}
-
-async function useDefault() {
-  setCustomDir('world', null);
   lastSignature = '';
   await load({ force: true });
 }
@@ -527,135 +452,20 @@ onUnmounted(() => {
 
     <!-- 目录来源与操作栏 -->
     <div v-if="!needsAndroidAuth" class="flex flex-col gap-2">
-      <!-- Android 横向版本胶囊栏 -->
-      <div v-if="isAndroid" class="flex items-center gap-1.5">
-        <div class="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto pb-0.5 no-scrollbar">
-          <button
-            type="button"
-            :class="[
-              'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer shrink-0',
-              activeSourceId === 'all'
-                ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
-                : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]'
-            ]"
-            @click="activeSourceId = 'all'"
-          >
-            <span>全部 ({{ summaries.length }})</span>
-          </button>
-
-          <div
-            v-for="src in androidSources"
-            :key="src.id"
-            :class="[
-              'inline-flex items-center rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0',
-              activeSourceId === src.id
-                ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
-                : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]'
-            ]"
-          >
-            <button
-              type="button"
-              class="px-2.5 py-1 cursor-pointer"
-              :class="src.isCustom ? 'pr-1' : ''"
-              @click="activeSourceId = src.id"
-            >
-              {{ src.label }} ({{ sourceCounts.get(src.id) ?? 0 }})
-            </button>
-            <button
-              v-if="src.isCustom"
-              type="button"
-              title="移除目录"
-              class="pr-2 pl-0.5 py-1 opacity-75 hover:opacity-100 cursor-pointer"
-              @click.stop="removeCustomFolder(src.id)"
-            >
-              <X class="w-3 h-3" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-dashed border-[#D8CAC4] bg-[#FFF7F2]/80 text-[#6E625F] hover:text-[#4A3F3D] hover:border-[#739CBF] transition-colors cursor-pointer shrink-0"
-            @click="addCustomFolder"
-          >
-            <Plus class="w-3 h-3" />
-            <span>添加目录</span>
-          </button>
-        </div>
-
-        <div class="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            title="打开单文件"
-            class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
-            @click="triggerFile"
-          >
-            <FolderOpen class="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer disabled:opacity-50"
-            title="刷新地图列表"
-            :disabled="loading || refreshing"
-            @click="load({ force: true })"
-          >
-            <RefreshCw class="w-3.5 h-3.5" :class="loading || refreshing ? 'animate-spin' : ''" />
-          </button>
-        </div>
-      </div>
-
-      <!-- 桌面端路径来源与辅助操作 -->
-      <div v-else class="flex items-center justify-between gap-2 px-1 text-xs text-[#8E807C]">
-        <div class="flex items-center gap-1.5 min-w-0 flex-1">
-          <FolderOpen class="w-3.5 h-3.5 text-[#739CBF] shrink-0" />
-          <span class="flex items-center min-w-0 font-mono" :title="dir">
-            <span v-if="dirParts.prefix" class="hidden sm:inline truncate min-w-0 text-[#8E807C]">{{ dirParts.prefix }}</span>
-            <span class="font-semibold text-[#5E504D] truncate">{{ dirParts.name || '读取默认地图目录…' }}</span>
-          </span>
-          <span class="shrink-0 text-[#B0A6A2]">·</span>
-          <span class="shrink-0 tabular-nums text-[#8E807C]">{{ summaries.length }} 个世界</span>
-        </div>
-
-        <div class="flex items-center gap-1 shrink-0">
-          <button
-            v-if="adapter.capabilities.pickFolder"
-            type="button"
-            title="更换文件夹"
-            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
-            @click="changeFolder"
-          >
-            <FolderSearch class="w-3.5 h-3.5 text-[#8E807C]" />
-            <span class="hidden sm:inline">更换文件夹</span>
-          </button>
-          <button
-            v-if="adapter.capabilities.pickFolder && adapter.kind === 'tauri' && custom"
-            type="button"
-            title="恢复默认"
-            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
-            @click="useDefault"
-          >
-            <RotateCcw class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">恢复默认</span>
-          </button>
-          <button
-            type="button"
-            title="打开单文件"
-            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
-            @click="triggerFile"
-          >
-            <FolderOpen class="w-3.5 h-3.5 text-[#8E807C]" />
-            <span class="hidden sm:inline">打开单文件</span>
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer disabled:opacity-50"
-            title="刷新地图列表"
-            :disabled="loading || refreshing"
-            @click="load({ force: true })"
-          >
-            <RefreshCw class="w-3.5 h-3.5" :class="loading || refreshing ? 'animate-spin' : ''" />
-          </button>
-        </div>
-      </div>
+      <SaveSourceBar
+        :sources="sources"
+        :active-source-id="activeSourceId"
+        :total-count="summaries.length"
+        :source-counts="sourceCounts"
+        :loading="loading"
+        :refreshing="refreshing"
+        refresh-title="刷新地图列表"
+        @select="activeSourceId = $event"
+        @add="addCustomFolder"
+        @remove="removeCustomFolder"
+        @pick-file="triggerFile"
+        @refresh="load({ force: true })"
+      />
 
       <!-- 搜索与分段排序 -->
       <div class="flex flex-wrap items-center gap-2 bg-white rounded-2xl border border-[#EADFD9] p-2 sm:px-3 sm:py-2.5 shadow-2xs">
@@ -777,7 +587,7 @@ onUnmounted(() => {
         :summary="s"
         :favorite="Boolean(s.item.primary && favorites.has(s.item.primary.path))"
         :hide-edition-badge="isAndroid"
-        :source-badge="isAndroid && activeSourceId === 'all' ? s.sourceLabel : undefined"
+        :source-badge="activeSourceId === 'all' ? s.sourceLabel : undefined"
         @open="openWorld(s)"
         @menu="(pos) => openMenu(s, pos)"
         @toggle-favorite="onToggleFavorite(s)"
@@ -839,12 +649,5 @@ onUnmounted(() => {
         </div>
       </div>
     </AppModal>
-    <AndroidFolderPickerModal
-      :open="shizukuPickerOpen"
-      kind="world"
-      @close="shizukuPickerOpen = false"
-      @select="onShizukuFolderSelected"
-      @fallback-saf="onFallbackSafFolder"
-    />
   </div>
 </template>

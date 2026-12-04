@@ -1,5 +1,10 @@
-import { registerPlugin } from '@capacitor/core';
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { formatBackupStamp, validateSaveBaseName } from './atomicWrite';
+import {
+  openAndroidShizukuBrowser,
+  type AndroidBrowserKind,
+  type ShizukuDirFileEntry,
+} from './androidBrowser';
 import {
   autoBackupPathFor,
   classifySaveFileName,
@@ -10,20 +15,16 @@ import {
 } from './backups';
 import { getCustomDir, setCustomDir, splitSaveDir } from './saveStorage';
 import type {
+  PlayerMapFileEntry,
   SaveEntry,
   SaveKind,
+  SaveSource,
   SaveStorageAdapter,
   WriteSaveOptions,
   WriteSaveResult,
 } from './types';
 
-export interface AndroidSaveSource {
-  id: string;
-  label: string;
-  path: string;
-  edition: 'relogic' | 'xindong';
-  isCustom: boolean;
-}
+export type AndroidSaveSource = SaveSource;
 
 export interface DiscoverAndroidSourcesResult {
   sources: AndroidSaveSource[];
@@ -81,15 +82,16 @@ interface NativeSaveEntry {
 interface SaveStoragePlugin {
   getShizukuStatus(): Promise<{ installed: boolean; running: boolean; granted: boolean }>;
   requestShizukuPermission(): Promise<{ granted: boolean }>;
-  listShizukuDir(options: { path?: string; kind?: SaveKind }): Promise<{
+  listShizukuDir(options: { path?: string; kind?: AndroidBrowserKind; extensions?: string[] }): Promise<{
     path: string;
     dirs: string[];
+    files?: ShizukuDirFileEntry[];
     saveCount: number;
   }>;
   discoverSaveSources(options: { kind: SaveKind }): Promise<DiscoverAndroidSourcesResult>;
   pickSaveFolder(options?: { initialRelativePath?: string }): Promise<{ cancelled: boolean; uri?: string }>;
   checkFolderAccess(options: { uri: string }): Promise<{ accessible: boolean; transientOffline?: boolean }>;
-  listSavesIn(options: { uri: string }): Promise<{ entries: NativeSaveEntry[] }>;
+  listSavesIn(options: { uri: string; subDir?: string }): Promise<{ entries: NativeSaveEntry[] }>;
   readSaveBytes(options: { uri: string; maxBytes?: number }): Promise<{ base64: string }>;
   writeSaveBytes(options: { uri: string; base64: string; backup?: boolean }): Promise<{
     path: string;
@@ -99,6 +101,7 @@ interface SaveStoragePlugin {
     treeUri: string;
     fileName: string;
     base64: string;
+    subDir?: string;
   }): Promise<{ uri: string; name: string }>;
   renameUri(options: { uri: string; newName: string }): Promise<{ uri: string; name: string }>;
   deleteUri(options: { uri: string }): Promise<{ deleted: boolean }>;
@@ -118,7 +121,7 @@ interface SaveStoragePlugin {
   saveExportFile(options: {
     fileName: string;
     mimeType: string;
-    category: 'image' | 'json';
+    category: 'image' | 'json' | 'file';
     base64: string;
   }): Promise<{ saved: boolean; location: string }>;
   exitApp(): Promise<void>;
@@ -143,6 +146,17 @@ interface SaveStoragePlugin {
     base64Override?: string;
   }): Promise<{ path: string; name: string; backupPath?: string }>;
   discardIncoming(options: { id: string }): Promise<void>;
+  fetchHttpsText(options: { url: string }): Promise<{ text: string }>;
+  downloadAndInstallUpdate(options: {
+    url: string;
+    fileName: string;
+    expectedSha256?: string;
+  }): Promise<{ status: 'installing' | 'need_install_permission'; sha256: string }>;
+  installDownloadedUpdate(): Promise<{ status: 'installing' | 'need_install_permission' }>;
+  addListener(
+    eventName: 'updateDownloadProgress',
+    listenerFunc: (event: { phase: string; downloaded: number; total: number; percent: number }) => void
+  ): Promise<PluginListenerHandle>;
 }
 
 const SaveStorage = registerPlugin<SaveStoragePlugin>('SaveStorage');
@@ -191,6 +205,31 @@ export async function discardIncoming(id: string): Promise<void> {
   }
 }
 
+export async function downloadAndInstallAndroidUpdate(options: {
+  url: string;
+  fileName: string;
+  expectedSha256?: string;
+}): Promise<{ status: 'installing' | 'need_install_permission'; sha256: string }> {
+  return SaveStorage.downloadAndInstallUpdate(options);
+}
+
+export async function fetchHttpsTextNative(url: string): Promise<string> {
+  const res = await SaveStorage.fetchHttpsText({ url });
+  return res.text ?? '';
+}
+
+export async function installDownloadedAndroidUpdate(): Promise<{
+  status: 'installing' | 'need_install_permission';
+}> {
+  return SaveStorage.installDownloadedUpdate();
+}
+
+export function onAndroidUpdateProgress(
+  listener: (event: { phase: string; downloaded: number; total: number; percent: number }) => void
+): Promise<PluginListenerHandle> {
+  return SaveStorage.addListener('updateDownloadProgress', listener);
+}
+
 export async function exitAndroidApp(): Promise<void> {
   try {
     await SaveStorage.exitApp();
@@ -214,7 +253,7 @@ function blobToBase64(blob: Blob): Promise<string> {
 export async function saveExportFileNative(
   fileName: string,
   mimeType: string,
-  category: 'image' | 'json',
+  category: 'image' | 'json' | 'file',
   data: Blob | Uint8Array
 ): Promise<{ saved: boolean; location: string } | null> {
   try {
@@ -293,7 +332,7 @@ function isFsPath(target: string): boolean {
   return target.startsWith('/');
 }
 
-function inferTreeUriFromChild(uri: string): string | null {
+export function inferTreeUriFromChild(uri: string): string | null {
   if (isFsPath(uri)) {
     const slash = uri.lastIndexOf('/');
     return slash > 0 ? uri.slice(0, slash) : '/';
@@ -359,10 +398,12 @@ function saveCustomSources(kind: SaveKind, list: StoredCustomSource[]) {
   }
 }
 
-export function addCustomSource(kind: SaveKind, path: string): StoredCustomSource {
+export function addCustomSource(kind: SaveKind, path: string): SaveSource {
   const existing = getCustomSources(kind);
   const duplicate = existing.find((item) => item.path === path);
-  if (duplicate) return duplicate;
+  if (duplicate) {
+    return { ...duplicate, edition: 'relogic', isCustom: true };
+  }
 
   const parts = splitSaveDir(path);
   let label = parts.name || '自定义目录';
@@ -376,7 +417,7 @@ export function addCustomSource(kind: SaveKind, path: string): StoredCustomSourc
     path,
   };
   saveCustomSources(kind, [...existing, entry]);
-  return entry;
+  return { ...entry, edition: 'relogic', isCustom: true };
 }
 
 export function removeCustomSource(kind: SaveKind, id: string) {
@@ -420,9 +461,16 @@ export async function getAndroidShizukuStatus(): Promise<{
 
 export async function listAndroidShizukuDir(
   path = '/storage/emulated/0',
-  kind: SaveKind = 'player'
-): Promise<{ path: string; dirs: string[]; saveCount: number }> {
-  return SaveStorage.listShizukuDir({ path, kind });
+  kind: AndroidBrowserKind = 'player',
+  extensions?: string[]
+): Promise<{ path: string; dirs: string[]; files: ShizukuDirFileEntry[]; saveCount: number }> {
+  const res = await SaveStorage.listShizukuDir({ path, kind, extensions });
+  return {
+    path: res.path,
+    dirs: res.dirs ?? [],
+    files: res.files ?? [],
+    saveCount: res.saveCount ?? 0,
+  };
 }
 
 export async function authorizeAndroidShizuku(): Promise<boolean> {
@@ -442,6 +490,66 @@ export async function pickAndroidFolder(initialRelativePath?: string): Promise<s
   const res = await SaveStorage.pickSaveFolder(initialRelativePath ? { initialRelativePath } : {});
   if (res.cancelled || !res.uri) return null;
   return res.uri;
+}
+
+/** 优先打开 Shizuku 内置目录浏览器，仅在用户主动选择「系统选择器」时回退 SAF */
+export async function pickAndroidFolderViaShizuku(
+  kind: SaveKind,
+  initialPath?: string
+): Promise<string | null> {
+  const res = await openAndroidShizukuBrowser({
+    kind,
+    mode: 'folder',
+    initialPath,
+  });
+  if (res.type === 'folder') return res.path;
+  if (res.type === 'fallbackSaf') return pickAndroidFolder();
+  return null;
+}
+
+/** 通过 Android 系统 SAF 选择单个存档文件（兜底） */
+export async function pickAndroidSaveFileViaSaf(kind: SaveKind) {
+  const res = await SaveStorage.pickSaveFile();
+  if (res.cancelled || !res.base64) return null;
+  const bytes = base64ToUint8(res.base64);
+  const defaultName = kind === 'player' ? 'character.plr' : 'world.wld';
+  const name = res.name || defaultName;
+  if (res.uri) {
+    const treeUri = inferTreeUriFromChild(res.uri) || '';
+    uriMeta.set(res.uri, { treeUri, name, kind });
+  }
+  return {
+    file: new File([bytes as unknown as BlobPart], name, {
+      lastModified: res.modifiedMs || Date.now(),
+    }),
+    sourcePath: res.uri ?? null,
+  };
+}
+
+/** 打开 Shizuku 内置浏览器批量选择 .map 小地图文件，并读取其字节 */
+export async function pickAndroidMapFilesViaShizuku(
+  initialPath?: string
+): Promise<
+  | { fallbackSaf: true }
+  | { fallbackSaf: false; files: { name: string; path: string; bytes: Uint8Array }[] }
+  | null
+> {
+  const res = await openAndroidShizukuBrowser({
+    kind: 'map',
+    mode: 'files',
+    initialPath: initialPath || '/storage/emulated/0/Android/data',
+    extensions: ['.map'],
+  });
+  if (res.type === 'fallbackSaf') return { fallbackSaf: true };
+  if (res.type !== 'files' || res.files.length === 0) return null;
+  const files = await Promise.all(
+    res.files.map(async (f) => ({
+      name: f.name,
+      path: f.path,
+      bytes: await androidAdapter.readSaveBytes(f.path),
+    }))
+  );
+  return { fallbackSaf: false, files };
 }
 
 export async function discoverAndroidSources(kind: SaveKind): Promise<DiscoverAndroidSourcesResult> {
@@ -540,24 +648,28 @@ export const androidAdapter: SaveStorageAdapter = {
   },
 
   async pickSaveFolder() {
-    return pickAndroidFolder();
+    return pickAndroidFolderViaShizuku('player');
   },
 
   async pickSaveFile(kind) {
-    const res = await SaveStorage.pickSaveFile();
-    if (res.cancelled || !res.base64) return null;
-    const bytes = base64ToUint8(res.base64);
-    const defaultName = kind === 'player' ? 'character.plr' : 'world.wld';
-    const name = res.name || defaultName;
-    if (res.uri) {
-      const treeUri = inferTreeUriFromChild(res.uri) || '';
-      uriMeta.set(res.uri, { treeUri, name, kind });
+    const ext = kind === 'world' ? '.wld' : '.plr';
+    const picked = await openAndroidShizukuBrowser({
+      kind,
+      mode: 'file',
+      initialPath: '/storage/emulated/0/Android/data',
+      extensions: [ext],
+    });
+    if (picked.type === 'fallbackSaf') {
+      return pickAndroidSaveFileViaSaf(kind);
     }
+    if (picked.type !== 'files' || picked.files.length === 0) return null;
+    const target = picked.files[0];
+    const bytes = await this.readSaveBytes(target.path);
     return {
-      file: new File([bytes as unknown as BlobPart], name, {
-        lastModified: res.modifiedMs || Date.now(),
+      file: new File([bytes as unknown as BlobPart], target.name, {
+        lastModified: target.modifiedMs || Date.now(),
       }),
-      sourcePath: res.uri ?? null,
+      sourcePath: target.path,
     };
   },
 
@@ -775,3 +887,47 @@ export const androidAdapter: SaveStorageAdapter = {
     uriMeta.delete(path);
   },
 };
+
+function sanitizeAndroidMapSegment(raw: string): string {
+  const cleaned = raw.trim().replace(/[\\/]/g, '');
+  if (!cleaned || cleaned === '.' || cleaned === '..') {
+    throw new Error('非法的角色小地图目录名');
+  }
+  return cleaned;
+}
+
+export async function listAndroidPlayerMapFiles(
+  parentDirUri: string,
+  playerBase: string
+): Promise<PlayerMapFileEntry[]> {
+  if (!parentDirUri || !playerBase) return [];
+  const subDir = sanitizeAndroidMapSegment(playerBase);
+  const res = await SaveStorage.listSavesIn({ uri: parentDirUri, subDir });
+  const entries = (res.entries ?? []).filter((e) => e.name.toLowerCase().endsWith('.map'));
+  return entries
+    .map((e) => ({
+      name: e.name,
+      path: e.path,
+      size: e.size,
+      modifiedMs: e.modifiedMs,
+    }))
+    .sort((a, b) => b.modifiedMs - a.modifiedMs || a.name.localeCompare(b.name));
+}
+
+export async function writeAndroidPlayerMapFile(
+  parentDirUri: string,
+  playerBase: string,
+  fileName: string,
+  bytes: Uint8Array
+): Promise<WriteSaveResult> {
+  const subDir = sanitizeAndroidMapSegment(playerBase);
+  const safeName = sanitizeAndroidMapSegment(fileName);
+  const finalName = safeName.toLowerCase().endsWith('.map') ? safeName : `${safeName}.map`;
+  const created = await SaveStorage.upsertChildInTree({
+    treeUri: parentDirUri,
+    subDir,
+    fileName: finalName,
+    base64: uint8ToBase64(bytes),
+  });
+  return { path: created.uri, backupPath: null };
+}

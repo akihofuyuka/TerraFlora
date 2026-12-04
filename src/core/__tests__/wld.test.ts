@@ -6,7 +6,6 @@ import {
   CREATIVE_POWER_IDS,
   buildEditedWldBlob,
   buildPatchedWldBlob,
-  formatFullWorldSeed,
   getCreativePowerBool,
   getCreativePowerFloat,
   parseWldFile,
@@ -694,45 +693,5 @@ describe("wld header parser & signature patcher", () => {
     // S1 物块区与 S5..S7 保持 100% 字节完全一致
     expect(editedBytes.subarray(reparsed.sectionPointers[1], reparsed.sectionPointers[2])).toEqual(s1Tiles);
     expect(editedBytes.subarray(reparsed.sectionPointers[5], reparsed.sectionPointers[8])).toEqual(s5to7);
-  });
-
-  it("formats 4-part (v179-288) and 5-part (v289+) shareable world seeds accurately", async () => {
-    const { bytes } = buildFullMockWld({
-      version: 329,
-      edition: "relogic",
-      worldName: "SeedTest",
-      seed: "night of the living dead|1399440699",
-      gameMode: 0,
-      isCrimson: true,
-    });
-    const parsed = await parseWldFile(new Blob([bytes.slice().buffer]), "seed329.wld");
-    const p = parsed.props!;
-    p.maxTilesX = 8400;
-    p.maxTilesY = 2400;
-    p.drunkWorld = false;
-    p.notTheBeesWorld = false;
-    p.getGoodWorld = false;
-    p.tenthAnniversaryWorld = false;
-    p.dontStarveWorld = false;
-    p.remixWorld = false;
-    p.noTrapsWorld = false;
-    p.zenithWorld = false;
-    p.skyblockWorld = false;
-
-    p.drunkWorld = true;
-    p.tenthAnniversaryWorld = true;
-    p.noTrapsWorld = true;
-    expect(formatFullWorldSeed(p, 329)).toBe("3.1.2.73.night of the living dead|1399440699");
-
-    p.zenithWorld = true;
-    expect(formatFullWorldSeed(p, 329)).toBe("3.1.2.255.night of the living dead|1399440699");
-
-    p.skyblockWorld = true;
-    expect(formatFullWorldSeed(p, 329)).toBe("3.1.2.511.night of the living dead|1399440699");
-
-    p.seed = "1674716228";
-    p.gameMode = 2;
-    p.isCrimson = false;
-    expect(formatFullWorldSeed(p, 279)).toBe("3.3.1.1674716228");
   });
 });

@@ -1,6 +1,6 @@
 import { decryptPlr } from '@/core/crypto';
 import { parsePlr, type PlayerData } from '@/core/plr';
-import { readSaveBytes, type SaveLibraryItem } from './saveStorage';
+import { readSaveBytesBatch, type SaveLibraryItem, type SaveSource } from './saveStorage';
 
 export interface PlayerLibrarySummary {
   item: SaveLibraryItem;
@@ -21,6 +21,21 @@ interface CachedPlayerEntry {
 const MAX_CACHE_ENTRIES = 200;
 const playerSummaryCache = new Map<string, CachedPlayerEntry>();
 const avatarDataUrlCache = new Map<string, string>();
+
+interface PlayerScreenSnapshot {
+  signature: string;
+  sources: SaveSource[];
+  summaries: Array<PlayerLibrarySummary & { sourceId?: string; sourceLabel?: string }>;
+}
+let playerScreenSnapshot: PlayerScreenSnapshot | null = null;
+
+export function getPlayerScreenSnapshot(): PlayerScreenSnapshot | null {
+  return playerScreenSnapshot;
+}
+
+export function setPlayerScreenSnapshot(snapshot: PlayerScreenSnapshot): void {
+  playerScreenSnapshot = snapshot;
+}
 
 function trimCache<V>(map: Map<string, V>) {
   while (map.size > MAX_CACHE_ENTRIES) {
@@ -81,29 +96,32 @@ export async function loadPlayerLibrarySummaries(
     }
   }
 
-  let cursor = 0;
-  const worker = async () => {
-    while (cursor < misses.length) {
-      const task = misses[cursor++];
-      let player: PlayerData | null = null;
-      try {
-        player = parsePlr(await decryptPlr(await readSaveBytes(task.path)));
-      } catch {
-        player = null;
-      }
-      playerSummaryCache.set(task.path, {
-        size: task.size,
-        modifiedMs: task.modifiedMs,
-        player,
-      });
-      trimCache(playerSummaryCache);
-      out[task.index].player = player;
-    }
-  };
-
   if (misses.length > 0) {
-    const workers = Math.max(1, Math.min(6, misses.length));
-    await Promise.all(Array.from({ length: workers }, worker));
+    const chunkSize = 16;
+    for (let start = 0; start < misses.length; start += chunkSize) {
+      const chunk = misses.slice(start, start + chunkSize);
+      const rawList = await readSaveBytesBatch(chunk.map((t) => t.path));
+      await Promise.all(
+        chunk.map(async (task, idx) => {
+          let player: PlayerData | null = null;
+          const raw = rawList[idx];
+          if (raw) {
+            try {
+              player = parsePlr(await decryptPlr(raw));
+            } catch {
+              player = null;
+            }
+          }
+          playerSummaryCache.set(task.path, {
+            size: task.size,
+            modifiedMs: task.modifiedMs,
+            player,
+          });
+          trimCache(playerSummaryCache);
+          out[task.index].player = player;
+        })
+      );
+    }
   }
 
   return out.filter(Boolean);

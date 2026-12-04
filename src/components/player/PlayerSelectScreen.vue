@@ -1,37 +1,40 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { FolderOpen, FolderSearch, Loader2, Plus, RefreshCw, RotateCcw, Search, ShieldCheck, X } from 'lucide-vue-next';
+import { FolderOpen, FolderSearch, Loader2, Plus, Search, ShieldCheck, X } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppModal from '@/components/ui/AppModal.vue';
-import AndroidFolderPickerModal from '@/components/AndroidFolderPickerModal.vue';
 import SaveBackupModal from '@/components/SaveBackupModal.vue';
+import SaveSourceBar from '@/components/SaveSourceBar.vue';
 import PlayerCard from './PlayerCard.vue';
+import PlayerMapManagerModal from './PlayerMapManagerModal.vue';
 import SaveContextMenu from './SaveContextMenu.vue';
 import { createNewPlayer, loadPlrFile, showToast } from '@/store';
 import {
-  addCustomSource,
+  addCustomSaveSource,
   authorizeAndroidShizuku,
-  discoverAndroidSources,
-  getAndroidShizukuStatus,
-  getCustomDir,
+  discoverSaveSources,
   getStorageAdapter,
+  parentDirFromSavePath,
   listSaveLibrary,
   pickAndroidFolder,
+  pickAndroidFolderViaShizuku,
   pickSaveFile,
   pickSaveFolder,
   readPathAsFile,
   readSaveAsFile,
-  removeCustomSource,
-  resolveSaveDir,
+  removeCustomSaveSource,
   saveBuiltInSafSource,
-  setCustomDir,
-  splitSaveDir,
-  type AndroidSaveSource,
   type SaveBackupEntry,
   type SaveLibraryItem,
+  type SaveSource,
 } from '@/platform/saveStorage';
-import { loadPlayerLibrarySummaries, type PlayerLibrarySummary } from '@/platform/playerLibrary';
+import {
+  getPlayerScreenSnapshot,
+  loadPlayerLibrarySummaries,
+  setPlayerScreenSnapshot,
+  type PlayerLibrarySummary,
+} from '@/platform/playerLibrary';
 import { readFavorites, removeFavorite, renameFavorite, toggleFavorite } from '@/platform/favorites';
 import {
   backupSave,
@@ -46,10 +49,9 @@ import {
 type SortMode = 'favorite' | 'recent' | 'name';
 type TaggedPlayerSummary = PlayerLibrarySummary & { sourceId?: string; sourceLabel?: string };
 
-const dir = ref('');
-const custom = ref(false);
-const summaries = ref<TaggedPlayerSummary[]>([]);
-const androidSources = ref<AndroidSaveSource[]>([]);
+const cachedScreen = getPlayerScreenSnapshot();
+const summaries = ref<TaggedPlayerSummary[]>(cachedScreen?.summaries ?? []);
+const sources = ref<SaveSource[]>(cachedScreen?.sources ?? []);
 const activeSourceId = ref('all');
 const loading = ref(false);
 const refreshing = ref(false);
@@ -61,11 +63,25 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const adapter = getStorageAdapter();
 const isAndroid = adapter.kind === 'android';
 
-const menu = ref<{ open: boolean; x: number; y: number; target: PlayerLibrarySummary | null }>({
+const menu = ref<{ open: boolean; x: number; y: number; target: TaggedPlayerSummary | null }>({
   open: false,
   x: 0,
   y: 0,
   target: null,
+});
+
+const mapModal = ref<{
+  open: boolean;
+  parentDir: string;
+  playerBase: string;
+  playerName: string;
+  preferredEdition?: 'relogic' | 'xindong' | 'unknown';
+  preferredVersion?: number;
+}>({
+  open: false,
+  parentDir: '',
+  playerBase: '',
+  playerName: '',
 });
 const renameOpen = ref(false);
 const renameValue = ref('');
@@ -74,15 +90,13 @@ const deleteOpen = ref(false);
 const deleteTarget = ref<PlayerLibrarySummary | null>(null);
 const backupOpen = ref(false);
 const backupTargetKey = ref<string | null>(null);
-const shizukuPickerOpen = ref(false);
 
 const backupTargetItem = computed<SaveLibraryItem | null>(() => {
   if (!backupTargetKey.value) return null;
   return summaries.value.find((s) => s.item.key === backupTargetKey.value)?.item ?? null;
 });
 
-let lastSignature = '';
-let lastDir = '';
+let lastSignature = cachedScreen?.signature ?? '';
 let lastLoadAt = 0;
 let isPickingNative = false;
 
@@ -98,9 +112,8 @@ function makeLibrarySignature(items: SaveLibraryItem[]): string {
 }
 
 const displayOf = (s: PlayerLibrarySummary) => s.player?.name || s.item.ownerBase;
-const dirParts = computed(() => splitSaveDir(dir.value));
 const needsAndroidAuth = computed(
-  () => isAndroid && androidSources.value.length === 0 && !loading.value && !error.value
+  () => isAndroid && sources.value.length === 0 && !loading.value && !error.value
 );
 const sourceCounts = computed(() => {
   const counts = new Map<string, number>();
@@ -110,13 +123,13 @@ const sourceCounts = computed(() => {
   return counts;
 });
 const activeSource = computed(
-  () => androidSources.value.find((s) => s.id === activeSourceId.value) ?? null
+  () => sources.value.find((s) => s.id === activeSourceId.value) ?? null
 );
 
 const visible = computed(() => {
   const q = search.value.trim().toLowerCase();
   let list = summaries.value.filter((s) => {
-    if (isAndroid && activeSourceId.value !== 'all' && s.sourceId !== activeSourceId.value) {
+    if (activeSourceId.value !== 'all' && s.sourceId !== activeSourceId.value) {
       return false;
     }
     if (!q) return true;
@@ -155,8 +168,7 @@ async function load(options: { silent?: boolean; force?: boolean } = {}) {
       menu.value.open ||
       renameOpen.value ||
       deleteOpen.value ||
-      backupOpen.value ||
-      shizukuPickerOpen.value
+      backupOpen.value
     ) {
       return;
     }
@@ -172,46 +184,36 @@ async function load(options: { silent?: boolean; force?: boolean } = {}) {
   if (!silent) error.value = null;
 
   try {
-    if (isAndroid) {
-      const res = await discoverAndroidSources('player');
-      androidSources.value = res.sources;
-      if (activeSourceId.value !== 'all' && !res.sources.some((s) => s.id === activeSourceId.value)) {
-        activeSourceId.value = 'all';
-      }
-      const perSource = await Promise.all(
-        res.sources.map(async (src) => ({ src, items: await listSaveLibrary(src.path, 'player') }))
-      );
-      const sig = `${res.sources.map((s) => `${s.id}:${s.path}`).join('|')}#${makeLibrarySignature(
-        perSource.flatMap((x) => x.items)
-      )}`;
-      if (!force && sig === lastSignature) {
-        favorites.value = readFavorites('player');
-        return;
-      }
-      const loaded = await Promise.all(
-        perSource.map(async ({ src, items }) => {
-          const list = await loadPlayerLibrarySummaries(items);
-          return list.map((sum) => ({ ...sum, sourceId: src.id, sourceLabel: src.label }));
-        })
-      );
-      summaries.value = loaded.flat();
-      lastSignature = sig;
+    const nextSources = await discoverSaveSources('player');
+    sources.value = nextSources;
+    if (activeSourceId.value !== 'all' && !nextSources.some((s) => s.id === activeSourceId.value)) {
+      activeSourceId.value = 'all';
+    }
+    const perSource = await Promise.all(
+      nextSources.map(async (src) => ({ src, items: await listSaveLibrary(src.path, 'player') }))
+    );
+    const sig = `${nextSources.map((s) => `${s.id}:${s.path}`).join('|')}#${makeLibrarySignature(
+      perSource.flatMap((x) => x.items)
+    )}`;
+    if (!force && sig === lastSignature) {
       favorites.value = readFavorites('player');
       return;
     }
-
-    custom.value = Boolean(getCustomDir('player'));
-    const nextDir = await resolveSaveDir('player');
-    dir.value = nextDir;
-    const items = await listSaveLibrary(nextDir, 'player');
-    const sig = makeLibrarySignature(items);
-    if (!force && sig === lastSignature && nextDir === lastDir) {
-      favorites.value = readFavorites('player');
-      return;
-    }
-    summaries.value = await loadPlayerLibrarySummaries(items);
+    const showBadge = isAndroid || nextSources.length > 1;
+    const loaded = await Promise.all(
+      perSource.map(async ({ src, items }) => {
+        const list = await loadPlayerLibrarySummaries(items);
+        return list.map((sum) => ({
+          ...sum,
+          sourceId: src.id,
+          sourceLabel: showBadge ? src.label : undefined,
+        }));
+      })
+    );
+    const nextSummaries = loaded.flat();
+    summaries.value = nextSummaries;
     lastSignature = sig;
-    lastDir = nextDir;
+    setPlayerScreenSnapshot({ signature: sig, sources: nextSources, summaries: nextSummaries });
     favorites.value = readFavorites('player');
   } catch (err: any) {
     if (!silent) {
@@ -221,21 +223,6 @@ async function load(options: { silent?: boolean; force?: boolean } = {}) {
   } finally {
     loading.value = false;
     refreshing.value = false;
-  }
-}
-
-async function changeFolder() {
-  isPickingNative = true;
-  try {
-    const path = await pickSaveFolder();
-    if (!path) return;
-    setCustomDir('player', path);
-    lastSignature = '';
-    await load({ force: true });
-  } catch (err: any) {
-    showToast(`选择文件夹失败：${err?.message || '未知错误'}`);
-  } finally {
-    isPickingNative = false;
   }
 }
 
@@ -249,7 +236,7 @@ async function authorizeViaShizuku() {
     }
     lastSignature = '';
     await load({ force: true });
-    if (androidSources.value.length === 0) {
+    if (sources.value.length === 0) {
       showToast('未检测到主流服存档，可点击“添加目录”手动添加');
     }
   } catch (err: any) {
@@ -279,80 +266,38 @@ async function authorizeBuiltInSaf(editionKey: 'global' | 'cn') {
   }
 }
 
-async function selectCustomFolderPath(uri: string) {
-  const added = addCustomSource('player', uri);
+async function selectCustomFolderPath(path: string) {
+  const added = addCustomSaveSource('player', path);
   activeSourceId.value = added.id;
   lastSignature = '';
   await load({ force: true });
 }
 
-async function pickSafCustomFolder() {
-  try {
-    const uri = await pickAndroidFolder();
-    if (!uri) return;
-    await selectCustomFolderPath(uri);
-  } catch (err: any) {
-    showToast(`添加目录失败：${err?.message || '未知错误'}`);
-  }
-}
-
 async function addCustomFolder() {
   isPickingNative = true;
   try {
-    const status = await getAndroidShizukuStatus().catch(() => ({
-      installed: false,
-      running: false,
-      granted: false,
-    }));
-    if (status.granted || (status.running && (await authorizeAndroidShizuku().catch(() => false)))) {
-      shizukuPickerOpen.value = true;
-      return;
-    }
-    await pickSafCustomFolder();
-  } finally {
-    isPickingNative = false;
-  }
-}
-
-async function onShizukuFolderSelected(fsPath: string) {
-  shizukuPickerOpen.value = false;
-  try {
-    await selectCustomFolderPath(fsPath);
+    const path = isAndroid
+      ? await pickAndroidFolderViaShizuku('player')
+      : await pickSaveFolder();
+    if (!path) return;
+    await selectCustomFolderPath(path);
   } catch (err: any) {
     showToast(`添加目录失败：${err?.message || '未知错误'}`);
-  }
-}
-
-async function onFallbackSafFolder() {
-  shizukuPickerOpen.value = false;
-  isPickingNative = true;
-  try {
-    await pickSafCustomFolder();
   } finally {
     isPickingNative = false;
   }
 }
 
 async function removeCustomFolder(id: string) {
-  removeCustomSource('player', id);
+  removeCustomSaveSource('player', id);
   if (activeSourceId.value === id) activeSourceId.value = 'all';
   lastSignature = '';
   await load({ force: true });
 }
 
 function onCreateNewPlayer() {
-  if (!isAndroid) {
-    createNewPlayer('Player', 'relogic');
-    return;
-  }
-  const target = activeSource.value ?? androidSources.value[0] ?? null;
+  const target = activeSource.value ?? sources.value[0] ?? null;
   createNewPlayer('Player', target?.edition ?? 'relogic', target?.path ?? null);
-}
-
-async function useDefault() {
-  setCustomDir('player', null);
-  lastSignature = '';
-  await load({ force: true });
 }
 
 async function openPlayer(s: PlayerLibrarySummary) {
@@ -410,8 +355,29 @@ function onFileSelected(e: Event) {
   input.value = '';
 }
 
-function openMenu(target: PlayerLibrarySummary, pos: { x: number; y: number }) {
+function openMenu(target: TaggedPlayerSummary, pos: { x: number; y: number }) {
   menu.value = { open: true, x: pos.x, y: pos.y, target };
+}
+
+function openMapFolder() {
+  const target = menu.value.target;
+  if (!target || target.item.isOrphan) return;
+  const matchedSrc = target.sourceId
+    ? sources.value.find((src) => src.id === target.sourceId)
+    : undefined;
+  const parentDir = matchedSrc?.path || parentDirFromSavePath(target.previewPath);
+  if (!parentDir) {
+    showToast('无法定位该角色的小地图目录', 2800, 'error');
+    return;
+  }
+  mapModal.value = {
+    open: true,
+    parentDir,
+    playerBase: target.item.ownerBase,
+    playerName: displayOf(target),
+    preferredEdition: target.player?.edition,
+    preferredVersion: target.player?.version,
+  };
 }
 
 function openBackupsModal(target: PlayerLibrarySummary) {
@@ -520,7 +486,7 @@ function onRefreshLibrary() {
 }
 
 onMounted(() => {
-  load({ force: true });
+  load(cachedScreen ? { silent: false } : { force: true });
   window.addEventListener('focus', onFocusOrVisible);
   document.addEventListener('visibilitychange', onFocusOrVisible);
   window.addEventListener('terraflora-refresh-library', onRefreshLibrary);
@@ -539,135 +505,20 @@ onUnmounted(() => {
 
     <!-- 目录来源与操作栏 -->
     <div v-if="!needsAndroidAuth" class="flex flex-col gap-2">
-      <!-- Android 横向版本胶囊栏 -->
-      <div v-if="isAndroid" class="flex items-center gap-1.5">
-        <div class="flex items-center gap-1.5 flex-1 min-w-0 overflow-x-auto pb-0.5 no-scrollbar">
-          <button
-            type="button"
-            :class="[
-              'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer shrink-0',
-              activeSourceId === 'all'
-                ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
-                : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]'
-            ]"
-            @click="activeSourceId = 'all'"
-          >
-            <span>全部 ({{ summaries.length }})</span>
-          </button>
-
-          <div
-            v-for="src in androidSources"
-            :key="src.id"
-            :class="[
-              'inline-flex items-center rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0',
-              activeSourceId === src.id
-                ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
-                : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]'
-            ]"
-          >
-            <button
-              type="button"
-              class="px-2.5 py-1 cursor-pointer"
-              :class="src.isCustom ? 'pr-1' : ''"
-              @click="activeSourceId = src.id"
-            >
-              {{ src.label }} ({{ sourceCounts.get(src.id) ?? 0 }})
-            </button>
-            <button
-              v-if="src.isCustom"
-              type="button"
-              title="移除目录"
-              class="pr-2 pl-0.5 py-1 opacity-75 hover:opacity-100 cursor-pointer"
-              @click.stop="removeCustomFolder(src.id)"
-            >
-              <X class="w-3 h-3" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-dashed border-[#D8CAC4] bg-[#FFF7F2]/80 text-[#6E625F] hover:text-[#4A3F3D] hover:border-[#739CBF] transition-colors cursor-pointer shrink-0"
-            @click="addCustomFolder"
-          >
-            <Plus class="w-3 h-3" />
-            <span>添加目录</span>
-          </button>
-        </div>
-
-        <div class="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            title="打开单文件"
-            class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
-            @click="triggerFile"
-          >
-            <FolderOpen class="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer disabled:opacity-50"
-            title="刷新存档列表"
-            :disabled="loading || refreshing"
-            @click="load({ force: true })"
-          >
-            <RefreshCw class="w-3.5 h-3.5" :class="loading || refreshing ? 'animate-spin' : ''" />
-          </button>
-        </div>
-      </div>
-
-      <!-- 桌面端路径来源与辅助操作 -->
-      <div v-else class="flex items-center justify-between gap-2 px-1 text-xs text-[#8E807C]">
-        <div class="flex items-center gap-1.5 min-w-0 flex-1">
-          <FolderOpen class="w-3.5 h-3.5 text-[#739CBF] shrink-0" />
-          <span class="flex items-center min-w-0 font-mono" :title="dir">
-            <span v-if="dirParts.prefix" class="hidden sm:inline truncate min-w-0 text-[#8E807C]">{{ dirParts.prefix }}</span>
-            <span class="font-semibold text-[#5E504D] truncate">{{ dirParts.name || '读取默认存档目录…' }}</span>
-          </span>
-          <span class="shrink-0 text-[#B0A6A2]">·</span>
-          <span class="shrink-0 tabular-nums text-[#8E807C]">{{ summaries.length }} 个角色</span>
-        </div>
-
-        <div class="flex items-center gap-1 shrink-0">
-          <button
-            v-if="adapter.capabilities.pickFolder"
-            type="button"
-            title="更换文件夹"
-            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
-            @click="changeFolder"
-          >
-            <FolderSearch class="w-3.5 h-3.5 text-[#8E807C]" />
-            <span class="hidden sm:inline">更换文件夹</span>
-          </button>
-          <button
-            v-if="adapter.capabilities.pickFolder && adapter.kind === 'tauri' && custom"
-            type="button"
-            title="恢复默认"
-            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
-            @click="useDefault"
-          >
-            <RotateCcw class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">恢复默认</span>
-          </button>
-          <button
-            type="button"
-            title="打开单文件"
-            class="inline-flex items-center justify-center gap-1 w-7 h-7 sm:w-auto sm:h-auto sm:px-2 sm:py-1 rounded-lg text-xs text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
-            @click="triggerFile"
-          >
-            <FolderOpen class="w-3.5 h-3.5 text-[#8E807C]" />
-            <span class="hidden sm:inline">打开单文件</span>
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer disabled:opacity-50"
-            title="刷新存档列表"
-            :disabled="loading || refreshing"
-            @click="load({ force: true })"
-          >
-            <RefreshCw class="w-3.5 h-3.5" :class="loading || refreshing ? 'animate-spin' : ''" />
-          </button>
-        </div>
-      </div>
+      <SaveSourceBar
+        :sources="sources"
+        :active-source-id="activeSourceId"
+        :total-count="summaries.length"
+        :source-counts="sourceCounts"
+        :loading="loading"
+        :refreshing="refreshing"
+        refresh-title="刷新角色列表"
+        @select="activeSourceId = $event"
+        @add="addCustomFolder"
+        @remove="removeCustomFolder"
+        @pick-file="triggerFile"
+        @refresh="load({ force: true })"
+      />
 
       <!-- 搜索、分段排序与主操作 -->
       <div class="flex flex-wrap items-center gap-2 bg-white rounded-2xl border border-[#EADFD9] p-2 sm:px-3 sm:py-2.5 shadow-2xs">
@@ -805,7 +656,7 @@ onUnmounted(() => {
         :summary="s"
         :favorite="Boolean(s.item.primary && favorites.has(s.item.primary.path))"
         :hide-edition-badge="isAndroid"
-        :source-badge="isAndroid && activeSourceId === 'all' ? s.sourceLabel : undefined"
+        :source-badge="activeSourceId === 'all' ? s.sourceLabel : undefined"
         @open="openPlayer(s)"
         @menu="(pos) => openMenu(s, pos)"
         @toggle-favorite="onToggleFavorite(s)"
@@ -822,14 +673,26 @@ onUnmounted(() => {
       :show-in-folder="adapter.capabilities.showInFolder"
       :backup-count="menu.target?.item.backups.length ?? 0"
       :is-orphan="Boolean(menu.target?.item.isOrphan)"
+      :map-folder="Boolean(menu.target && !menu.target.item.isOrphan)"
       @rename="openRename"
       @copy="onCopy"
       @backup="onBackup"
       @backups="menu.target && openBackupsModal(menu.target)"
       @restore="onQuickRestore(menu.target)"
+      @map-folder="openMapFolder"
       @reveal="onReveal"
       @delete="openDelete"
       @close="menu.open = false"
+    />
+
+    <PlayerMapManagerModal
+      :open="mapModal.open"
+      :parent-dir="mapModal.parentDir"
+      :player-base="mapModal.playerBase"
+      :player-name="mapModal.playerName"
+      :preferred-edition="mapModal.preferredEdition"
+      :preferred-version="mapModal.preferredVersion"
+      @close="mapModal.open = false"
     />
 
     <SaveBackupModal
@@ -867,12 +730,5 @@ onUnmounted(() => {
         </div>
       </div>
     </AppModal>
-    <AndroidFolderPickerModal
-      :open="shizukuPickerOpen"
-      kind="player"
-      @close="shizukuPickerOpen = false"
-      @select="onShizukuFolderSelected"
-      @fallback-saf="onFallbackSafFolder"
-    />
   </div>
 </template>

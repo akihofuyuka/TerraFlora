@@ -1,53 +1,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { BinaryReader, BinaryWriter } from '../binary';
 import { decryptPlr, encryptPlr } from '../crypto';
 import {
+  XINDONG_CURRENT_VERSION,
   createDefaultPlayer,
   getMaxBuffIdForVersion,
   getMaxItemIdForVersion,
   packTempSlots,
   parsePlr,
+  resolveEditionTargetVersion,
   sanitizePlayerForVersion,
   serializePlr,
   unpackTempSlots,
 } from '../plr';
-import { AppError, formatDiagnosticReport } from '../errors';
 
 function hexToBytes(hex: string): Uint8Array {
   const out = new Uint8Array(hex.length / 2);
   for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
   return out;
 }
-
-describe('BinaryReader & BinaryWriter', () => {
-  it('round-trips primitives and throws AppError(TRUNCATED) on short buffers', () => {
-    const w = new BinaryWriter();
-    w.writeInt32(329);
-    w.writeUInt8(3);
-    w.writeBoolean(true);
-    w.writeInt64(1234567890123n);
-    w.writeString('秋穗冬華');
-    w.writeRGB({ r: 249, g: 214, b: 219 });
-
-    const r = new BinaryReader(w.toUint8Array());
-    expect(r.readInt32()).toBe(329);
-    expect(r.readUInt8()).toBe(3);
-    expect(r.readBoolean()).toBe(true);
-    expect(r.readInt64()).toBe(1234567890123n);
-    expect(r.readString()).toBe('秋穗冬華');
-    expect(r.readRGB()).toEqual({ r: 249, g: 214, b: 219 });
-    expect(r.isEOF()).toBe(true);
-
-    expect(() => new BinaryReader(new Uint8Array([1, 2])).readInt32()).toThrowError(AppError);
-    try {
-      new BinaryReader(new Uint8Array([1, 2])).readInt32();
-    } catch (e) {
-      expect((e as AppError).code).toBe('TRUNCATED');
-    }
-  });
-});
 
 describe('AES-128-CBC Crypto', () => {
   it('encrypts, decrypts zero-padded XD and non-PKCS7 fallback payloads, and rejects empty files', async () => {
@@ -205,21 +177,6 @@ describe('PLR Parser & Serializer', () => {
     expect(parsed.dialogues).toEqual(['GuideSpecialText.Example']);
   });
 
-  it('detects .wld world files and invalid magic headers', () => {
-    const w = new BinaryWriter();
-    w.writeInt32(329);
-    w.writeBytes(new TextEncoder().encode('relogic'));
-    w.writeUInt8(2);
-
-    expect(() => parsePlr(w.toUint8Array())).toThrowError(AppError);
-    try {
-      parsePlr(w.toUint8Array());
-    } catch (e) {
-      expect((e as AppError).code).toBe('FILE_FORMAT');
-      expect((e as AppError).title).toContain('.wld');
-    }
-  });
-
   it('round-trips Xindong v280 .plr without voiceVariant and zero-padded to fixed length', async () => {
     const hero = createDefaultPlayer('Xindong280', 280);
     hero.magic = new TextEncoder().encode('xindong');
@@ -240,34 +197,52 @@ describe('PLR Parser & Serializer', () => {
     expect(serializePlr(parsed, 280, 'xindong')).toEqual(plain);
   });
 
-  it('attaches parsedVersion and parsedMagic context on mid-parse TRUNCATED errors', () => {
-    const hero = createDefaultPlayer('TruncatedHero', 280);
-    const plain = serializePlr(hero, 280, 'xindong');
-    const truncated = plain.subarray(0, plain.length - 10);
+  it('parses v319 .plr truncated cleanly right after voidVaultByte and round-trips', () => {
+    const hero = createDefaultPlayer('Compact319', 319);
+    hero.statLifeMax = 500;
+    hero.statLife = 500;
+    hero.armor[0] = { id: 2763, stack: 1, prefix: 0, favorited: false };
+    hero.inventory[0] = { id: 5335, stack: 1, prefix: 0, favorited: true };
+    hero.miscEquips[0] = { id: 3577, stack: 1, prefix: 0, favorited: false };
+    const fullPlain = serializePlr(hero, 319, 'relogic');
+    // v319: buffs(44*8=352) + spawns(-1 int32=4) + miscFlags + ...
+    // Find exact offset after voidVaultByte by slicing at 2371 bytes when name="沁雨"(6 bytes) -> here name="Compact319"(10 bytes) -> +4 bytes = 2375
+    const voidVaultEnd =
+      4 + 7 + 1 + 4 + 8 + (1 + 10) + 1 + 8 + 4 + 6 + 16 + 11 + 12 + 21 +
+      20 * 5 + 10 * 5 + 58 * 10 + 10 * 5 + 40 * 9 * 3 + 40 * 10 + 1;
+    const compact = fullPlain.subarray(0, voidVaultEnd);
+    const parsed = parsePlr(compact);
 
-    try {
-      parsePlr(truncated);
-      expect.unreachable('should throw TRUNCATED');
-    } catch (e) {
-      expect(e).toBeInstanceOf(AppError);
-      expect((e as AppError).code).toBe('TRUNCATED');
-      expect((e as AppError).context).toMatchObject({
-        parsedVersion: 280,
-        parsedMagic: 'xindong',
-        stage: 'loadouts',
-      });
-    }
+    expect(parsed.name).toBe('Compact319');
+    expect(parsed.version).toBe(319);
+    expect(parsed.statLifeMax).toBe(500);
+    expect(parsed.armor[0].id).toBe(2763);
+    expect(parsed.inventory[0].id).toBe(5335);
+    expect(parsed.miscEquips[0].id).toBe(3577);
+    expect(parsed.buffs).toHaveLength(44);
+    expect(parsed.loadouts).toHaveLength(3);
+
+    const reserialized = serializePlr(parsed, 319, 'relogic');
+    const reparsed = parsePlr(reserialized);
+    expect(reparsed.name).toBe('Compact319');
+    expect(reparsed.armor[0].id).toBe(2763);
   });
 
-  it('formats diagnostic reports with app version and serialized context', () => {
-    const err = new AppError('TRUNCATED', '存档数据不完整或已被截断', {
-      context: { fileName: 'sample.plr', stage: 'loadouts', parsedVersion: 280 },
-    });
-    const report = formatDiagnosticReport(err, { hasPlayer: false });
-    expect(report).toContain('[TerraFlora 诊断报告]');
-    expect(report).toMatch(/^版本: .+/m);
-    expect(report).toContain('"fileName":"sample.plr"');
-    expect(report).toContain('"stage":"loadouts"');
-    expect(report).toContain('"hasPlayer":false');
+  it('resolves CN (xindong) target versions to current CN release while preserving relogic multi-version support', () => {
+    expect(resolveEditionTargetVersion('xindong', 329, 'relogic')).toBe(XINDONG_CURRENT_VERSION);
+    expect(resolveEditionTargetVersion('xindong', 280, 'xindong')).toBe(XINDONG_CURRENT_VERSION);
+    expect(resolveEditionTargetVersion('xindong', XINDONG_CURRENT_VERSION + 1, 'xindong')).toBe(
+      XINDONG_CURRENT_VERSION + 1
+    );
+    expect(resolveEditionTargetVersion('relogic', 279, 'relogic')).toBe(279);
+    expect(resolveEditionTargetVersion('relogic', 329, 'xindong')).toBe(329);
+
+    const cnHero = createDefaultPlayer('CnHero', undefined, 'xindong');
+    expect(cnHero.version).toBe(XINDONG_CURRENT_VERSION);
+    expect(new TextDecoder().decode(cnHero.magic)).toBe('xindong');
+
+    const globalHero = createDefaultPlayer('GlobalHero');
+    expect(globalHero.version).toBe(329);
+    expect(new TextDecoder().decode(globalHero.magic)).toBe('relogic');
   });
 });

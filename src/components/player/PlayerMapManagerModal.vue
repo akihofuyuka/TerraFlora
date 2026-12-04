@@ -1,0 +1,896 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue';
+import {
+  ArrowLeftRight,
+  Check,
+  ChevronDown,
+  Eye,
+  FolderOpen,
+  FolderPlus,
+  Loader2,
+  Map as MapIcon,
+  RefreshCw,
+  Search,
+  Trash2,
+  X,
+} from 'lucide-vue-next';
+import AppModal from '@/components/ui/AppModal.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ensureWorldMapPalette, showToast } from '@/store';
+import {
+  deletePlayerMapFile,
+  getStorageAdapter,
+  listPlayerMapFiles,
+  overwritePlayerMapFile,
+  pickAndroidMapFilesViaShizuku,
+  readPlayerMapFileBytes,
+  readSaveHeadsBatch,
+  revealPlayerMapFolder,
+  writePlayerMapFile,
+  type PlayerMapFileEntry,
+} from '@/platform/saveStorage';
+import {
+  MAP_TARGET_VERSIONS,
+  XINDONG_CURRENT_VERSION,
+  buildWorldMapFile,
+  clampSupportedMapVersion,
+  convertMapFile,
+  decodeMapPreview,
+  formatMapGameVersion,
+  normalizeMapBaseVersion,
+  parseMapHeader,
+  resolveEditionTargetVersion,
+  type DecodedMapPreview,
+  type MapEdition,
+  type MapFileHeader,
+} from '@/core/worldMapFile';
+
+const props = defineProps<{
+  open: boolean;
+  parentDir: string;
+  playerBase: string;
+  playerName?: string;
+  preferredEdition?: 'relogic' | 'xindong' | 'unknown';
+  preferredVersion?: number;
+}>();
+
+const emit = defineEmits<{
+  (e: 'close'): void;
+}>();
+
+interface ManagedMapRow extends PlayerMapFileEntry {
+  header: MapFileHeader | null;
+  parseError?: string;
+}
+
+interface CachedMapHeaderEntry {
+  size: number;
+  modifiedMs: number;
+  header: MapFileHeader | null;
+  parseError?: string;
+}
+
+const MAX_MAP_CACHE = 600;
+const mapHeaderCache = new Map<string, CachedMapHeaderEntry>();
+
+function cacheMapHeader(path: string, entry: CachedMapHeaderEntry) {
+  while (mapHeaderCache.size >= MAX_MAP_CACHE) {
+    const oldest = mapHeaderCache.keys().next().value;
+    if (oldest === undefined) break;
+    mapHeaderCache.delete(oldest);
+  }
+  mapHeaderCache.set(path, entry);
+}
+
+const loading = ref(false);
+const rows = ref<ManagedMapRow[]>([]);
+const searchQuery = ref('');
+const selectedPaths = ref<Set<string>>(new Set());
+const busyPath = ref<string | null>(null);
+const versionEditPath = ref<string | null>(null);
+const importing = ref(false);
+const confirmDeletePath = ref<string | null>(null);
+const confirmBatchDelete = ref(false);
+const importInputRef = ref<HTMLInputElement | null>(null);
+
+// Preview state
+const previewTarget = ref<ManagedMapRow | null>(null);
+const previewLoading = ref(false);
+const previewError = ref<string | null>(null);
+const previewResult = ref<DecodedMapPreview | null>(null);
+const previewCanvasRef = ref<HTMLCanvasElement | null>(null);
+
+const canRevealFolder = computed(() => getStorageAdapter().capabilities.showInFolder);
+const syncingPlayer = ref(false);
+
+const targetPlayerVersion = computed(() =>
+  props.preferredVersion && props.preferredVersion > 0
+    ? clampSupportedMapVersion(props.preferredVersion)
+    : null
+);
+
+const targetPlayerEdition = computed<MapEdition | null>(() =>
+  props.preferredEdition === 'xindong'
+    ? 'xindong'
+    : props.preferredEdition === 'relogic'
+      ? 'relogic'
+      : null
+);
+
+const mismatchedRows = computed(() => {
+  const tv = targetPlayerVersion.value;
+  if (!tv) return [];
+  const te = targetPlayerEdition.value;
+  const targetBase = normalizeMapBaseVersion(tv, te ?? 'relogic');
+  return rows.value.filter((r) => {
+    if (!r.header) return false;
+    const rowBase = normalizeMapBaseVersion(r.header.version, r.header.edition);
+    const verMismatch = rowBase !== targetBase;
+    const edMismatch = Boolean(te && r.header.edition !== te);
+    return verMismatch || edMismatch;
+  });
+});
+
+const modalTitle = computed(() => {
+  const label = props.playerName?.trim() || props.playerBase || '角色';
+  return `${label} · 小地图视野管理`;
+});
+
+const filteredRows = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase();
+  if (!q) return rows.value;
+  return rows.value.filter((r) => {
+    const worldName = r.header?.worldName?.toLowerCase() ?? '';
+    const ed = r.header?.edition === 'xindong' ? '国服' : r.header?.edition === 'relogic' ? '国际服' : '';
+    return (
+      worldName.includes(q) ||
+      ed.includes(q) ||
+      r.name.toLowerCase().includes(q)
+    );
+  });
+});
+
+const exploredPercentLabel = computed(() => {
+  const res = previewResult.value;
+  if (!res || res.totalPixels <= 0) return '0%';
+  const pct = (res.exploredCount / res.totalPixels) * 100;
+  return `${pct.toFixed(pct >= 99.9 || pct === 0 ? 1 : 2)}%`;
+});
+
+function nearestMapTargetVersion(version: number): number {
+  const clamped = clampSupportedMapVersion(version);
+  const match = MAP_TARGET_VERSIONS.find((v) => clamped >= v.version);
+  return match ? match.version : MAP_TARGET_VERSIONS[MAP_TARGET_VERSIONS.length - 1].version;
+}
+
+function formatDate(ms: number): string {
+  if (!ms) return '未知时间';
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function editionLabel(header: MapFileHeader | null): { text: string; cls: string } {
+  if (!header) return { text: '未识别', cls: 'bg-[#F5EFEA] text-[#8E807C] border-[#EADFD9]' };
+  if (header.edition === 'xindong') {
+    return { text: '国服', cls: 'bg-[#FFF3E0] text-[#B45309] border-[#FCD34D]/60' };
+  }
+  if (header.edition === 'relogic') {
+    return { text: '国际服', cls: 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]' };
+  }
+  return { text: '未知', cls: 'bg-[#F5EFEA] text-[#8E807C] border-[#EADFD9]' };
+}
+
+function toggleSelect(path: string) {
+  const next = new Set(selectedPaths.value);
+  if (next.has(path)) next.delete(path);
+  else next.add(path);
+  selectedPaths.value = next;
+  confirmBatchDelete.value = false;
+}
+
+function selectAllFiltered() {
+  const next = new Set(selectedPaths.value);
+  for (const r of filteredRows.value) next.add(r.path);
+  selectedPaths.value = next;
+  confirmBatchDelete.value = false;
+}
+
+function clearSelection() {
+  selectedPaths.value = new Set();
+  confirmBatchDelete.value = false;
+}
+
+async function loadList() {
+  if (!props.open || !props.parentDir || !props.playerBase) {
+    rows.value = [];
+    return;
+  }
+  loading.value = true;
+  confirmDeletePath.value = null;
+  confirmBatchDelete.value = false;
+
+  try {
+    const entries = await listPlayerMapFiles(props.parentDir, props.playerBase);
+    const list: ManagedMapRow[] = entries.map((e) => ({ ...e, header: null }));
+    const uncached: ManagedMapRow[] = [];
+
+    for (const item of list) {
+      const cached = mapHeaderCache.get(item.path);
+      if (cached && cached.size === item.size && cached.modifiedMs === item.modifiedMs) {
+        item.header = cached.header;
+        item.parseError = cached.parseError;
+      } else {
+        uncached.push(item);
+      }
+    }
+
+    rows.value = list;
+    if (uncached.length === 0 || !props.open) return;
+
+    const headChunkSize = 48;
+    for (let start = 0; start < uncached.length; start += headChunkSize) {
+      if (!props.open) break;
+      const batch = uncached.slice(start, start + headChunkSize);
+      const heads = await readSaveHeadsBatch(
+        batch.map((it) => it.path),
+        4096
+      );
+
+      for (let i = 0; i < batch.length; i++) {
+        if (!props.open) break;
+        const item = batch[i];
+        let head = heads[i];
+        try {
+          if (!head) {
+            head = await readPlayerMapFileBytes(item.path, 4096);
+          }
+          try {
+            item.header = parseMapHeader(head);
+          } catch (err: any) {
+            if (err?.code === 'TRUNCATED') {
+              const wider = await readPlayerMapFileBytes(item.path, 16384);
+              item.header = parseMapHeader(wider);
+            } else {
+              throw err;
+            }
+          }
+          item.parseError = undefined;
+        } catch (err: any) {
+          item.header = null;
+          item.parseError = err?.message || '头部解析失败';
+        }
+        cacheMapHeader(item.path, {
+          size: item.size,
+          modifiedMs: item.modifiedMs,
+          header: item.header,
+          parseError: item.parseError,
+        });
+      }
+      rows.value = [...list];
+    }
+  } catch (err: any) {
+    showToast(err?.message || '读取角色小地图目录失败', 3500, 'error');
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function openPreview(row: ManagedMapRow) {
+  previewTarget.value = row;
+  previewResult.value = null;
+  previewError.value = null;
+  previewLoading.value = true;
+
+  try {
+    const [bytes, palette] = await Promise.all([
+      readPlayerMapFileBytes(row.path),
+      ensureWorldMapPalette().catch(() => null),
+    ]);
+    const decoded = await decodeMapPreview(bytes, palette, 960);
+    if (previewTarget.value?.path !== row.path) return;
+    previewResult.value = decoded;
+    await nextTick();
+    const canvas = previewCanvasRef.value;
+    if (canvas) {
+      canvas.width = decoded.width;
+      canvas.height = decoded.height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.putImageData(
+          new ImageData(decoded.rgba as Uint8ClampedArray<ArrayBuffer>, decoded.width, decoded.height),
+          0,
+          0
+        );
+      }
+    }
+  } catch (err: any) {
+    previewError.value = err?.message || '小地图解码失败';
+  } finally {
+    previewLoading.value = false;
+  }
+}
+
+function closePreview() {
+  previewTarget.value = null;
+  previewResult.value = null;
+  previewError.value = null;
+}
+
+async function handleToggleEdition(row: ManagedMapRow) {
+  if (!row.header || busyPath.value) return;
+  const target: MapEdition = row.header.edition === 'xindong' ? 'relogic' : 'xindong';
+  versionEditPath.value = null;
+  busyPath.value = row.path;
+  try {
+    const bytes = await readPlayerMapFileBytes(row.path);
+    const targetVersion =
+      target === 'xindong'
+        ? resolveEditionTargetVersion('xindong', row.header.version, row.header.edition)
+        : undefined;
+    const patched = await convertMapFile(bytes, { edition: target, targetVersion });
+    await overwritePlayerMapFile(row.path, patched);
+    row.header = parseMapHeader(patched.subarray(0, Math.min(patched.length, 4096)));
+    row.size = patched.length;
+    mapHeaderCache.delete(row.path);
+    rows.value = [...rows.value];
+    showToast(
+      `已将 ${row.header.worldName || row.name} 转换为${target === 'xindong' ? '国服' : '国际服'}`,
+      2600,
+      'success'
+    );
+  } catch (err: any) {
+    showToast(err?.message || '切换失败', 3500, 'error');
+  } finally {
+    busyPath.value = null;
+  }
+}
+
+async function handleConvertVersion(row: ManagedMapRow, targetVersion: number) {
+  if (!row.header || busyPath.value || !Number.isFinite(targetVersion)) return;
+  versionEditPath.value = null;
+  if (clampSupportedMapVersion(normalizeMapBaseVersion(row.header.version, row.header.edition)) === targetVersion) {
+    return;
+  }
+  busyPath.value = row.path;
+  try {
+    const bytes = await readPlayerMapFileBytes(row.path);
+    const converted = await convertMapFile(bytes, { targetVersion });
+    await overwritePlayerMapFile(row.path, converted);
+    row.header = parseMapHeader(converted.subarray(0, Math.min(converted.length, 4096)));
+    row.size = converted.length;
+    mapHeaderCache.delete(row.path);
+    rows.value = [...rows.value];
+    showToast(
+      `已将 ${row.header.worldName || row.name} 转为 ${formatMapGameVersion(row.header.version, row.header.edition)}`,
+      2600,
+      'success'
+    );
+  } catch (err: any) {
+    showToast(err?.message || '版本转换失败', 3500, 'error');
+  } finally {
+    busyPath.value = null;
+  }
+}
+
+async function handleSyncToPlayer() {
+  const tv = targetPlayerVersion.value;
+  const targets = mismatchedRows.value;
+  if (!tv || targets.length === 0 || syncingPlayer.value) return;
+  syncingPlayer.value = true;
+  let ok = 0;
+  try {
+    const te = targetPlayerEdition.value;
+    const syncVersion =
+      te === 'xindong' ? resolveEditionTargetVersion('xindong', tv, 'xindong') : tv;
+    for (const row of targets) {
+      try {
+        const bytes = await readPlayerMapFileBytes(row.path);
+        const converted = await convertMapFile(bytes, {
+          targetVersion: syncVersion,
+          edition: te ?? undefined,
+        });
+        await overwritePlayerMapFile(row.path, converted);
+        row.header = parseMapHeader(converted.subarray(0, Math.min(converted.length, 4096)));
+        row.size = converted.length;
+        mapHeaderCache.delete(row.path);
+        ok++;
+      } catch {
+        // 单项失败跳过
+      }
+    }
+    rows.value = [...rows.value];
+    showToast(
+      `已同步 ${ok} 个小地图到角色版本 (${formatMapGameVersion(syncVersion, te ?? 'relogic')})`,
+      2800,
+      ok > 0 ? 'success' : 'error'
+    );
+  } finally {
+    syncingPlayer.value = false;
+  }
+}
+
+async function handleDeleteRow(row: ManagedMapRow) {
+  if (confirmDeletePath.value !== row.path) {
+    confirmDeletePath.value = row.path;
+    return;
+  }
+  busyPath.value = row.path;
+  try {
+    await deletePlayerMapFile(row.path);
+    mapHeaderCache.delete(row.path);
+    rows.value = rows.value.filter((r) => r.path !== row.path);
+    const nextSel = new Set(selectedPaths.value);
+    nextSel.delete(row.path);
+    selectedPaths.value = nextSel;
+    if (previewTarget.value?.path === row.path) closePreview();
+    confirmDeletePath.value = null;
+    showToast(`已删除 ${row.name}`, 2400, 'success');
+  } catch (err: any) {
+    showToast(err?.message || '删除失败', 3500, 'error');
+  } finally {
+    busyPath.value = null;
+  }
+}
+
+async function handleBatchDelete() {
+  const targets = rows.value.filter((r) => selectedPaths.value.has(r.path));
+  if (targets.length === 0) return;
+  if (!confirmBatchDelete.value) {
+    confirmBatchDelete.value = true;
+    return;
+  }
+
+  loading.value = true;
+  let ok = 0;
+  try {
+    for (const row of targets) {
+      try {
+        await deletePlayerMapFile(row.path);
+        mapHeaderCache.delete(row.path);
+        ok++;
+      } catch {
+        // 单项失败继续
+      }
+    }
+    selectedPaths.value = new Set();
+    confirmBatchDelete.value = false;
+    closePreview();
+    await loadList();
+    showToast(`已批量删除 ${ok} 个小地图文件`, 2600, ok > 0 ? 'success' : 'error');
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function importMapBytesList(entries: { name: string; bytes: Uint8Array }[]) {
+  if (entries.length === 0 || !props.parentDir || !props.playerBase) return;
+  importing.value = true;
+  let imported = 0;
+  const rejected: string[] = [];
+
+  try {
+    for (const item of entries) {
+      try {
+        parseMapHeader(item.bytes);
+        await writePlayerMapFile(props.parentDir, props.playerBase, item.name, item.bytes);
+        imported++;
+      } catch {
+        rejected.push(item.name);
+      }
+    }
+    await loadList();
+    if (imported > 0 && rejected.length === 0) {
+      showToast(`已导入 ${imported} 个 .map 文件到 ${props.playerBase}/`, 3000, 'success');
+    } else if (imported > 0) {
+      showToast(`成功 ${imported} 个，跳过 ${rejected.length} 个无效文件`, 3500, 'warning');
+    } else {
+      showToast(`导入失败：所选文件不是有效的泰拉瑞亚 .map`, 3500, 'error');
+    }
+  } finally {
+    importing.value = false;
+  }
+}
+
+async function triggerImportPicker() {
+  if (getStorageAdapter().kind === 'android') {
+    try {
+      const initialPath = props.parentDir.startsWith('/')
+        ? props.parentDir
+        : '/storage/emulated/0/Android/data';
+      const picked = await pickAndroidMapFilesViaShizuku(initialPath);
+      if (!picked) return;
+      if (picked.fallbackSaf) {
+        importInputRef.value?.click();
+        return;
+      }
+      await importMapBytesList(picked.files);
+    } catch (err: any) {
+      showToast(`导入 .map 失败：${err?.message || '未知错误'}`, 3500, 'error');
+    }
+    return;
+  }
+  importInputRef.value?.click();
+}
+
+async function onImportFilesPicked(e: Event) {
+  const input = e.target as HTMLInputElement;
+  const files = Array.from(input.files ?? []);
+  input.value = '';
+  if (files.length === 0 || !props.parentDir || !props.playerBase) return;
+
+  importing.value = true;
+  try {
+    const entries = await Promise.all(
+      files.map(async (file) => ({
+        name: file.name,
+        bytes: new Uint8Array(await file.arrayBuffer()),
+      }))
+    );
+    await importMapBytesList(entries);
+  } finally {
+    importing.value = false;
+  }
+}
+
+async function handleRevealFolder() {
+  if (!props.parentDir || !props.playerBase) return;
+  try {
+    await revealPlayerMapFolder(props.parentDir, props.playerBase);
+  } catch (err: any) {
+    showToast(err?.message || '无法打开文件夹', 3000, 'error');
+  }
+}
+
+async function handleRevealRow(row: ManagedMapRow) {
+  try {
+    await getStorageAdapter().showInFolder?.(row.path);
+  } catch (err: any) {
+    showToast(err?.message || '无法在文件夹中显示', 3000, 'error');
+  }
+}
+
+watch(
+  () => [props.open, props.parentDir, props.playerBase],
+  () => {
+    if (props.open) {
+      selectedPaths.value = new Set();
+      searchQuery.value = '';
+      versionEditPath.value = null;
+      closePreview();
+      loadList();
+    } else {
+      closePreview();
+    }
+  },
+  { immediate: true }
+);
+</script>
+
+<template>
+  <AppModal
+    :open="open"
+    :title="modalTitle"
+    max-width-class="max-w-3xl"
+    @close="emit('close')"
+  >
+    <input
+      ref="importInputRef"
+      type="file"
+      accept=".map"
+      multiple
+      class="hidden"
+      @change="onImportFilesPicked"
+    />
+
+    <div class="p-3.5 flex flex-col gap-3 text-xs">
+      <!-- 顶部工具栏 -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <Button
+            size="xs"
+            variant="secondary"
+            class="h-7 px-2.5 bg-[#EEF4F9] hover:bg-[#DFEBF5] text-[#2F658D] border border-[#C4D6E5] font-semibold"
+            :disabled="importing || !parentDir || !playerBase"
+            @click="triggerImportPicker"
+          >
+            <Loader2 v-if="importing" class="w-3.5 h-3.5 mr-1 animate-spin" />
+            <FolderPlus v-else class="w-3.5 h-3.5 mr-1" />
+            导入 .map
+          </Button>
+          <Button
+            v-if="canRevealFolder && parentDir && playerBase"
+            size="xs"
+            variant="outline"
+            class="h-7 px-2.5 border-[#EADFD9] text-[#4A3F3D]"
+            @click="handleRevealFolder"
+          >
+            <FolderOpen class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+            打开文件夹
+          </Button>
+          <Button
+            v-if="mismatchedRows.length > 0 && targetPlayerVersion"
+            size="xs"
+            variant="secondary"
+            class="h-7 px-2.5 bg-[#FFF3E0] hover:bg-[#FDE6C4] text-[#92400E] border border-[#F59E0B]/40 font-semibold"
+            :disabled="syncingPlayer || loading"
+            @click="handleSyncToPlayer"
+          >
+            <Loader2 v-if="syncingPlayer" class="w-3.5 h-3.5 mr-1 animate-spin" />
+            <ArrowLeftRight v-else class="w-3.5 h-3.5 mr-1" />
+            一键匹配角色版本 ({{ formatMapGameVersion(targetPlayerVersion, targetPlayerEdition ?? 'relogic') }} · {{ mismatchedRows.length }})
+          </Button>
+          <Button
+            size="xs"
+            variant="outline"
+            class="h-7 px-2 border-[#EADFD9]"
+            :disabled="loading"
+            title="刷新目录"
+            @click="loadList"
+          >
+            <RefreshCw :class="['w-3.5 h-3.5', loading ? 'animate-spin' : '']" />
+          </Button>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <Button
+            v-if="filteredRows.length > 0"
+            size="xs"
+            variant="outline"
+            class="h-7 px-2 border-[#EADFD9] text-[11px]"
+            @click="selectAllFiltered"
+          >
+            全选
+          </Button>
+          <Button
+            v-if="selectedPaths.size > 0"
+            size="xs"
+            variant="outline"
+            class="h-7 px-2 border-[#EADFD9] text-[11px]"
+            @click="clearSelection"
+          >
+            取消 ({{ selectedPaths.size }})
+          </Button>
+          <Button
+            v-if="selectedPaths.size > 0"
+            size="xs"
+            variant="outline"
+            :class="[
+              'h-7 px-2.5 text-[11px] font-semibold',
+              confirmBatchDelete
+                ? 'bg-[#C0392B] text-white border-[#C0392B] hover:bg-[#A93226]'
+                : 'btn-danger-soft',
+            ]"
+            @click="handleBatchDelete"
+          >
+            <Trash2 class="w-3.5 h-3.5 mr-1" />
+            {{ confirmBatchDelete ? `确认删除 ${selectedPaths.size} 项` : `删除选中 (${selectedPaths.size})` }}
+          </Button>
+        </div>
+      </div>
+
+      <!-- 搜索栏 -->
+      <div v-if="rows.length > 3" class="relative">
+        <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2" />
+        <Input
+          v-model="searchQuery"
+          placeholder="搜索世界名、国服/国际服..."
+          class="h-8 pl-8 text-xs bg-white border-[#EADFD9]"
+        />
+      </div>
+
+      <!-- 内嵌地图预览面板 -->
+      <div
+        v-if="previewTarget"
+        class="rounded-xl border border-[#C4D6E5] bg-[#1E2430] text-white p-2.5 flex flex-col gap-2"
+      >
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0 flex items-center gap-2">
+            <MapIcon class="w-4 h-4 text-[#739CBF] shrink-0" />
+            <span class="font-bold truncate">
+              {{ previewTarget.header?.worldName || previewTarget.name }}
+            </span>
+            <span v-if="previewResult" class="text-[11px] text-[#B7C6D6] shrink-0">
+              已探索 {{ exploredPercentLabel }}
+            </span>
+          </div>
+          <button
+            type="button"
+            class="w-6 h-6 rounded-md hover:bg-white/10 flex items-center justify-center cursor-pointer"
+            @click="closePreview"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <div class="relative min-h-[140px] max-h-[300px] rounded-lg overflow-hidden bg-[#10131C] flex items-center justify-center">
+          <div v-if="previewLoading" class="flex items-center gap-2 text-xs text-[#B7C6D6] py-8">
+            <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
+            <span>正在解码并绘制已探索视野...</span>
+          </div>
+          <div v-else-if="previewError" class="text-xs text-[#F9D6DB] py-8 px-4 text-center">
+            {{ previewError }}
+          </div>
+          <canvas
+            v-show="!previewLoading && !previewError"
+            ref="previewCanvasRef"
+            class="max-w-full max-h-[290px] w-auto h-auto object-contain [image-rendering:pixelated]"
+          />
+        </div>
+      </div>
+
+      <!-- 空态 / 列表 -->
+      <div
+        v-if="loading && rows.length === 0"
+        class="py-10 flex items-center justify-center gap-2 text-[#8E807C]"
+      >
+        <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
+        <span>正在读取角色小地图目录...</span>
+      </div>
+
+      <div
+        v-else-if="rows.length === 0"
+        class="py-8 px-4 text-center rounded-xl border border-dashed border-[#EADFD9] bg-[#FFF7F2] text-[#8E807C]"
+      >
+        暂无 .map 文件
+      </div>
+
+      <div
+        v-else-if="filteredRows.length === 0"
+        class="py-8 text-center text-[#8E807C] rounded-xl border border-[#EADFD9] bg-[#FFF7F2]"
+      >
+        没有匹配该关键词的 `.map` 文件。
+      </div>
+
+      <div v-else class="flex flex-col gap-1.5 max-h-[48vh] overflow-y-auto pr-0.5">
+        <div
+          v-for="row in filteredRows"
+          :key="row.path"
+          :class="[
+            'rounded-xl border p-2.5 flex flex-col gap-2 transition-colors',
+            selectedPaths.has(row.path)
+              ? 'bg-[#EEF4F9]/60 border-[#739CBF]'
+              : 'bg-white border-[#EADFD9]',
+          ]"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-start gap-2.5 min-w-0 flex-1">
+              <button
+                type="button"
+                :class="[
+                  'mt-0.5 w-4 h-4 rounded flex items-center justify-center shrink-0 border cursor-pointer',
+                  selectedPaths.has(row.path)
+                    ? 'bg-[#739CBF] border-[#739CBF] text-white'
+                    : 'bg-white border-[#DECFC8]',
+                ]"
+                @click="toggleSelect(row.path)"
+              >
+                <Check v-if="selectedPaths.has(row.path)" class="w-3 h-3" />
+              </button>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="font-bold text-[#4A3F3D] truncate">
+                    {{ row.header?.worldName || row.name }}
+                  </span>
+                  <span
+                    :class="['px-1.5 py-0.2 rounded text-[10px] font-semibold border', editionLabel(row.header).cls]"
+                  >
+                    {{ editionLabel(row.header).text }}
+                  </span>
+                  <span
+                    v-if="row.header"
+                    class="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-[#FFF7F2] text-[#6E5D59] border border-[#EADFD9]"
+                  >
+                    {{ formatMapGameVersion(row.header.version, row.header.edition) }}
+                  </span>
+                </div>
+
+                <div class="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-[#8E807C]">
+                  <code class="font-mono text-[#6E5D59] truncate max-w-[260px]">{{ row.name }}</code>
+                  <span>{{ formatDate(row.modifiedMs) }}</span>
+                  <span v-if="row.parseError" class="text-[#C0392B]">{{ row.parseError }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1 shrink-0 pl-6 sm:pl-0">
+              <Button
+                size="xs"
+                variant="outline"
+                class="h-7 px-2 border-[#EADFD9] text-[#2F658D] hover:bg-[#EEF4F9]"
+                :disabled="busyPath === row.path || Boolean(row.parseError)"
+                title="预览小地图"
+                @click="openPreview(row)"
+              >
+                <Eye class="w-3.5 h-3.5 mr-1" />
+                预览
+              </Button>
+              <Button
+                v-if="row.header && (row.header.edition === 'relogic' || row.header.edition === 'xindong')"
+                size="xs"
+                variant="outline"
+                class="h-7 px-2 border-[#EADFD9] text-[#4A3F3D]"
+                :disabled="busyPath === row.path || syncingPlayer"
+                :title="row.header.edition === 'xindong' ? '切换为国际服' : '切换为国服'"
+                @click="handleToggleEdition(row)"
+              >
+                <Loader2 v-if="busyPath === row.path" class="w-3.5 h-3.5 mr-1 animate-spin" />
+                <ArrowLeftRight v-else class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+                {{ row.header.edition === 'xindong' ? '转国际服' : '转国服' }}
+              </Button>
+              <Button
+                v-if="row.header && row.header.edition !== 'xindong'"
+                size="xs"
+                variant="outline"
+                :class="[
+                  'h-7 px-2',
+                  versionEditPath === row.path
+                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
+                    : 'border-[#EADFD9] text-[#4A3F3D]',
+                ]"
+                :disabled="busyPath === row.path || syncingPlayer"
+                title="转换小地图游戏版本"
+                @click="versionEditPath = versionEditPath === row.path ? null : row.path"
+              >
+                <span>换版本</span>
+                <ChevronDown :class="['w-3 h-3 ml-0.5 transition-transform', versionEditPath === row.path ? 'rotate-180' : '']" />
+              </Button>
+              <Button
+                v-if="canRevealFolder"
+                size="xs"
+                variant="outline"
+                class="h-7 px-2 border-[#EADFD9] text-[#4A3F3D]"
+                :disabled="busyPath === row.path"
+                title="在文件夹中显示"
+                @click="handleRevealRow(row)"
+              >
+                <FolderOpen class="w-3.5 h-3.5 text-[#739CBF]" />
+              </Button>
+              <Button
+                size="xs"
+                variant="outline"
+                :class="[
+                  'h-7 px-2',
+                  confirmDeletePath === row.path
+                    ? 'bg-[#C0392B] text-white border-[#C0392B] hover:bg-[#A93226]'
+                    : 'btn-danger-soft',
+                ]"
+                :disabled="busyPath === row.path"
+                @click="handleDeleteRow(row)"
+              >
+                <Trash2 v-if="confirmDeletePath !== row.path" class="w-3.5 h-3.5" />
+                <span v-else class="text-[11px] font-semibold">确认删</span>
+              </Button>
+            </div>
+          </div>
+
+          <div
+            v-if="row.header && row.header.edition !== 'xindong' && versionEditPath === row.path"
+            class="border-t border-[#EADFD9]/60 pt-2 pl-6 flex flex-wrap items-center gap-1.5"
+          >
+            <span class="text-[11px] text-[#8E807C] mr-0.5">目标版本：</span>
+            <button
+              v-for="v in MAP_TARGET_VERSIONS"
+              :key="v.version"
+              type="button"
+              :disabled="busyPath === row.path"
+              :class="[
+                'px-2 py-0.5 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer disabled:opacity-50',
+                nearestMapTargetVersion(row.header.version) === v.version
+                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
+                  : v.highlight
+                    ? 'bg-[#F9D6DB]/55 text-[#4A3F3D] border-[#E598A3]/70 hover:bg-[#F9D6DB]'
+                    : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+              ]"
+              @click="handleConvertVersion(row, v.version)"
+            >
+              {{ v.gameVersion }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </AppModal>
+</template>

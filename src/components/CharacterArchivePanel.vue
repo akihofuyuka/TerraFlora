@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { Map as MapIcon } from 'lucide-vue-next';
 import { store, showToast, handleSlotClick, deselectSlot, togglePlayerFavorite } from '@/store';
 import { unpackTempSlots } from '@/core/plr';
+import { hasNativeLibrary, parentDirFromSavePath, playerMapFolderBase } from '@/platform/saveStorage';
 import ItemSlot from './ItemSlot.vue';
+import PlayerMapManagerModal from './player/PlayerMapManagerModal.vue';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -11,11 +14,19 @@ import { getItemSpriteStyle } from '@/utils/sprite';
 const tempOpen = ref(false);
 const refundsOpen = ref(false);
 const dialoguesOpen = ref(false);
+const mapManagerOpen = ref(false);
+
+const activeMapParentDir = computed(() => parentDirFromSavePath(store.plrSourcePath));
+const activeMapPlayerBase = computed(() => playerMapFolderBase(store.fileName || p.value?.name || ''));
+const canManageMaps = computed(
+  () => hasNativeLibrary() && Boolean(activeMapParentDir.value && activeMapPlayerBase.value)
+);
 
 const p = computed(() => store.player);
 const v = computed(() => store.targetVersion);
 
 const versionCompatHints = computed(() => {
+  if (store.targetEdition === 'xindong') return [];
   const hints: string[] = [];
   if (v.value < 310) hints.push('NPC 对话记录 (需 1.4.5+)');
   if (v.value < 300) hints.push('跨箱合成待退还 (需 1.4.5+)');
@@ -1120,5 +1131,32 @@ function resetBuilderAcc() {
         </div>
       </CardContent>
     </Card>
+
+    <Card v-if="canManageMaps" class="bg-white border-[#EADFD9] shadow-sm">
+      <CardContent class="p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="font-bold text-[#4A3F3D] flex items-center gap-1.5">
+          <MapIcon class="w-3.5 h-3.5 text-[#739CBF]" />
+          <span>小地图视野</span>
+        </div>
+        <Button
+          size="xs"
+          variant="secondary"
+          class="h-7 px-2.5 bg-[#EEF4F9] hover:bg-[#DFEBF5] text-[#2F658D] border border-[#C4D6E5] font-semibold shrink-0"
+          @click="mapManagerOpen = true"
+        >
+          管理 (.map)
+        </Button>
+      </CardContent>
+    </Card>
+
+    <PlayerMapManagerModal
+      :open="mapManagerOpen"
+      :parent-dir="activeMapParentDir"
+      :player-base="activeMapPlayerBase"
+      :player-name="p.name"
+      :preferred-edition="p.edition"
+      :preferred-version="v"
+      @close="mapManagerOpen = false"
+    />
   </div>
 </template>

@@ -41,6 +41,13 @@ import {
   type WldConvertReport,
 } from "./wldConvert";
 import { VANILLA_1461_TILE_FRAME_BOUNDS } from "../data/wldTileBounds";
+import {
+  LATEST_TILE_LIMITS,
+  WLD_CONVERT_MAX_GAME_VERSION,
+  WLD_CONVERT_MAX_VERSION,
+  WLD_CONVERT_MIN_GAME_VERSION,
+  WLD_CONVERT_MIN_VERSION,
+} from "./versionConfig";
 
 export {
   WLD_TARGET_VERSIONS,
@@ -49,6 +56,14 @@ export {
   type WldConvertReport,
   type WldVersionItem,
 } from "./wldConvert";
+export {
+  WLD_CONVERT_MAX_GAME_VERSION,
+  WLD_CONVERT_MIN_GAME_VERSION,
+} from "./versionConfig";
+export {
+  XINDONG_CURRENT_VERSION,
+  resolveEditionTargetVersion,
+} from "./plr";
 
 const WLD_HEADER_SLICE_BYTES = 65536;
 
@@ -2288,7 +2303,8 @@ export async function buildConvertedWldBlob(
       ? worldData.rawTileFrameImportant[0] | (worldData.rawTileFrameImportant[1] << 8)
       : 0;
   const needsCrossEditionSanitize =
-    srcEdition !== targetEdition || (targetEdition === "relogic" && srcTfiCount >= 755);
+    srcEdition !== targetEdition ||
+    (targetEdition === "relogic" && srcTfiCount >= LATEST_TILE_LIMITS.xindongTileCount);
 
   if (effectiveVersion === worldData.version && !needsCrossEditionSanitize) {
     return {
@@ -2304,7 +2320,7 @@ export async function buildConvertedWldBlob(
     !isWldConvertibleVersion(effectiveVersion)
   ) {
     throw new AppError("FILE_FORMAT", "当前地图版本暂不支持跨版本转换", {
-      suggestion: "目前地图版本转换支持 1.4.4.9 (v279) 至 1.4.6.2 (v329) 之间互转。",
+      suggestion: `目前地图版本转换支持 ${WLD_CONVERT_MIN_GAME_VERSION} (v${WLD_CONVERT_MIN_VERSION}) 至 ${WLD_CONVERT_MAX_GAME_VERSION} (v${WLD_CONVERT_MAX_VERSION}) 之间互转。`,
       context: {
         sourceVersion: worldData.version,
         targetVersion: effectiveVersion,
@@ -2331,7 +2347,8 @@ export async function buildConvertedWldBlob(
 
   // Section 1: Tiles（目标版本上限更低，或国服转国际服需清专属物块/家具样式时流式清洗）
   const checkVanillaFrameBounds =
-    targetEdition === "relogic" && (srcEdition === "xindong" || actualSrcTfiCount >= 755);
+    targetEdition === "relogic" &&
+    (srcEdition === "xindong" || actualSrcTfiCount >= LATEST_TILE_LIMITS.xindongTileCount);
   let tilesCleared = 0;
   let frameTilesCleared = 0;
   let wallsCleared = 0;

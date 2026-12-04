@@ -30,11 +30,14 @@ const emit = defineEmits<{
   (e: 'restore'): void;
 }>();
 
+const cardElRef = ref<HTMLElement | null>(null);
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const cachedUrl = ref<string | null>(getCachedAvatar(props.summary.cacheKey));
 const isHoverAnim = ref(false);
 let hoverInside = false;
 let stopHoverAnim: (() => void) | null = null;
+let cardObserver: IntersectionObserver | null = null;
+let hasRenderedCurrentKey = false;
 
 function stopHoverLoop() {
   hoverInside = false;
@@ -75,9 +78,11 @@ async function renderAvatar() {
   const hit = getCachedAvatar(props.summary.cacheKey);
   if (hit) {
     cachedUrl.value = hit;
+    hasRenderedCurrentKey = true;
     return;
   }
   cachedUrl.value = null;
+  hasRenderedCurrentKey = true;
   await nextTick();
   if (!canvasRef.value || !player.value) return;
   const prepared = await prepareCharacterAvatar(player.value, {
@@ -93,6 +98,34 @@ async function renderAvatar() {
   } catch {
     // Canvas 不可序列化时直接保留 Canvas 显示
   }
+}
+
+function scheduleAvatarRender() {
+  hasRenderedCurrentKey = false;
+  const hit = getCachedAvatar(props.summary.cacheKey);
+  if (hit) {
+    cachedUrl.value = hit;
+    hasRenderedCurrentKey = true;
+    return;
+  }
+  if (typeof IntersectionObserver === 'undefined' || !cardElRef.value) {
+    void renderAvatar();
+    return;
+  }
+  cardObserver?.disconnect();
+  cardObserver = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        cardObserver?.disconnect();
+        cardObserver = null;
+        if (!hasRenderedCurrentKey) {
+          void renderAvatar();
+        }
+      }
+    },
+    { rootMargin: '280px 0px' }
+  );
+  cardObserver.observe(cardElRef.value);
 }
 
 async function onCardMouseEnter() {
@@ -113,9 +146,13 @@ async function onCardMouseEnter() {
   stopHoverAnim = startAvatarAnimationLoop(canvasRef.value, prepared, { fps: 20 });
 }
 
-onMounted(renderAvatar);
-watch(() => props.summary.cacheKey, renderAvatar);
-onBeforeUnmount(stopHoverLoop);
+onMounted(scheduleAvatarRender);
+watch(() => props.summary.cacheKey, scheduleAvatarRender);
+onBeforeUnmount(() => {
+  cardObserver?.disconnect();
+  cardObserver = null;
+  stopHoverLoop();
+});
 
 function openMenu(e: MouseEvent) {
   emit('menu', { x: e.clientX, y: e.clientY });
@@ -136,6 +173,7 @@ function cancelPress() {
 
 <template>
   <div
+    ref="cardElRef"
     :class="[
       'player-card group relative flex items-center gap-2.5 sm:gap-3 rounded-2xl border bg-white p-2.5 sm:p-3 select-none cursor-pointer transition-all duration-150',
       isOrphan

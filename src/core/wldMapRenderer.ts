@@ -38,7 +38,7 @@ function lerpChannel(a: number, b: number, t: number): number {
   return Math.round(a + (b - a) * t);
 }
 
-function lerpRgb(c1: number, c2: number, t: number): number {
+export function lerpRgb(c1: number, c2: number, t: number): number {
   const clamped = t < 0 ? 0 : t > 1 ? 1 : t;
   const r = lerpChannel((c1 >> 16) & 0xff, (c2 >> 16) & 0xff, clamped);
   const g = lerpChannel((c1 >> 8) & 0xff, (c2 >> 8) & 0xff, clamped);
@@ -81,7 +81,7 @@ const PAINT_RGB: ReadonlyArray<number> = [
   0x000000, // 30: 反色
 ];
 
-function applyPaintAbgr(baseRgb: number, paint: number, darkened: boolean): number {
+export function applyPaintAbgr(baseRgb: number, paint: number, darkened: boolean): number {
   let r = (baseRgb >> 16) & 0xff;
   let g = (baseRgb >> 8) & 0xff;
   let b = baseRgb & 0xff;

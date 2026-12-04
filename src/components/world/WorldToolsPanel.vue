@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
+import WorldMapExportPanel from '@/components/world/WorldMapExportPanel.vue';
 
 defineProps<{
   standalone?: boolean;
@@ -25,7 +26,7 @@ defineProps<{
 const worldFile = computed(() => store.worldFile);
 const worldData = computed(() => store.worldData);
 
-type ToolsSubTab = 'tombstones';
+type ToolsSubTab = 'tombstones' | 'worldmap';
 const activeSubTab = ref<ToolsSubTab>('tombstones');
 
 const excludePattern = ref('');
@@ -43,6 +44,11 @@ const subTabs = computed<Array<{ id: ToolsSubTab; label: string; itemId: number 
     id: 'tombstones',
     label: `墓碑清理 (${scanResult.value?.tombstones.length ?? 0})`,
     itemId: 321,
+  },
+  {
+    id: 'worldmap',
+    label: '全图视野 (.map)',
+    itemId: 893,
   },
 ]);
 
@@ -440,5 +446,7 @@ onMounted(() => {
         </template>
       </CardContent>
     </Card>
+
+    <WorldMapExportPanel v-else-if="activeSubTab === 'worldmap'" :standalone="standalone" />
   </div>
 </template>
