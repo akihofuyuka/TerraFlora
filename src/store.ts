@@ -7,7 +7,9 @@ import {
   SUPPORTED_VERSIONS,
   VERSION_GROUPS,
   ALL_VERSIONS,
+  XINDONG_CURRENT_VERSION,
   findVersionInfo,
+  resolveEditionTargetVersion,
   parsePlr,
   serializePlr,
   sanitizePlayerForVersion,
@@ -19,11 +21,20 @@ import { AppError, toAppError } from "./core/errors";
 import {
   parseWldFile,
   buildConvertedWldBlob,
+  isWldConvertibleVersion,
   type WldWorldData,
 } from "./core/wld";
 import type { WldMapPalette } from "./core/wldMapRenderer";
 
-export { SUPPORTED_EDITIONS, SUPPORTED_VERSIONS, VERSION_GROUPS, ALL_VERSIONS, findVersionInfo };
+export {
+  SUPPORTED_EDITIONS,
+  SUPPORTED_VERSIONS,
+  VERSION_GROUPS,
+  ALL_VERSIONS,
+  XINDONG_CURRENT_VERSION,
+  findVersionInfo,
+  resolveEditionTargetVersion,
+};
 import { decryptPlr, encryptPlr } from "./core/crypto";
 import { listSavesIn, saveBytesAs, writeNewSaveInDir, writeSaveBytes } from "./platform/saveStorage";
 
@@ -515,8 +526,9 @@ export async function loadPlrFile(file: File, options?: { sourcePath?: string | 
 
     // 根据识别到的魔数与版本号自动对齐当前服类型与版本
     const magicStr = new TextDecoder().decode(player.magic);
-    store.targetEdition = magicStr === "xindong" ? "xindong" : "relogic";
-    store.targetVersion = player.version;
+    const edition: EditionType = magicStr === "xindong" ? "xindong" : "relogic";
+    store.targetEdition = edition;
+    store.targetVersion = resolveEditionTargetVersion(edition, player.version, edition);
     if (store.targetEdition === 'xindong') {
       await applyXdOverlay();
     } else {
@@ -544,7 +556,8 @@ export async function createNewPlayer(
   targetDir: string | null = null
 ) {
   try {
-    const player = createDefaultPlayer(name, 329);
+    const initVersion = resolveEditionTargetVersion(edition);
+    const player = createDefaultPlayer(name, initVersion, edition);
     store.player = player;
     store.fileName = `${name}.plr`;
     store.plrSourcePath = null;
@@ -553,7 +566,7 @@ export async function createNewPlayer(
     store.selectedSlot = null;
     store.loadoutTab = 0;
     store.targetEdition = edition;
-    store.targetVersion = 329;
+    store.targetVersion = initVersion;
     store.activeTab = "character";
     if (edition === 'xindong') {
       await applyXdOverlay();
@@ -572,15 +585,25 @@ export async function createNewPlayer(
 export async function setTargetEdition(edition: EditionType) {
   if (!store.player) return;
   try {
+    const prevMagic = new TextDecoder().decode(store.player.magic);
+    const prevEdition: EditionType | "unknown" =
+      prevMagic === "xindong" ? "xindong" : prevMagic === "relogic" ? "relogic" : "unknown";
     store.targetEdition = edition;
     store.player.magic = new TextEncoder().encode(edition);
     store.isModified = true;
     if (edition === 'xindong') {
+      const nextVer = resolveEditionTargetVersion('xindong', store.targetVersion, prevEdition);
+      store.targetVersion = nextVer;
+      store.player.version = nextVer;
       await applyXdOverlay();
     } else {
       removeXdOverlay();
     }
-    const name = edition === "xindong" ? "国服 (心动网络 XD)" : "国际服 (Re-Logic)";
+    const vInfo = findVersionInfo(store.targetVersion);
+    const name =
+      edition === "xindong"
+        ? `国服 (心动网络 XD · ${vInfo.gameVersion})`
+        : "国际服 (Re-Logic)";
     showToast(`已切换目标服类型为：${name}`);
   } catch (err) {
     reportError(err, { code: 'ASSET_LOAD', title: '切换服务器数据失败' });
@@ -864,8 +887,13 @@ export async function loadWldFile(file: File, options?: { sourcePath?: string | 
     store.worldFile = markRaw(file);
     store.worldSourcePath = options?.sourcePath ?? null;
     store.worldData = data;
-    store.worldTargetEdition = data.edition === 'xindong' ? 'xindong' : 'relogic';
-    store.worldTargetVersion = data.version > 0 ? data.version : 329;
+    const wEdition: EditionType = data.edition === 'xindong' ? 'xindong' : 'relogic';
+    store.worldTargetEdition = wEdition;
+    store.worldTargetVersion = resolveEditionTargetVersion(
+      wEdition,
+      data.version > 0 ? data.version : undefined,
+      data.edition
+    );
     store.worldActiveTab = 'basic';
     store.worldModified = false;
     store.worldModifiedTiles = null;
@@ -894,10 +922,31 @@ export async function loadWldFile(file: File, options?: { sourcePath?: string | 
 export function setWorldTargetEdition(edition: EditionType) {
   if (!store.worldData) return;
   store.worldTargetEdition = edition;
-  if (store.worldData.edition !== edition) {
+  if (edition === 'xindong') {
+    const nextVer = resolveEditionTargetVersion(
+      'xindong',
+      store.worldData.version,
+      store.worldData.edition
+    );
+    if (
+      store.worldTargetVersion !== nextVer &&
+      store.worldData.canEditProperties &&
+      isWldConvertibleVersion(store.worldData.version)
+    ) {
+      store.worldTargetVersion = nextVer;
+    }
+  }
+  if (
+    store.worldData.edition !== edition ||
+    store.worldTargetVersion !== store.worldData.version
+  ) {
     store.worldModified = true;
   }
-  const name = edition === 'xindong' ? '国服 (心动网络 XD)' : '国际服 (Re-Logic)';
+  const info = findVersionInfo(store.worldTargetVersion);
+  const name =
+    edition === 'xindong'
+      ? `国服 (心动网络 XD · ${info.gameVersion})`
+      : '国际服 (Re-Logic)';
   showToast(`已切换目标地图签名为：${name}`);
 }
 

@@ -12,6 +12,8 @@ import {
   store,
 } from '@/store';
 import {
+  WLD_CONVERT_MAX_GAME_VERSION,
+  WLD_CONVERT_MIN_GAME_VERSION,
   WLD_TARGET_VERSIONS,
   dotNetTimestampToLocalInput,
   formatFileSize,
@@ -450,7 +452,7 @@ async function copyText(text: string, label: string) {
             </span>
 
             <button
-              v-if="canConvertVersion"
+              v-if="canConvertVersion && store.worldTargetEdition === 'relogic'"
               type="button"
               class="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#EADFD9] text-[11px] font-semibold text-[#4A3F3D] hover:bg-[#EFE7E2] transition-colors cursor-pointer"
               @click="versionPanelOpen = !versionPanelOpen"
@@ -497,7 +499,7 @@ async function copyText(text: string, label: string) {
                   (原档 {{ versionInfo ? versionInfo.gameVersion : `v${worldData.version}` }})
                 </span>
                 <button
-                  v-if="canConvertVersion && store.worldTargetVersion !== worldData.version"
+                  v-if="canConvertVersion && store.worldTargetEdition === 'relogic' && store.worldTargetVersion !== worldData.version"
                   type="button"
                   class="px-1.5 py-0.5 rounded-md border border-[#EADFD9] bg-[#FFF7F2] hover:bg-[#EFE7E2] text-[11px] font-semibold text-[#4A3F3D] cursor-pointer transition-colors shrink-0"
                   @click="setWorldTargetVersion(worldData.version)"
@@ -507,12 +509,15 @@ async function copyText(text: string, label: string) {
               </div>
             </div>
             <p v-if="!canConvertVersion" class="text-[11px] text-[#8E807C]">
-              仅支持 1.4.4.9 ~ 1.4.6.2 互转，当前版本将原样导出。
+              仅支持 {{ WLD_CONVERT_MIN_GAME_VERSION }} ~ {{ WLD_CONVERT_MAX_GAME_VERSION }} 互转，当前版本将原样导出。
+            </p>
+            <p v-else-if="store.worldTargetEdition === 'xindong'" class="text-[11px] text-[#8E807C]">
+              国服有强制更新，目标版本已自动锁定为国服当前版本（支持高版本国际服降级转入）。
             </p>
           </div>
 
-          <!-- 展开的目标版本列表 -->
-          <div v-if="canConvertVersion && versionPanelOpen" class="flex flex-col gap-2 pt-0.5">
+          <!-- 展开的目标版本列表 (仅国际服需要多版本共存/降版) -->
+          <div v-if="canConvertVersion && store.worldTargetEdition === 'relogic' && versionPanelOpen" class="flex flex-col gap-2 pt-0.5">
             <div class="flex flex-wrap gap-1.5">
               <button
                 v-for="item in WLD_TARGET_VERSIONS"

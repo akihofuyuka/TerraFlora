@@ -3,11 +3,12 @@ import { ExternalLink, Copy, Download, RefreshCw } from 'lucide-vue-next';
 import { showToast } from '@/store';
 import { copyText } from '@/platform/clipboard';
 import { hasNativeLibrary } from '@/platform/saveStorage';
-import { checkAppUpdate, updateState } from '@/platform/updateChecker';
+import { checkAppUpdate, resumeAndroidInstall, startInAppUpdate, updateState } from '@/platform/updateChecker';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import {
   ANDROID_SIGNING_SHA256,
   CLIENT_DOWNLOADS,
+  MIRROR_PREFIX,
   REPO_URL,
   RELEASES_LATEST_URL,
 } from '@/config/downloads';
@@ -27,7 +28,12 @@ withDefaults(
 
 const appVersion = __APP_VERSION__;
 const isNativeApp = hasNativeLibrary();
+const hasMirror = Boolean(MIRROR_PREFIX.trim());
 const signingFingerprint = ANDROID_SIGNING_SHA256.trim();
+
+function formatUpdateBytes(bytes: number): string {
+  return `${(Math.max(0, bytes) / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 async function handleCopy(text: string, message: string) {
   const ok = await copyText(text, 'TerraFlora');
@@ -35,6 +41,10 @@ async function handleCopy(text: string, message: string) {
 }
 
 async function handleCheckUpdate() {
+  if (updateState.checking) {
+    showToast('正在检查更新，请稍候');
+    return;
+  }
   const res = await checkAppUpdate();
   if (res.error) {
     showToast(res.error);
@@ -42,6 +52,8 @@ async function handleCheckUpdate() {
     showToast(`发现新版本 v${res.latestVersion}`);
   } else if (res.latestVersion) {
     showToast(`当前已是最新版本 v${appVersion}`);
+  } else {
+    showToast('未能获取最新版本信息');
   }
 }
 </script>
@@ -125,11 +137,85 @@ async function handleCheckUpdate() {
 
       <div
         v-if="isNativeApp && updateState.hasUpdate && updateState.latestVersion"
-        class="px-3 py-2 rounded-lg bg-[#F9D6DB]/55 border border-[#E598A3] text-xs text-[#4A3F3D] flex items-center justify-between gap-2 flex-wrap"
+        class="px-3 py-2.5 rounded-xl bg-[#F9D6DB]/55 border border-[#E598A3] text-xs text-[#4A3F3D] flex flex-col gap-2"
       >
-        <span>
-          检测到新版本 <strong class="font-mono text-[#B84A5A]">v{{ updateState.latestVersion }}</strong>（当前 v{{ appVersion }}），请从下方下载覆盖更新。
-        </span>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span>
+            检测到新版本 <strong class="font-mono text-[#B84A5A]">v{{ updateState.latestVersion }}</strong>（当前 v{{ appVersion }}）
+          </span>
+          <div v-if="!updateState.downloading && updateState.phase !== 'need_permission'" class="flex items-center gap-1.5 flex-wrap">
+            <button
+              v-if="hasMirror"
+              type="button"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#739CBF] hover:bg-[#5f87a8] text-white text-[11px] font-semibold transition-colors cursor-pointer shadow-2xs"
+              @click="startInAppUpdate(true)"
+            >
+              <Download class="w-3 h-3" />
+              <span>应用内更新 (镜像)</span>
+            </button>
+            <button
+              type="button"
+              :class="[
+                'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer',
+                hasMirror
+                  ? 'bg-white border border-[#EADFD9] text-[#4A3F3D] hover:bg-[#FFF7F2]'
+                  : 'bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-2xs'
+              ]"
+              @click="startInAppUpdate(false)"
+            >
+              <Download class="w-3 h-3" />
+              <span>{{ hasMirror ? '官方直连更新' : '应用内更新' }}</span>
+            </button>
+          </div>
+        </div>
+
+        <div v-if="updateState.downloading" class="flex flex-col gap-1">
+          <div class="flex items-center justify-between text-[11px] text-[#5E504D]">
+            <span>
+              <template v-if="updateState.phase === 'checksum'">正在获取并核对版本校验摘要…</template>
+              <template v-else-if="updateState.phase === 'verifying'">正在校验文件完整性…</template>
+              <template v-else-if="updateState.phase === 'installing'">正在启动安装与重启…</template>
+              <template v-else>
+                正在下载更新 {{ updateState.totalBytes > 0 ? `${updateState.progressPercent}%` : '' }}
+              </template>
+            </span>
+            <span v-if="updateState.downloadedBytes > 0" class="font-mono">
+              {{ formatUpdateBytes(updateState.downloadedBytes) }}<template v-if="updateState.totalBytes > 0"> / {{ formatUpdateBytes(updateState.totalBytes) }}</template>
+            </span>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-white/80 overflow-hidden border border-[#E598A3]/50">
+            <div
+              class="h-full bg-[#739CBF] transition-all duration-150"
+              :style="{
+                width: updateState.phase === 'checksum'
+                  ? '12%'
+                  : updateState.phase === 'verifying' || updateState.phase === 'installing'
+                    ? '100%'
+                    : `${updateState.totalBytes > 0 ? updateState.progressPercent : 35}%`
+              }"
+            ></div>
+          </div>
+        </div>
+
+        <div
+          v-else-if="updateState.phase === 'need_permission'"
+          class="flex items-center justify-between gap-2 flex-wrap bg-white/75 border border-[#EADFD9] rounded-lg px-2.5 py-1.5"
+        >
+          <span class="text-[11px] text-[#5E504D]">
+            新版本安装包已就绪，请在系统设置中允许「安装未知应用」后点击安装。
+          </span>
+          <button
+            type="button"
+            class="px-2.5 py-1 rounded-md bg-[#739CBF] hover:bg-[#5f87a8] text-white text-[11px] font-semibold cursor-pointer shrink-0"
+            @click="resumeAndroidInstall"
+          >
+            立即安装
+          </button>
+        </div>
+
+        <p v-if="updateState.installError" class="text-[11px] text-[#B84A5A] font-medium">
+          {{ updateState.installError }}
+        </p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

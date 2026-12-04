@@ -29,7 +29,23 @@ async function getKey(usage: KeyUsage): Promise<CryptoKey> {
 // -------------------------------------------------------------
 const SBOX = new Uint8Array(256);
 const INV_SBOX = new Uint8Array(256);
+const MUL_9 = new Uint8Array(256);
+const MUL_B = new Uint8Array(256);
+const MUL_D = new Uint8Array(256);
+const MUL_E = new Uint8Array(256);
 const RCON = [0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36];
+
+function gmul(a: number, b: number): number {
+  let p = 0;
+  for (let c = 0; c < 8; c++) {
+    if ((b & 1) !== 0) p ^= a;
+    const hi = a & 0x80;
+    a = (a << 1) & 0xff;
+    if (hi !== 0) a ^= 0x1b;
+    b >>>= 1;
+  }
+  return p;
+}
 
 (function initAES() {
   let p = 1, q = 1;
@@ -44,20 +60,14 @@ const RCON = [0x00, 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x1b, 0x36];
     SBOX[p] = (xformed ^ 0x63) & 0xff;
   } while (p !== 1);
   SBOX[0] = 0x63;
-  for (let i = 0; i < 256; i++) INV_SBOX[SBOX[i]] = i;
-})();
-
-function gmul(a: number, b: number): number {
-  let p = 0;
-  for (let c = 0; c < 8; c++) {
-    if ((b & 1) !== 0) p ^= a;
-    const hi = a & 0x80;
-    a = (a << 1) & 0xff;
-    if (hi !== 0) a ^= 0x1b;
-    b >>>= 1;
+  for (let i = 0; i < 256; i++) {
+    INV_SBOX[SBOX[i]] = i;
+    MUL_9[i] = gmul(i, 0x09);
+    MUL_B[i] = gmul(i, 0x0b);
+    MUL_D[i] = gmul(i, 0x0d);
+    MUL_E[i] = gmul(i, 0x0e);
   }
-  return p;
-}
+})();
 
 function expandKey(key: Uint8Array): Uint32Array {
   const w = new Uint32Array(44);
@@ -83,10 +93,10 @@ function invMixColumns(s: Uint8Array) {
   for (let c = 0; c < 4; c++) {
     const o = c * 4;
     const a = s[o], b = s[o + 1], d = s[o + 2], e = s[o + 3];
-    s[o] = gmul(a, 0x0e) ^ gmul(b, 0x0b) ^ gmul(d, 0x0d) ^ gmul(e, 0x09);
-    s[o + 1] = gmul(a, 0x09) ^ gmul(b, 0x0e) ^ gmul(d, 0x0b) ^ gmul(e, 0x0d);
-    s[o + 2] = gmul(a, 0x0d) ^ gmul(b, 0x09) ^ gmul(d, 0x0e) ^ gmul(e, 0x0b);
-    s[o + 3] = gmul(a, 0x0b) ^ gmul(b, 0x0d) ^ gmul(d, 0x09) ^ gmul(e, 0x0e);
+    s[o] = MUL_E[a] ^ MUL_B[b] ^ MUL_D[d] ^ MUL_9[e];
+    s[o + 1] = MUL_9[a] ^ MUL_E[b] ^ MUL_B[d] ^ MUL_D[e];
+    s[o + 2] = MUL_D[a] ^ MUL_9[b] ^ MUL_E[d] ^ MUL_B[e];
+    s[o + 3] = MUL_B[a] ^ MUL_D[b] ^ MUL_9[d] ^ MUL_E[e];
   }
 }
 
@@ -112,8 +122,8 @@ function addRoundKey(s: Uint8Array, w: Uint32Array, round: number) {
   }
 }
 
-function decryptBlock(block: Uint8Array, w: Uint32Array): Uint8Array {
-  const state = new Uint8Array(block);
+function decryptBlockInto(block: Uint8Array, w: Uint32Array, state: Uint8Array) {
+  state.set(block);
   addRoundKey(state, w, 10);
   for (let r = 9; r > 0; r--) {
     invSubBytesAndShiftRows(state);
@@ -122,21 +132,20 @@ function decryptBlock(block: Uint8Array, w: Uint32Array): Uint8Array {
   }
   invSubBytesAndShiftRows(state);
   addRoundKey(state, w, 0);
-  return state;
 }
 
 function fallbackDecryptPlr(encryptedData: Uint8Array): Uint8Array {
   const w = expandKey(TERRARIA_AES_KEY_BYTES);
   const out = new Uint8Array(encryptedData.length);
+  const state = new Uint8Array(16);
   let prev = TERRARIA_AES_KEY_BYTES;
 
   for (let offset = 0; offset < encryptedData.length; offset += 16) {
     const block = encryptedData.subarray(offset, offset + 16);
     if (block.length < 16) break;
-    const dec = decryptBlock(block, w);
-    out.set(dec, offset);
+    decryptBlockInto(block, w, state);
     for (let i = 0; i < 16; i++) {
-      out[offset + i] ^= prev[i];
+      out[offset + i] = state[i] ^ prev[i];
     }
     prev = encryptedData.subarray(offset, offset + 16) as any;
   }

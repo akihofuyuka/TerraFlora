@@ -1,10 +1,17 @@
 import { BinaryReader, BinaryWriter } from "./binary";
 import { getMaxItemIdForVersion, type EditionType } from "./plr";
+import {
+  LATEST_RELOGIC_VERSION,
+  LATEST_TILE_LIMITS,
+  WLD_CONVERT_MAX_VERSION,
+  WLD_CONVERT_MIN_GAME_VERSION,
+  WLD_CONVERT_MIN_VERSION,
+  XINDONG_CURRENT_VERSION,
+} from "./versionConfig";
 import type { WldWorldProperties } from "./wld";
 import type { WldChestsSection, WldMob, WldNpcsSection, WldTownNpc } from "./wldSections";
 
-export const WLD_CONVERT_MIN_VERSION = 279;
-export const WLD_CONVERT_MAX_VERSION = 329;
+export { WLD_CONVERT_MIN_VERSION, WLD_CONVERT_MAX_VERSION };
 
 export interface WldVersionItem {
   version: number;
@@ -17,15 +24,25 @@ export interface WldVersionItem {
  * 1.4.4.9 (v279) ~ 1.4.6.2 (v329) 支持互转的地图目标版本
  */
 export const WLD_TARGET_VERSIONS: WldVersionItem[] = [
-  { version: 329, gameVersion: "1.4.6.2", desc: "最新国际服正式版", highlight: true },
-  { version: 326, gameVersion: "1.4.5.8", desc: "法爷归来 / 国服最新版", highlight: true },
+  {
+    version: 329,
+    gameVersion: "1.4.6.2",
+    desc: LATEST_RELOGIC_VERSION === 329 ? "最新国际服正式版" : undefined,
+    highlight: true,
+  },
+  {
+    version: 326,
+    gameVersion: "1.4.5.8",
+    desc: XINDONG_CURRENT_VERSION === 326 ? "法爷归来 / 国服最新版" : "法爷归来",
+    highlight: true,
+  },
   { version: 325, gameVersion: "1.4.5.7" },
   { version: 319, gameVersion: "1.4.5.6" },
   { version: 318, gameVersion: "1.4.5.5" },
   { version: 317, gameVersion: "1.4.5.4" },
   { version: 316, gameVersion: "1.4.5.3" },
   { version: 315, gameVersion: "1.4.5.0 ~ 1.4.5.2", highlight: true },
-  { version: 279, gameVersion: "1.4.4.9", desc: "1.4.4 主流稳定版", highlight: true },
+  { version: WLD_CONVERT_MIN_VERSION, gameVersion: WLD_CONVERT_MIN_GAME_VERSION, desc: "1.4.4 主流稳定版", highlight: true },
 ];
 
 export interface WldVersionLimits {
@@ -62,13 +79,13 @@ export function getWldVersionLimits(version: number, edition: EditionType): WldV
   const maxItemId = getMaxItemIdForVersion(version, edition);
   if (version >= 325) {
     return {
-      tileCount: edition === "xindong" ? 755 : 754,
-      wallCount: 367,
+      tileCount: edition === "xindong" ? LATEST_TILE_LIMITS.xindongTileCount : LATEST_TILE_LIMITS.relogicTileCount,
+      wallCount: LATEST_TILE_LIMITS.wallCount,
       maxItemId,
-      npcCount: 697,
-      prefixCount: 98,
-      maxTileEntityType: 10,
-      maxBannerTypes: 293,
+      npcCount: LATEST_TILE_LIMITS.npcCount,
+      prefixCount: LATEST_TILE_LIMITS.prefixCount,
+      maxTileEntityType: LATEST_TILE_LIMITS.maxTileEntityType,
+      maxBannerTypes: LATEST_TILE_LIMITS.maxBannerTypes,
     };
   }
   if (version >= 315) {

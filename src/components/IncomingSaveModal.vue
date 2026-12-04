@@ -13,7 +13,15 @@ import AppModal from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { decryptPlr, encryptPlr } from '@/core/crypto';
-import { parsePlr, serializePlr, type EditionType, type PlayerData } from '@/core/plr';
+import {
+  findVersionInfo,
+  parsePlr,
+  resolveEditionTargetVersion,
+  sanitizePlayerForVersion,
+  serializePlr,
+  type EditionType,
+  type PlayerData,
+} from '@/core/plr';
 import {
   buildConvertedWldBlob,
   isWldConvertibleVersion,
@@ -145,6 +153,30 @@ const summarySubline = computed(() => {
 const hasNameConflict = computed(() => {
   const lower = normalizedTargetName.value.toLowerCase();
   return existingNames.value.has(lower);
+});
+
+const importCompatNote = computed(() => {
+  const dest = selectedSource.value;
+  if (!dest) return '';
+  const targetEdition = resolveTargetEdition(dest);
+  if (!targetEdition || sourceEdition.value === 'unknown') return '';
+
+  if (targetEdition === 'xindong') {
+    const srcVer =
+      detectedKind.value === 'world'
+        ? wldHeader.value?.version ?? 0
+        : plrData.value?.version ?? 0;
+    const expectedVer = resolveEditionTargetVersion('xindong', srcVer, sourceEdition.value);
+    if (
+      srcVer > 0 &&
+      srcVer !== expectedVer &&
+      (detectedKind.value === 'player' || isWldConvertibleVersion(srcVer))
+    ) {
+      const label = findVersionInfo(expectedVer).gameVersion;
+      return `导入国服目录时，将自动转换并调整至国服当前版本 (${label})`;
+    }
+  }
+  return '';
 });
 
 watch(
@@ -335,32 +367,57 @@ async function onConfirmImport() {
     let bytesOverride: Uint8Array | undefined;
 
     const targetEdition = resolveTargetEdition(dest);
-    if (targetEdition && sourceEdition.value !== 'unknown' && sourceEdition.value !== targetEdition) {
+    if (targetEdition && sourceEdition.value !== 'unknown') {
       if (detectedKind.value === 'world' && wldHeader.value) {
-        if (
-          wldHeader.value.edition === 'xindong' &&
-          targetEdition === 'relogic' &&
-          isWldConvertibleVersion(wldHeader.value.version)
-        ) {
+        const expectedVersion = resolveEditionTargetVersion(
+          targetEdition,
+          wldHeader.value.version,
+          sourceEdition.value
+        );
+        const needsFullConvert =
+          isWldConvertibleVersion(wldHeader.value.version) &&
+          ((wldHeader.value.edition === 'xindong' && targetEdition === 'relogic') ||
+            (targetEdition === 'xindong' && wldHeader.value.version !== expectedVersion));
+        if (needsFullConvert) {
           try {
             const bytes = await getFullIncomingBytes();
             const file = new File([bytes.slice()], outName, { type: 'application/octet-stream' });
             const parsed = await parseWldFile(file);
             if (parsed.canEditProperties && isWldConvertibleVersion(parsed.version)) {
-              const { blob } = await buildConvertedWldBlob(file, parsed, 'relogic', parsed.version);
+              const { blob } = await buildConvertedWldBlob(
+                file,
+                parsed,
+                targetEdition,
+                expectedVersion
+              );
               bytesOverride = new Uint8Array(await blob.arrayBuffer());
             }
           } catch {
             // 回退到零拷贝流式兼容处理
           }
         }
-        if (!bytesOverride && wldHeader.value.magicOffset >= 0) {
+        if (
+          !bytesOverride &&
+          sourceEdition.value !== targetEdition &&
+          wldHeader.value.magicOffset >= 0
+        ) {
           patchMagic = targetEdition;
           magicOffset = wldHeader.value.magicOffset;
         }
       } else if (detectedKind.value === 'player' && plrData.value) {
-        const plain = serializePlr(plrData.value, undefined, targetEdition);
-        bytesOverride = await encryptPlr(plain);
+        const expectedVersion = resolveEditionTargetVersion(
+          targetEdition,
+          plrData.value.version,
+          sourceEdition.value
+        );
+        if (sourceEdition.value !== targetEdition || plrData.value.version !== expectedVersion) {
+          const basePlayer =
+            targetEdition === 'xindong' && plrData.value.version !== expectedVersion
+              ? sanitizePlayerForVersion(plrData.value, expectedVersion, targetEdition).player
+              : plrData.value;
+          const plain = serializePlr(basePlayer, expectedVersion, targetEdition);
+          bytesOverride = await encryptPlr(plain);
+        }
       }
     }
 
@@ -609,6 +666,14 @@ async function onConfirmImport() {
               覆盖并备份
             </button>
           </div>
+        </div>
+
+        <!-- 跨服/版本自动对齐提示 -->
+        <div
+          v-if="importCompatNote"
+          class="rounded-xl border border-[#C4D6E5] bg-[#EEF5FB] px-3 py-2 text-[11px] text-[#2F658D]"
+        >
+          {{ importCompatNote }}
         </div>
 
         <!-- 错误提示 -->

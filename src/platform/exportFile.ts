@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { saveExportFileNative } from './androidAdapter';
 
-export type ExportCategory = 'image' | 'json';
+export type ExportCategory = 'image' | 'json' | 'file';
 
 export interface ExportFileOptions {
   fileName: string;
@@ -109,7 +109,19 @@ export async function exportFile(options: ExportFileOptions): Promise<ExportFile
       const ext = safeName.includes('.') ? safeName.slice(safeName.lastIndexOf('.') + 1) : '';
       const selected = await save({
         defaultPath: safeName,
-        filters: ext ? [{ name: options.category === 'image' ? 'PNG 图片' : 'JSON 配置', extensions: [ext] }] : undefined,
+        filters: ext
+          ? [
+              {
+                name:
+                  options.category === 'image'
+                    ? 'PNG 图片'
+                    : options.category === 'json'
+                      ? 'JSON 配置'
+                      : '导出文件',
+                extensions: [ext],
+              },
+            ]
+          : undefined,
       });
       if (typeof selected !== 'string') {
         return { saved: false, cancelled: true, method: 'tauri' };

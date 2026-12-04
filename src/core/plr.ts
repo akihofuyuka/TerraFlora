@@ -1,5 +1,17 @@
 import { BinaryReader, BinaryWriter } from "./binary";
 import { AppError, toAppError } from "./errors";
+import {
+  LATEST_HAIR_COUNT,
+  LATEST_MAX_BUFF_ID,
+  LATEST_RELOGIC_VERSION,
+  RELOGIC_MAX_ITEM_ID,
+  XINDONG_CURRENT_VERSION,
+  XINDONG_MAX_ITEM_ID,
+  type EditionType,
+} from "./versionConfig";
+
+export type { EditionType };
+export { LATEST_RELOGIC_VERSION, XINDONG_CURRENT_VERSION };
 
 export interface ItemData {
   id: number;
@@ -33,8 +45,6 @@ export interface CreativePowerData {
   val: boolean | number;
 }
 
-export type EditionType = "relogic" | "xindong";
-
 export interface EditionInfo {
   id: EditionType;
   label: string;
@@ -46,6 +56,34 @@ export const SUPPORTED_EDITIONS: EditionInfo[] = [
   { id: "relogic", label: "国际服 (Re-Logic)", magic: "relogic", desc: "Steam / GOG 官方国际版" },
   { id: "xindong", label: "国服 (心动网络 XD)", magic: "xindong", desc: "国内心动官方代理版" }
 ];
+
+/**
+ * 根据目标区服解析输出协议版本号：
+ * - 国际服 (`relogic`): 支持历史多版本共存与向下兼容，保留请求或原版本号
+ * - 国服 (`xindong`): 有强制更新且版本独立于国际服，默认对齐国服当前线上版；若原档本身为更高内部版本的国服存档则保留
+ */
+export function resolveEditionTargetVersion(
+  edition: EditionType,
+  currentOrRequestedVersion?: number,
+  sourceEdition?: EditionType | "unknown"
+): number {
+  if (edition === "xindong") {
+    if (
+      sourceEdition === "xindong" &&
+      typeof currentOrRequestedVersion === "number" &&
+      Number.isFinite(currentOrRequestedVersion) &&
+      currentOrRequestedVersion > XINDONG_CURRENT_VERSION
+    ) {
+      return Math.round(currentOrRequestedVersion);
+    }
+    return XINDONG_CURRENT_VERSION;
+  }
+  return typeof currentOrRequestedVersion === "number" &&
+    Number.isFinite(currentOrRequestedVersion) &&
+    currentOrRequestedVersion > 0
+    ? Math.round(currentOrRequestedVersion)
+    : LATEST_RELOGIC_VERSION;
+}
 
 export interface VersionItem {
   version: number;
@@ -502,8 +540,10 @@ function parsePlrBody(
   parseState.stage = "buffs";
   const buffCount = version >= 252 ? 44 : (version < 74 ? 10 : 22);
   const buffs: { type: number; time: number }[] = [];
-  for (let i = 0; i < buffCount; i++) {
-    buffs.push({ type: r.readInt32(), time: r.readInt32() });
+  if (r.remaining > 0) {
+    for (let i = 0; i < buffCount; i++) {
+      buffs.push({ type: r.readInt32(), time: r.readInt32() });
+    }
   }
   // 补齐 44 个供内存编辑
   while (buffs.length < 44) {
@@ -513,41 +553,52 @@ function parsePlrBody(
   // 出生点 (最多 200 个，以 sx = -1 结尾)
   parseState.stage = "spawns";
   const spawns: SpawnPoint[] = [];
-  for (let i = 0; i < 200; i++) {
-    const sx = r.readInt32();
-    if (sx === -1) break;
-    spawns.push({ sx, sy: r.readInt32(), wid: r.readInt32(), sname: r.readString() });
+  if (r.remaining > 0) {
+    for (let i = 0; i < 200; i++) {
+      if (r.remaining === 0) break;
+      const sx = r.readInt32();
+      if (sx === -1) break;
+      spawns.push({ sx, sy: r.readInt32(), wid: r.readInt32(), sname: r.readString() });
+    }
   }
 
   parseState.stage = "miscFlags";
-  const hbLocked = version >= 200 ? r.readBoolean() : false;
+  let hbLocked = false;
   const hideInfo: boolean[] = Array(13).fill(false);
-  if (version >= 115) {
-    for (let i = 0; i < 13; i++) hideInfo[i] = r.readBoolean();
-  }
-  const anglerQuestsFinished = version >= 98 ? r.readInt32() : 0;
+  let anglerQuestsFinished = 0;
   const dpad: number[] = [0, 0, 0, 0];
-  if (version >= 162) {
-    for (let i = 0; i < 4; i++) dpad[i] = r.readInt32();
-  }
-  const builderAccCount =
-    version >= 230 ? 12 :
-    version >= 197 ? 11 :
-    version >= 167 ? 10 :
-    version >= 164 ? 8 : 0;
   const builderAcc: number[] = [1, ...Array(11).fill(0)];
-  for (let i = 0; i < builderAccCount; i++) builderAcc[i] = r.readInt32();
-  const bartender = version >= 181 ? r.readInt32() : 0;
-  const dead = version >= 200 ? r.readBoolean() : false;
+  let bartender = 0;
+  let dead = false;
   let respawnTimer = 0;
-  if (dead) respawnTimer = r.readInt32();
-  const lastSaved = version >= 202 ? r.readInt64() : 0n;
-  const golferScore = version >= 206 ? r.readInt32() : 0;
+  let lastSaved = 0n;
+  let golferScore = 0;
+  if (r.remaining > 0) {
+    hbLocked = version >= 200 ? r.readBoolean() : false;
+    if (version >= 115) {
+      for (let i = 0; i < 13; i++) hideInfo[i] = r.readBoolean();
+    }
+    anglerQuestsFinished = version >= 98 ? r.readInt32() : 0;
+    if (version >= 162) {
+      for (let i = 0; i < 4; i++) dpad[i] = r.readInt32();
+    }
+    const builderAccCount =
+      version >= 230 ? 12 :
+      version >= 197 ? 11 :
+      version >= 167 ? 10 :
+      version >= 164 ? 8 : 0;
+    for (let i = 0; i < builderAccCount; i++) builderAcc[i] = r.readInt32();
+    bartender = version >= 181 ? r.readInt32() : 0;
+    dead = version >= 200 ? r.readBoolean() : false;
+    if (dead) respawnTimer = r.readInt32();
+    lastSaved = version >= 202 ? r.readInt64() : 0n;
+    golferScore = version >= 206 ? r.readInt32() : 0;
+  }
 
   parseState.stage = "creativeUnlocks";
   let crFlag = false;
   const creativeUnlocks: { k: string; v: number }[] = [];
-  if (version >= 218) {
+  if (version >= 218 && r.remaining > 0) {
     if (version >= 282) {
       crFlag = r.readBoolean();
     }
@@ -558,9 +609,10 @@ function parsePlrBody(
   }
 
   parseState.stage = "tempItems";
-  const tempBitmask = version >= 214 ? r.readUInt8() : 0;
+  let tempBitmask = 0;
   const tempItems: ItemData[] = [];
-  if (version >= 214) {
+  if (version >= 214 && r.remaining > 0) {
+    tempBitmask = r.readUInt8();
     for (let i = 0; i < 4; i++) {
       if ((tempBitmask & (1 << i)) !== 0) tempItems.push(readItemWithStack(false));
     }
@@ -568,7 +620,7 @@ function parsePlrBody(
 
   parseState.stage = "creativePowers";
   const creativePowers: CreativePowerData[] = [];
-  if (version >= 220) {
+  if (version >= 220 && r.remaining > 0) {
     while (r.readBoolean()) {
       const powId = r.readUInt16();
       if (powId === 5 || powId === 11) {
@@ -580,10 +632,10 @@ function parsePlrBody(
   }
 
   parseState.stage = "loadouts";
-  const superCart = version >= 253 ? r.readUInt8() : 0;
+  const superCart = version >= 253 && r.remaining > 0 ? r.readUInt8() : 0;
   let currentLoadoutIndex = 0;
   const loadouts: LoadoutData[] = [];
-  if (version >= 262) {
+  if (version >= 262 && r.remaining > 0) {
     currentLoadoutIndex = r.readInt32();
     for (let l = 0; l < 3; l++) {
       const lArmor: ItemData[] = [];
@@ -595,7 +647,7 @@ function parsePlrBody(
       loadouts.push({ armor: lArmor, dye: lDye, hide: lHide });
     }
   } else {
-    // 低于 262 版本创建 3 套空配置占位
+    // 低于 262 版本或裁剪尾部段落时创建 3 套空配置占位
     for (let l = 0; l < 3; l++) {
       loadouts.push({
         armor: Array.from({ length: 20 }, () => ({ id: 0, stack: 0, prefix: 0 })),
@@ -606,17 +658,17 @@ function parsePlrBody(
   }
 
   parseState.stage = "voice";
-  const voiceVariant = version >= 280 && (version >= 281 || r.remaining >= 1) ? r.readUInt8() : 0;
-  const voicePitch = version >= 281 ? r.readFloat() : 0;
+  const voiceVariant = version >= 280 && r.remaining > 0 ? r.readUInt8() : 0;
+  const voicePitch = version >= 281 && r.remaining > 0 ? r.readFloat() : 0;
   parseState.stage = "refunds";
   const refunds: ItemData[] = [];
-  if (version >= 300) {
+  if (version >= 300 && r.remaining > 0) {
     const count = r.readInt32();
     for (let i = 0; i < count; i++) refunds.push(readItemWithStack(false));
   }
   parseState.stage = "dialogues";
   const dialogues: string[] = [];
-  if (version >= 310) {
+  if (version >= 310 && r.remaining > 0) {
     const count = r.readInt32();
     for (let i = 0; i < count; i++) dialogues.push(r.readString());
   }
@@ -908,7 +960,7 @@ export function serializePlr(p: PlayerData, overrideVersion?: number, overrideMa
 }
 
 export function getMaxItemIdForVersion(version: number, edition: EditionType = "relogic"): number {
-  if (version >= 325) return edition === "xindong" ? 6314 : 6195; // 1.4.5.7+ / 1.4.6
+  if (version >= 325) return edition === "xindong" ? XINDONG_MAX_ITEM_ID : RELOGIC_MAX_ITEM_ID; // 1.4.5.7+ / 1.4.6
   if (version >= 319) return 6146; // 1.4.5.6
   if (version >= 315) return 6144; // 1.4.5.0 ~ 1.4.5.5
   if (version >= 274) return 5455; // 1.4.4.5 ~ 1.4.4.9
@@ -946,7 +998,7 @@ export function getMaxItemIdForVersion(version: number, edition: EditionType = "
 }
 
 export function getMaxBuffIdForVersion(version: number): number {
-  if (version >= 325) return 400; // 1.4.5.7+ / 1.4.6
+  if (version >= 325) return LATEST_MAX_BUFF_ID; // 1.4.5.7+ / 1.4.6
   if (version >= 315) return 388; // 1.4.5.0 ~ 1.4.5.6
   if (version >= 269) return 354; // 1.4.4 ~ 1.4.4.9
   if (version >= 242) return 337; // 1.4.3 ~ 1.4.3.6
@@ -971,7 +1023,7 @@ export function getMaxBuffIdForVersion(version: number): number {
 }
 
 export function getMaxHairCountForVersion(version: number): number {
-  if (version >= 315) return 228; // 1.4.5+ / 1.4.6
+  if (version >= 315) return LATEST_HAIR_COUNT; // 1.4.5+ / 1.4.6
   if (version >= 225) return 165; // 1.4.0 ~ 1.4.4.9
   if (version >= 146) return 134; // 1.3.0.1 ~ 1.3.5.3
   if (version >= 67) return 51;   // 1.2.x
@@ -1053,10 +1105,15 @@ export function sanitizePlayerForVersion(
 /**
  * 构造一个全新合法的默认角色数据 (初始生命100、魔力20、铜短剑/镐/斧)
  */
-export function createDefaultPlayer(name = "Player", version = 329): PlayerData {
+export function createDefaultPlayer(
+  name = "Player",
+  version?: number,
+  edition: EditionType = "relogic"
+): PlayerData {
+  const effectiveVersion = resolveEditionTargetVersion(edition, version);
   return {
-    version,
-    magic: new TextEncoder().encode("relogic"),
+    version: effectiveVersion,
+    magic: new TextEncoder().encode(edition),
     fileType: 3,
     revision: 1,
     isFavorite: 0n,

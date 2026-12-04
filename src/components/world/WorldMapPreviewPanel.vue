@@ -19,6 +19,7 @@ import {
   Compass,
   Download,
   Loader2,
+  Map as MapIcon,
   Maximize2,
   ZoomIn,
   ZoomOut,
@@ -36,7 +37,9 @@ import { exportFile, formatExportToast } from '@/platform/exportFile';
 import { TOWN_NPC_META } from '@/data/worldStyles';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import AppModal from '@/components/ui/AppModal.vue';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
+import WorldMapExportPanel from '@/components/world/WorldMapExportPanel.vue';
 
 const props = defineProps<{
   standalone?: boolean;
@@ -56,6 +59,7 @@ const palette = shallowRef<WldMapPalette | null>(null);
 
 const isRendering = ref(false);
 const isExportingPng = ref(false);
+const showMapExportModal = ref(false);
 const renderError = ref<string | null>(null);
 const renderMs = ref(0);
 const mapWidth = ref(0);
@@ -677,17 +681,28 @@ onUnmounted(() => {
         </span>
       </span>
 
-      <Button
-        variant="secondary"
-        size="xs"
-        class="h-7 px-2.5 bg-[#F9D6DB]/60 hover:bg-[#F9D6DB] text-[#4A3F3D] border border-[#E598A3]/50 font-semibold text-[11px]"
-        :disabled="!offscreenCanvas || isRendering || isExportingPng"
-        @click="exportMapPng"
-      >
-        <Loader2 v-if="isExportingPng" class="w-3.5 h-3.5 mr-1 animate-spin text-[#739CBF]" />
-        <Download v-else class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
-        {{ isExportingPng ? '导出中...' : '下载 PNG' }}
-      </Button>
+      <div class="flex items-center gap-1.5">
+        <Button
+          variant="secondary"
+          size="xs"
+          class="h-7 px-2.5 bg-[#F9D6DB]/60 hover:bg-[#F9D6DB] text-[#4A3F3D] border border-[#E598A3]/50 font-semibold text-[11px]"
+          :disabled="!offscreenCanvas || isRendering || isExportingPng"
+          @click="exportMapPng"
+        >
+          <Loader2 v-if="isExportingPng" class="w-3.5 h-3.5 mr-1 animate-spin text-[#739CBF]" />
+          <Download v-else class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+          {{ isExportingPng ? '导出中...' : '下载 PNG' }}
+        </Button>
+        <Button
+          variant="outline"
+          size="xs"
+          class="h-7 px-2.5 bg-[#EEF4F9] hover:bg-[#DFEBF5] text-[#2F658D] border-[#C4D6E5] font-semibold text-[11px]"
+          @click="showMapExportModal = true"
+        >
+          <MapIcon class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+          玩家视野 .map
+        </Button>
+      </div>
     </div>
 
     <div class="relative w-full rounded-lg overflow-hidden border border-[#EADFD9] bg-[#1E2430] min-h-[120px] flex items-center justify-center">
@@ -808,6 +823,15 @@ onUnmounted(() => {
           <Download v-else class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
           {{ isExportingPng ? '导出中...' : '导出 PNG' }}
         </Button>
+        <Button
+          variant="outline"
+          size="xs"
+          class="h-7 px-2.5 bg-[#EEF4F9] hover:bg-[#DFEBF5] text-[#2F658D] border-[#C4D6E5] font-semibold text-[11px]"
+          @click="showMapExportModal = true"
+        >
+          <MapIcon class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+          导出玩家视野 (.map)
+        </Button>
       </div>
     </CardHeader>
 
@@ -869,4 +893,13 @@ onUnmounted(() => {
       </div>
     </CardContent>
   </Card>
+
+  <AppModal
+    :open="showMapExportModal"
+    title="导出视野 (.map)"
+    max-width-class="max-w-xl"
+    @close="showMapExportModal = false"
+  >
+    <WorldMapExportPanel embedded :standalone="standalone" />
+  </AppModal>
 </template>

@@ -5,6 +5,14 @@ export type { BackupSource, SaveBackupEntry, SaveLibraryItem };
 export type SaveKind = 'player' | 'world';
 export type PlatformKind = 'web' | 'tauri' | 'android';
 
+export interface SaveSource {
+  id: string;
+  label: string;
+  path: string;
+  edition: 'relogic' | 'xindong';
+  isCustom: boolean;
+}
+
 export interface SaveEntry {
   name: string;
   path: string;
@@ -29,6 +37,13 @@ export interface WriteSaveOptions {
 export interface WriteSaveResult {
   path: string;
   backupPath: string | null;
+}
+
+export interface PlayerMapFileEntry {
+  name: string;
+  path: string;
+  size: number;
+  modifiedMs: number;
 }
 
 export interface PickedSaveFile {

@@ -9,6 +9,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
@@ -20,8 +21,10 @@ import android.os.Looper;
 import android.provider.DocumentsContract;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.util.Base64;
 import androidx.activity.result.ActivityResult;
+import androidx.core.content.FileProvider;
 import androidx.documentfile.provider.DocumentFile;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.JSArray;
@@ -37,7 +40,10 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -48,6 +54,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import rikka.shizuku.Shizuku;
 
@@ -66,6 +73,8 @@ public class SaveStoragePlugin extends Plugin {
     private static final Object INCOMING_LOCK = new Object();
     private static volatile IncomingStage activeIncoming;
     private static final Map<String, IncomingStage> stagedIncomingMap = new ConcurrentHashMap<>();
+    private static final AtomicBoolean updateDownloadRunning = new AtomicBoolean(false);
+    private static volatile File pendingInstallApk = null;
 
     private static final class IncomingStage {
         final String id;
@@ -315,6 +324,22 @@ public class SaveStoragePlugin extends Plugin {
     public void listShizukuDir(PluginCall call) {
         String rawPath = call.getString("path", "/storage/emulated/0");
         String kind = call.getString("kind", "player");
+        JSArray rawExts = call.getArray("extensions");
+        List<String> filterExts = new ArrayList<>();
+        if (rawExts != null) {
+            for (int i = 0; i < rawExts.length(); i++) {
+                String ext = rawExts.optString(i, "").trim().toLowerCase(Locale.ROOT);
+                if (!ext.isEmpty()) {
+                    filterExts.add(ext);
+                }
+            }
+        }
+        String defaultExt = "world".equals(kind) ? ".wld" : ("map".equals(kind) ? ".map" : ".plr");
+        if (filterExts.isEmpty()) {
+            filterExts.add(defaultExt);
+        }
+        boolean matchAllFiles = filterExts.contains("*");
+
         String dirPath = (rawPath == null || rawPath.trim().isEmpty()) ? "/storage/emulated/0" : rawPath.trim();
         while (dirPath.length() > 1 && dirPath.endsWith("/")) {
             dirPath = dirPath.substring(0, dirPath.length() - 1);
@@ -335,27 +360,82 @@ public class SaveStoragePlugin extends Plugin {
                 dirsArr.put(d);
             }
 
-            String targetExt = "world".equals(kind) ? ".wld" : ".plr";
+            final class MatchedFile {
+                final String name;
+                final long size;
+                final long modifiedMs;
+                MatchedFile(String name, long size, long modifiedMs) {
+                    this.name = name;
+                    this.size = size;
+                    this.modifiedMs = modifiedMs;
+                }
+            }
+
             int saveCount = 0;
+            List<MatchedFile> matchedFiles = new ArrayList<>();
             List<String> files = svc.listFiles(dirPath);
             if (files != null) {
                 for (String raw : files) {
-                    int lastBar = raw != null ? raw.lastIndexOf('|') : -1;
-                    if (lastBar < 0 || lastBar + 1 >= raw.length()) continue;
-                    String lower = raw.substring(lastBar + 1).toLowerCase(Locale.ROOT);
-                    if (lower.endsWith(".terraflora.plr.bak") || lower.endsWith(".terraflora.wld.bak") || lower.endsWith(".terraflora.bak")) {
+                    if (raw == null) continue;
+                    String[] parts = raw.split("\\|", 3);
+                    if (parts.length < 3) continue;
+                    long modifiedMs;
+                    long size;
+                    try {
+                        modifiedMs = Long.parseLong(parts[0]);
+                        size = Long.parseLong(parts[1]);
+                    } catch (NumberFormatException ignored) {
                         continue;
                     }
-                    if (lower.endsWith(targetExt)) {
+                    String name = parts[2];
+                    String lower = name.toLowerCase(Locale.ROOT);
+                    if (lower.endsWith(TMP_SUFFIX)) {
+                        continue;
+                    }
+                    boolean isAutoBak =
+                        lower.endsWith(".terraflora.plr.bak")
+                        || lower.endsWith(".terraflora.wld.bak")
+                        || lower.endsWith(".terraflora.bak");
+                    if (!isAutoBak && lower.endsWith(defaultExt)) {
                         saveCount++;
                     }
+                    boolean matchesFilter = matchAllFiles;
+                    if (!matchesFilter) {
+                        for (String ext : filterExts) {
+                            if (lower.endsWith(ext)) {
+                                matchesFilter = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (matchesFilter) {
+                        matchedFiles.add(new MatchedFile(name, size, modifiedMs));
+                    }
                 }
+            }
+
+            Collections.sort(matchedFiles, (a, b) -> {
+                int cmp = Long.compare(b.modifiedMs, a.modifiedMs);
+                return cmp != 0 ? cmp : a.name.compareToIgnoreCase(b.name);
+            });
+
+            JSArray filesArr = new JSArray();
+            String prefix = "/".equals(dirPath) ? "/" : dirPath + "/";
+            for (MatchedFile f : matchedFiles) {
+                filesArr.put(
+                    new JSObject()
+                        .put("name", f.name)
+                        .put("path", prefix + f.name)
+                        .put("size", f.size)
+                        .put("modifiedMs", f.modifiedMs)
+                );
             }
 
             call.resolve(
                 new JSObject()
                     .put("path", dirPath)
                     .put("dirs", dirsArr)
+                    .put("files", filesArr)
                     .put("saveCount", saveCount)
             );
         } catch (Exception e) {
@@ -434,10 +514,22 @@ public class SaveStoragePlugin extends Plugin {
             call.resolve(new JSObject().put("entries", new JSArray()));
             return;
         }
+        String rawSubDir = call.getString("subDir");
+        String subDir = "";
+        if (rawSubDir != null && !rawSubDir.trim().isEmpty()) {
+            subDir = sanitizeSingleSegment(rawSubDir);
+            if (subDir.isEmpty()) {
+                call.reject("非法的子目录名");
+                return;
+            }
+        }
         if (isFsPath(uriStr)) {
             try {
                 IShizukuFileService svc = requireShizukuService();
                 String trimmed = uriStr.replaceAll("/+$", "");
+                if (!subDir.isEmpty()) {
+                    trimmed = trimmed + "/" + subDir;
+                }
                 if (!svc.isDirectory(trimmed)) {
                     if (!svc.exists(trimmed)) {
                         int slash = trimmed.lastIndexOf('/');
@@ -481,8 +573,17 @@ public class SaveStoragePlugin extends Plugin {
                 call.reject("无权访问已选文件夹，请重新授权");
                 return;
             }
+            DocumentFile targetDir = tree;
+            if (!subDir.isEmpty()) {
+                DocumentFile sub = tree.findFile(subDir);
+                if (sub == null || !sub.exists() || !sub.isDirectory() || !sub.canRead()) {
+                    call.resolve(new JSObject().put("entries", new JSArray()));
+                    return;
+                }
+                targetDir = sub;
+            }
             JSArray entries = new JSArray();
-            for (DocumentFile child : tree.listFiles()) {
+            for (DocumentFile child : targetDir.listFiles()) {
                 if (!child.isFile()) continue;
                 String name = child.getName();
                 if (name == null || name.isEmpty()) continue;
@@ -543,19 +644,40 @@ public class SaveStoragePlugin extends Plugin {
         }
     }
 
+    private String sanitizeSingleSegment(String raw) {
+        if (raw == null) return "";
+        String trimmed = raw.trim();
+        if (trimmed.isEmpty() || ".".equals(trimmed) || "..".equals(trimmed)) return "";
+        if (trimmed.contains("/") || trimmed.contains("\\") || trimmed.contains("\0")) return "";
+        return trimmed;
+    }
+
     @PluginMethod
     public void upsertChildInTree(PluginCall call) {
         String treeUriStr = call.getString("treeUri");
         String fileName = call.getString("fileName");
+        String rawSubDir = call.getString("subDir");
         String b64 = call.getString("base64");
         if (treeUriStr == null || treeUriStr.isEmpty() || fileName == null || fileName.isEmpty() || b64 == null) {
             call.reject("缺少目录写入参数");
             return;
         }
+        String subDir = "";
+        if (rawSubDir != null && !rawSubDir.trim().isEmpty()) {
+            subDir = sanitizeSingleSegment(rawSubDir);
+            if (subDir.isEmpty()) {
+                call.reject("非法的子目录名");
+                return;
+            }
+        }
         try {
             byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
             if (isFsPath(treeUriStr)) {
-                String targetPath = treeUriStr.replaceAll("/+$", "") + "/" + fileName;
+                String baseDir = treeUriStr.replaceAll("/+$", "");
+                if (!subDir.isEmpty()) {
+                    baseDir = baseDir + "/" + subDir;
+                }
+                String targetPath = baseDir + "/" + fileName;
                 writeShizukuAtomic(requireShizukuService(), targetPath, bytes, false);
                 call.resolve(new JSObject().put("uri", targetPath).put("name", fileName));
                 return;
@@ -565,9 +687,21 @@ public class SaveStoragePlugin extends Plugin {
                 call.reject("当前目录没有写入权限");
                 return;
             }
-            DocumentFile target = tree.findFile(fileName);
+            DocumentFile targetDir = tree;
+            if (!subDir.isEmpty()) {
+                DocumentFile sub = tree.findFile(subDir);
+                if (sub == null || !sub.exists()) {
+                    sub = tree.createDirectory(subDir);
+                }
+                if (sub == null || !sub.isDirectory() || !sub.canWrite()) {
+                    call.reject("无法在目录内创建子目录: " + subDir);
+                    return;
+                }
+                targetDir = sub;
+            }
+            DocumentFile target = targetDir.findFile(fileName);
             if (target == null || !target.exists()) {
-                target = tree.createFile("application/octet-stream", fileName);
+                target = targetDir.createFile("application/octet-stream", fileName);
             }
             if (target == null) {
                 call.reject("无法在目录内创建文件: " + fileName);
@@ -1528,6 +1662,244 @@ public class SaveStoragePlugin extends Plugin {
                 if (n > 0) stream.write(buf, 0, n);
             }
             stream.flush();
+        }
+    }
+
+    private void emitUpdateProgress(String phase, long downloaded, long total) {
+        JSObject payload = new JSObject();
+        payload.put("phase", phase);
+        payload.put("downloaded", downloaded);
+        payload.put("total", total);
+        int percent = total > 0 ? (int) Math.min(100, Math.round((downloaded * 100.0) / total)) : 0;
+        payload.put("percent", percent);
+        notifyListeners("updateDownloadProgress", payload);
+    }
+
+    private String launchApkInstaller(File apkFile) {
+        Context ctx = getContext();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !ctx.getPackageManager().canRequestPackageInstalls()) {
+            Intent permIntent = new Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:" + ctx.getPackageName())
+            );
+            permIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(permIntent);
+            return "need_install_permission";
+        }
+        Uri apkUri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", apkFile);
+        Intent installIntent = new Intent(Intent.ACTION_VIEW);
+        installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+        installIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        ctx.startActivity(installIntent);
+        return "installing";
+    }
+
+    private HttpURLConnection openHttpsConnection(String urlStr, int readTimeoutMs) throws Exception {
+        String currentUrl = urlStr;
+        int redirects = 0;
+        while (true) {
+            URL url = new URL(currentUrl);
+            if (!"https".equalsIgnoreCase(url.getProtocol())) {
+                throw new IllegalStateException("仅支持 HTTPS 地址");
+            }
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setInstanceFollowRedirects(false);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(readTimeoutMs);
+            conn.setRequestProperty("User-Agent", "TerraFlora-Updater");
+            int code = conn.getResponseCode();
+            if (
+                code == HttpURLConnection.HTTP_MOVED_PERM ||
+                code == HttpURLConnection.HTTP_MOVED_TEMP ||
+                code == HttpURLConnection.HTTP_SEE_OTHER ||
+                code == 307 ||
+                code == 308
+            ) {
+                if (++redirects > 5) {
+                    conn.disconnect();
+                    throw new IllegalStateException("重定向次数过多");
+                }
+                String loc = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (loc == null || loc.isEmpty()) {
+                    throw new IllegalStateException("重定向缺少目标地址");
+                }
+                URL nextUrl = new URL(url, loc);
+                if (!"https".equalsIgnoreCase(nextUrl.getProtocol())) {
+                    throw new IllegalStateException("重定向必须使用 HTTPS");
+                }
+                currentUrl = nextUrl.toString();
+                continue;
+            }
+            if (code != HttpURLConnection.HTTP_OK) {
+                conn.disconnect();
+                throw new IllegalStateException("HTTP " + code);
+            }
+            return conn;
+        }
+    }
+
+    @PluginMethod
+    public void fetchHttpsText(PluginCall call) {
+        String urlStr = call.getString("url");
+        if (urlStr == null || !urlStr.startsWith("https://")) {
+            call.reject("仅支持 HTTPS 请求");
+            return;
+        }
+        Thread worker = new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = openHttpsConnection(urlStr, 10000);
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int total = 0;
+                try (InputStream in = conn.getInputStream()) {
+                    int n;
+                    while ((n = in.read(buf)) >= 0) {
+                        if (n == 0) continue;
+                        total += n;
+                        if (total > 65536) {
+                            throw new IllegalStateException("响应内容过大");
+                        }
+                        out.write(buf, 0, n);
+                    }
+                }
+                call.resolve(new JSObject().put("text", out.toString(StandardCharsets.UTF_8.name())));
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : "请求失败", e);
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }, "terraflora-fetch-text");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    @PluginMethod
+    public void downloadAndInstallUpdate(PluginCall call) {
+        String urlStr = call.getString("url");
+        String fileName = sanitizeExportFileName(call.getString("fileName", "TerraFlora-update.apk"));
+        String rawSha = call.getString("expectedSha256", "");
+        String expectedSha = rawSha == null ? "" : rawSha.trim().toLowerCase(Locale.ROOT);
+
+        if (urlStr == null || !urlStr.startsWith("https://")) {
+            call.reject("仅支持 HTTPS 更新下载地址");
+            return;
+        }
+        if (!updateDownloadRunning.compareAndSet(false, true)) {
+            call.reject("更新包正在下载中，请稍候");
+            return;
+        }
+
+        Thread worker = new Thread(() -> {
+            File tmpFile = null;
+            HttpURLConnection conn = null;
+            try {
+                File updateDir = new File(getContext().getCacheDir(), "updates");
+                if (!updateDir.exists() && !updateDir.mkdirs()) {
+                    throw new IllegalStateException("无法创建更新缓存目录");
+                }
+                File[] oldFiles = updateDir.listFiles();
+                if (oldFiles != null) {
+                    for (File f : oldFiles) {
+                        if (f.isFile()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            f.delete();
+                        }
+                    }
+                }
+
+                conn = openHttpsConnection(urlStr, 30000);
+
+                long total = conn.getContentLengthLong();
+                tmpFile = new File(updateDir, fileName + ".tmp");
+                MessageDigest digest = MessageDigest.getInstance("SHA-256");
+                long downloaded = 0L;
+                long lastNotifyAt = 0L;
+                emitUpdateProgress("downloading", 0L, total);
+
+                try (
+                    InputStream in = conn.getInputStream();
+                    FileOutputStream fos = new FileOutputStream(tmpFile)
+                ) {
+                    byte[] buf = new byte[IO_BUFFER_SIZE];
+                    int n;
+                    while ((n = in.read(buf)) >= 0) {
+                        if (n == 0) continue;
+                        fos.write(buf, 0, n);
+                        digest.update(buf, 0, n);
+                        downloaded += n;
+                        long now = System.currentTimeMillis();
+                        if (now - lastNotifyAt >= 150) {
+                            lastNotifyAt = now;
+                            emitUpdateProgress("downloading", downloaded, total);
+                        }
+                    }
+                    fos.flush();
+                }
+
+                if (downloaded < 1024L * 1024L) {
+                    throw new IllegalStateException("下载的安装包异常偏小，已中止安装");
+                }
+                emitUpdateProgress("verifying", downloaded, Math.max(total, downloaded));
+
+                byte[] hashBytes = digest.digest();
+                StringBuilder hexSb = new StringBuilder(hashBytes.length * 2);
+                for (byte hb : hashBytes) {
+                    hexSb.append(String.format(Locale.ROOT, "%02x", hb & 0xff));
+                }
+                String actualSha = hexSb.toString();
+                if (!expectedSha.isEmpty() && !expectedSha.equals(actualSha)) {
+                    throw new IllegalStateException("安装包 SHA-256 校验不匹配，已自动删除");
+                }
+
+                File apkFile = new File(updateDir, fileName);
+                if (apkFile.exists() && !apkFile.delete()) {
+                    throw new IllegalStateException("无法清理旧的缓存安装包");
+                }
+                if (!tmpFile.renameTo(apkFile)) {
+                    throw new IllegalStateException("保存安装包失败");
+                }
+                tmpFile = null;
+
+                PackageInfo pkgInfo = getContext().getPackageManager().getPackageArchiveInfo(apkFile.getAbsolutePath(), 0);
+                if (pkgInfo == null || !getContext().getPackageName().equals(pkgInfo.packageName)) {
+                    //noinspection ResultOfMethodCallIgnored
+                    apkFile.delete();
+                    throw new IllegalStateException("安装包无效或包名不匹配");
+                }
+
+                pendingInstallApk = apkFile;
+                emitUpdateProgress("installing", downloaded, Math.max(total, downloaded));
+                String status = launchApkInstaller(apkFile);
+                call.resolve(new JSObject().put("status", status).put("sha256", actualSha));
+            } catch (Exception e) {
+                if (tmpFile != null && tmpFile.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmpFile.delete();
+                }
+                call.reject(e.getMessage() != null ? e.getMessage() : "应用内更新失败", e);
+            } finally {
+                if (conn != null) conn.disconnect();
+                updateDownloadRunning.set(false);
+            }
+        }, "terraflora-update-download");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    @PluginMethod
+    public void installDownloadedUpdate(PluginCall call) {
+        File apkFile = pendingInstallApk;
+        if (apkFile == null || !apkFile.isFile()) {
+            call.reject("没有待安装的新版安装包，请重新下载");
+            return;
+        }
+        try {
+            String status = launchApkInstaller(apkFile);
+            call.resolve(new JSObject().put("status", status));
+        } catch (Exception e) {
+            call.reject("拉起系统安装器失败: " + e.getMessage(), e);
         }
     }
 }

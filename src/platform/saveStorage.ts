@@ -8,12 +8,17 @@ import {
   discoverAndroidSources,
   getAndroidShizukuStatus,
   importIncomingToDir,
+  inferTreeUriFromChild,
+  listAndroidPlayerMapFiles,
   listAndroidShizukuDir,
   pickAndroidFolder,
+  pickAndroidFolderViaShizuku,
+  pickAndroidMapFilesViaShizuku,
   readIncomingBytes,
   removeCustomSource,
   saveBuiltInSafSource,
-  writeNewSaveInDir,
+  writeAndroidPlayerMapFile,
+  writeNewSaveInDir as writeAndroidNewSaveInDir,
   type AndroidSaveSource,
   type ConsumePendingIncomingResult,
   type ImportIncomingOptions,
@@ -21,12 +26,24 @@ import {
   type IncomingSaveInfo,
   type IncomingSaveKind,
 } from './androidAdapter';
-import { tauriAdapter } from './tauriAdapter';
+import {
+  addDesktopCustomSource,
+  discoverDesktopSources,
+  listDesktopPlayerMapFiles,
+  readDesktopFilesHeadBatch,
+  removeDesktopCustomSource,
+  revealDesktopPlayerMapFolder,
+  tauriAdapter,
+  writeDesktopNewSaveInDir,
+  writeDesktopPlayerMapFile,
+} from './tauriAdapter';
 import type {
   PickedSaveFile,
+  PlayerMapFileEntry,
   SaveEntry,
   SaveKind,
   SaveLibraryItem,
+  SaveSource,
   SaveStorageAdapter,
   WriteSaveOptions,
   WriteSaveResult,
@@ -36,11 +53,13 @@ import { webAdapter } from './webAdapter';
 export type {
   BackupSource,
   PickedSaveFile,
+  PlayerMapFileEntry,
   PlatformKind,
   SaveBackupEntry,
   SaveEntry,
   SaveKind,
   SaveLibraryItem,
+  SaveSource,
   SaveStorageAdapter,
   StorageCapabilities,
   WriteSaveOptions,
@@ -74,11 +93,51 @@ export {
   importIncomingToDir,
   listAndroidShizukuDir,
   pickAndroidFolder,
+  pickAndroidFolderViaShizuku,
+  pickAndroidMapFilesViaShizuku,
   readIncomingBytes,
   removeCustomSource,
   saveBuiltInSafSource,
-  writeNewSaveInDir,
 };
+export type { ShizukuDirFileEntry } from './androidBrowser';
+
+export async function discoverSaveSources(kind: SaveKind): Promise<SaveSource[]> {
+  if (isAndroidApp()) {
+    const res = await discoverAndroidSources(kind);
+    return res.sources;
+  }
+  if (isDesktop()) {
+    return discoverDesktopSources(kind);
+  }
+  return [];
+}
+
+export function addCustomSaveSource(kind: SaveKind, path: string): SaveSource {
+  if (isDesktop()) {
+    return addDesktopCustomSource(kind, path);
+  }
+  return addCustomSource(kind, path);
+}
+
+export function removeCustomSaveSource(kind: SaveKind, id: string): void {
+  if (isDesktop()) {
+    removeDesktopCustomSource(kind, id);
+    return;
+  }
+  removeCustomSource(kind, id);
+}
+
+export async function writeNewSaveInDir(
+  dir: string,
+  fileName: string,
+  bytes: Uint8Array,
+  kind: SaveKind = 'player'
+): Promise<WriteSaveResult> {
+  if (isDesktop()) {
+    return writeDesktopNewSaveInDir(dir, fileName, bytes, kind);
+  }
+  return writeAndroidNewSaveInDir(dir, fileName, bytes, kind);
+}
 
 export function getStorageAdapter(): SaveStorageAdapter {
   if (isDesktop()) return tauriAdapter;
@@ -206,4 +265,122 @@ export function splitSaveDir(rawPath: string): { prefix: string; name: string } 
     prefix: trimmed.slice(0, idx + 1),
     name: trimmed.slice(idx + 1),
   };
+}
+
+/** 从存档文件完整路径或 Android Document URI 反推所在存档目录路径/Tree URI */
+export function parentDirFromSavePath(path: string | null | undefined): string {
+  if (!path) return '';
+  const trimmed = path.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('content://')) {
+    return inferTreeUriFromChild(trimmed) ?? '';
+  }
+  const idx = Math.max(trimmed.lastIndexOf('\\'), trimmed.lastIndexOf('/'));
+  return idx > 0 ? trimmed.slice(0, idx) : '';
+}
+
+/** 由角色存档文件名提取小地图子目录名称（移除 .plr / .bak 后缀） */
+export function playerMapFolderBase(plrFileName: string): string {
+  return plrFileName
+    .trim()
+    .replace(/(\.plr\.bak\d*|\.plr\.bak|\.plr|\.bak\d*|\.bak)$/i, '');
+}
+
+export async function listPlayerMapFiles(
+  parentDir: string,
+  playerBase: string
+): Promise<PlayerMapFileEntry[]> {
+  if (!parentDir || !playerBase) return [];
+  if (isAndroidApp()) return listAndroidPlayerMapFiles(parentDir, playerBase);
+  if (isDesktop()) return listDesktopPlayerMapFiles(parentDir, playerBase);
+  return [];
+}
+
+export async function writePlayerMapFile(
+  parentDir: string,
+  playerBase: string,
+  fileName: string,
+  bytes: Uint8Array
+): Promise<WriteSaveResult> {
+  if (isAndroidApp()) return writeAndroidPlayerMapFile(parentDir, playerBase, fileName, bytes);
+  if (isDesktop()) return writeDesktopPlayerMapFile(parentDir, playerBase, fileName, bytes);
+  throw new Error('当前网页环境不支持直接写入角色小地图目录');
+}
+
+export async function readPlayerMapFileBytes(
+  path: string,
+  maxBytes?: number
+): Promise<Uint8Array> {
+  const adapter = getStorageAdapter();
+  if (typeof maxBytes === 'number' && maxBytes > 0) {
+    return adapter.readSaveHead(path, maxBytes);
+  }
+  return adapter.readSaveBytes(path);
+}
+
+export async function readSaveHeadsBatch(
+  paths: string[],
+  maxBytes = 4096
+): Promise<(Uint8Array | null)[]> {
+  if (paths.length === 0) return [];
+  if (isDesktop()) {
+    return readDesktopFilesHeadBatch(paths, maxBytes);
+  }
+  const adapter = getStorageAdapter();
+  const out: (Uint8Array | null)[] = new Array(paths.length).fill(null);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < paths.length) {
+      const idx = cursor++;
+      try {
+        out[idx] = await adapter.readSaveHead(paths[idx], maxBytes);
+      } catch {
+        out[idx] = null;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(8, paths.length) }, worker));
+  return out;
+}
+
+export async function readSaveBytesBatch(paths: string[]): Promise<(Uint8Array | null)[]> {
+  if (paths.length === 0) return [];
+  if (isDesktop()) {
+    return readDesktopFilesHeadBatch(paths, 8 * 1024 * 1024);
+  }
+  const adapter = getStorageAdapter();
+  const out: (Uint8Array | null)[] = new Array(paths.length).fill(null);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < paths.length) {
+      const idx = cursor++;
+      try {
+        out[idx] = await adapter.readSaveBytes(paths[idx]);
+      } catch {
+        out[idx] = null;
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(8, paths.length) }, worker));
+  return out;
+}
+
+export async function overwritePlayerMapFile(
+  path: string,
+  bytes: Uint8Array
+): Promise<WriteSaveResult> {
+  return getStorageAdapter().writeSaveBytes(path, bytes, { backup: false });
+}
+
+export async function deletePlayerMapFile(path: string): Promise<void> {
+  return getStorageAdapter().deletePath(path);
+}
+
+export async function revealPlayerMapFolder(
+  parentDir: string,
+  playerBase: string
+): Promise<void> {
+  if (isDesktop()) {
+    await revealDesktopPlayerMapFolder(parentDir, playerBase);
+  }
 }

@@ -30,7 +30,9 @@ import SlotEditorPanel from '@/components/SlotEditorPanel.vue';
 import BackupNoticeModal from '@/components/BackupNoticeModal.vue';
 import ErrorModal from '@/components/ErrorModal.vue';
 import IncomingSaveModal from '@/components/IncomingSaveModal.vue';
+import AndroidFolderPickerModal from '@/components/AndroidFolderPickerModal.vue';
 import WebSavePathHint from '@/components/WebSavePathHint.vue';
+import { androidBrowserState, resolveAndroidShizukuBrowser } from '@/platform/androidBrowser';
 import {
   consumePendingIncoming,
   discardIncoming,
@@ -122,6 +124,19 @@ function onAndroidBack() {
   showToast('再按一次返回键退出应用', 2000);
 }
 
+const isDesktopNative = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+
+function onDesktopExternalLinkClick(e: MouseEvent) {
+  const anchor = (e.target as Element | null)?.closest('a[href]') as HTMLAnchorElement | null;
+  if (!anchor) return;
+  const href = anchor.getAttribute('href') || '';
+  if (!/^https?:\/\//i.test(href)) return;
+  e.preventDefault();
+  void import('@tauri-apps/api/core')
+    .then(({ invoke }) => invoke('open_external_url', { url: href }))
+    .catch((err: any) => showToast(err?.message || '无法打开外部链接'));
+}
+
 onMounted(() => {
   initData().then(() => {
     void autoCheckAppUpdate();
@@ -131,6 +146,9 @@ onMounted(() => {
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('beforeunload', onBeforeUnload);
   window.addEventListener('terraflora-back', onAndroidBack);
+  if (isDesktopNative) {
+    document.addEventListener('click', onDesktopExternalLinkClick);
+  }
   if (isAndroidNative) {
     window.addEventListener('terraflora-incoming-save', checkPendingIncomingSave);
     void checkPendingIncomingSave();
@@ -142,6 +160,9 @@ onUnmounted(() => {
   window.removeEventListener('keydown', onKeyDown);
   window.removeEventListener('beforeunload', onBeforeUnload);
   window.removeEventListener('terraflora-back', onAndroidBack);
+  if (isDesktopNative) {
+    document.removeEventListener('click', onDesktopExternalLinkClick);
+  }
   if (isAndroidNative) {
     window.removeEventListener('terraflora-incoming-save', checkPendingIncomingSave);
   }
@@ -306,15 +327,17 @@ function onFileSelected(e: Event) {
       </span>
     </div>
 
-    <!-- 全局 Toast 提示 -->
-    <transition name="toast-fade">
-      <div
-        v-if="store.toastMessage"
-        class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#4A3F3D]/95 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-lg z-50 backdrop-blur-xs pointer-events-none"
-      >
-        {{ store.toastMessage }}
-      </div>
-    </transition>
+    <!-- 全局 Toast 提示（置于所有弹窗与菜单之上） -->
+    <Teleport to="body">
+      <transition name="toast-fade">
+        <div
+          v-if="store.toastMessage"
+          class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#4A3F3D]/95 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-lg z-[200] backdrop-blur-xs pointer-events-none"
+        >
+          {{ store.toastMessage }}
+        </div>
+      </transition>
+    </Teleport>
 
     <!-- 加载遮罩 -->
     <div
@@ -329,6 +352,18 @@ function onFileSelected(e: Event) {
     <BackupNoticeModal />
     <ErrorModal />
     <IncomingSaveModal :incoming="incomingSave" @close="incomingSave = null" />
+    <AndroidFolderPickerModal
+      :open="androidBrowserState.open"
+      :kind="androidBrowserState.kind"
+      :mode="androidBrowserState.mode"
+      :initial-path="androidBrowserState.initialPath"
+      :extensions="androidBrowserState.extensions"
+      :title="androidBrowserState.title"
+      @close="resolveAndroidShizukuBrowser({ type: 'cancelled' })"
+      @select="(path) => resolveAndroidShizukuBrowser({ type: 'folder', path })"
+      @select-files="(files) => resolveAndroidShizukuBrowser({ type: 'files', files })"
+      @fallback-saf="resolveAndroidShizukuBrowser({ type: 'fallbackSaf' })"
+    />
 
     <AppModal
       :open="Boolean(store.unsavedConfirm)"

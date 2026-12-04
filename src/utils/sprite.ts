@@ -6,6 +6,8 @@
  * 单张图集容纳 32 * 48 = 1536 个物品
  */
 
+import { LATEST_HAIR_COUNT, RELOGIC_MAX_ITEM_ID } from '../core/versionConfig';
+
 const ITEM_INNER = 40;
 const ITEM_PAD = 2;
 const ITEM_CELL = ITEM_INNER + ITEM_PAD * 2; // 44
@@ -56,7 +58,7 @@ export function getItemSpriteStyle(itemId: number, displaySize = 36): Record<str
     return { display: 'none' };
   }
 
-  if (itemId >= 6196) {
+  if (itemId > RELOGIC_MAX_ITEM_ID) {
     // 心动专属物品：无官方独立图集，展示统一的国服专属占位图标
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="${displaySize}" height="${displaySize}"><rect x="2" y="2" width="28" height="28" rx="4" fill="#2F658D" fill-opacity="0.12" stroke="#739CBF" stroke-width="2"/><text x="16" y="21" font-size="12" font-weight="bold" font-family="sans-serif" fill="#2F658D" text-anchor="middle">XD</text></svg>`;
     const dataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
@@ -93,7 +95,7 @@ export function getItemSpriteStyle(itemId: number, displaySize = 36): Record<str
  * 发型总数。与 public/data/armor-data.json 的 hairCount、图集 player_hairs.png 的行列数保持一致，
  * 由 scripts/extract 管线从游戏内自动生成（1.4.6 为 228 款）。
  */
-export const HAIR_COUNT = 228;
+export const HAIR_COUNT = LATEST_HAIR_COUNT;
 export const HAIR_COLS = 16;
 export const HAIR_ROWS = Math.ceil(HAIR_COUNT / HAIR_COLS);
 
