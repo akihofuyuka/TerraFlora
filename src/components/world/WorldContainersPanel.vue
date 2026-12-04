@@ -219,6 +219,7 @@ async function ensureSignClassification() {
   const file = store.worldFile;
   const count = signs.value.length;
   if (!w || !w.canEditSigns || count === 0 || !w.canEditProperties || w.sectionPointers.length < 3) {
+    ++signClassifyToken;
     signMetaList.value = null;
     signClassifying.value = false;
     return;
@@ -231,6 +232,7 @@ async function ensureSignClassification() {
     cachedSignClassify.revision === rev &&
     cachedSignClassify.count === count
   ) {
+    ++signClassifyToken;
     signMetaList.value = cachedSignClassify.result;
     signClassifying.value = false;
     return;
@@ -238,7 +240,9 @@ async function ensureSignClassification() {
 
   const maxY = w.maxTilesY ?? w.props?.maxTilesY ?? 0;
   if (maxY <= 0) {
+    ++signClassifyToken;
     signMetaList.value = null;
+    signClassifying.value = false;
     return;
   }
 
@@ -248,7 +252,14 @@ async function ensureSignClassification() {
     const sec1 =
       store.worldModifiedTiles ??
       (file ? new Uint8Array(await file.slice(w.sectionPointers[1], w.sectionPointers[2]).arrayBuffer()) : null);
-    if (token !== signClassifyToken || !sec1) return;
+    if (
+      token !== signClassifyToken ||
+      !sec1 ||
+      store.worldFile !== file ||
+      store.worldData !== w
+    ) {
+      return;
+    }
 
     const result = classifyWorldSigns(sec1, w.rawTileFrameImportant, maxY, signs.value);
     cachedSignClassify = { file, revision: rev, count, result };
