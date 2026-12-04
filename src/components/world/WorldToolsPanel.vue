@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { Check, Loader2, RotateCcw, Sparkles, Trash2 } from 'lucide-vue-next';
-import { setWorldModifiedTiles, showToast, store } from '@/store';
+import {
+  applyWorldTileEditWithUndo,
+  showToast,
+  store,
+  undoWorldTileEdit,
+} from '@/store';
 import type { WldSign } from '@/core/wldSections';
 import {
   compileExcludeRegex,
@@ -82,20 +87,8 @@ const subTabs = computed<Array<{ id: ToolsSubTab; label: string; itemId: number 
   },
 ]);
 
-interface UndoSnapshot {
-  prevTiles: Uint8Array | null;
-  prevSigns: WldSign[];
-  prevModified: boolean;
-  clearedCount: number;
-}
-const lastSnapshot = ref<UndoSnapshot | null>(null);
-
-interface PurifyUndoSnapshot {
-  prevTiles: Uint8Array | null;
-  prevModified: boolean;
-  changedCount: number;
-}
-const lastPurifySnapshot = ref<PurifyUndoSnapshot | null>(null);
+const hasTombstoneUndo = computed(() => store.worldTileUndo?.kind === 'tombstones');
+const hasPurifyUndo = computed(() => store.worldTileUndo?.kind === 'purify');
 
 let scanToken = 0;
 let infectionToken = 0;
@@ -118,8 +111,11 @@ async function getCurrentSection1Bytes(): Promise<Uint8Array | null> {
 
 async function runScan() {
   const w = worldData.value;
+  const file = worldFile.value;
   if (!w || !w.canEditProperties || !w.props || w.sectionPointers.length < 3) {
+    ++scanToken;
     scanResult.value = null;
+    scanning.value = false;
     return;
   }
   const token = ++scanToken;
@@ -127,7 +123,7 @@ async function runScan() {
   scanError.value = null;
   try {
     const sec1 = await getCurrentSection1Bytes();
-    if (token !== scanToken || !sec1) return;
+    if (token !== scanToken || !sec1 || worldFile.value !== file || worldData.value !== w) return;
     scanResult.value = scanWorldTombstones(
       sec1,
       w.rawTileFrameImportant,
@@ -176,13 +172,22 @@ const visibleEvaluations = computed(() => {
 
 async function clearTombstones() {
   const w = worldData.value;
+  const startFile = worldFile.value;
+  const startRev = store.worldTilesRevision;
   if (!w || !w.props || regexInfo.value.error || clearTargets.value.length === 0) return;
+  const targetKeys = new Set(clearTargets.value.map((ev) => ev.item.key));
   clearing.value = true;
   try {
     const sec1 = await getCurrentSection1Bytes();
-    if (!sec1) return;
+    if (
+      !sec1 ||
+      worldFile.value !== startFile ||
+      worldData.value !== w ||
+      store.worldTilesRevision !== startRev
+    ) {
+      return;
+    }
 
-    const targetKeys = new Set(clearTargets.value.map((ev) => ev.item.key));
     const maxY = w.maxTilesY ?? w.props.maxTilesY;
     const res = removeTombstonesFromTilesSection(
       sec1,
@@ -195,17 +200,21 @@ async function clearTombstones() {
       return;
     }
 
-    lastSnapshot.value = {
-      prevTiles: store.worldModifiedTiles,
-      prevSigns: w.signs.map((s) => ({ ...s })),
-      prevModified: store.worldModified,
-      clearedCount: targetKeys.size,
-    };
-    lastPurifySnapshot.value = null;
+    const prevTiles = store.worldModifiedTiles;
+    const prevSigns = w.signs.map((s) => ({ ...s }));
+    const prevModified = store.worldModified;
+    const removedSigns = prevSigns.filter((s) => targetKeys.has(`${s.x},${s.y}`));
 
     const signRes = filterSignsAfterTombstoneClear(w.signs, targetKeys);
     w.signs = signRes.signs;
-    setWorldModifiedTiles(res.bytes, true);
+    applyWorldTileEditWithUndo(res.bytes, {
+      kind: 'tombstones',
+      prevTiles,
+      prevSigns,
+      removedSigns,
+      prevModified,
+      count: targetKeys.size,
+    });
     showToast(
       `已清理 ${targetKeys.size} 座墓碑（${res.tilesCleared} 格图格，同步移除 ${signRes.signsRemoved} 条墓碑文字）`,
       4000
@@ -218,14 +227,9 @@ async function clearTombstones() {
 }
 
 function undoLastClear() {
-  const snap = lastSnapshot.value;
-  const w = worldData.value;
-  if (!snap || !w) return;
-  w.signs = snap.prevSigns;
-  setWorldModifiedTiles(snap.prevTiles, false);
-  store.worldModified = snap.prevModified;
-  lastSnapshot.value = null;
-  showToast(`已撤销上次清理（恢复 ${snap.clearedCount} 座墓碑）`);
+  const snap = undoWorldTileEdit();
+  if (!snap || snap.kind !== 'tombstones') return;
+  showToast(`已撤销上次清理（恢复 ${snap.count} 座墓碑）`);
 }
 
 function reasonBadge(reason: TombstoneClearEvaluation['reason']) {
@@ -268,8 +272,6 @@ watch(activeSubTab, (tab) => {
 });
 
 watch(worldFile, () => {
-  lastSnapshot.value = null;
-  lastPurifySnapshot.value = null;
   infectionResult.value = null;
   cachedInfection = null;
 });
@@ -278,11 +280,14 @@ async function runInfectionScan() {
   const w = worldData.value;
   const file = worldFile.value;
   if (!w || !w.canEditProperties || !w.props || w.sectionPointers.length < 3) {
+    ++infectionToken;
     infectionResult.value = null;
+    infectionScanning.value = false;
     return;
   }
   const rev = store.worldTilesRevision;
   if (cachedInfection && cachedInfection.file === file && cachedInfection.revision === rev) {
+    ++infectionToken;
     infectionResult.value = cachedInfection.result;
     infectionError.value = null;
     infectionScanning.value = false;
@@ -294,7 +299,9 @@ async function runInfectionScan() {
   infectionError.value = null;
   try {
     const sec1 = await getCurrentSection1Bytes();
-    if (token !== infectionToken || !sec1) return;
+    if (token !== infectionToken || !sec1 || worldFile.value !== file || worldData.value !== w) {
+      return;
+    }
     const res = scanWorldInfection(sec1, w.rawTileFrameImportant);
     cachedInfection = { file: file ?? null, revision: rev, result: res };
     infectionResult.value = res;
@@ -336,31 +343,39 @@ const selectedPurifyTargets = computed(() => {
 
 async function purifyWorld() {
   const w = worldData.value;
+  const startFile = worldFile.value;
+  const startRev = store.worldTilesRevision;
   if (!w || !w.props || selectedPurifyTargets.value.total === 0) return;
+  const opts = {
+    corruption: purifyBiomes.value.corruption,
+    crimson: purifyBiomes.value.crimson,
+    hallow: purifyBiomes.value.hallow,
+  };
   purifying.value = true;
   try {
     const sec1 = await getCurrentSection1Bytes();
-    if (!sec1) return;
+    if (
+      !sec1 ||
+      worldFile.value !== startFile ||
+      worldData.value !== w ||
+      store.worldTilesRevision !== startRev
+    ) {
+      return;
+    }
 
-    const res = purifyWorldTilesSection(sec1, w.rawTileFrameImportant, {
-      corruption: purifyBiomes.value.corruption,
-      crimson: purifyBiomes.value.crimson,
-      hallow: purifyBiomes.value.hallow,
-    });
+    const res = purifyWorldTilesSection(sec1, w.rawTileFrameImportant, opts);
     if (!res.modified) {
       showToast('未发现需要净化的感染图格或背景墙');
       return;
     }
 
     const totalChanged = res.tilesConverted + res.tilesCleared + res.wallsConverted;
-    lastPurifySnapshot.value = {
+    applyWorldTileEditWithUndo(res.bytes, {
+      kind: 'purify',
       prevTiles: store.worldModifiedTiles,
       prevModified: store.worldModified,
-      changedCount: totalChanged,
-    };
-    lastSnapshot.value = null;
-
-    setWorldModifiedTiles(res.bytes, true);
+      count: totalChanged,
+    });
     const parts: string[] = [];
     if (res.tilesConverted > 0) parts.push(`转换 ${res.tilesConverted.toLocaleString()} 格方块`);
     if (res.tilesCleared > 0) parts.push(`清除 ${res.tilesCleared.toLocaleString()} 格荆棘/藤蔓/杂草`);
@@ -374,12 +389,9 @@ async function purifyWorld() {
 }
 
 function undoLastPurify() {
-  const snap = lastPurifySnapshot.value;
-  if (!snap || !worldData.value) return;
-  setWorldModifiedTiles(snap.prevTiles, false);
-  store.worldModified = snap.prevModified;
-  lastPurifySnapshot.value = null;
-  showToast(`已撤销上次净化（恢复 ${snap.changedCount.toLocaleString()} 处改动）`);
+  const snap = undoWorldTileEdit();
+  if (!snap || snap.kind !== 'purify') return;
+  showToast(`已撤销上次净化（恢复 ${snap.count.toLocaleString()} 处改动）`);
 }
 
 onMounted(() => {
@@ -424,7 +436,7 @@ onMounted(() => {
             待清理 {{ clearTargets.length }} 座
           </span>
           <Button
-            v-if="lastSnapshot"
+            v-if="hasTombstoneUndo"
             variant="outline"
             size="xs"
             class="h-6 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
@@ -633,7 +645,7 @@ onMounted(() => {
             待净化 {{ selectedPurifyTargets.total.toLocaleString() }} 格
           </span>
           <Button
-            v-if="lastPurifySnapshot"
+            v-if="hasPurifyUndo"
             variant="outline"
             size="xs"
             class="h-6 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
@@ -685,8 +697,9 @@ onMounted(() => {
             v-for="b in BIOME_CARDS"
             :key="b.id"
             type="button"
+            :disabled="purifying"
             :class="[
-              'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer',
+              'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed',
               purifyBiomes[b.id]
                 ? 'bg-[#EEF4F9] border-[#739CBF]'
                 : 'bg-white border-[#EADFD9] hover:bg-[#FFF7F2]',
