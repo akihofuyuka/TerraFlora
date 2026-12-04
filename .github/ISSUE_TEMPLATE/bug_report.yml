@@ -1,0 +1,41 @@
+name: 问题反馈 / Bug Report
+description: 反馈程序报错、界面异常或存档解析兼容问题
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 运行平台
+      options:
+        - Web 网页版
+        - Windows 桌面端
+        - Android 客户端
+        - 单文件离线版 (terraria-guide.html)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: edition
+    attributes:
+      label: 游戏版本（涉及存档时填写）
+      options:
+        - 不涉及存档
+        - 国际服 (Re-Logic)
+        - 国服 (心动版 XD)
+        - 双服互转 / 跨版本
+    validations:
+      required: false
+
+  - type: input
+    id: game_version
+    attributes:
+      label: 游戏版本号 / TerraFlora 版本
+      placeholder: 例如：Terraria 1.4.5 / TerraFlora 1.1.9
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述与复现步骤
+      description: 请尽量附上报错提示文字或触发操作。注意：切勿上传含个人敏感信息的私密文件。
+    validations:
+      required: true
