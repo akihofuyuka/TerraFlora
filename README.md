@@ -54,7 +54,7 @@ TerraFlora 是一个完全离线本地运行的《泰拉瑞亚》玩家工具箱
 
 | 平台 | 角色路径（`.plr`） / 地图路径（`.wld`） |
 | :--- | :--- |
-| **Windows** | `%USERPROFILE%\Documents\My Games\Terraria\Players` / `Worlds` |
+| **Windows** | `文档\My Games\Terraria\Players` / `Worlds`（`Win + R` 输入 `shell:Personal` 直达真实文档目录） |
 | **Android（国际版）** | `Android/data/com.and.games505.TerrariaPaid/Players` / `Worlds` |
 | **Android（心动国服）** | `Android/data/com.xd.terraria/[数字ID]/Players` / `Worlds` |
 | **iOS / iPadOS** | `文件 App > 我的 iPhone / iPad > Terraria > Players` / `Worlds` |

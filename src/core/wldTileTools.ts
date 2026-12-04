@@ -1,7 +1,26 @@
 import type { WldSign } from "./wldSections";
 
 export const TOMBSTONE_TILE_ID = 85;
-export const SIGN_TILE_IDS = new Set([55, 425, 573]);
+export const WOODEN_SIGN_TILE_ID = 55;
+export const ANNOUNCEMENT_BOX_TILE_ID = 425;
+export const TATTERED_SIGN_TILE_ID = 573;
+export const SIGN_TILE_IDS = new Set([
+  WOODEN_SIGN_TILE_ID,
+  ANNOUNCEMENT_BOX_TILE_ID,
+  TATTERED_SIGN_TILE_ID,
+]);
+
+export type SignTileKind = "sign" | "tatteredSign" | "announcementBox" | "tombstone" | "unknown";
+export type SignFilterGroup = "sign" | "announcementBox" | "tombstone" | "unknown";
+
+export interface ClassifiedSignMeta {
+  kind: SignTileKind;
+  filterGroup: SignFilterGroup;
+  label: string;
+  styleName: string | null;
+  itemId: number;
+  tileId: number | null;
+}
 
 export const TOMBSTONE_STYLE_NAMES: ReadonlyArray<string> = [
   "墓碑",
@@ -99,10 +118,11 @@ export function compileExcludeRegex(
 
 export function evaluateTombstoneClearPlan(
   tombstones: ScannedTombstone[],
-  opts: { includeNonDeath: boolean; excludeRegex: RegExp | null }
+  opts: { includeDeath?: boolean; includeNonDeath: boolean; excludeRegex: RegExp | null }
 ): TombstoneClearEvaluation[] {
+  const includeDeath = opts.includeDeath ?? true;
   return tombstones.map((item) => {
-    const isEligible = opts.includeNonDeath || item.isDeathMessage;
+    const isEligible = item.isDeathMessage ? includeDeath : opts.includeNonDeath;
     const excludedByRegex = Boolean(isEligible && opts.excludeRegex && opts.excludeRegex.test(item.text));
     const willClear = isEligible && !excludedByRegex;
 
@@ -280,6 +300,161 @@ export function scanWorldTombstones(
     nonTombstoneSignsCount,
     orphanSignsCount,
   };
+}
+
+function makeUnknownSignMeta(tileId: number | null = null): ClassifiedSignMeta {
+  return {
+    kind: "unknown",
+    filterGroup: "unknown",
+    label: "未关联物块",
+    styleName: null,
+    itemId: 171,
+    tileId,
+  };
+}
+
+function classifySignTile(tileId: number, frameX: number): ClassifiedSignMeta {
+  switch (tileId) {
+    case WOODEN_SIGN_TILE_ID:
+      return {
+        kind: "sign",
+        filterGroup: "sign",
+        label: "标牌",
+        styleName: null,
+        itemId: 171,
+        tileId,
+      };
+    case TATTERED_SIGN_TILE_ID:
+      return {
+        kind: "tatteredSign",
+        filterGroup: "sign",
+        label: "破旧木标牌",
+        styleName: null,
+        itemId: 4710,
+        tileId,
+      };
+    case ANNOUNCEMENT_BOX_TILE_ID:
+      return {
+        kind: "announcementBox",
+        filterGroup: "announcementBox",
+        label: "广播盒",
+        styleName: null,
+        itemId: 3617,
+        tileId,
+      };
+    case TOMBSTONE_TILE_ID: {
+      const style = frameX >= 0 ? Math.floor(frameX / 36) : 0;
+      const styleName = TOMBSTONE_STYLE_NAMES[style] ?? `墓碑样式 #${style}`;
+      return {
+        kind: "tombstone",
+        filterGroup: "tombstone",
+        label: "墓碑",
+        styleName,
+        itemId: 321,
+        tileId,
+      };
+    }
+    default:
+      return makeUnknownSignMeta(tileId);
+  }
+}
+
+/**
+ * 按标牌坐标流式扫描 Section 1，识别每条标牌记录对应的物块类型（标牌 / 破旧木标牌 / 广播盒 / 墓碑）
+ * 通过线性索引排序与提前终止，大地图通常仅需数十毫秒
+ */
+export function classifyWorldSigns(
+  srcBytes: Uint8Array,
+  srcTfiRaw: Uint8Array,
+  maxTilesY: number,
+  signs: WldSign[]
+): ClassifiedSignMeta[] {
+  const results: ClassifiedSignMeta[] = signs.map(() => makeUnknownSignMeta(null));
+  if (signs.length === 0 || maxTilesY <= 0) {
+    return results;
+  }
+
+  const targets: Array<{ linearIdx: number; signIdx: number }> = [];
+  for (let i = 0; i < signs.length; i++) {
+    const s = signs[i];
+    if (s.x < 0 || s.y < 0 || s.y >= maxTilesY) continue;
+    targets.push({ linearIdx: s.x * maxTilesY + s.y, signIdx: i });
+  }
+  if (targets.length === 0) {
+    return results;
+  }
+  targets.sort((a, b) => a.linearIdx - b.linearIdx);
+
+  const tfiCount = srcTfiRaw.length >= 2 ? srcTfiRaw[0] | (srcTfiRaw[1] << 8) : 0;
+  const maxTargetIdx = targets[targets.length - 1].linearIdx;
+  const len = srcBytes.length;
+  let p = 0;
+  let tileIdx = 0;
+  let targetPtr = 0;
+
+  while (p < len && targetPtr < targets.length && tileIdx <= maxTargetIdx) {
+    const f1 = srcBytes[p++];
+    let f2 = 0;
+    let f3 = 0;
+    if (f1 & 1) {
+      f2 = srcBytes[p++];
+      if (f2 & 1) {
+        f3 = srcBytes[p++];
+        if (f3 & 1) {
+          p++; // f4
+        }
+      }
+    }
+
+    const hasTile = (f1 & 2) !== 0;
+    let tileId = 0;
+    let frameX = 0;
+    if (hasTile) {
+      if (f1 & 32) {
+        tileId = srcBytes[p] | (srcBytes[p + 1] << 8);
+        p += 2;
+      } else {
+        tileId = srcBytes[p++];
+      }
+      if (tileId < tfiCount && (srcTfiRaw[2 + (tileId >> 3)] & (1 << (tileId & 7))) !== 0) {
+        if (tileId === TOMBSTONE_TILE_ID) {
+          const rawFx = srcBytes[p] | (srcBytes[p + 1] << 8);
+          frameX = (rawFx << 16) >> 16;
+        }
+        p += 4;
+      }
+      if (f3 & 8) p++; // tileColor
+    }
+
+    if (f1 & 4) {
+      p++; // wallLo
+      if (f3 & 16) p++; // wallColor
+    }
+    if (((f1 & 24) >> 3) !== 0) p++; // liquid
+    if (f3 & 64) p++; // wallHi
+
+    const rleType = (f1 & 192) >> 6;
+    let rle = 0;
+    if (rleType === 1) {
+      rle = srcBytes[p++];
+    } else if (rleType === 2) {
+      rle = srcBytes[p] | (srcBytes[p + 1] << 8);
+      p += 2;
+    }
+
+    const nextTileIdx = tileIdx + 1 + rle;
+    if (targets[targetPtr].linearIdx < nextTileIdx) {
+      const meta = hasTile ? classifySignTile(tileId, frameX) : makeUnknownSignMeta(null);
+      while (targetPtr < targets.length && targets[targetPtr].linearIdx < nextTileIdx) {
+        results[targets[targetPtr].signIdx] = meta;
+        targetPtr++;
+      }
+    }
+
+    tileIdx = nextTileIdx;
+  }
+
+  return results;
 }
 
 /** 从 Section 1 字节流中精准清除指定锚点集合的墓碑物块，完整保留背景墙、液体与电线 */
@@ -582,4 +757,469 @@ export function filterSignsAfterTombstoneClear(
     }
   }
   return { signs: kept, signsRemoved };
+}
+
+export type InfectionBiome = "corruption" | "crimson" | "hallow";
+
+export interface BiomeInfectionCounts {
+  tiles: number;
+  walls: number;
+}
+
+export interface WorldInfectionScanResult {
+  totalTiles: number;
+  corruption: BiomeInfectionCounts;
+  crimson: BiomeInfectionCounts;
+  hallow: BiomeInfectionCounts;
+}
+
+export interface PurifyWorldOptions {
+  corruption: boolean;
+  crimson: boolean;
+  hallow: boolean;
+}
+
+export interface PurifyWorldResult {
+  bytes: Uint8Array;
+  tilesConverted: number;
+  tilesCleared: number;
+  wallsConverted: number;
+  modified: boolean;
+}
+
+interface TilePurifyRule {
+  biome: InfectionBiome;
+  /** null 表示直接清除该附着/阻碍物块（如荆棘、藤蔓、邪恶植物） */
+  targetTileId: number | null;
+}
+
+interface WallPurifyRule {
+  biome: InfectionBiome;
+  targetWallId: number;
+}
+
+// 严格对齐原版 TileID.Sets.Corrupt / Crimson / Hallow 与 TileLoader 转换映射
+const INFECTED_TILE_RULES = new Map<number, TilePurifyRule>([
+  // 腐化 (Corruption)
+  [23, { biome: "corruption", targetTileId: 2 }], // 腐化草 -> 草
+  [661, { biome: "corruption", targetTileId: 60 }], // 腐化丛林草 -> 丛林草
+  [25, { biome: "corruption", targetTileId: 1 }], // 黑檀石 -> 石块
+  [112, { biome: "corruption", targetTileId: 53 }], // 黑檀沙 -> 沙块
+  [163, { biome: "corruption", targetTileId: 161 }], // 紫冰雪 -> 冰雪块
+  [398, { biome: "corruption", targetTileId: 397 }], // 硬化黑檀沙 -> 硬化沙
+  [400, { biome: "corruption", targetTileId: 396 }], // 黑檀沙岩 -> 沙岩
+  [32, { biome: "corruption", targetTileId: null }], // 腐化荆棘
+  [636, { biome: "corruption", targetTileId: null }], // 腐化藤蔓
+  [24, { biome: "corruption", targetTileId: null }], // 腐化植物
+
+  // 猩红 (Crimson)
+  [199, { biome: "crimson", targetTileId: 2 }], // 猩红草 -> 草
+  [662, { biome: "crimson", targetTileId: 60 }], // 猩红丛林草 -> 丛林草
+  [203, { biome: "crimson", targetTileId: 1 }], // 猩红石 -> 石块
+  [234, { biome: "crimson", targetTileId: 53 }], // 猩红沙 -> 沙块
+  [200, { biome: "crimson", targetTileId: 161 }], // 红冰雪 -> 冰雪块
+  [399, { biome: "crimson", targetTileId: 397 }], // 硬化猩红沙 -> 硬化沙
+  [401, { biome: "crimson", targetTileId: 396 }], // 猩红沙岩 -> 沙岩
+  [352, { biome: "crimson", targetTileId: null }], // 猩红荆棘
+  [205, { biome: "crimson", targetTileId: null }], // 猩红藤蔓
+  [201, { biome: "crimson", targetTileId: null }], // 猩红植物
+
+  // 神圣 (Hallow)
+  [109, { biome: "hallow", targetTileId: 2 }], // 神圣草 -> 草
+  [492, { biome: "hallow", targetTileId: 477 }], // 神圣高尔夫草 -> 高尔夫草
+  [117, { biome: "hallow", targetTileId: 1 }], // 珍珠石 -> 石块
+  [116, { biome: "hallow", targetTileId: 53 }], // 珍珠沙 -> 沙块
+  [164, { biome: "hallow", targetTileId: 161 }], // 粉冰雪 -> 冰雪块
+  [402, { biome: "hallow", targetTileId: 397 }], // 硬化珍珠沙 -> 硬化沙
+  [403, { biome: "hallow", targetTileId: 396 }], // 珍珠沙岩 -> 沙岩
+  [115, { biome: "hallow", targetTileId: null }], // 神圣藤蔓
+  [110, { biome: "hallow", targetTileId: null }], // 神圣短草
+  [113, { biome: "hallow", targetTileId: null }], // 神圣高草
+]);
+
+// 严格对齐原版 WallLoader.InitializeConversionFallbacks 与 WallID.Sets
+const INFECTED_WALL_RULES = new Map<number, WallPurifyRule>([
+  // 腐化墙 (Unsafe -> Unsafe, Echo -> 安全对应纯净墙)
+  [69, { biome: "corruption", targetWallId: 63 }], // CorruptGrassUnsafe -> GrassUnsafe
+  [264, { biome: "corruption", targetWallId: 66 }], // CorruptGrassEcho -> Grass
+  [3, { biome: "corruption", targetWallId: 1 }], // EbonstoneUnsafe -> Stone
+  [246, { biome: "corruption", targetWallId: 1 }], // EbonstoneEcho -> Stone
+  [217, { biome: "corruption", targetWallId: 187 }], // CorruptSandstone -> Sandstone
+  [305, { biome: "corruption", targetWallId: 275 }], // CorruptSandstoneEcho -> SandstoneEcho
+  [220, { biome: "corruption", targetWallId: 216 }], // CorruptHardenedSand -> HardenedSand
+  [308, { biome: "corruption", targetWallId: 304 }], // CorruptHardenedSandEcho -> HardenedSandEcho
+  [188, { biome: "corruption", targetWallId: 212 }], // CorruptionUnsafe1 -> RocksUnsafe1
+  [189, { biome: "corruption", targetWallId: 213 }], // CorruptionUnsafe2 -> RocksUnsafe2
+  [190, { biome: "corruption", targetWallId: 214 }], // CorruptionUnsafe3 -> RocksUnsafe3
+  [191, { biome: "corruption", targetWallId: 215 }], // CorruptionUnsafe4 -> RocksUnsafe4
+  [276, { biome: "corruption", targetWallId: 300 }], // Corruption1Echo -> Rocks1Echo
+  [277, { biome: "corruption", targetWallId: 301 }], // Corruption2Echo -> Rocks2Echo
+  [278, { biome: "corruption", targetWallId: 302 }], // Corruption3Echo -> Rocks3Echo
+  [279, { biome: "corruption", targetWallId: 303 }], // Corruption4Echo -> Rocks4Echo
+
+  // 猩红墙
+  [81, { biome: "crimson", targetWallId: 63 }], // CrimsonGrassUnsafe -> GrassUnsafe
+  [268, { biome: "crimson", targetWallId: 66 }], // CrimsonGrassEcho -> Grass
+  [83, { biome: "crimson", targetWallId: 1 }], // CrimstoneUnsafe -> Stone
+  [269, { biome: "crimson", targetWallId: 1 }], // CrimstoneEcho -> Stone
+  [218, { biome: "crimson", targetWallId: 187 }], // CrimsonSandstone -> Sandstone
+  [306, { biome: "crimson", targetWallId: 275 }], // CrimsonSandstoneEcho -> SandstoneEcho
+  [221, { biome: "crimson", targetWallId: 216 }], // CrimsonHardenedSand -> HardenedSand
+  [309, { biome: "crimson", targetWallId: 304 }], // CrimsonHardenedSandEcho -> HardenedSandEcho
+  [192, { biome: "crimson", targetWallId: 212 }], // CrimsonUnsafe1 -> RocksUnsafe1
+  [193, { biome: "crimson", targetWallId: 213 }], // CrimsonUnsafe2 -> RocksUnsafe2
+  [194, { biome: "crimson", targetWallId: 214 }], // CrimsonUnsafe3 -> RocksUnsafe3
+  [195, { biome: "crimson", targetWallId: 215 }], // CrimsonUnsafe4 -> RocksUnsafe4
+  [280, { biome: "crimson", targetWallId: 300 }], // Crimson1Echo -> Rocks1Echo
+  [281, { biome: "crimson", targetWallId: 301 }], // Crimson2Echo -> Rocks2Echo
+  [282, { biome: "crimson", targetWallId: 302 }], // Crimson3Echo -> Rocks3Echo
+  [283, { biome: "crimson", targetWallId: 303 }], // Crimson4Echo -> Rocks4Echo
+
+  // 神圣墙
+  [70, { biome: "hallow", targetWallId: 63 }], // HallowedGrassUnsafe -> GrassUnsafe
+  [265, { biome: "hallow", targetWallId: 66 }], // HallowedGrassEcho -> Grass
+  [28, { biome: "hallow", targetWallId: 1 }], // PearlstoneBrickUnsafe -> Stone
+  [248, { biome: "hallow", targetWallId: 1 }], // PearlstoneEcho -> Stone
+  [219, { biome: "hallow", targetWallId: 187 }], // HallowSandstone -> Sandstone
+  [307, { biome: "hallow", targetWallId: 275 }], // HallowSandstoneEcho -> SandstoneEcho
+  [222, { biome: "hallow", targetWallId: 216 }], // HallowHardenedSand -> HardenedSand
+  [310, { biome: "hallow", targetWallId: 304 }], // HallowHardenedSandEcho -> HardenedSandEcho
+  [200, { biome: "hallow", targetWallId: 212 }], // HallowUnsafe1 -> RocksUnsafe1
+  [201, { biome: "hallow", targetWallId: 213 }], // HallowUnsafe2 -> RocksUnsafe2
+  [202, { biome: "hallow", targetWallId: 214 }], // HallowUnsafe3 -> RocksUnsafe3
+  [203, { biome: "hallow", targetWallId: 215 }], // HallowUnsafe4 -> RocksUnsafe4
+  [288, { biome: "hallow", targetWallId: 300 }], // Hallow1Echo -> Rocks1Echo
+  [289, { biome: "hallow", targetWallId: 301 }], // Hallow2Echo -> Rocks2Echo
+  [290, { biome: "hallow", targetWallId: 302 }], // Hallow3Echo -> Rocks3Echo
+  [291, { biome: "hallow", targetWallId: 303 }], // Hallow4Echo -> Rocks4Echo
+]);
+
+/** 流式扫描 Section 1，统计腐化 / 猩红 / 神圣各自的感染方块与背景墙数量 */
+export function scanWorldInfection(
+  srcBytes: Uint8Array,
+  srcTfiRaw: Uint8Array
+): WorldInfectionScanResult {
+  const result: WorldInfectionScanResult = {
+    totalTiles: 0,
+    corruption: { tiles: 0, walls: 0 },
+    crimson: { tiles: 0, walls: 0 },
+    hallow: { tiles: 0, walls: 0 },
+  };
+
+  const tfiCount = srcTfiRaw.length >= 2 ? srcTfiRaw[0] | (srcTfiRaw[1] << 8) : 0;
+  const len = srcBytes.length;
+  let p = 0;
+
+  while (p < len) {
+    const f1 = srcBytes[p++];
+    let f2 = 0;
+    let f3 = 0;
+    if (f1 & 1) {
+      f2 = srcBytes[p++];
+      if (f2 & 1) {
+        f3 = srcBytes[p++];
+        if (f3 & 1) {
+          p++; // f4
+        }
+      }
+    }
+
+    const hasTile = (f1 & 2) !== 0;
+    let tileId = 0;
+    if (hasTile) {
+      if (f1 & 32) {
+        tileId = srcBytes[p] | (srcBytes[p + 1] << 8);
+        p += 2;
+      } else {
+        tileId = srcBytes[p++];
+      }
+      if (tileId < tfiCount && (srcTfiRaw[2 + (tileId >> 3)] & (1 << (tileId & 7))) !== 0) {
+        p += 4;
+      }
+      if (f3 & 8) p++; // tileColor
+    }
+
+    const hasWall = (f1 & 4) !== 0;
+    let wallLo = 0;
+    if (hasWall) {
+      wallLo = srcBytes[p++];
+      if (f3 & 16) p++; // wallColor
+    }
+
+    if (((f1 & 24) >> 3) !== 0) p++; // liquid
+
+    let wallHi = 0;
+    if (f3 & 64) {
+      wallHi = srcBytes[p++];
+    }
+    const wallId = hasWall ? (wallHi << 8) | wallLo : 0;
+
+    const rleType = (f1 & 192) >> 6;
+    let rle = 0;
+    if (rleType === 1) {
+      rle = srcBytes[p++];
+    } else if (rleType === 2) {
+      rle = srcBytes[p] | (srcBytes[p + 1] << 8);
+      p += 2;
+    }
+
+    const runCount = 1 + rle;
+    result.totalTiles += runCount;
+
+    if (hasTile) {
+      const tileRule = INFECTED_TILE_RULES.get(tileId);
+      if (tileRule) {
+        result[tileRule.biome].tiles += runCount;
+      }
+    }
+    if (hasWall) {
+      const wallRule = INFECTED_WALL_RULES.get(wallId);
+      if (wallRule) {
+        result[wallRule.biome].walls += runCount;
+      }
+    }
+  }
+
+  if (p !== len) {
+    throw new Error(`物块区流式解码越界 (${p} !== ${len})`);
+  }
+
+  return result;
+}
+
+/**
+ * 流式净化 Section 1 中的腐化 / 猩红 / 神圣图格与背景墙：
+ * O(1) 原地重写 RLE 游程，完整保留坡度、油漆、电线、液体与未感染方块
+ */
+export function purifyWorldTilesSection(
+  srcBytes: Uint8Array,
+  srcTfiRaw: Uint8Array,
+  options: PurifyWorldOptions
+): PurifyWorldResult {
+  if (!options.corruption && !options.crimson && !options.hallow) {
+    return { bytes: srcBytes, tilesConverted: 0, tilesCleared: 0, wallsConverted: 0, modified: false };
+  }
+
+  const tfiCount = srcTfiRaw.length >= 2 ? srcTfiRaw[0] | (srcTfiRaw[1] << 8) : 0;
+  let out = new Uint8Array(Math.max(256, srcBytes.length));
+  const len = srcBytes.length;
+  let p = 0;
+  let q = 0;
+  let tilesConverted = 0;
+  let tilesCleared = 0;
+  let wallsConverted = 0;
+
+  const ensureCapacity = (need: number) => {
+    if (q + need <= out.length) return;
+    let nextLen = out.length * 2;
+    while (nextLen < q + need) nextLen *= 2;
+    const grown = new Uint8Array(nextLen);
+    grown.set(out.subarray(0, q));
+    out = grown;
+  };
+
+  while (p < len) {
+    const entryStart = p;
+    let f1 = srcBytes[p++];
+    let f2 = 0;
+    let f3 = 0;
+    let f4 = 0;
+    if (f1 & 1) {
+      f2 = srcBytes[p++];
+      if (f2 & 1) {
+        f3 = srcBytes[p++];
+        if (f3 & 1) {
+          f4 = srcBytes[p++];
+        }
+      }
+    }
+
+    const origHasTile = (f1 & 2) !== 0;
+    let tileId = 0;
+    let tileIsHi = false;
+    let frameBytesStart = 0;
+    let frameBytesLen = 0;
+    let hasTileColor = false;
+    let tileColor = 0;
+
+    if (origHasTile) {
+      tileIsHi = (f1 & 32) !== 0;
+      if (tileIsHi) {
+        tileId = srcBytes[p] | (srcBytes[p + 1] << 8);
+        p += 2;
+      } else {
+        tileId = srcBytes[p++];
+      }
+      if (tileId < tfiCount && (srcTfiRaw[2 + (tileId >> 3)] & (1 << (tileId & 7))) !== 0) {
+        frameBytesStart = p;
+        frameBytesLen = 4;
+        p += 4;
+      }
+      if (f3 & 8) {
+        hasTileColor = true;
+        tileColor = srcBytes[p++];
+      }
+    }
+
+    const hasWall = (f1 & 4) !== 0;
+    let wallLo = 0;
+    let hasWallColor = false;
+    let wallColor = 0;
+    if (hasWall) {
+      wallLo = srcBytes[p++];
+      if (f3 & 16) {
+        hasWallColor = true;
+        wallColor = srcBytes[p++];
+      }
+    }
+
+    const liqType = (f1 & 24) >> 3;
+    let liqAmount = 0;
+    if (liqType !== 0) {
+      liqAmount = srcBytes[p++];
+    }
+
+    let wallHi = 0;
+    if (f3 & 64) {
+      wallHi = srcBytes[p++];
+    }
+    const wallId = hasWall ? (wallHi << 8) | wallLo : 0;
+
+    const rleType = (f1 & 192) >> 6;
+    let rle = 0;
+    if (rleType === 1) {
+      rle = srcBytes[p++];
+    } else if (rleType === 2) {
+      rle = srcBytes[p] | (srcBytes[p + 1] << 8);
+      p += 2;
+    }
+
+    const tileRule = origHasTile ? INFECTED_TILE_RULES.get(tileId) : undefined;
+    const wallRule = hasWall ? INFECTED_WALL_RULES.get(wallId) : undefined;
+    const applyTile = Boolean(tileRule && options[tileRule.biome]);
+    const applyWall = Boolean(wallRule && options[wallRule.biome]);
+
+    if (!applyTile && !applyWall) {
+      const sliceLen = p - entryStart;
+      ensureCapacity(sliceLen);
+      out.set(srcBytes.subarray(entryStart, p), q);
+      q += sliceLen;
+      continue;
+    }
+
+    const runCount = 1 + rle;
+    let keepTile = origHasTile;
+
+    if (applyTile && tileRule) {
+      if (tileRule.targetTileId === null) {
+        keepTile = false;
+        tilesCleared += runCount;
+        f1 &= ~(2 | 32);
+        f2 &= ~(16 | 32 | 64);
+        f3 &= ~(4 | 8);
+        f4 &= ~(2 | 8);
+        frameBytesLen = 0;
+        hasTileColor = false;
+      } else {
+        tileId = tileRule.targetTileId;
+        tileIsHi = tileId >= 256;
+        if (tileIsHi) f1 |= 32;
+        else f1 &= ~32;
+        const targetHasFrame =
+          tileId < tfiCount && (srcTfiRaw[2 + (tileId >> 3)] & (1 << (tileId & 7))) !== 0;
+        if (!targetHasFrame) {
+          frameBytesLen = 0;
+        }
+        tilesConverted += runCount;
+      }
+    }
+
+    if (applyWall && wallRule) {
+      const nextWallId = wallRule.targetWallId;
+      wallLo = nextWallId & 0xff;
+      wallHi = (nextWallId >> 8) & 0xff;
+      if (wallHi > 0) f3 |= 64;
+      else f3 &= ~64;
+      wallsConverted += runCount;
+    }
+
+    // 规范化 flags 级联位，避免写出空的 f2/f3/f4
+    f4 &= ~1;
+    if (f4 === 0) f3 &= ~1;
+    else f3 |= 1;
+
+    if (f3 === 0) f2 &= ~1;
+    else f2 |= 1;
+
+    if (f2 === 0) f1 &= ~1;
+    else f1 |= 1;
+
+    ensureCapacity(24);
+    out[q++] = f1;
+    if (f1 & 1) {
+      out[q++] = f2;
+      if (f2 & 1) {
+        out[q++] = f3;
+        if (f3 & 1) {
+          out[q++] = f4;
+        }
+      }
+    }
+
+    if (keepTile) {
+      if (tileIsHi) {
+        out[q++] = tileId & 0xff;
+        out[q++] = (tileId >> 8) & 0xff;
+      } else {
+        out[q++] = tileId & 0xff;
+      }
+      if (frameBytesLen > 0) {
+        out[q++] = srcBytes[frameBytesStart];
+        out[q++] = srcBytes[frameBytesStart + 1];
+        out[q++] = srcBytes[frameBytesStart + 2];
+        out[q++] = srcBytes[frameBytesStart + 3];
+      }
+      if (hasTileColor) {
+        out[q++] = tileColor;
+      }
+    }
+
+    if (hasWall) {
+      out[q++] = wallLo;
+      if (hasWallColor) {
+        out[q++] = wallColor;
+      }
+    }
+
+    if (liqType !== 0) {
+      out[q++] = liqAmount;
+    }
+
+    if (hasWall && (f3 & 64)) {
+      out[q++] = wallHi;
+    }
+
+    if (rleType === 1) {
+      out[q++] = rle & 0xff;
+    } else if (rleType === 2) {
+      out[q++] = rle & 0xff;
+      out[q++] = (rle >> 8) & 0xff;
+    }
+  }
+
+  if (p !== len) {
+    throw new Error(`物块区流式解码越界 (${p} !== ${len})`);
+  }
+
+  if (tilesConverted === 0 && tilesCleared === 0 && wallsConverted === 0) {
+    return { bytes: srcBytes, tilesConverted: 0, tilesCleared: 0, wallsConverted: 0, modified: false };
+  }
+
+  return {
+    bytes: out.subarray(0, q),
+    tilesConverted,
+    tilesCleared,
+    wallsConverted,
+    modified: true,
+  };
 }

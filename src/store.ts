@@ -22,6 +22,7 @@ import {
   parseWldFile,
   buildConvertedWldBlob,
   isWldConvertibleVersion,
+  type WldSign,
   type WldWorldData,
 } from "./core/wld";
 import type { WldMapPalette } from "./core/wldMapRenderer";
@@ -161,6 +162,16 @@ function detectInitialGuideSubTab(): GuideSubTab {
   return "path";
 }
 
+export interface WorldTileUndoSnapshot {
+  kind: "tombstones" | "purify";
+  prevTiles: Uint8Array | null;
+  prevSigns?: WldSign[];
+  removedSigns?: WldSign[];
+  prevModified: boolean;
+  expectedEditSeq: number;
+  count: number;
+}
+
 export interface StoreState {
   activeTool: ActiveTool;
   guideSubTab: GuideSubTab;
@@ -184,8 +195,10 @@ export interface StoreState {
   worldTargetVersion: number;
   worldActiveTab: "basic" | "environment" | "bosses" | "npcs" | "journey" | "containers" | "tools";
   worldModified: boolean;
+  worldEditSeq: number;
   worldModifiedTiles: Uint8Array | null;
   worldTilesRevision: number;
+  worldTileUndo: WorldTileUndoSnapshot | null;
   worldMeta: WorldMetaData | null;
   worldMapPalette: WldMapPalette | null;
   itemPickerOpen: boolean;
@@ -244,8 +257,10 @@ export const store = reactive<StoreState>({
   worldTargetVersion: 329,
   worldActiveTab: "basic",
   worldModified: false,
+  worldEditSeq: 0,
   worldModifiedTiles: null,
   worldTilesRevision: 0,
+  worldTileUndo: null,
   worldMeta: null,
   worldMapPalette: null,
   itemPickerOpen: false,
@@ -896,8 +911,10 @@ export async function loadWldFile(file: File, options?: { sourcePath?: string | 
     );
     store.worldActiveTab = 'basic';
     store.worldModified = false;
+    store.worldEditSeq = 0;
     store.worldModifiedTiles = null;
     store.worldTilesRevision = 0;
+    store.worldTileUndo = null;
 
     const editionLabel = data.edition === 'xindong' ? '国服' : data.edition === 'relogic' ? '国际服' : '未知版本';
     if (!data.canEditProperties) {
@@ -941,6 +958,7 @@ export function setWorldTargetEdition(edition: EditionType) {
     store.worldTargetVersion !== store.worldData.version
   ) {
     store.worldModified = true;
+    store.worldEditSeq++;
   }
   const info = findVersionInfo(store.worldTargetVersion);
   const name =
@@ -955,6 +973,7 @@ export function setWorldTargetVersion(version: number) {
   store.worldTargetVersion = version;
   if (store.worldData.version !== version) {
     store.worldModified = true;
+    store.worldEditSeq++;
   }
   const info = findVersionInfo(version);
   const label = info ? `Terraria ${info.gameVersion} (v${version})` : `v${version}`;
@@ -964,6 +983,7 @@ export function setWorldTargetVersion(version: number) {
 export function markWorldModified() {
   if (!store.worldData) return;
   store.worldModified = true;
+  store.worldEditSeq++;
 }
 
 export function setWorldModifiedTiles(bytes: Uint8Array | null, markModified = true) {
@@ -971,7 +991,42 @@ export function setWorldModifiedTiles(bytes: Uint8Array | null, markModified = t
   store.worldTilesRevision++;
   if (markModified && store.worldData) {
     store.worldModified = true;
+    store.worldEditSeq++;
+    store.worldTileUndo = null;
   }
+}
+
+export function applyWorldTileEditWithUndo(
+  bytes: Uint8Array,
+  undo: Omit<WorldTileUndoSnapshot, "expectedEditSeq">
+) {
+  setWorldModifiedTiles(bytes, true);
+  store.worldTileUndo = markRaw({
+    ...undo,
+    prevTiles: undo.prevTiles ? markRaw(undo.prevTiles) : null,
+    expectedEditSeq: store.worldEditSeq,
+  });
+}
+
+export function undoWorldTileEdit(): WorldTileUndoSnapshot | null {
+  const snap = store.worldTileUndo;
+  if (!snap || !store.worldData) return null;
+  if (snap.kind === "tombstones") {
+    if (store.worldEditSeq === snap.expectedEditSeq && snap.prevSigns) {
+      store.worldData.signs = snap.prevSigns;
+    } else if (snap.removedSigns && snap.removedSigns.length > 0) {
+      store.worldData.signs = [...store.worldData.signs, ...snap.removedSigns];
+    }
+  }
+  setWorldModifiedTiles(snap.prevTiles, false);
+  if (store.worldEditSeq === snap.expectedEditSeq) {
+    store.worldModified = snap.prevModified;
+  } else {
+    store.worldModified = true;
+    store.worldEditSeq++;
+  }
+  store.worldTileUndo = null;
+  return snap;
 }
 
 async function buildExportedWld() {
@@ -1031,6 +1086,7 @@ export async function exportWldFile() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 
     store.worldModified = false;
+    store.worldEditSeq++;
     showWldResultToast(report ? '已导出' : '已生成导出:', outName, report);
   } catch (err: any) {
     reportError(err, {
@@ -1061,6 +1117,7 @@ export async function saveWldToDisk() {
     const res = await writeSaveBytes(store.worldSourcePath, bytes, { backup: true });
     // 保持原 worldFile/worldData 偏移引用不变，避免二次编辑时 section 偏移错乱
     store.worldModified = false;
+    store.worldEditSeq++;
     showWldResultToast('已保存写回:', basenameOf(res.path) || outName, report, res.backupPath);
   } catch (err: any) {
     reportError(err, {
@@ -1089,6 +1146,7 @@ export async function saveWldAs() {
     if (!res) return;
     store.worldSourcePath = res.path;
     store.worldModified = false;
+    store.worldEditSeq++;
     showWldResultToast('已保存:', basenameOf(res.path), report, res.backupPath);
   } catch (err: any) {
     reportError(err, {
@@ -1110,8 +1168,10 @@ export function closeWldFile() {
   store.worldData = null;
   store.worldTargetVersion = 329;
   store.worldModified = false;
+  store.worldEditSeq = 0;
   store.worldModifiedTiles = null;
   store.worldTilesRevision = 0;
+  store.worldTileUndo = null;
   store.worldActiveTab = 'basic';
 }
 
