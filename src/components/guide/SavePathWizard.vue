@@ -698,10 +698,22 @@ function toggleFaq(id: string) {
                   Stay on the game's <strong class="text-[#4A3F3D]">main menu</strong>, then open (<CopyChip text="Players" :toast-prefix="copyPrefix" /> / <CopyChip text="Worlds" :toast-prefix="copyPrefix" />):
                 </template>
               </div>
-              <CopyChip :text="activePcPath.path" :toast-prefix="copyPrefix" />
-              <div class="text-[11px] text-[#8E807C]">
-                {{ isZh ? activePcPath.shortcutZh : activePcPath.shortcutEn }}
-              </div>
+              <template v-if="activePcPath.displayZh">
+                <code class="px-2 py-1 rounded-md bg-white border border-[#EADFD9] font-mono text-xs text-[#4A3F3D] self-start select-all">{{ isZh ? activePcPath.displayZh : activePcPath.displayEn }}</code>
+                <div class="text-[11px] text-[#8E807C]">
+                  {{ isZh ? activePcPath.shortcutZh : activePcPath.shortcutEn }}
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px] text-[#8E807C]">
+                  <span>Win + R：</span>
+                  <CopyChip :text="activePcPath.path" :toast-prefix="copyPrefix" />
+                </div>
+              </template>
+              <template v-else>
+                <CopyChip :text="activePcPath.path" :toast-prefix="copyPrefix" />
+                <div class="text-[11px] text-[#8E807C]">
+                  {{ isZh ? activePcPath.shortcutZh : activePcPath.shortcutEn }}
+                </div>
+              </template>
             </div>
 
             <div class="p-3.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 mb-2.5">
@@ -844,10 +856,22 @@ function toggleFaq(id: string) {
                 <template v-if="isZh">操作前确保游戏退回<strong class="text-[#4A3F3D]">主页面</strong>，再打开对应系统目录：</template>
                 <template v-else>Return to the game's <strong class="text-[#4A3F3D]">main menu</strong> first, then open:</template>
               </div>
-              <CopyChip :text="activePcPath.path" :toast-prefix="copyPrefix" />
-              <div class="text-[11px] text-[#8E807C]">
-                {{ isZh ? activePcPath.shortcutZh : activePcPath.shortcutEn }}
-              </div>
+              <template v-if="activePcPath.displayZh">
+                <code class="px-2 py-1 rounded-md bg-white border border-[#EADFD9] font-mono text-xs text-[#4A3F3D] self-start select-all">{{ isZh ? activePcPath.displayZh : activePcPath.displayEn }}</code>
+                <div class="text-[11px] text-[#8E807C]">
+                  {{ isZh ? activePcPath.shortcutZh : activePcPath.shortcutEn }}
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px] text-[#8E807C]">
+                  <span>Win + R：</span>
+                  <CopyChip :text="activePcPath.path" :toast-prefix="copyPrefix" />
+                </div>
+              </template>
+              <template v-else>
+                <CopyChip :text="activePcPath.path" :toast-prefix="copyPrefix" />
+                <div class="text-[11px] text-[#8E807C]">
+                  {{ isZh ? activePcPath.shortcutZh : activePcPath.shortcutEn }}
+                </div>
+              </template>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
