@@ -104,6 +104,12 @@ interface SaveStoragePlugin {
     subDir?: string;
   }): Promise<{ uri: string; name: string }>;
   renameUri(options: { uri: string; newName: string }): Promise<{ uri: string; name: string }>;
+  renameSubDir(options: {
+    treeUri: string;
+    oldName: string;
+    newName: string;
+    checkOnly?: boolean;
+  }): Promise<{ existed: boolean; renamed: boolean; conflict: boolean }>;
   deleteUri(options: { uri: string }): Promise<{ deleted: boolean }>;
   pickSaveFile(): Promise<{
     cancelled: boolean;
@@ -787,6 +793,7 @@ export const androidAdapter: SaveStorageAdapter = {
 
   async renameSave(entry, newBase) {
     const validBase = validateSaveBaseName(newBase);
+    const oldBase = baseOf(entry.name);
     const ext = extOf(entry.name);
     const newName = `${validBase}${ext}`;
     if (newName === entry.name) return entry.path;
@@ -800,7 +807,38 @@ export const androidAdapter: SaveStorageAdapter = {
       }
     }
 
+    let shouldRenameMapDir = false;
+    if (entry.kind === 'player' && treeUri && oldBase !== validBase) {
+      const mapCheck = await SaveStorage.renameSubDir({
+        treeUri,
+        oldName: oldBase,
+        newName: validBase,
+        checkOnly: true,
+      });
+      if (mapCheck.existed && mapCheck.conflict) {
+        throw new Error(`已存在同名小地图文件夹：${validBase}`);
+      }
+      shouldRenameMapDir = mapCheck.existed;
+    }
+
     const res = await SaveStorage.renameUri({ uri: entry.path, newName });
+    if (shouldRenameMapDir && treeUri) {
+      try {
+        await SaveStorage.renameSubDir({
+          treeUri,
+          oldName: oldBase,
+          newName: validBase,
+        });
+      } catch (err) {
+        try {
+          await SaveStorage.renameUri({ uri: res.uri, newName: entry.name });
+        } catch {
+          // 回滚失败时抛出原始错误
+        }
+        throw err;
+      }
+    }
+
     const oldMeta = uriMeta.get(entry.path);
     uriMeta.delete(entry.path);
     uriMeta.set(res.uri, {

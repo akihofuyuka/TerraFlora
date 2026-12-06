@@ -115,6 +115,15 @@ public class ShizukuFileService extends IShizukuFileService.Stub {
         File src = new File(oldPath);
         File dst = new File(newPath);
         if (!src.exists()) return false;
+        if (src.getAbsolutePath().equalsIgnoreCase(dst.getAbsolutePath())) {
+            if (src.getAbsolutePath().equals(dst.getAbsolutePath())) return true;
+            File parent = src.getParentFile();
+            File tmp = new File(parent, "." + src.getName() + ".tf_case_" + System.currentTimeMillis());
+            if (!src.renameTo(tmp)) return false;
+            if (tmp.renameTo(dst)) return true;
+            tmp.renameTo(src);
+            return false;
+        }
         if (dst.exists() && !dst.delete()) return false;
         return src.renameTo(dst);
     }

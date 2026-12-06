@@ -752,6 +752,109 @@ public class SaveStoragePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void renameSubDir(PluginCall call) {
+        String treeUriStr = call.getString("treeUri", "");
+        String rawOldName = call.getString("oldName", "");
+        String rawNewName = call.getString("newName", "");
+        boolean checkOnly = call.getBoolean("checkOnly", false);
+        if (treeUriStr == null || treeUriStr.isEmpty()
+            || rawOldName == null || rawOldName.trim().isEmpty()
+            || rawNewName == null || rawNewName.trim().isEmpty()) {
+            call.reject("缺少子目录重命名参数");
+            return;
+        }
+        String oldSeg = sanitizeSingleSegment(rawOldName);
+        String newSeg = sanitizeSingleSegment(rawNewName);
+        if (oldSeg.isEmpty() || newSeg.isEmpty()) {
+            call.reject("非法的子目录名");
+            return;
+        }
+        if (oldSeg.equals(newSeg)) {
+            call.resolve(new JSObject().put("existed", false).put("renamed", false).put("conflict", false));
+            return;
+        }
+        boolean caseOnly = oldSeg.equalsIgnoreCase(newSeg);
+
+        try {
+            if (isFsPath(treeUriStr)) {
+                IShizukuFileService svc = requireShizukuService();
+                String base = treeUriStr.replaceAll("/+$", "");
+                String oldPath = base + "/" + oldSeg;
+                String newPath = base + "/" + newSeg;
+                boolean existed = svc.isDirectory(oldPath);
+                if (!existed) {
+                    call.resolve(new JSObject().put("existed", false).put("renamed", false).put("conflict", false));
+                    return;
+                }
+                boolean conflict = !caseOnly && svc.exists(newPath);
+                if (checkOnly) {
+                    call.resolve(new JSObject().put("existed", true).put("renamed", false).put("conflict", conflict));
+                    return;
+                }
+                if (conflict) {
+                    call.reject("已存在同名小地图文件夹: " + newSeg);
+                    return;
+                }
+                if (!svc.renameTo(oldPath, newPath)) {
+                    call.reject("重命名小地图文件夹失败");
+                    return;
+                }
+                call.resolve(new JSObject().put("existed", true).put("renamed", true).put("conflict", false));
+                return;
+            }
+
+            DocumentFile tree = DocumentFile.fromTreeUri(getContext(), Uri.parse(treeUriStr));
+            if (tree == null || !tree.exists() || !tree.canWrite()) {
+                call.reject("当前目录没有写入权限");
+                return;
+            }
+            DocumentFile oldDir = null;
+            boolean conflict = false;
+            for (DocumentFile child : tree.listFiles()) {
+                String childName = child.getName();
+                if (childName == null) continue;
+                if (child.isDirectory() && childName.equalsIgnoreCase(oldSeg)) {
+                    if (oldDir == null || childName.equals(oldSeg)) {
+                        oldDir = child;
+                    }
+                } else if (!caseOnly && childName.equalsIgnoreCase(newSeg)) {
+                    conflict = true;
+                }
+            }
+            if (oldDir == null) {
+                call.resolve(new JSObject().put("existed", false).put("renamed", false).put("conflict", false));
+                return;
+            }
+            if (checkOnly) {
+                call.resolve(new JSObject().put("existed", true).put("renamed", false).put("conflict", conflict));
+                return;
+            }
+            if (conflict) {
+                call.reject("已存在同名小地图文件夹: " + newSeg);
+                return;
+            }
+            Uri renamed = DocumentsContract.renameDocument(getContext().getContentResolver(), oldDir.getUri(), newSeg);
+            if (renamed == null && caseOnly) {
+                String tmpName = "." + oldSeg + ".tf_case_" + System.currentTimeMillis();
+                Uri tmpUri = DocumentsContract.renameDocument(getContext().getContentResolver(), oldDir.getUri(), tmpName);
+                if (tmpUri != null) {
+                    renamed = DocumentsContract.renameDocument(getContext().getContentResolver(), tmpUri, newSeg);
+                    if (renamed == null) {
+                        DocumentsContract.renameDocument(getContext().getContentResolver(), tmpUri, oldSeg);
+                    }
+                }
+            }
+            if (renamed == null && !oldDir.renameTo(newSeg)) {
+                call.reject("重命名小地图文件夹失败");
+                return;
+            }
+            call.resolve(new JSObject().put("existed", true).put("renamed", true).put("conflict", false));
+        } catch (Exception e) {
+            call.reject("重命名小地图文件夹失败: " + e.getMessage(), e);
+        }
+    }
+
+    @PluginMethod
     public void deleteUri(PluginCall call) {
         String uriStr = call.getString("uri");
         if (uriStr == null || uriStr.isEmpty()) {

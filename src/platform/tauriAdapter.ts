@@ -471,16 +471,52 @@ export const tauriAdapter: SaveStorageAdapter = {
   },
 
   async renameSave(entry, newBase) {
-    const { exists, rename } = await tauriFs();
+    const { exists, rename, stat } = await tauriFs();
     const { join } = await tauriPath();
     const validBase = validateSaveBaseName(newBase);
+    const dir = parentDir(entry.path);
+    const oldBase = baseOf(entry.name);
     const ext = extOf(entry.name);
-    const target = await join(parentDir(entry.path), `${validBase}${ext}`);
+    const target = await join(dir, `${validBase}${ext}`);
     if (target === entry.path) return target;
-    if (await exists(target)) {
+
+    const caseOnly = oldBase.toLowerCase() === validBase.toLowerCase();
+    if (!caseOnly && (await exists(target))) {
       throw new Error(`已存在同名文件：${validBase}${ext}`);
     }
+
+    let oldMapDir = '';
+    let newMapDir = '';
+    let hasMapDir = false;
+    if (entry.kind === 'player' && oldBase !== validBase) {
+      oldMapDir = await join(dir, oldBase);
+      newMapDir = await join(dir, validBase);
+      await allowPath(oldMapDir, true);
+      await allowPath(newMapDir, true);
+      try {
+        const info = await stat(oldMapDir);
+        hasMapDir = Boolean(info.isDirectory);
+      } catch {
+        hasMapDir = false;
+      }
+      if (hasMapDir && !caseOnly && (await exists(newMapDir))) {
+        throw new Error(`已存在同名小地图文件夹：${validBase}`);
+      }
+    }
+
     await rename(entry.path, target);
+    if (hasMapDir) {
+      try {
+        await rename(oldMapDir, newMapDir);
+      } catch (err) {
+        try {
+          await rename(target, entry.path);
+        } catch {
+          // 回滚失败时抛出原始错误
+        }
+        throw err;
+      }
+    }
     return target;
   },
 
