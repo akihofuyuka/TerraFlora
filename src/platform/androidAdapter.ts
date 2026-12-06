@@ -824,16 +824,23 @@ export const androidAdapter: SaveStorageAdapter = {
     const res = await SaveStorage.renameUri({ uri: entry.path, newName });
     if (shouldRenameMapDir && treeUri) {
       try {
-        await SaveStorage.renameSubDir({
+        const mapRes = await SaveStorage.renameSubDir({
           treeUri,
           oldName: oldBase,
           newName: validBase,
         });
+        if (!mapRes.renamed) {
+          throw new Error('小地图文件夹状态已变化，未能完成同步重命名');
+        }
       } catch (err) {
         try {
           await SaveStorage.renameUri({ uri: res.uri, newName: entry.name });
-        } catch {
-          // 回滚失败时抛出原始错误
+        } catch (rollbackErr) {
+          const origMsg = err instanceof Error ? err.message : String(err);
+          const rbMsg = rollbackErr instanceof Error ? rollbackErr.message : String(rollbackErr);
+          throw new Error(
+            `重命名小地图文件夹失败（${origMsg}），且回滚存档名失败（${rbMsg}）；存档已改为 ${newName}，小地图文件夹仍为 ${oldBase}`
+          );
         }
         throw err;
       }
