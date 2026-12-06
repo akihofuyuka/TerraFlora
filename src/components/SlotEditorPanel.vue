@@ -89,7 +89,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div :class="['flex flex-col h-full', isDrawer ? 'gap-2' : 'gap-3']">
+  <div :class="['flex flex-col h-full min-h-0', isDrawer ? 'gap-2' : 'gap-3']">
     <!-- 顶部选中状态与属性编辑卡片 -->
     <div
       v-if="slot && item"
@@ -266,10 +266,13 @@ onMounted(() => {
     </div>
 
     <!-- 物品搜索大厅 -->
+    <!-- 桌面端：列表区最多显示 10 行（10 × 48px = 480px），窗口过矮时按 min-h 收缩；
+         抽屉端：跟随抽屉高度自适应 -->
     <ItemSearchList
       ref="itemSearchRef"
       :compact="isDrawer"
-      :class="isDrawer ? 'flex-1' : 'flex-1 min-h-[360px]'"
+      class="flex-1 min-h-0"
+      :list-class="isDrawer ? 'flex-1' : 'flex-1 min-h-[140px] max-h-[480px]'"
       @pick="handlePickItem"
     />
 

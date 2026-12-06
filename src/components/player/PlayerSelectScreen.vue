@@ -704,9 +704,12 @@ onUnmounted(() => {
       @deleted="load({ force: true })"
     />
 
-    <AppModal :open="renameOpen" title="重命名角色" max-width-class="max-w-sm" @close="renameOpen = false">
+    <AppModal :open="renameOpen" title="重命名角色存档及 .map 文件夹" max-width-class="max-w-sm" @close="renameOpen = false">
       <div class="p-4 flex flex-col gap-3 text-xs">
-        <Input v-model="renameValue" placeholder="输入新的名称" class="h-9 md:h-8 bg-white border-[#EADFD9] text-[#4A3F3D]" @keyup.enter="confirmRename" />
+        <p class="text-[11px] text-[#8E807C] leading-relaxed">
+          将同步重命名 <code class="font-mono text-[#4A3F3D]">.plr</code> 存档文件与同名小地图文件夹（不会修改游戏内角色名）。
+        </p>
+        <Input v-model="renameValue" placeholder="输入新的存档文件名" class="h-9 md:h-8 bg-white border-[#EADFD9] text-[#4A3F3D]" @keyup.enter="confirmRename" />
         <div class="flex justify-end gap-2">
           <Button variant="outline" size="xs" class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]" @click="renameOpen = false">取消</Button>
           <Button size="xs" class="h-8 md:h-7 bg-[#739CBF] hover:bg-[#5f87a8] text-white" @click="confirmRename">确定</Button>

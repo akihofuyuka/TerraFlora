@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { Ban, Copy, Pin, PinOff, Plus, SlidersHorizontal, Star, X } from 'lucide-vue-next';
 import { showToast } from '@/store';
+import { copyText as copyClipboardText } from '@/platform/clipboard';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import {
   PixelArtMatcher,
@@ -57,12 +58,8 @@ const tagLabels: Record<MaterialTag, string> = {
 };
 
 async function copyText(text: string, label: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    showToast(`已复制${label}：${text}`);
-  } catch {
-    showToast('复制失败，请手动选中复制');
-  }
+  const ok = await copyClipboardText(text, 'TerraFlora');
+  showToast(ok ? `已复制${label}：${text}` : '复制失败，请手动选中复制');
 }
 
 function formatCandidateCopy(c: MatchCandidate): string {

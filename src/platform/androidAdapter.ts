@@ -104,6 +104,12 @@ interface SaveStoragePlugin {
     subDir?: string;
   }): Promise<{ uri: string; name: string }>;
   renameUri(options: { uri: string; newName: string }): Promise<{ uri: string; name: string }>;
+  renameSubDir(options: {
+    treeUri: string;
+    oldName: string;
+    newName: string;
+    checkOnly?: boolean;
+  }): Promise<{ existed: boolean; renamed: boolean; conflict: boolean }>;
   deleteUri(options: { uri: string }): Promise<{ deleted: boolean }>;
   pickSaveFile(): Promise<{
     cancelled: boolean;
@@ -787,6 +793,7 @@ export const androidAdapter: SaveStorageAdapter = {
 
   async renameSave(entry, newBase) {
     const validBase = validateSaveBaseName(newBase);
+    const oldBase = baseOf(entry.name);
     const ext = extOf(entry.name);
     const newName = `${validBase}${ext}`;
     if (newName === entry.name) return entry.path;
@@ -800,7 +807,45 @@ export const androidAdapter: SaveStorageAdapter = {
       }
     }
 
+    let shouldRenameMapDir = false;
+    if (entry.kind === 'player' && treeUri && oldBase !== validBase) {
+      const mapCheck = await SaveStorage.renameSubDir({
+        treeUri,
+        oldName: oldBase,
+        newName: validBase,
+        checkOnly: true,
+      });
+      if (mapCheck.existed && mapCheck.conflict) {
+        throw new Error(`已存在同名小地图文件夹：${validBase}`);
+      }
+      shouldRenameMapDir = mapCheck.existed;
+    }
+
     const res = await SaveStorage.renameUri({ uri: entry.path, newName });
+    if (shouldRenameMapDir && treeUri) {
+      try {
+        const mapRes = await SaveStorage.renameSubDir({
+          treeUri,
+          oldName: oldBase,
+          newName: validBase,
+        });
+        if (!mapRes.renamed) {
+          throw new Error('小地图文件夹状态已变化，未能完成同步重命名');
+        }
+      } catch (err) {
+        try {
+          await SaveStorage.renameUri({ uri: res.uri, newName: entry.name });
+        } catch (rollbackErr) {
+          const origMsg = err instanceof Error ? err.message : String(err);
+          const rbMsg = rollbackErr instanceof Error ? rollbackErr.message : String(rollbackErr);
+          throw new Error(
+            `重命名小地图文件夹失败（${origMsg}），且回滚存档名失败（${rbMsg}）；存档已改为 ${newName}，小地图文件夹仍为 ${oldBase}`
+          );
+        }
+        throw err;
+      }
+    }
+
     const oldMeta = uriMeta.get(entry.path);
     uriMeta.delete(entry.path);
     uriMeta.set(res.uri, {

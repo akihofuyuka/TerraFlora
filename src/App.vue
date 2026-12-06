@@ -240,7 +240,8 @@ function onFileSelected(e: Event) {
           </div>
 
           <!-- 桌面端右侧常驻粘性面板 (~35% 宽，sticky top-20，仅在 md: 及以上显示) -->
-          <aside class="hidden md:block w-80 lg:w-96 shrink-0 sticky top-20 self-start max-h-[calc(100vh-6rem)]">
+          <!-- 定高而非 max-h：让内部物品库列表能按剩余空间收缩，避免内容超高被裁切 -->
+          <aside class="hidden md:block w-80 lg:w-96 shrink-0 sticky top-20 self-start h-[calc(100vh-6rem)]">
             <SlotEditorPanel />
           </aside>
         </div>
