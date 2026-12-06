@@ -634,7 +634,34 @@ function getTwoPointerStats() {
   return { mid, dist };
 }
 
-function pickAtCanvasPoint(localX: number, localY: number) {
+let removeGhostClickGuard: (() => void) | null = null;
+
+function suppressNextGhostClick() {
+  removeGhostClickGuard?.();
+  const cleanup = () => {
+    window.clearTimeout(timer);
+    window.removeEventListener('click', onGhostClick, true);
+    window.removeEventListener('pointerdown', onNextPointerDown, true);
+    if (removeGhostClickGuard === cleanup) {
+      removeGhostClickGuard = null;
+    }
+  };
+  const onGhostClick = (ev: MouseEvent) => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    cleanup();
+  };
+  // 真实的新一次点击一定会先触发 pointerdown，立即放行以避免影响用户后续点击
+  const onNextPointerDown = () => {
+    cleanup();
+  };
+  const timer = window.setTimeout(cleanup, 450);
+  window.addEventListener('click', onGhostClick, true);
+  window.addEventListener('pointerdown', onNextPointerDown, true);
+  removeGhostClickGuard = cleanup;
+}
+
+function pickAtCanvasPoint(localX: number, localY: number, isTouchTap = false) {
   const curPlan = plan.value;
   const vp = viewport.value;
   const { width: boxW, height: boxH } = viewerSize.value;
@@ -650,6 +677,9 @@ function pickAtCanvasPoint(localX: number, localY: number) {
   const sameCell = picked.value && picked.value.col === col && picked.value.row === row;
   picked.value = { col, row, hex: res.hex, transparent: res.transparent };
   if (sameCell) {
+    if (isTouchTap) {
+      suppressNextGhostClick();
+    }
     resultModalOpen.value = true;
   }
 }
@@ -767,7 +797,7 @@ function onViewerPointerUp(e: PointerEvent) {
   ) {
     const moved = Math.hypot(pos.x - tapStartPos.x, pos.y - tapStartPos.y);
     if (moved < 4) {
-      pickAtCanvasPoint(pos.x, pos.y);
+      pickAtCanvasPoint(pos.x, pos.y, e.pointerType !== 'mouse');
     }
   }
 
@@ -909,6 +939,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  removeGhostClickGuard?.();
   window.removeEventListener('paste', onPasteImage);
   if (resizeObserver) resizeObserver.disconnect();
 });

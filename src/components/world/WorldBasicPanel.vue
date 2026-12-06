@@ -33,6 +33,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import AppModal from '@/components/ui/AppModal.vue';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
+import { copyText as copyClipboardText } from '@/platform/clipboard';
 
 defineProps<{
   standalone?: boolean;
@@ -271,12 +272,8 @@ function isModeDisabled(minVersion: number, val: number): boolean {
 
 async function copyText(text: string, label: string) {
   if (!text || text === '-') return;
-  try {
-    await navigator.clipboard.writeText(text);
-    showToast(`已复制${label}：${text}`);
-  } catch {
-    showToast('复制失败，请手动选中复制');
-  }
+  const ok = await copyClipboardText(text, 'TerraFlora');
+  showToast(ok ? `已复制${label}：${text}` : '复制失败，请手动选中复制');
 }
 </script>
 
