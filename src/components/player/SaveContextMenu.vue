@@ -92,7 +92,9 @@ function act(action: MenuAction) {
       </button>
     </template>
     <template v-else>
-      <button type="button" class="sheet-row" @click="act('rename')">重命名</button>
+      <button type="button" class="sheet-row" @click="act('rename')">
+        {{ mapFolder ? '重命名角色存档及 .map 文件夹' : '重命名' }}
+      </button>
       <button type="button" class="sheet-row" @click="act('copy')">复制</button>
       <button type="button" class="sheet-row" @click="act('backup')">创建快照备份</button>
       <button v-if="backupCount > 0" type="button" class="sheet-row text-[#2F658D]" @click="act('backups')">
@@ -131,7 +133,9 @@ function act(action: MenuAction) {
           </button>
         </template>
         <template v-else>
-          <button type="button" class="menu-row" @click="act('rename')">重命名</button>
+          <button type="button" class="menu-row" @click="act('rename')">
+            {{ mapFolder ? '重命名存档及 .map 文件夹' : '重命名' }}
+          </button>
           <button type="button" class="menu-row" @click="act('copy')">复制</button>
           <button type="button" class="menu-row" @click="act('backup')">创建快照备份</button>
           <button v-if="backupCount > 0" type="button" class="menu-row text-[#2F658D]" @click="act('backups')">

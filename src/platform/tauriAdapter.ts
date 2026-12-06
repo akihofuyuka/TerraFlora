@@ -471,16 +471,72 @@ export const tauriAdapter: SaveStorageAdapter = {
   },
 
   async renameSave(entry, newBase) {
-    const { exists, rename } = await tauriFs();
+    const { exists, readDir, rename, stat } = await tauriFs();
     const { join } = await tauriPath();
     const validBase = validateSaveBaseName(newBase);
+    const dir = parentDir(entry.path);
+    const oldBase = baseOf(entry.name);
     const ext = extOf(entry.name);
-    const target = await join(parentDir(entry.path), `${validBase}${ext}`);
+    const newFileName = `${validBase}${ext}`;
+    const target = await join(dir, newFileName);
     if (target === entry.path) return target;
-    if (await exists(target)) {
-      throw new Error(`已存在同名文件：${validBase}${ext}`);
+
+    const caseOnly = oldBase.toLowerCase() === validBase.toLowerCase();
+    const dirEntries = await readDir(dir).catch(() => null);
+    if (dirEntries) {
+      const exactFileClash = dirEntries.some((item) => item.name === newFileName);
+      const ciFileClash = !caseOnly && dirEntries.some((item) => item.name.toLowerCase() === newFileName.toLowerCase());
+      if (exactFileClash || ciFileClash) {
+        throw new Error(`已存在同名文件：${newFileName}`);
+      }
+    } else if (!caseOnly && (await exists(target))) {
+      throw new Error(`已存在同名文件：${newFileName}`);
     }
+
+    let oldMapDir = '';
+    let newMapDir = '';
+    let hasMapDir = false;
+    if (entry.kind === 'player' && oldBase !== validBase) {
+      oldMapDir = await join(dir, oldBase);
+      newMapDir = await join(dir, validBase);
+      await allowPath(oldMapDir, true);
+      await allowPath(newMapDir, true);
+      try {
+        const info = await stat(oldMapDir);
+        hasMapDir = Boolean(info.isDirectory);
+      } catch {
+        hasMapDir = false;
+      }
+      if (hasMapDir) {
+        const exactDirClash = dirEntries
+          ? dirEntries.some((item) => item.name === validBase)
+          : false;
+        const ciDirClash = !caseOnly && (dirEntries
+          ? dirEntries.some((item) => item.name.toLowerCase() === validBase.toLowerCase())
+          : await exists(newMapDir));
+        if (exactDirClash || ciDirClash) {
+          throw new Error(`已存在同名小地图文件夹：${validBase}`);
+        }
+      }
+    }
+
     await rename(entry.path, target);
+    if (hasMapDir) {
+      try {
+        await rename(oldMapDir, newMapDir);
+      } catch (err) {
+        try {
+          await rename(target, entry.path);
+        } catch (rollbackErr) {
+          const origMsg = err instanceof Error ? err.message : String(err);
+          const rbMsg = rollbackErr instanceof Error ? rollbackErr.message : String(rollbackErr);
+          throw new Error(
+            `重命名小地图文件夹失败（${origMsg}），且回滚存档名失败（${rbMsg}）；存档已改为 ${newFileName}，小地图文件夹仍为 ${oldBase}`
+          );
+        }
+        throw err;
+      }
+    }
     return target;
   },
 

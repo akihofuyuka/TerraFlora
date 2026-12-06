@@ -180,20 +180,38 @@ async function fetchReleaseSha256(
   preferMirror: boolean
 ): Promise<string> {
   const officialUrl = `${REPO_URL}/releases/download/v${version}/SHA256SUMS.txt`;
-  const candidates = preferMirror && MIRROR_PREFIX.trim()
-    ? [withMirror(officialUrl, true), officialUrl]
-    : [officialUrl, ...(MIRROR_PREFIX.trim() ? [withMirror(officialUrl, true)] : [])];
+  const hasMirror = Boolean(MIRROR_PREFIX.trim());
+  const candidates: Array<{ label: string; url: string }> = preferMirror && hasMirror
+    ? [
+        { label: '镜像', url: withMirror(officialUrl, true) },
+        { label: '官方', url: officialUrl },
+      ]
+    : [
+        { label: '官方', url: officialUrl },
+        ...(hasMirror ? [{ label: '镜像', url: withMirror(officialUrl, true) }] : []),
+      ];
 
-  for (const url of candidates) {
+  const failures: string[] = [];
+  for (const { label, url } of candidates) {
     try {
       const text = await fetchTextWithTimeout(url, 8000);
       const sha = parseSha256Sums(text, fileName);
       if (sha) return sha;
-    } catch {
-      // 尝试下一个来源
+      failures.push(`${label}: 校验文件中缺少 ${fileName}`);
+    } catch (err: any) {
+      const reason = err?.name === 'AbortError'
+        ? '请求超时'
+        : err?.message || String(err) || '未知错误';
+      failures.push(`${label}: ${reason}`);
     }
   }
-  throw new Error('未能获取新版安装包 SHA-256 校验摘要，请改用网页下载');
+  const detail = failures.join('；');
+  console.warn('[TerraFlora update] 获取 SHA256SUMS.txt 失败:', detail);
+  throw new Error(
+    detail
+      ? `未能获取新版安装包 SHA-256 校验摘要（${detail}），请改用网页下载`
+      : '未能获取新版安装包 SHA-256 校验摘要，请改用网页下载'
+  );
 }
 
 function normalizeProgressPhase(raw: string): UpdateDownloadPhase {
