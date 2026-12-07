@@ -2401,7 +2401,8 @@ export async function buildConvertedWldBlob(
     const chestRes = sanitizeChestsForVersion(
       worldData.chests,
       dstLimits,
-      clearedContainerCoords
+      clearedContainerCoords,
+      effectiveVersion
     );
     chestItemsCleared = chestRes.itemsCleared;
     chestPrefixesReset = chestRes.prefixesReset;

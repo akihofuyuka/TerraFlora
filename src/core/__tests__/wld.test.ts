@@ -755,27 +755,47 @@ describe("wld header parser & signature patcher", () => {
     expect(getCreativePowerFloat(parsedHeaderWorld.creativePowers, CREATIVE_POWER_IDS.time_setspeed)).toBe(1.5);
     expect(getCreativePowerFloat(parsedHeaderWorld.creativePowers, CREATIVE_POWER_IDS.setspawnrate)).toBe(-0.25);
 
-    const legacyEmptyChests: WldChestsSection = { legacyMaxItems: 0, chests: [] };
-    const legacyBytes = serializeChestsSection(legacyEmptyChests, 279);
-    expect(serializeChestsSection(parseChestsSection(legacyBytes, 279), 279)).toEqual(legacyBytes);
+    // 使用独立构造的原始二进制夹具验证：避免序列化器回归钳制时自证通过
+    const legacyFixtureW = new BinaryWriter();
+    legacyFixtureW.writeInt16(0); // totalChests = 0
+    legacyFixtureW.writeInt16(0); // legacyMaxItems = 0
+    const legacyFixture = legacyFixtureW.toUint8Array();
+    const parsedLegacy = parseChestsSection(legacyFixture, 279);
+    expect(parsedLegacy.legacyMaxItems).toBe(0);
+    expect(serializeChestsSection(parsedLegacy, 279)).toEqual(legacyFixture);
 
-    const unusualChests: WldChestsSection = {
-      legacyMaxItems: 40,
-      chests: [
-        { x: 10, y: 20, name: "ZeroCap", maxItems: 0, items: [] },
-        { x: 12, y: 20, name: "ZeroIdSlot", maxItems: 2, items: [{ stack: 1, id: 0, prefix: 0 }, { stack: 0, id: 0, prefix: 0 }] },
-      ],
-    };
-    const chestBytes = serializeChestsSection(unusualChests, 329);
-    expect(serializeChestsSection(parseChestsSection(chestBytes, 329), 329)).toEqual(chestBytes);
+    const unusualFixtureW = new BinaryWriter();
+    unusualFixtureW.writeInt16(2); // 2 chests
+    // Chest 0: maxItems = 0
+    unusualFixtureW.writeInt32(10);
+    unusualFixtureW.writeInt32(20);
+    unusualFixtureW.writeString("ZeroCap");
+    unusualFixtureW.writeInt32(0);
+    // Chest 1: slot 0 has stack=1, id=0, prefix=0; slot 1 empty
+    unusualFixtureW.writeInt32(12);
+    unusualFixtureW.writeInt32(20);
+    unusualFixtureW.writeString("ZeroIdSlot");
+    unusualFixtureW.writeInt32(2);
+    unusualFixtureW.writeInt16(1);
+    unusualFixtureW.writeInt32(0);
+    unusualFixtureW.writeUInt8(0);
+    unusualFixtureW.writeInt16(0);
+    const unusualFixture = unusualFixtureW.toUint8Array();
+    const parsedUnusual = parseChestsSection(unusualFixture, 329);
+    expect(parsedUnusual.chests[0].maxItems).toBe(0);
+    expect(parsedUnusual.chests[1].items[0]).toEqual({ stack: 1, id: 0, prefix: 0 });
+    expect(serializeChestsSection(parsedUnusual, 329)).toEqual(unusualFixture);
 
-    const negBestiary = {
-      kills: [{ key: "GreenSlime", count: -5 }],
-      sightings: [],
-      chats: [],
-    };
-    const bestiaryBytes = serializeBestiarySection(negBestiary);
-    expect(serializeBestiarySection(parseBestiarySection(bestiaryBytes))).toEqual(bestiaryBytes);
+    const bestiaryFixtureW = new BinaryWriter();
+    bestiaryFixtureW.writeInt32(1);
+    bestiaryFixtureW.writeString("GreenSlime");
+    bestiaryFixtureW.writeInt32(-5);
+    bestiaryFixtureW.writeInt32(0);
+    bestiaryFixtureW.writeInt32(0);
+    const bestiaryFixture = bestiaryFixtureW.toUint8Array();
+    const parsedBestiary = parseBestiarySection(bestiaryFixture);
+    expect(parsedBestiary.kills).toEqual([{ key: "GreenSlime", count: -5 }]);
+    expect(serializeBestiarySection(parsedBestiary)).toEqual(bestiaryFixture);
   });
 
   it("handles SyncChestSizeExploit (maxItems = 32767) sparsely without OOM and repairs back to 40 slots losslessly", () => {

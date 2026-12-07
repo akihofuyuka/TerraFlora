@@ -27,6 +27,7 @@ import {
   parseWldHeader,
 } from '@/core/wld';
 import {
+  getStorageAdapter,
   listPlayerMapFiles,
   listSavesIn,
   parentDirFromSavePath,
@@ -70,8 +71,10 @@ const includeMapFolder = ref(true);
 const mapFiles = ref<PlayerMapFileEntry[]>([]);
 const copying = ref(false);
 const actionError = ref<string | null>(null);
+const canCopyToDir = computed(() => Boolean(getStorageAdapter().copySaveToDir));
 
 let checkSeq = 0;
+let mapLoadSeq = 0;
 
 function normalizeDir(p: string | undefined): string {
   return (p || '').trim().replace(/[\\/]+$/, '').toLowerCase();
@@ -255,14 +258,18 @@ async function refreshTargetDirState(dest: SaveSource | null) {
 }
 
 async function loadPlayerMaps() {
+  const seq = ++mapLoadSeq;
+  const entryPath = props.entry?.path;
   if (props.kind !== 'player' || !props.entry || !originDir.value) {
     mapFiles.value = [];
     return;
   }
   try {
     const files = await listPlayerMapFiles(originDir.value, playerMapFolderBase(props.entry.name));
+    if (seq !== mapLoadSeq || props.entry?.path !== entryPath) return;
     mapFiles.value = files;
   } catch {
+    if (seq !== mapLoadSeq) return;
     mapFiles.value = [];
   }
 }
@@ -317,6 +324,10 @@ async function onConfirmCopy() {
   const entry = props.entry;
   const dest = selectedSource.value;
   if (!entry || !dest || copying.value) return;
+  if (!canCopyToDir.value) {
+    actionError.value = '当前运行环境不支持跨目录复制存档';
+    return;
+  }
 
   copying.value = true;
   actionError.value = null;
@@ -345,24 +356,23 @@ async function onConfirmCopy() {
             ((header.edition === 'xindong' && targetEdition === 'relogic') ||
               (targetEdition === 'xindong' && header.version !== expectedVersion));
           if (needsFullConvert) {
-            try {
-              const rawBytes = await readSaveBytes(entry.path);
-              const file = new File([rawBytes as unknown as BlobPart], outName, {
-                type: 'application/octet-stream',
-              });
-              const parsed = await parseWldFile(file);
-              if (parsed.canEditProperties && isWldConvertibleVersion(parsed.version)) {
-                const { blob } = await buildConvertedWldBlob(
-                  file,
-                  parsed,
-                  targetEdition,
-                  expectedVersion
-                );
-                bytesOverride = new Uint8Array(await blob.arrayBuffer());
-              }
-            } catch {
-              // 回退到签名替换模式
+            const rawBytes = await readSaveBytes(entry.path);
+            const file = new File([rawBytes as unknown as BlobPart], outName, {
+              type: 'application/octet-stream',
+            });
+            const parsed = await parseWldFile(file);
+            if (!parsed.canEditProperties || !isWldConvertibleVersion(parsed.version)) {
+              throw new Error(
+                '该地图处于兼容模式，无法自动转换版本；如需保留原格式复制，请取消勾选自动转换'
+              );
             }
+            const { blob } = await buildConvertedWldBlob(
+              file,
+              parsed,
+              targetEdition,
+              expectedVersion
+            );
+            bytesOverride = new Uint8Array(await blob.arrayBuffer());
           }
           if (
             !bytesOverride &&
@@ -412,19 +422,28 @@ async function onConfirmCopy() {
     });
 
     let copiedMaps = 0;
+    let skippedMaps = 0;
+    let failedMaps = 0;
     if (
       props.kind === 'player' &&
       includeMapFolder.value &&
       mapFiles.value.length > 0
     ) {
       const destBase = playerMapFolderBase(res.name);
+      const existingDestMaps = await listPlayerMapFiles(dest.path, destBase).catch(() => []);
+      const existingMapNames = new Set(existingDestMaps.map((m) => m.name.toLowerCase()));
+
       for (const mf of mapFiles.value) {
+        if (effectiveConflictMode !== 'overwrite' && existingMapNames.has(mf.name.toLowerCase())) {
+          skippedMaps++;
+          continue;
+        }
         try {
           const mapBytes = await readSaveBytes(mf.path);
           await writePlayerMapFile(dest.path, destBase, mf.name, mapBytes);
           copiedMaps++;
         } catch {
-          // 单张小地图复制失败不阻断主流程
+          failedMaps++;
         }
       }
     }
@@ -432,9 +451,17 @@ async function onConfirmCopy() {
     emit('copied');
     emit('close');
 
-    const mapNote = copiedMaps > 0 ? `，附带 ${copiedMaps} 个小地图` : '';
+    const mapParts: string[] = [];
+    if (copiedMaps > 0) mapParts.push(`附带 ${copiedMaps} 个小地图`);
+    if (skippedMaps > 0) mapParts.push(`跳过 ${skippedMaps} 个同名小地图`);
+    if (failedMaps > 0) mapParts.push(`${failedMaps} 个小地图复制失败`);
+    const mapNote = mapParts.length > 0 ? `（${mapParts.join('，')}）` : '';
     const backupNote = res.backupPath ? '（旧档已备份）' : '';
-    showToast(`已复制 ${res.name} 到「${dest.label}」${mapNote}${backupNote}`, 3600);
+    showToast(
+      `已复制 ${res.name} 到「${dest.label}」${mapNote}${backupNote}`,
+      failedMaps > 0 ? 4500 : 3600,
+      failedMaps > 0 ? 'error' : 'info'
+    );
   } catch (err: unknown) {
     actionError.value = err instanceof Error && err.message ? err.message : '复制失败，请确认目标目录权限';
   } finally {
@@ -622,7 +649,7 @@ async function onConfirmCopy() {
         </Button>
         <Button
           size="sm"
-          :disabled="copying || !selectedSource || !entry"
+          :disabled="copying || !selectedSource || !entry || !canCopyToDir"
           class="text-xs bg-[#739CBF] hover:bg-[#5f87a8] text-white"
           @click="onConfirmCopy"
         >

@@ -883,7 +883,8 @@ export function sanitizeHeaderForVersion(
 export function sanitizeChestsForVersion(
   chests: WldChestsSection,
   limits: WldVersionLimits,
-  clearedContainerCoords?: ReadonlySet<string>
+  clearedContainerCoords?: ReadonlySet<string>,
+  targetVersion?: number
 ): {
   chests: WldChestsSection;
   itemsCleared: number;
@@ -893,6 +894,10 @@ export function sanitizeChestsForVersion(
   let itemsCleared = 0;
   let prefixesReset = 0;
   let orphanChestsRemoved = 0;
+  const legacySlotLimit =
+    typeof targetVersion === "number" && targetVersion < 294
+      ? Math.max(0, chests.legacyMaxItems || 40)
+      : null;
 
   const cleanedChests = [];
   for (const chest of chests.chests) {
@@ -931,6 +936,39 @@ export function sanitizeChestsForVersion(
         })
         .filter((ov): ov is NonNullable<typeof ov> => ov !== null);
     }
+
+    if (legacySlotLimit !== null) {
+      const spill: Array<{ stack: number; id: number; prefix: number }> = [];
+      for (let i = legacySlotLimit; i < items.length; i++) {
+        if (items[i].stack > 0 && items[i].id > 0) spill.push(items[i]);
+      }
+      if (overflowItems && overflowItems.length > 0) {
+        for (const ov of overflowItems) {
+          spill.push({ stack: ov.stack, id: ov.id, prefix: ov.prefix });
+        }
+      }
+      const legacyItems = items.slice(0, legacySlotLimit);
+      while (legacyItems.length < legacySlotLimit) {
+        legacyItems.push({ stack: 0, id: 0, prefix: 0 });
+      }
+      for (const sp of spill) {
+        const emptyIdx = legacyItems.findIndex((it) => it.stack <= 0 || it.id <= 0);
+        if (emptyIdx >= 0) {
+          legacyItems[emptyIdx] = sp;
+        } else {
+          itemsCleared++;
+        }
+      }
+      cleanedChests.push({
+        x: chest.x,
+        y: chest.y,
+        name: chest.name,
+        maxItems: legacySlotLimit,
+        items: legacyItems,
+      });
+      continue;
+    }
+
     cleanedChests.push(
       overflowItems && overflowItems.length > 0
         ? { ...chest, items, overflowItems }
