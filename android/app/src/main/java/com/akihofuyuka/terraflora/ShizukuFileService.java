@@ -145,6 +145,10 @@ public class ShizukuFileService extends IShizukuFileService.Stub {
         File src = new File(srcPath);
         File dst = new File(dstPath);
         if (!src.isFile()) return false;
+        File parent = dst.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            return false;
+        }
         try (FileInputStream in = new FileInputStream(src);
              FileOutputStream out = new FileOutputStream(dst, false)) {
             byte[] buf = new byte[32 * 1024];

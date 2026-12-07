@@ -13,6 +13,8 @@ import {
 } from './backups';
 import { getCustomDir, setCustomDir } from './saveStorage';
 import type {
+  CopySaveToDirOptions,
+  CopySaveToDirResult,
   PickedSaveFile,
   PlayerMapFileEntry,
   SaveEntry,
@@ -275,6 +277,7 @@ export const tauriAdapter: SaveStorageAdapter = {
     pickFile: true,
     saveAsDialog: true,
     showInFolder: true,
+    shareFile: false,
   },
 
   async resolveDefaultDirs() {
@@ -557,6 +560,69 @@ export const tauriAdapter: SaveStorageAdapter = {
     }
     await copyFile(entry.path, target);
     return target;
+  },
+
+  async copySaveToDir(entry: SaveEntry, options: CopySaveToDirOptions): Promise<CopySaveToDirResult> {
+    const { copyFile, exists, mkdir, readFile } = await tauriFs();
+    const { join } = await tauriPath();
+    await allowPath(options.targetDir, true);
+    await allowPath(entry.path, false);
+    if (!(await exists(options.targetDir))) {
+      await mkdir(options.targetDir, { recursive: true });
+    }
+
+    const desiredName = ensureSaveExtension(options.fileName || entry.name, entry.kind);
+    const conflictMode = options.conflictMode ?? 'auto-rename';
+    const shouldBackup = options.backup ?? true;
+    const stem = baseOf(desiredName);
+    const ext = extOf(desiredName);
+
+    let finalName = desiredName;
+    let targetPath = await join(options.targetDir, finalName);
+    if (conflictMode !== 'overwrite' && (await exists(targetPath))) {
+      let foundUnique = false;
+      for (let i = 1; i <= 999; i++) {
+        const candidateName = `${stem} (${i})${ext}`;
+        const candidatePath = await join(options.targetDir, candidateName);
+        if (!(await exists(candidatePath))) {
+          finalName = candidateName;
+          targetPath = candidatePath;
+          foundUnique = true;
+          break;
+        }
+      }
+      if (!foundUnique) {
+        throw new Error('同名文件过多，请先清理目录');
+      }
+    }
+
+    await allowPath(targetPath, false);
+    if (options.bytesOverride) {
+      const written = await this.writeSaveBytes(targetPath, options.bytesOverride, {
+        backup: shouldBackup,
+      });
+      return { path: written.path, name: finalName, backupPath: written.backupPath };
+    }
+
+    if (options.patchMagic && typeof options.magicOffset === 'number' && options.magicOffset >= 0) {
+      const raw = await readFile(entry.path);
+      const patched = new Uint8Array(raw);
+      const magicBytes = new TextEncoder().encode(options.patchMagic);
+      if (options.magicOffset + magicBytes.length <= patched.length) {
+        patched.set(magicBytes, options.magicOffset);
+      }
+      const written = await this.writeSaveBytes(targetPath, patched, { backup: shouldBackup });
+      return { path: written.path, name: finalName, backupPath: written.backupPath };
+    }
+
+    if (await exists(targetPath)) {
+      const raw = await readFile(entry.path);
+      const written = await this.writeSaveBytes(targetPath, raw, { backup: shouldBackup });
+      return { path: written.path, name: finalName, backupPath: written.backupPath };
+    }
+
+    await copyFile(entry.path, targetPath);
+    return { path: targetPath, name: finalName, backupPath: null };
   },
 
   async backupSave(entry) {
