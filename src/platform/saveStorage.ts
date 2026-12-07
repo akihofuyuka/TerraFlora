@@ -52,6 +52,8 @@ import { webAdapter } from './webAdapter';
 
 export type {
   BackupSource,
+  CopySaveToDirOptions,
+  CopySaveToDirResult,
   PickedSaveFile,
   PlayerMapFileEntry,
   PlatformKind,

@@ -13,6 +13,7 @@ export const webAdapter: SaveStorageAdapter = {
     pickFile: false,
     saveAsDialog: false,
     showInFolder: false,
+    shareFile: false,
   },
 
   async resolveDefaultDirs() {

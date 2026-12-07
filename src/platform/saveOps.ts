@@ -1,4 +1,11 @@
-import { getStorageAdapter, type SaveBackupEntry, type SaveEntry, type WriteSaveResult } from './saveStorage';
+import {
+  getStorageAdapter,
+  type CopySaveToDirOptions,
+  type CopySaveToDirResult,
+  type SaveBackupEntry,
+  type SaveEntry,
+  type WriteSaveResult,
+} from './saveStorage';
 
 export async function renameSave(entry: SaveEntry, newBase: string): Promise<string> {
   return getStorageAdapter().renameSave(entry, newBase);
@@ -6,6 +13,29 @@ export async function renameSave(entry: SaveEntry, newBase: string): Promise<str
 
 export async function copySave(entry: SaveEntry): Promise<string> {
   return getStorageAdapter().copySave(entry);
+}
+
+export async function copySaveToDir(
+  entry: SaveEntry,
+  options: CopySaveToDirOptions
+): Promise<CopySaveToDirResult> {
+  const adapter = getStorageAdapter();
+  if (!adapter.copySaveToDir) {
+    throw new Error('当前环境不支持跨目录复制存档');
+  }
+  return adapter.copySaveToDir(entry, options);
+}
+
+export async function shareSaveFile(
+  path: string,
+  fileName: string,
+  title?: string
+): Promise<boolean> {
+  const adapter = getStorageAdapter();
+  if (adapter.shareSaveFile) {
+    return adapter.shareSaveFile(path, fileName, title);
+  }
+  return false;
 }
 
 export async function backupSave(entry: SaveEntry): Promise<string> {

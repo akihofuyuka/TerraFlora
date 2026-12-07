@@ -374,4 +374,45 @@ describe("wld cross-version converter (1.4.4.9 <-> 1.4.6.1)", () => {
     expect(chestClean.orphanChestsRemoved).toBe(1);
     expect(chestClean.chests.chests.map((c) => c.name)).toEqual(["合法箱"]);
   });
+
+  it("migrates chest overflowItems into legacy slots when downgrading below v294 and counts unplaceable overflow", () => {
+    const fullItems = Array.from({ length: 40 }, () => ({ stack: 1, id: 1, prefix: 0 }));
+    const partialItems = [
+      { stack: 1, id: 75, prefix: 0 },
+      ...Array.from({ length: 39 }, () => ({ stack: 0, id: 0, prefix: 0 })),
+    ];
+    const res = sanitizeChestsForVersion(
+      {
+        legacyMaxItems: 40,
+        chests: [
+          {
+            x: 10,
+            y: 20,
+            name: "HasRoom",
+            maxItems: 32767,
+            items: partialItems,
+            overflowItems: [{ slot: 5000, stack: 5, id: 29, prefix: 0 }],
+          },
+          {
+            x: 12,
+            y: 20,
+            name: "FullChest",
+            maxItems: 32767,
+            items: fullItems,
+            overflowItems: [{ slot: 5001, stack: 2, id: 29, prefix: 0 }],
+          },
+        ],
+      },
+      getWldVersionLimits(279, "xindong"),
+      undefined,
+      279
+    );
+
+    expect(res.chests.chests[0].maxItems).toBe(40);
+    expect(res.chests.chests[0].overflowItems).toBeUndefined();
+    expect(res.chests.chests[0].items[1]).toEqual({ stack: 5, id: 29, prefix: 0 });
+    expect(res.chests.chests[1].maxItems).toBe(40);
+    expect(res.chests.chests[1].overflowItems).toBeUndefined();
+    expect(res.itemsCleared).toBe(1);
+  });
 });

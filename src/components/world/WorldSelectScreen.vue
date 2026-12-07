@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppModal from '@/components/ui/AppModal.vue';
 import SaveBackupModal from '@/components/SaveBackupModal.vue';
+import SaveCopyModal from '@/components/SaveCopyModal.vue';
 import SaveSourceBar from '@/components/SaveSourceBar.vue';
 import SaveContextMenu from '@/components/player/SaveContextMenu.vue';
 import WorldCard from './WorldCard.vue';
@@ -31,11 +32,11 @@ import { loadWorldLibrarySummaries, type WorldLibrarySummary } from '@/platform/
 import { readFavorites, removeFavorite, renameFavorite, toggleFavorite } from '@/platform/favorites';
 import {
   backupSave,
-  copySave,
   deletePath,
   deleteSave,
   renameSave,
   restoreBackup,
+  shareSaveFile,
   showInFolder,
 } from '@/platform/saveOps';
 
@@ -55,7 +56,7 @@ const fileInput = ref<HTMLInputElement | null>(null);
 const adapter = getStorageAdapter();
 const isAndroid = adapter.kind === 'android';
 
-const menu = ref<{ open: boolean; x: number; y: number; target: WorldLibrarySummary | null }>({
+const menu = ref<{ open: boolean; x: number; y: number; target: TaggedWorldSummary | null }>({
   open: false,
   x: 0,
   y: 0,
@@ -64,6 +65,8 @@ const menu = ref<{ open: boolean; x: number; y: number; target: WorldLibrarySumm
 const renameOpen = ref(false);
 const renameValue = ref('');
 const renameTarget = ref<WorldLibrarySummary | null>(null);
+const copyOpen = ref(false);
+const copyTarget = ref<TaggedWorldSummary | null>(null);
 const deleteOpen = ref(false);
 const deleteTarget = ref<WorldLibrarySummary | null>(null);
 const backupOpen = ref(false);
@@ -323,7 +326,7 @@ function onFileSelected(e: Event) {
   input.value = '';
 }
 
-function openMenu(target: WorldLibrarySummary, pos: { x: number; y: number }) {
+function openMenu(target: TaggedWorldSummary, pos: { x: number; y: number }) {
   menu.value = { open: true, x: pos.x, y: pos.y, target };
 }
 
@@ -354,14 +357,26 @@ async function confirmRename() {
   }
 }
 
-async function onCopy() {
+function openCopy() {
   const target = menu.value.target;
   if (!target?.item.primary) return;
+  copyTarget.value = target;
+  copyOpen.value = true;
+}
+
+async function onShare() {
+  const target = menu.value.target;
+  if (!target) return;
+  const path = target.item.primary?.path ?? target.previewPath;
+  const fileName = target.item.primary?.name ?? target.previewName;
+  if (!path) return;
   try {
-    await copySave(target.item.primary);
-    await load({ force: true });
+    const shared = await shareSaveFile(path, fileName, `分享地图存档 ${displayOf(target)}`);
+    if (!shared) {
+      showToast('当前环境不支持系统分享');
+    }
   } catch (err: any) {
-    showToast(`复制失败：${err?.message || '未知错误'}`);
+    showToast(`分享失败：${err?.message || '未知错误'}`);
   }
 }
 
@@ -602,16 +617,31 @@ onUnmounted(() => {
       :y="menu.y"
       :title="menu.target ? displayOf(menu.target) : undefined"
       :show-in-folder="adapter.capabilities.showInFolder"
+      :share-file="adapter.capabilities.shareFile"
       :backup-count="menu.target?.item.backups.length ?? 0"
       :is-orphan="Boolean(menu.target?.item.isOrphan)"
       @rename="openRename"
-      @copy="onCopy"
+      @copy="openCopy"
+      @share="onShare"
       @backup="onBackup"
       @backups="menu.target && openBackupsModal(menu.target)"
       @restore="onQuickRestore(menu.target)"
       @reveal="onReveal"
       @delete="openDelete"
       @close="menu.open = false"
+    />
+
+    <SaveCopyModal
+      :open="copyOpen"
+      kind="world"
+      :entry="copyTarget?.item.primary ?? null"
+      :display-name="copyTarget ? displayOf(copyTarget) : ''"
+      :source-id="copyTarget?.sourceId"
+      :sources="sources"
+      :source-edition="copyTarget?.header?.edition"
+      :source-version="copyTarget?.header?.version"
+      @close="copyOpen = false"
+      @copied="load({ force: true })"
     />
 
     <SaveBackupModal

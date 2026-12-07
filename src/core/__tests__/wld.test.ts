@@ -18,6 +18,10 @@ import {
   type WldWorldProperties,
 } from "../wld";
 import {
+  inspectOversizedChests,
+  parseBestiarySection,
+  parseChestsSection,
+  repairOversizedChests,
   serializeBestiarySection,
   serializeChestsSection,
   serializeNpcsSection,
@@ -93,6 +97,7 @@ function buildFullMockWld(opts: {
   hardMode?: boolean;
   creativePowers?: WldCreativePowerEntry[];
   unknownHeaderTail?: Uint8Array;
+  overrideProps?: Partial<WldWorldProperties>;
 }): {
   bytes: Uint8Array;
   middlePayload: Uint8Array;
@@ -287,6 +292,9 @@ function buildFullMockWld(opts: {
     unknownHeaderTail: opts.unknownHeaderTail ?? new Uint8Array(0),
   };
 
+  if (opts.overrideProps) {
+    Object.assign(props, opts.overrideProps);
+  }
   const headerFlagsBytes = serializeHeaderFlagsSection(props, version);
   const rawTileFrameImportant = new Uint8Array([0x02, 0x00, 0xaa, 0x55]);
   const sectionCount = version >= 220 ? 11 : 10;
@@ -693,5 +701,157 @@ describe("wld header parser & signature patcher", () => {
     // S1 物块区与 S5..S7 保持 100% 字节完全一致
     expect(editedBytes.subarray(reparsed.sectionPointers[1], reparsed.sectionPointers[2])).toEqual(s1Tiles);
     expect(editedBytes.subarray(reparsed.sectionPointers[5], reparsed.sectionPointers[8])).toEqual(s5to7);
+  });
+
+  it("parses empty/custom worlds with negative signed Int32 header coords (e.g. dungeonX/Y = -1) without falling back to compat mode", async () => {
+    const { bytes } = buildFullMockWld({
+      version: 326,
+      edition: "xindong",
+      worldName: "空地图中世界",
+      overrideProps: {
+        dungeonX: -1,
+        dungeonY: -1,
+        rainTime: -60,
+        cultistDelay: -1,
+        lanternNightCooldown: -1,
+      },
+    });
+    const blob = new Blob([bytes.slice().buffer], { type: "application/octet-stream" });
+    const parsed = await parseWldFile(blob, "空地图中世界.wld");
+
+    expect(parsed.canEditProperties).toBe(true);
+    expect(parsed.editDisabledReason).toBeNull();
+    expect(parsed.footerVerified).toBe(true);
+    expect(parsed.props!.dungeonX).toBe(-1);
+    expect(parsed.props!.dungeonY).toBe(-1);
+    expect(parsed.props!.rainTime).toBe(-60);
+    expect(parsed.props!.cultistDelay).toBe(-1);
+    expect(parsed.props!.lanternNightCooldown).toBe(-1);
+
+    const editedBlob = buildEditedWldBlob(blob, parsed, "xindong");
+    const editedBytes = new Uint8Array(await editedBlob.arrayBuffer());
+    expect(editedBytes).toEqual(bytes);
+  });
+
+  it("round-trips unusual header enums, out-of-range creative floats, zero-slot/zero-id chests, and negative bestiary counts", async () => {
+    const { bytes } = buildFullMockWld({
+      version: 329,
+      edition: "relogic",
+      worldName: "EdgeCases",
+      overrideProps: {
+        gameMode: 9,
+        moonPhase: -2,
+      },
+      creativePowers: [
+        { id: CREATIVE_POWER_IDS.time_setspeed, kind: "float", value: 1.5 },
+        { id: CREATIVE_POWER_IDS.setspawnrate, kind: "float", value: -0.25 },
+      ],
+    });
+    const parsedHeaderWorld = await parseWldFile(new Blob([bytes.slice().buffer]), "edge.wld");
+    expect(parsedHeaderWorld.canEditProperties).toBe(true);
+    expect(parsedHeaderWorld.props!.gameMode).toBe(9);
+    expect(parsedHeaderWorld.props!.moonPhase).toBe(-2);
+    expect(parsedHeaderWorld.hasCreativePowers).toBe(true);
+    expect(getCreativePowerFloat(parsedHeaderWorld.creativePowers, CREATIVE_POWER_IDS.time_setspeed)).toBe(1.5);
+    expect(getCreativePowerFloat(parsedHeaderWorld.creativePowers, CREATIVE_POWER_IDS.setspawnrate)).toBe(-0.25);
+
+    // 使用独立构造的原始二进制夹具验证：避免序列化器回归钳制时自证通过
+    const legacyFixtureW = new BinaryWriter();
+    legacyFixtureW.writeInt16(0); // totalChests = 0
+    legacyFixtureW.writeInt16(0); // legacyMaxItems = 0
+    const legacyFixture = legacyFixtureW.toUint8Array();
+    const parsedLegacy = parseChestsSection(legacyFixture, 279);
+    expect(parsedLegacy.legacyMaxItems).toBe(0);
+    expect(serializeChestsSection(parsedLegacy, 279)).toEqual(legacyFixture);
+
+    const unusualFixtureW = new BinaryWriter();
+    unusualFixtureW.writeInt16(2); // 2 chests
+    // Chest 0: maxItems = 0
+    unusualFixtureW.writeInt32(10);
+    unusualFixtureW.writeInt32(20);
+    unusualFixtureW.writeString("ZeroCap");
+    unusualFixtureW.writeInt32(0);
+    // Chest 1: slot 0 has stack=1, id=0, prefix=0; slot 1 empty
+    unusualFixtureW.writeInt32(12);
+    unusualFixtureW.writeInt32(20);
+    unusualFixtureW.writeString("ZeroIdSlot");
+    unusualFixtureW.writeInt32(2);
+    unusualFixtureW.writeInt16(1);
+    unusualFixtureW.writeInt32(0);
+    unusualFixtureW.writeUInt8(0);
+    unusualFixtureW.writeInt16(0);
+    const unusualFixture = unusualFixtureW.toUint8Array();
+    const parsedUnusual = parseChestsSection(unusualFixture, 329);
+    expect(parsedUnusual.chests[0].maxItems).toBe(0);
+    expect(parsedUnusual.chests[1].items[0]).toEqual({ stack: 1, id: 0, prefix: 0 });
+    expect(serializeChestsSection(parsedUnusual, 329)).toEqual(unusualFixture);
+
+    const bestiaryFixtureW = new BinaryWriter();
+    bestiaryFixtureW.writeInt32(1);
+    bestiaryFixtureW.writeString("GreenSlime");
+    bestiaryFixtureW.writeInt32(-5);
+    bestiaryFixtureW.writeInt32(0);
+    bestiaryFixtureW.writeInt32(0);
+    const bestiaryFixture = bestiaryFixtureW.toUint8Array();
+    const parsedBestiary = parseBestiarySection(bestiaryFixture);
+    expect(parsedBestiary.kills).toEqual([{ key: "GreenSlime", count: -5 }]);
+    expect(serializeBestiarySection(parsedBestiary)).toEqual(bestiaryFixture);
+  });
+
+  it("handles SyncChestSizeExploit (maxItems = 32767) sparsely without OOM and repairs back to 40 slots losslessly", () => {
+    const exploited: WldChestsSection = {
+      legacyMaxItems: 40,
+      chests: [
+        {
+          x: 100,
+          y: 200,
+          name: "ExploitedChest",
+          maxItems: 32767,
+          items: [
+            { stack: 1, id: 4956, prefix: 81 },
+            ...Array.from({ length: 39 }, () => ({ stack: 0, id: 0, prefix: 0 })),
+          ],
+          overflowItems: [{ slot: 12000, stack: 99, id: 75, prefix: 0 }],
+        },
+        {
+          x: 104,
+          y: 200,
+          name: "NormalChest",
+          maxItems: 40,
+          items: Array.from({ length: 40 }, () => ({ stack: 0, id: 0, prefix: 0 })),
+        },
+      ],
+    };
+
+    const rawBytes = serializeChestsSection(exploited, 329);
+    const parsed = parseChestsSection(rawBytes, 329);
+
+    // 稀疏解析：超大箱子内存中仅保留前 40 格 + 溢出物品，避免 32767 对象分配
+    expect(parsed.chests[0].maxItems).toBe(32767);
+    expect(parsed.chests[0].items).toHaveLength(40);
+    expect(parsed.chests[0].overflowItems).toEqual([{ slot: 12000, stack: 99, id: 75, prefix: 0 }]);
+    // 原样回写校验 100% 字节一致
+    expect(serializeChestsSection(parsed, 329)).toEqual(rawBytes);
+
+    const report = inspectOversizedChests(parsed, 329);
+    expect(report).toEqual({
+      affectedCount: 1,
+      maxSlots: 32767,
+      reclaimableBytes: (32767 - 40) * 2,
+    });
+
+    const repair = repairOversizedChests(parsed, 329);
+    expect(repair.repairedCount).toBe(1);
+    expect(repair.rescuedItems).toBe(1);
+    expect(repair.droppedItems).toBe(0);
+    expect(parsed.chests[0].maxItems).toBe(40);
+    expect(parsed.chests[0].overflowItems).toBeUndefined();
+    expect(parsed.chests[0].items[0]).toEqual({ stack: 1, id: 4956, prefix: 81 });
+    expect(parsed.chests[0].items[1]).toEqual({ stack: 99, id: 75, prefix: 0 });
+    expect(inspectOversizedChests(parsed, 329)).toBeNull();
+
+    const repairedBytes = serializeChestsSection(parsed, 329);
+    expect(repairedBytes.length).toBeLessThan(rawBytes.length - 60000);
+    expect(serializeChestsSection(parseChestsSection(repairedBytes, 329), 329)).toEqual(repairedBytes);
   });
 });

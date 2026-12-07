@@ -15,6 +15,8 @@ import {
 } from './backups';
 import { getCustomDir, setCustomDir, splitSaveDir } from './saveStorage';
 import type {
+  CopySaveToDirOptions,
+  CopySaveToDirResult,
   PlayerMapFileEntry,
   SaveEntry,
   SaveKind,
@@ -124,6 +126,22 @@ interface SaveStoragePlugin {
   }): Promise<{ cancelled: boolean; uri?: string; name?: string }>;
   copyText(options: { text: string; label?: string }): Promise<{ copied: boolean }>;
   shareText(options: { text: string; title?: string }): Promise<{ shared: boolean }>;
+  shareFile(options: {
+    uri: string;
+    fileName?: string;
+    mimeType?: string;
+    title?: string;
+  }): Promise<{ shared: boolean }>;
+  copySaveToDir(options: {
+    sourceUri: string;
+    treeUri: string;
+    fileName: string;
+    conflictMode?: 'auto-rename' | 'overwrite';
+    backup?: boolean;
+    patchMagic?: 'relogic' | 'xindong';
+    magicOffset?: number;
+    base64Override?: string;
+  }): Promise<{ path: string; name: string; backupPath?: string }>;
   saveExportFile(options: {
     fileName: string;
     mimeType: string;
@@ -626,6 +644,7 @@ export const androidAdapter: SaveStorageAdapter = {
     pickFile: true,
     saveAsDialog: true,
     showInFolder: false,
+    shareFile: true,
   },
 
   async resolveDefaultDirs() {
@@ -876,6 +895,40 @@ export const androidAdapter: SaveStorageAdapter = {
     const created = await SaveStorage.upsertChildInTree({ treeUri, fileName: targetName, base64 });
     uriMeta.set(created.uri, { treeUri, name: created.name || targetName, kind: entry.kind });
     return created.uri;
+  },
+
+  async copySaveToDir(entry: SaveEntry, options: CopySaveToDirOptions): Promise<CopySaveToDirResult> {
+    const safeName = ensureSaveExtension(options.fileName || entry.name, entry.kind);
+    const res = await SaveStorage.copySaveToDir({
+      sourceUri: entry.path,
+      treeUri: options.targetDir,
+      fileName: safeName,
+      conflictMode: options.conflictMode ?? 'auto-rename',
+      backup: options.backup ?? true,
+      patchMagic: options.patchMagic,
+      magicOffset: options.magicOffset,
+      base64Override: options.bytesOverride ? uint8ToBase64(options.bytesOverride) : undefined,
+    });
+    uriMeta.set(res.path, {
+      treeUri: options.targetDir,
+      name: res.name || safeName,
+      kind: entry.kind,
+    });
+    return {
+      path: res.path,
+      name: res.name || safeName,
+      backupPath: res.backupPath ?? null,
+    };
+  },
+
+  async shareSaveFile(path: string, fileName: string, title?: string): Promise<boolean> {
+    const res = await SaveStorage.shareFile({
+      uri: path,
+      fileName,
+      mimeType: 'application/octet-stream',
+      title,
+    });
+    return Boolean(res?.shared);
   },
 
   async backupSave(entry) {

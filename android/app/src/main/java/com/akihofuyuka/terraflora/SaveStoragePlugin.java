@@ -70,7 +70,10 @@ public class SaveStoragePlugin extends Plugin {
     private static final int INCOMING_HEAD_BYTES = 64 * 1024;
     private static final long INCOMING_CLEANUP_MS = 60 * 60 * 1000L;
     private static final String INCOMING_SUBDIR = "incoming";
+    private static final long SHARE_CLEANUP_MS = 24 * 60 * 60 * 1000L;
+    private static final String SHARE_SUBDIR = "shared_saves";
     private static final Object INCOMING_LOCK = new Object();
+    private static final Object COPY_LOCK = new Object();
     private static volatile IncomingStage activeIncoming;
     private static final Map<String, IncomingStage> stagedIncomingMap = new ConcurrentHashMap<>();
     private static final AtomicBoolean updateDownloadRunning = new AtomicBoolean(false);
@@ -130,6 +133,10 @@ public class SaveStoragePlugin extends Plugin {
         if (!listenerRegistered) {
             Shizuku.addRequestPermissionResultListener(shizukuPermListener);
             listenerRegistered = true;
+        }
+        Context ctx = getContext();
+        if (ctx != null) {
+            cleanupOldShareFiles(new File(ctx.getCacheDir(), SHARE_SUBDIR));
         }
     }
 
@@ -1066,6 +1073,81 @@ public class SaveStoragePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void shareFile(PluginCall call) {
+        String uriStr = call.getString("uri");
+        if (uriStr == null || uriStr.isEmpty()) {
+            call.reject("缺少分享文件路径");
+            return;
+        }
+        String rawFileName = call.getString("fileName");
+        String mimeType = call.getString("mimeType", "application/octet-stream");
+        String safeMime = (mimeType != null && !mimeType.trim().isEmpty())
+            ? mimeType.trim()
+            : "application/octet-stream";
+        String title = call.getString("title");
+
+        Thread worker = new Thread(() -> {
+            File slotDir = null;
+            try {
+                Context ctx = getContext();
+                String inferredName = rawFileName;
+                if (inferredName == null || inferredName.trim().isEmpty()) {
+                    if (isFsPath(uriStr)) {
+                        int slash = uriStr.lastIndexOf('/');
+                        inferredName = slash >= 0 ? uriStr.substring(slash + 1) : uriStr;
+                    } else {
+                        inferredName = queryDisplayNameFromResolver(ctx.getContentResolver(), Uri.parse(uriStr));
+                    }
+                }
+                String safeFileName = sanitizeExportFileName(inferredName);
+                String safeTitle = (title != null && !title.trim().isEmpty())
+                    ? title.trim()
+                    : ("分享 " + safeFileName);
+
+                File shareRoot = new File(ctx.getCacheDir(), SHARE_SUBDIR);
+                slotDir = new File(shareRoot, UUID.randomUUID().toString().replace("-", "").substring(0, 12));
+                if (!slotDir.exists() && !slotDir.mkdirs()) {
+                    throw new IllegalStateException("无法创建分享缓存目录");
+                }
+                File tempFile = new File(slotDir, safeFileName);
+                streamSourceToLocalFile(uriStr, tempFile);
+
+                Uri shareUri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", tempFile);
+                File finalSlotDir = slotDir;
+                mainHandler.post(() -> {
+                    try {
+                        Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                        sendIntent.setType(safeMime);
+                        sendIntent.putExtra(Intent.EXTRA_STREAM, shareUri);
+                        sendIntent.putExtra(Intent.EXTRA_SUBJECT, safeFileName);
+                        sendIntent.setClipData(ClipData.newRawUri(safeFileName, shareUri));
+                        sendIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+                        Intent chooser = Intent.createChooser(sendIntent, safeTitle);
+                        chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        Activity activity = getActivity();
+                        if (activity != null) {
+                            activity.startActivity(chooser);
+                        } else {
+                            chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            ctx.startActivity(chooser);
+                        }
+                        call.resolve(new JSObject().put("shared", true));
+                    } catch (Exception e) {
+                        deleteDirQuietly(finalSlotDir);
+                        call.reject("拉起系统分享失败: " + e.getMessage(), e);
+                    }
+                });
+            } catch (Exception e) {
+                deleteDirQuietly(slotDir);
+                call.reject("准备分享文件失败: " + e.getMessage(), e);
+            }
+        }, "terraflora-share-file");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    @PluginMethod
     public void exitApp(PluginCall call) {
         mainHandler.post(() -> {
             Activity activity = getActivity();
@@ -1333,6 +1415,156 @@ public class SaveStoragePlugin extends Plugin {
                 call.reject("导入存档失败: " + e.getMessage(), e);
             }
         }, "terraflora-import-incoming");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    @PluginMethod
+    public void copySaveToDir(PluginCall call) {
+        String sourceUriStr = call.getString("sourceUri");
+        String treeUriStr = call.getString("treeUri");
+        String rawFileName = call.getString("fileName");
+        String conflictMode = call.getString("conflictMode", "auto-rename");
+        boolean backup = Boolean.TRUE.equals(call.getBoolean("backup", true));
+        String patchMagic = call.getString("patchMagic");
+        Integer magicOffsetObj = call.getInt("magicOffset");
+        String base64Override = call.getString("base64Override");
+
+        if (treeUriStr == null || treeUriStr.isEmpty() || rawFileName == null || rawFileName.isEmpty()) {
+            call.reject("缺少复制目标参数");
+            return;
+        }
+        boolean hasOverride = base64Override != null && !base64Override.isEmpty();
+        if (!hasOverride && (sourceUriStr == null || sourceUriStr.isEmpty())) {
+            call.reject("缺少源存档路径");
+            return;
+        }
+        if (isFsPath(treeUriStr) && !isSafeFsPath(treeUriStr)) {
+            call.reject("非法的目标目录路径");
+            return;
+        }
+        if (!hasOverride && isFsPath(sourceUriStr) && !isSafeFsPath(sourceUriStr)) {
+            call.reject("非法的源存档路径");
+            return;
+        }
+
+        final String baseName = sanitizeIncomingFileName(rawFileName);
+        final byte[] magicBytes;
+        final int magicOffset = magicOffsetObj != null ? magicOffsetObj : -1;
+        if ("relogic".equals(patchMagic) || "xindong".equals(patchMagic)) {
+            magicBytes = patchMagic.getBytes(StandardCharsets.US_ASCII);
+        } else {
+            magicBytes = null;
+        }
+
+        Thread worker = new Thread(() -> {
+            File stagedTemp = null;
+            try {
+                byte[] overrideBytes = hasOverride
+                    ? Base64.decode(base64Override, Base64.DEFAULT)
+                    : null;
+
+                // 预先把源文件流式暂存到本地缓存（SAF 写入或需要改签名时，避免在读取失败前损坏目标）
+                boolean needsLocalStage = overrideBytes == null
+                    && (!isFsPath(treeUriStr) || !isFsPath(sourceUriStr) || magicBytes != null);
+                if (needsLocalStage) {
+                    File copyTmpDir = new File(getContext().getCacheDir(), "copy_tmp");
+                    copyTmpDir.mkdirs();
+                    stagedTemp = new File(copyTmpDir, UUID.randomUUID().toString().replace("-", "") + ".tmp");
+                    streamSourceToLocalFile(sourceUriStr, stagedTemp);
+                }
+
+                synchronized (COPY_LOCK) {
+                    if (isFsPath(treeUriStr)) {
+                        IShizukuFileService svc = requireShizukuService();
+                        String baseDir = normalizeFsDir(treeUriStr);
+                        String resolvedName = resolveUniqueFsName(svc, baseDir, baseName, conflictMode);
+                        String targetPath = baseDir + "/" + resolvedName;
+                        String backupPath;
+                        if (overrideBytes != null) {
+                            backupPath = writeShizukuAtomic(svc, targetPath, overrideBytes, backup);
+                        } else if (stagedTemp == null) {
+                            backupPath = copyShizukuAtomic(svc, sourceUriStr, targetPath, backup);
+                        } else {
+                            backupPath = streamFileToShizukuAtomic(svc, stagedTemp, targetPath, backup, magicBytes, magicOffset);
+                        }
+                        JSObject out = new JSObject().put("path", targetPath).put("name", resolvedName);
+                        if (backupPath != null) out.put("backupPath", backupPath);
+                        call.resolve(out);
+                        return;
+                    }
+
+                    DocumentFile tree = DocumentFile.fromTreeUri(getContext(), Uri.parse(treeUriStr));
+                    if (tree == null || !tree.exists() || !tree.canWrite()) {
+                        call.reject("当前目录没有写入权限");
+                        return;
+                    }
+                    String resolvedName = resolveUniqueSafName(tree, baseName, conflictMode);
+                    DocumentFile existing = tree.findFile(resolvedName);
+                    DocumentFile backupDoc = null;
+                    String backupPath = null;
+                    if (existing != null && existing.exists() && "overwrite".equals(conflictMode) && backup) {
+                        String backupName = autoBackupFileName(resolvedName);
+                        backupDoc = tree.findFile(backupName);
+                        if (backupDoc == null || !backupDoc.exists()) {
+                            backupDoc = tree.createFile("application/octet-stream", backupName);
+                        }
+                        if (backupDoc == null) {
+                            call.reject("无法在目录内创建覆盖前备份，已取消覆盖");
+                            return;
+                        }
+                        copyUriToUri(existing.getUri(), backupDoc.getUri());
+                        backupPath = backupDoc.getUri().toString();
+                    }
+
+                    boolean createdNewTarget = false;
+                    DocumentFile target;
+                    if (existing != null && existing.exists()) {
+                        target = existing;
+                    } else {
+                        target = tree.createFile("application/octet-stream", resolvedName);
+                        createdNewTarget = target != null;
+                    }
+                    if (target == null) {
+                        call.reject("无法在目录内创建文件: " + resolvedName);
+                        return;
+                    }
+
+                    try {
+                        if (overrideBytes != null) {
+                            writeUriBytes(target.getUri(), overrideBytes);
+                        } else {
+                            streamFileToUri(stagedTemp, target.getUri(), magicBytes, magicOffset);
+                        }
+                    } catch (Exception writeErr) {
+                        if (createdNewTarget) {
+                            try {
+                                target.delete();
+                            } catch (Exception ignored) {
+                            }
+                        } else if (backupDoc != null) {
+                            try {
+                                copyUriToUri(backupDoc.getUri(), target.getUri());
+                            } catch (Exception ignored) {
+                            }
+                        }
+                        throw writeErr;
+                    }
+
+                    JSObject out = new JSObject()
+                        .put("path", target.getUri().toString())
+                        .put("name", target.getName() != null ? target.getName() : resolvedName);
+                    if (backupPath != null) out.put("backupPath", backupPath);
+                    call.resolve(out);
+                }
+            } catch (OutOfMemoryError oom) {
+                call.reject("存档体积过大导致内存不足，无法完成带转换复制", new RuntimeException(oom));
+            } catch (Exception e) {
+                call.reject("复制存档失败: " + e.getMessage(), e);
+            } finally {
+                deleteFileQuietly(stagedTemp);
+            }
+        }, "terraflora-copy-save");
         worker.setDaemon(true);
         worker.start();
     }
@@ -1641,6 +1873,119 @@ public class SaveStoragePlugin extends Plugin {
         }
     }
 
+    private static void deleteDirQuietly(File file) {
+        if (file == null || !file.exists()) return;
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    deleteDirQuietly(child);
+                }
+            }
+        }
+        file.delete();
+    }
+
+    private void cleanupOldShareFiles(File shareRoot) {
+        if (shareRoot == null || !shareRoot.exists()) return;
+        File[] children = shareRoot.listFiles();
+        if (children == null) return;
+        long cutoff = System.currentTimeMillis() - SHARE_CLEANUP_MS;
+        for (File child : children) {
+            if (child.lastModified() < cutoff) {
+                deleteDirQuietly(child);
+            }
+        }
+    }
+
+    private void streamSourceToLocalFile(String sourceUriStr, File destFile) throws Exception {
+        if (isFsPath(sourceUriStr)) {
+            IShizukuFileService svc = requireShizukuService();
+            try (FileOutputStream out = new FileOutputStream(destFile)) {
+                long offset = 0L;
+                while (true) {
+                    byte[] chunk = svc.readChunk(sourceUriStr, offset, SHIZUKU_CHUNK_SIZE);
+                    if (chunk == null) {
+                        throw new IllegalStateException("无法读取文件: " + sourceUriStr);
+                    }
+                    if (chunk.length == 0) break;
+                    out.write(chunk);
+                    offset += chunk.length;
+                    if (chunk.length < SHIZUKU_CHUNK_SIZE) break;
+                }
+                out.flush();
+            }
+            return;
+        }
+        ContentResolver resolver = getContext().getContentResolver();
+        try (InputStream in = resolver.openInputStream(Uri.parse(sourceUriStr));
+             FileOutputStream out = new FileOutputStream(destFile)) {
+            if (in == null) {
+                throw new IllegalStateException("无法打开源文件流");
+            }
+            byte[] buf = new byte[IO_BUFFER_SIZE];
+            int n;
+            while ((n = in.read(buf)) >= 0) {
+                if (n > 0) out.write(buf, 0, n);
+            }
+            out.flush();
+        }
+    }
+
+    private static boolean isSafeFsPath(String path) {
+        if (path == null || !path.startsWith("/") || path.indexOf('\0') >= 0) return false;
+        String[] segments = path.split("/");
+        for (String seg : segments) {
+            if ("..".equals(seg)) return false;
+        }
+        return true;
+    }
+
+    private static String normalizeFsDir(String path) {
+        String normalized = path.replaceAll("/+", "/").replaceAll("/+$", "");
+        return normalized.isEmpty() ? "/" : normalized;
+    }
+
+    private static String autoBackupFileName(String fileName) {
+        String candidate = autoBackupPathForFs(fileName);
+        return candidate != null ? candidate : (fileName + ".terraflora.bak");
+    }
+
+    private static String copyShizukuAtomic(
+        IShizukuFileService svc,
+        String sourcePath,
+        String targetPath,
+        boolean shouldBackup
+    ) throws Exception {
+        String tmpPath = targetPath + TMP_SUFFIX + "." + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String backupPath = null;
+        try {
+            svc.deleteFile(tmpPath);
+            if (!svc.copyFile(sourcePath, tmpPath)) {
+                throw new IllegalStateException("复制临时文件失败");
+            }
+            if (shouldBackup && svc.exists(targetPath)) {
+                String candidate = autoBackupFileName(targetPath);
+                svc.deleteFile(candidate);
+                if (!svc.copyFile(targetPath, candidate)) {
+                    throw new IllegalStateException("创建自动备份失败");
+                }
+                backupPath = candidate;
+            }
+            if (!svc.renameTo(tmpPath, targetPath)) {
+                throw new IllegalStateException("写入目标文件失败");
+            }
+            return backupPath;
+        } catch (Exception e) {
+            try {
+                svc.deleteFile(tmpPath);
+            } catch (Exception ignored) {
+                // 忽略临时文件清理失败
+            }
+            throw e;
+        }
+    }
+
     private static String[] splitFileNameAndExt(String fileName) {
         int dot = fileName.lastIndexOf('.');
         if (dot > 0 && dot < fileName.length() - 1) {
@@ -1703,7 +2048,7 @@ public class SaveStoragePlugin extends Plugin {
         byte[] magicBytes,
         int magicOffset
     ) throws Exception {
-        String tmpPath = targetPath + TMP_SUFFIX;
+        String tmpPath = targetPath + TMP_SUFFIX + "." + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
         String backupPath = null;
         try {
             svc.deleteFile(tmpPath);

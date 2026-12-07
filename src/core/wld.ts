@@ -16,11 +16,20 @@ import {
   serializeSignsSection,
 } from "./wldSections";
 
+export {
+  STANDARD_CHEST_SLOTS,
+  inspectOversizedChests,
+  repairOversizedChests,
+} from "./wldSections";
+
 export type {
+  OversizedChestsReport,
+  RepairOversizedChestsResult,
   WldBestiary,
   WldBestiaryKill,
   WldChest,
   WldChestItem,
+  WldChestOverflowItem,
   WldChestsSection,
   WldMob,
   WldNpcsSection,
@@ -1290,7 +1299,7 @@ export function serializeHeaderFlagsSection(
   w.writeInt32(toInt(p.maxTilesX));
 
   if (version >= 209) {
-    w.writeInt32(toInt(p.gameMode, 0, 3));
+    w.writeInt32(toInt(p.gameMode));
     if (version >= 222) w.writeBoolean(p.drunkWorld);
     if (version >= 227) w.writeBoolean(p.getGoodWorld);
     if (version >= 238) w.writeBoolean(p.tenthAnniversaryWorld);
@@ -1318,17 +1327,17 @@ export function serializeHeaderFlagsSection(
   w.writeInt32(toInt(p.jungleBackStyle));
   w.writeInt32(toInt(p.hellBackStyle));
 
-  w.writeInt32(toInt(p.spawnX, 0));
-  w.writeInt32(toInt(p.spawnY, 0));
+  w.writeInt32(toInt(p.spawnX));
+  w.writeInt32(toInt(p.spawnY));
   w.writeDouble(toFloat(p.surfaceLayer));
   w.writeDouble(toFloat(p.rockLayer));
   w.writeDouble(toFloat(p.time));
   w.writeBoolean(p.dayTime);
-  w.writeInt32(toInt(p.moonPhase, 0, 7));
+  w.writeInt32(toInt(p.moonPhase));
   w.writeBoolean(p.bloodMoon);
   w.writeBoolean(p.eclipse);
-  w.writeInt32(toInt(p.dungeonX, 0));
-  w.writeInt32(toInt(p.dungeonY, 0));
+  w.writeInt32(toInt(p.dungeonX));
+  w.writeInt32(toInt(p.dungeonY));
   w.writeBoolean(p.isCrimson);
 
   w.writeBoolean(p.downedBoss1);
@@ -1353,19 +1362,19 @@ export function serializeHeaderFlagsSection(
   w.writeBoolean(p.shadowOrbSmashed);
   w.writeBoolean(p.spawnMeteor);
   w.writeUInt8(toInt(p.shadowOrbCount, 0, 255));
-  w.writeInt32(toInt(p.altarCount, 0));
+  w.writeInt32(toInt(p.altarCount));
   w.writeBoolean(p.hardMode);
   if (version >= 257) w.writeBoolean(p.afterPartyOfDoom);
 
-  w.writeInt32(toInt(p.invasionDelay, 0));
-  w.writeInt32(toInt(p.invasionSize, 0));
-  w.writeInt32(toInt(p.invasionType, 0));
+  w.writeInt32(toInt(p.invasionDelay));
+  w.writeInt32(toInt(p.invasionSize));
+  w.writeInt32(toInt(p.invasionType));
   w.writeDouble(toFloat(p.invasionX));
   if (version >= 118) w.writeDouble(toFloat(p.slimeRainTime));
   if (version >= 113) w.writeUInt8(toInt(p.sundialCooldown, 0, 255));
 
   w.writeBoolean(p.raining);
-  w.writeInt32(toInt(p.rainTime, 0));
+  w.writeInt32(toInt(p.rainTime));
   w.writeFloat(toFloat(p.maxRain));
   w.writeInt32(toInt(p.savedOreTiersCobalt));
   w.writeInt32(toInt(p.savedOreTiersMythril));
@@ -1396,7 +1405,7 @@ export function serializeHeaderFlagsSection(
     if (p.unknownHeaderTail.length > 0) w.writeBytes(p.unknownHeaderTail);
     return w.toUint8Array();
   }
-  w.writeInt32(toInt(p.anglerQuest, 0));
+  w.writeInt32(toInt(p.anglerQuest));
 
   if (version < 104) {
     if (p.unknownHeaderTail.length > 0) w.writeBytes(p.unknownHeaderTail);
@@ -1405,8 +1414,8 @@ export function serializeHeaderFlagsSection(
   if (version > 104) w.writeBoolean(p.savedStylist);
   if (version >= 129) w.writeBoolean(p.savedTaxCollector);
   if (version >= 201) w.writeBoolean(p.savedGolfer);
-  if (version >= 107) w.writeInt32(toInt(p.invasionSizeStart, 0));
-  if (version >= 108) w.writeInt32(toInt(p.cultistDelay, 0));
+  if (version >= 107) w.writeInt32(toInt(p.invasionSizeStart));
+  if (version >= 108) w.writeInt32(toInt(p.cultistDelay));
 
   if (version < 109) {
     if (p.unknownHeaderTail.length > 0) w.writeBytes(p.unknownHeaderTail);
@@ -1494,7 +1503,7 @@ export function serializeHeaderFlagsSection(
   }
   if (version >= 204) w.writeBoolean(p.combatBookWasUsed);
   if (version >= 207) {
-    w.writeInt32(toInt(p.lanternNightCooldown, 0));
+    w.writeInt32(toInt(p.lanternNightCooldown));
     w.writeBoolean(p.lanternNightGenuine);
     w.writeBoolean(p.lanternNightManual);
     w.writeBoolean(p.lanternNightNextNightIsGenuine);
@@ -1633,7 +1642,7 @@ export function serializeCreativePowersSection(entries: WldCreativePowerEntry[])
     w.writeUInt16(item.id);
     if (item.kind === "float") {
       const num = typeof item.value === "number" ? item.value : 0;
-      w.writeFloat(Math.max(0, Math.min(1, Number.isFinite(num) ? num : 0)));
+      w.writeFloat(toFloat(num));
     } else {
       w.writeBoolean(Boolean(item.value));
     }
@@ -2392,7 +2401,8 @@ export async function buildConvertedWldBlob(
     const chestRes = sanitizeChestsForVersion(
       worldData.chests,
       dstLimits,
-      clearedContainerCoords
+      clearedContainerCoords,
+      effectiveVersion
     );
     chestItemsCleared = chestRes.itemsCleared;
     chestPrefixesReset = chestRes.prefixesReset;
