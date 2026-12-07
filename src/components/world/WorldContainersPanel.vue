@@ -61,7 +61,10 @@ const filteredChests = computed(() => {
   const list: Array<{ idx: number; chest: WldChest; nonEmpty: number }> = [];
 
   chests.value.forEach((chest, idx) => {
-    const nonEmptyItems = chest.items.filter((it) => it.stack > 0 && it.id > 0);
+    const nonEmptyItems = [
+      ...chest.items.filter((it) => it.stack > 0 && it.id > 0),
+      ...(chest.overflowItems?.filter((it) => it.stack > 0 && it.id > 0) ?? []),
+    ];
     if (chestFilter.value === 'nonEmpty' && nonEmptyItems.length === 0) return;
     if (chestFilter.value === 'named' && !chest.name.trim()) return;
 
@@ -143,6 +146,7 @@ function clearChestSlot(slotIdx: number) {
 function clearWholeChest() {
   if (!activeChest.value) return;
   activeChest.value.items = activeChest.value.items.map(() => ({ id: 0, stack: 0, prefix: 0 }));
+  delete activeChest.value.overflowItems;
   markWorldModified();
   showToast('已清空该箱子内的全部物品');
 }

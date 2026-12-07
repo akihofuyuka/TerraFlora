@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppModal from '@/components/ui/AppModal.vue';
 import SaveBackupModal from '@/components/SaveBackupModal.vue';
+import SaveCopyModal from '@/components/SaveCopyModal.vue';
 import SaveSourceBar from '@/components/SaveSourceBar.vue';
 import PlayerCard from './PlayerCard.vue';
 import PlayerMapManagerModal from './PlayerMapManagerModal.vue';
@@ -38,11 +39,11 @@ import {
 import { readFavorites, removeFavorite, renameFavorite, toggleFavorite } from '@/platform/favorites';
 import {
   backupSave,
-  copySave,
   deletePath,
   deleteSave,
   renameSave,
   restoreBackup,
+  shareSaveFile,
   showInFolder,
 } from '@/platform/saveOps';
 
@@ -86,6 +87,8 @@ const mapModal = ref<{
 const renameOpen = ref(false);
 const renameValue = ref('');
 const renameTarget = ref<PlayerLibrarySummary | null>(null);
+const copyOpen = ref(false);
+const copyTarget = ref<TaggedPlayerSummary | null>(null);
 const deleteOpen = ref(false);
 const deleteTarget = ref<PlayerLibrarySummary | null>(null);
 const backupOpen = ref(false);
@@ -407,14 +410,26 @@ async function confirmRename() {
   }
 }
 
-async function onCopy() {
+function openCopy() {
   const target = menu.value.target;
   if (!target?.item.primary) return;
+  copyTarget.value = target;
+  copyOpen.value = true;
+}
+
+async function onShare() {
+  const target = menu.value.target;
+  if (!target) return;
+  const path = target.item.primary?.path ?? target.previewPath;
+  const fileName = target.item.primary?.name ?? target.previewName;
+  if (!path) return;
   try {
-    await copySave(target.item.primary);
-    await load({ force: true });
+    const shared = await shareSaveFile(path, fileName, `分享角色存档 ${displayOf(target)}`);
+    if (!shared) {
+      showToast('当前环境不支持系统分享');
+    }
   } catch (err: any) {
-    showToast(`复制失败：${err?.message || '未知错误'}`);
+    showToast(`分享失败：${err?.message || '未知错误'}`);
   }
 }
 
@@ -671,11 +686,13 @@ onUnmounted(() => {
       :y="menu.y"
       :title="menu.target ? displayOf(menu.target) : undefined"
       :show-in-folder="adapter.capabilities.showInFolder"
+      :share-file="adapter.capabilities.shareFile"
       :backup-count="menu.target?.item.backups.length ?? 0"
       :is-orphan="Boolean(menu.target?.item.isOrphan)"
       :map-folder="Boolean(menu.target && !menu.target.item.isOrphan)"
       @rename="openRename"
-      @copy="onCopy"
+      @copy="openCopy"
+      @share="onShare"
       @backup="onBackup"
       @backups="menu.target && openBackupsModal(menu.target)"
       @restore="onQuickRestore(menu.target)"
@@ -683,6 +700,19 @@ onUnmounted(() => {
       @reveal="onReveal"
       @delete="openDelete"
       @close="menu.open = false"
+    />
+
+    <SaveCopyModal
+      :open="copyOpen"
+      kind="player"
+      :entry="copyTarget?.item.primary ?? null"
+      :display-name="copyTarget ? displayOf(copyTarget) : ''"
+      :source-id="copyTarget?.sourceId"
+      :sources="sources"
+      :source-edition="copyTarget?.player?.edition"
+      :source-version="copyTarget?.player?.version"
+      @close="copyOpen = false"
+      @copied="load({ force: true })"
     />
 
     <PlayerMapManagerModal

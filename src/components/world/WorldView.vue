@@ -16,12 +16,14 @@ import {
 import {
   exportWldFile,
   loadWldFile,
+  markWorldModified,
   requestCloseWldFile,
   setActiveTool,
   setGuideSubTab,
   showToast,
   store,
 } from '@/store';
+import { inspectOversizedChests, repairOversizedChests } from '@/core/wld';
 import { Button } from '@/components/ui/button';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
 import WebSavePathHint from '@/components/WebSavePathHint.vue';
@@ -47,6 +49,29 @@ const desktop = hasNativeLibrary();
 const nativeWriteBack = hasNativeWriteBack();
 
 const worldData = computed(() => store.worldData);
+
+const oversizedChests = computed(() => {
+  const w = worldData.value;
+  if (!w?.canEditChests || !w.chests) return null;
+  return inspectOversizedChests(w.chests, w.version);
+});
+
+function formatCompactBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function onRepairOversizedChests() {
+  const w = worldData.value;
+  if (!w?.canEditChests || !w.chests) return;
+  const res = repairOversizedChests(w.chests, w.version);
+  if (res.repairedCount <= 0) return;
+  markWorldModified();
+  const rescuedNote = res.rescuedItems > 0 ? `，抢救 ${res.rescuedItems} 件物品` : '';
+  const droppedNote = res.droppedItems > 0 ? `（${res.droppedItems} 件溢出物品因满格未迁入）` : '';
+  showToast(`已修复 ${res.repairedCount} 个异常箱子${rescuedNote}${droppedNote}`, 3500);
+}
 
 const worldTabs = computed(() => {
   const w = worldData.value;
@@ -230,6 +255,25 @@ function openGuide() {
     >
       <AlertTriangle class="w-4 h-4 text-[#B84A5A] shrink-0 mt-0.5" />
       <span>{{ worldData.editDisabledReason }}</span>
+    </div>
+
+    <div
+      v-if="oversizedChests"
+      class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300/80 text-xs text-[#4A3F3D] flex flex-wrap items-center justify-between gap-2"
+    >
+      <div class="flex items-center gap-2 min-w-0">
+        <AlertTriangle class="w-4 h-4 text-amber-600 shrink-0" />
+        <span>
+          检测到 <b>{{ oversizedChests.affectedCount }}</b> 个异常容量箱子（最大 {{ oversizedChests.maxSlots }} 格，可省约 {{ formatCompactBytes(oversizedChests.reclaimableBytes) }}）
+        </span>
+      </div>
+      <Button
+        size="xs"
+        class="h-7 px-2.5 bg-[#739CBF] hover:bg-[#5f87a8] text-white shrink-0"
+        @click="onRepairOversizedChests"
+      >
+        修复为 40 格
+      </Button>
     </div>
 
     <WorldBasicPanel v-if="store.worldActiveTab === 'basic'" :standalone="standalone" />

@@ -8,17 +8,19 @@ const props = withDefaults(
     x: number;
     y: number;
     showInFolder?: boolean;
+    shareFile?: boolean;
     backupCount?: number;
     isOrphan?: boolean;
     mapFolder?: boolean;
     title?: string;
   }>(),
-  { showInFolder: false, backupCount: 0, isOrphan: false, mapFolder: false }
+  { showInFolder: false, shareFile: false, backupCount: 0, isOrphan: false, mapFolder: false }
 );
 
 const emit = defineEmits<{
   (e: 'rename'): void;
   (e: 'copy'): void;
+  (e: 'share'): void;
   (e: 'backup'): void;
   (e: 'backups'): void;
   (e: 'restore'): void;
@@ -43,7 +45,7 @@ onUnmounted(() => {
 });
 
 const MENU_WIDTH = 196;
-const MENU_HEIGHT = 264;
+const MENU_HEIGHT = 304;
 
 const pos = computed(() => {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1920;
@@ -54,11 +56,12 @@ const pos = computed(() => {
   };
 });
 
-type MenuAction = 'rename' | 'copy' | 'backup' | 'backups' | 'restore' | 'map-folder' | 'reveal' | 'delete';
+type MenuAction = 'rename' | 'copy' | 'share' | 'backup' | 'backups' | 'restore' | 'map-folder' | 'reveal' | 'delete';
 
 function act(action: MenuAction) {
   if (action === 'rename') emit('rename');
   else if (action === 'copy') emit('copy');
+  else if (action === 'share') emit('share');
   else if (action === 'backup') emit('backup');
   else if (action === 'backups') emit('backups');
   else if (action === 'restore') emit('restore');
@@ -86,6 +89,7 @@ function act(action: MenuAction) {
         查看所有备份 ({{ backupCount }})
       </button>
       <button v-if="showInFolder" type="button" class="sheet-row" @click="act('reveal')">在文件夹中显示</button>
+      <button v-if="shareFile" type="button" class="sheet-row" @click="act('share')">分享</button>
       <div class="my-1 h-px bg-[#EADFD9]" />
       <button type="button" class="sheet-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">
         删除孤本备份
@@ -95,7 +99,8 @@ function act(action: MenuAction) {
       <button type="button" class="sheet-row" @click="act('rename')">
         {{ mapFolder ? '重命名角色存档及 .map 文件夹' : '重命名' }}
       </button>
-      <button type="button" class="sheet-row" @click="act('copy')">复制</button>
+      <button type="button" class="sheet-row" @click="act('copy')">复制到…</button>
+      <button v-if="shareFile" type="button" class="sheet-row" @click="act('share')">分享</button>
       <button type="button" class="sheet-row" @click="act('backup')">创建快照备份</button>
       <button v-if="backupCount > 0" type="button" class="sheet-row text-[#2F658D]" @click="act('backups')">
         查看与恢复备份 ({{ backupCount }})
@@ -127,6 +132,7 @@ function act(action: MenuAction) {
             查看所有备份 ({{ backupCount }})
           </button>
           <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">在文件夹中显示</button>
+          <button v-if="shareFile" type="button" class="menu-row" @click="act('share')">分享</button>
           <div class="my-1 h-px bg-[#EADFD9]" />
           <button type="button" class="menu-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">
             删除孤本备份
@@ -136,7 +142,8 @@ function act(action: MenuAction) {
           <button type="button" class="menu-row" @click="act('rename')">
             {{ mapFolder ? '重命名存档及 .map 文件夹' : '重命名' }}
           </button>
-          <button type="button" class="menu-row" @click="act('copy')">复制</button>
+          <button type="button" class="menu-row" @click="act('copy')">复制到…</button>
+          <button v-if="shareFile" type="button" class="menu-row" @click="act('share')">分享</button>
           <button type="button" class="menu-row" @click="act('backup')">创建快照备份</button>
           <button v-if="backupCount > 0" type="button" class="menu-row text-[#2F658D]" @click="act('backups')">
             查看与恢复备份 ({{ backupCount }})

@@ -28,6 +28,23 @@ export interface StorageCapabilities {
   pickFile: boolean;
   saveAsDialog: boolean;
   showInFolder: boolean;
+  shareFile: boolean;
+}
+
+export interface CopySaveToDirOptions {
+  targetDir: string;
+  fileName: string;
+  conflictMode?: 'auto-rename' | 'overwrite';
+  backup?: boolean;
+  patchMagic?: 'relogic' | 'xindong';
+  magicOffset?: number;
+  bytesOverride?: Uint8Array;
+}
+
+export interface CopySaveToDirResult {
+  path: string;
+  name: string;
+  backupPath: string | null;
 }
 
 export interface WriteSaveOptions {
@@ -67,9 +84,11 @@ export interface SaveStorageAdapter {
   saveBytesAs(defaultName: string, bytes: Uint8Array, kind: SaveKind): Promise<WriteSaveResult | null>;
   renameSave(entry: SaveEntry, newBase: string): Promise<string>;
   copySave(entry: SaveEntry): Promise<string>;
+  copySaveToDir?(entry: SaveEntry, options: CopySaveToDirOptions): Promise<CopySaveToDirResult>;
   backupSave(entry: SaveEntry): Promise<string>;
   restoreBackup(backup: SaveBackupEntry): Promise<WriteSaveResult>;
   deleteSave(entry: SaveEntry): Promise<void>;
   deletePath(path: string): Promise<void>;
   showInFolder?(path: string): Promise<void>;
+  shareSaveFile?(path: string, fileName: string, title?: string): Promise<boolean>;
 }

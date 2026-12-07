@@ -942,7 +942,7 @@ function removeTeamSpawn(idx: number) {
               <input
                 v-model.number="p.dungeonX"
                 type="number"
-                min="0"
+                min="-1"
                 :max="p.maxTilesX"
                 class="w-full h-7 text-center font-mono font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
                 @input="markWorldModified()"
@@ -951,7 +951,7 @@ function removeTeamSpawn(idx: number) {
               <input
                 v-model.number="p.dungeonY"
                 type="number"
-                min="0"
+                min="-1"
                 :max="p.maxTilesY"
                 class="w-full h-7 text-center font-mono font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
                 @input="markWorldModified()"
