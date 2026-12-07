@@ -914,7 +914,28 @@ export function sanitizeChestsForVersion(
       }
       return { ...item };
     });
-    cleanedChests.push({ ...chest, items });
+    let overflowItems = chest.overflowItems;
+    if (overflowItems && overflowItems.length > 0) {
+      overflowItems = overflowItems
+        .map((ov) => {
+          if (ov.stack <= 0 || ov.id <= 0) return null;
+          if (ov.id > limits.maxItemId) {
+            itemsCleared++;
+            return null;
+          }
+          if (ov.prefix >= limits.prefixCount) {
+            prefixesReset++;
+            return { ...ov, prefix: 0 };
+          }
+          return { ...ov };
+        })
+        .filter((ov): ov is NonNullable<typeof ov> => ov !== null);
+    }
+    cleanedChests.push(
+      overflowItems && overflowItems.length > 0
+        ? { ...chest, items, overflowItems }
+        : { x: chest.x, y: chest.y, name: chest.name, maxItems: chest.maxItems, items }
+    );
   }
 
   return {

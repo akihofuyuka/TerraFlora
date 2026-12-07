@@ -1,9 +1,17 @@
 import { BinaryReader, BinaryWriter } from "./binary";
 
+export const STANDARD_CHEST_SLOTS = 40;
+const SPARSE_CHEST_THRESHOLD = 200;
+const ZERO_SLOT_BYTES = new Uint8Array(8192);
+
 export interface WldChestItem {
   stack: number;
   id: number;
   prefix: number;
+}
+
+export interface WldChestOverflowItem extends WldChestItem {
+  slot: number;
 }
 
 export interface WldChest {
@@ -12,6 +20,20 @@ export interface WldChest {
   name: string;
   maxItems: number;
   items: WldChestItem[];
+  overflowItems?: WldChestOverflowItem[];
+}
+
+export interface OversizedChestsReport {
+  affectedCount: number;
+  maxSlots: number;
+  reclaimableBytes: number;
+}
+
+export interface RepairOversizedChestsResult {
+  repairedCount: number;
+  rescuedItems: number;
+  droppedItems: number;
+  reclaimedBytes: number;
 }
 
 export interface WldChestsSection {
@@ -71,10 +93,23 @@ function safeFloat(val: number, fallback = 0): number {
   return Number.isFinite(val) ? val : fallback;
 }
 
+function writeZeroInt16s(w: BinaryWriter, count: number): void {
+  let remainingBytes = count * 2;
+  while (remainingBytes > 0) {
+    if (remainingBytes >= ZERO_SLOT_BYTES.length) {
+      w.writeBytes(ZERO_SLOT_BYTES);
+      remainingBytes -= ZERO_SLOT_BYTES.length;
+    } else {
+      w.writeBytes(ZERO_SLOT_BYTES.subarray(0, remainingBytes));
+      remainingBytes = 0;
+    }
+  }
+}
+
 export function parseChestsSection(bytes: Uint8Array, version: number): WldChestsSection {
   const r = new BinaryReader(bytes);
   const totalChests = r.readInt16();
-  const legacyMaxItems = version < 294 ? r.readInt16() : 40;
+  const legacyMaxItems = version < 294 ? r.readInt16() : STANDARD_CHEST_SLOTS;
   const chests: WldChest[] = [];
 
   for (let i = 0; i < totalChests; i++) {
@@ -82,18 +117,31 @@ export function parseChestsSection(bytes: Uint8Array, version: number): WldChest
     const y = r.readInt32();
     const name = r.readString();
     const maxItems = version >= 294 ? r.readInt32() : legacyMaxItems;
+    const denseLimit = maxItems > SPARSE_CHEST_THRESHOLD ? STANDARD_CHEST_SLOTS : maxItems;
     const items: WldChestItem[] = [];
+    let overflowItems: WldChestOverflowItem[] | undefined;
+
     for (let slot = 0; slot < maxItems; slot++) {
       const stack = r.readInt16();
       if (stack > 0) {
         const id = r.readInt32();
         const prefix = r.readUInt8();
-        items.push({ stack, id, prefix });
-      } else {
+        if (slot < denseLimit) {
+          items.push({ stack, id, prefix });
+        } else {
+          if (!overflowItems) overflowItems = [];
+          overflowItems.push({ slot, stack, id, prefix });
+        }
+      } else if (slot < denseLimit) {
         items.push({ stack: 0, id: 0, prefix: 0 });
       }
     }
-    chests.push({ x, y, name, maxItems, items });
+
+    const chest: WldChest = { x, y, name, maxItems, items };
+    if (overflowItems && overflowItems.length > 0) {
+      chest.overflowItems = overflowItems;
+    }
+    chests.push(chest);
   }
 
   if (r.pos !== bytes.length) {
@@ -105,7 +153,7 @@ export function parseChestsSection(bytes: Uint8Array, version: number): WldChest
 export function serializeChestsSection(sec: WldChestsSection, version: number): Uint8Array {
   const w = new BinaryWriter();
   w.writeInt16(sec.chests.length);
-  const legacyMax = Math.max(1, safeInt(sec.legacyMaxItems, 40));
+  const legacyMax = Math.max(0, safeInt(sec.legacyMaxItems, STANDARD_CHEST_SLOTS));
   if (version < 294) {
     w.writeInt16(legacyMax);
   }
@@ -114,15 +162,17 @@ export function serializeChestsSection(sec: WldChestsSection, version: number): 
     w.writeInt32(safeInt(chest.x));
     w.writeInt32(safeInt(chest.y));
     w.writeString(chest.name ?? "");
-    const itemCount = version >= 294 ? Math.max(1, safeInt(chest.maxItems, 40)) : legacyMax;
+    const itemCount = version >= 294 ? Math.max(0, safeInt(chest.maxItems, STANDARD_CHEST_SLOTS)) : legacyMax;
     if (version >= 294) {
       w.writeInt32(itemCount);
     }
-    for (let slot = 0; slot < itemCount; slot++) {
+
+    const denseCount = Math.min(itemCount, chest.items.length);
+    for (let slot = 0; slot < denseCount; slot++) {
       const it = chest.items[slot];
       const stack = it ? safeInt(it.stack) : 0;
       const id = it ? safeInt(it.id) : 0;
-      if (stack > 0 && id > 0) {
+      if (stack > 0) {
         w.writeInt16(Math.max(1, Math.min(32767, stack)));
         w.writeInt32(id);
         w.writeUInt8(Math.max(0, Math.min(255, safeInt(it.prefix))));
@@ -130,9 +180,129 @@ export function serializeChestsSection(sec: WldChestsSection, version: number): 
         w.writeInt16(0);
       }
     }
+
+    if (itemCount > denseCount) {
+      const validOverflow = (chest.overflowItems ?? [])
+        .filter((ov) => ov.slot >= denseCount && ov.slot < itemCount && safeInt(ov.stack) > 0)
+        .sort((a, b) => a.slot - b.slot);
+
+      let cursor = denseCount;
+      for (const ov of validOverflow) {
+        if (ov.slot < cursor) continue;
+        if (ov.slot > cursor) {
+          writeZeroInt16s(w, ov.slot - cursor);
+        }
+        w.writeInt16(Math.max(1, Math.min(32767, safeInt(ov.stack))));
+        w.writeInt32(safeInt(ov.id));
+        w.writeUInt8(Math.max(0, Math.min(255, safeInt(ov.prefix))));
+        cursor = ov.slot + 1;
+      }
+      if (itemCount > cursor) {
+        writeZeroInt16s(w, itemCount - cursor);
+      }
+    }
   }
 
   return w.toUint8Array();
+}
+
+export function inspectOversizedChests(
+  sec: WldChestsSection | null | undefined,
+  version: number,
+  threshold = STANDARD_CHEST_SLOTS
+): OversizedChestsReport | null {
+  if (!sec) return null;
+  let affectedCount = 0;
+  let maxSlots = 0;
+  let reclaimableBytes = 0;
+
+  if (version < 294) {
+    if (sec.legacyMaxItems > threshold) {
+      affectedCount = sec.chests.length;
+      maxSlots = sec.legacyMaxItems;
+      reclaimableBytes = sec.chests.length * (sec.legacyMaxItems - threshold) * 2;
+      return { affectedCount: Math.max(1, affectedCount), maxSlots, reclaimableBytes };
+    }
+    return null;
+  }
+
+  for (const chest of sec.chests) {
+    if (chest.maxItems > threshold) {
+      affectedCount++;
+      if (chest.maxItems > maxSlots) maxSlots = chest.maxItems;
+      reclaimableBytes += (chest.maxItems - threshold) * 2;
+    }
+  }
+
+  return affectedCount > 0 ? { affectedCount, maxSlots, reclaimableBytes } : null;
+}
+
+export function repairOversizedChests(
+  sec: WldChestsSection,
+  version: number,
+  targetSlots = STANDARD_CHEST_SLOTS
+): RepairOversizedChestsResult {
+  let repairedCount = 0;
+  let rescuedItems = 0;
+  let droppedItems = 0;
+  let reclaimedBytes = 0;
+
+  const isLegacyOversized = version < 294 && sec.legacyMaxItems > targetSlots;
+
+  for (const chest of sec.chests) {
+    const oldMax = version < 294 ? sec.legacyMaxItems : chest.maxItems;
+    if (oldMax <= targetSlots && !isLegacyOversized) continue;
+
+    const overflow: WldChestItem[] = [];
+    for (let i = targetSlots; i < chest.items.length; i++) {
+      const it = chest.items[i];
+      if (it && safeInt(it.stack) > 0 && safeInt(it.id) > 0) {
+        overflow.push({ stack: safeInt(it.stack), id: safeInt(it.id), prefix: safeInt(it.prefix) });
+      }
+    }
+    if (chest.overflowItems) {
+      for (const ov of chest.overflowItems) {
+        if (safeInt(ov.stack) > 0 && safeInt(ov.id) > 0) {
+          overflow.push({ stack: safeInt(ov.stack), id: safeInt(ov.id), prefix: safeInt(ov.prefix) });
+        }
+      }
+    }
+
+    const nextItems: WldChestItem[] = [];
+    for (let i = 0; i < targetSlots; i++) {
+      const it = chest.items[i];
+      nextItems.push(
+        it
+          ? { stack: safeInt(it.stack), id: safeInt(it.id), prefix: safeInt(it.prefix) }
+          : { stack: 0, id: 0, prefix: 0 }
+      );
+    }
+
+    for (const ov of overflow) {
+      const emptyIdx = nextItems.findIndex((it) => it.stack <= 0 || it.id <= 0);
+      if (emptyIdx >= 0) {
+        nextItems[emptyIdx] = ov;
+        rescuedItems++;
+      } else {
+        droppedItems++;
+      }
+    }
+
+    chest.items = nextItems;
+    chest.maxItems = targetSlots;
+    delete chest.overflowItems;
+    repairedCount++;
+    if (oldMax > targetSlots) {
+      reclaimedBytes += (oldMax - targetSlots) * 2;
+    }
+  }
+
+  if (isLegacyOversized) {
+    sec.legacyMaxItems = targetSlots;
+    if (repairedCount === 0) repairedCount = 1;
+  }
+
+  return { repairedCount, rescuedItems, droppedItems, reclaimedBytes };
 }
 
 export function parseSignsSection(bytes: Uint8Array): WldSign[] {
@@ -326,7 +496,7 @@ export function serializeBestiarySection(bestiary: WldBestiary): Uint8Array {
   w.writeInt32(bestiary.kills.length);
   for (const k of bestiary.kills) {
     w.writeString(k.key);
-    w.writeInt32(Math.max(0, safeInt(k.count)));
+    w.writeInt32(safeInt(k.count));
   }
 
   w.writeInt32(bestiary.sightings.length);
