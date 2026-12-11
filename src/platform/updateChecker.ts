@@ -1,9 +1,10 @@
 import { reactive } from 'vue';
 import { Capacitor } from '@capacitor/core';
 import {
+  buildReleaseDownloadUrl,
   GITHUB_LATEST_API_URL,
-  MIRROR_PREFIX,
-  REPO_URL,
+  HAS_DOWNLOAD_MIRROR,
+  PROXY_LATEST_API_URL,
   UPDATE_CHECK_URL,
 } from '@/config/downloads';
 import {
@@ -75,9 +76,18 @@ async function fetchLatestVersion(): Promise<string> {
   } catch {
   }
 
-  const gh = await fetchJsonWithTimeout(GITHUB_LATEST_API_URL);
-  if (typeof gh?.tag_name === 'string' && parseSemver(gh.tag_name)) {
-    return gh.tag_name.trim().replace(/^v/i, '');
+  const releaseApiUrls = [
+    ...(PROXY_LATEST_API_URL ? [PROXY_LATEST_API_URL] : []),
+    GITHUB_LATEST_API_URL,
+  ];
+  for (const apiUrl of releaseApiUrls) {
+    try {
+      const gh = await fetchJsonWithTimeout(apiUrl);
+      if (typeof gh?.tag_name === 'string' && parseSemver(gh.tag_name)) {
+        return gh.tag_name.trim().replace(/^v/i, '');
+      }
+    } catch {
+    }
   }
   throw new Error('未能获取最新版本信息');
 }
@@ -168,27 +178,23 @@ async function fetchTextWithTimeout(url: string, timeoutMs = 8000): Promise<stri
   }
 }
 
-function withMirror(url: string, useMirror: boolean): string {
-  if (!useMirror) return url;
-  const prefix = MIRROR_PREFIX.trim().replace(/\/+$/, '');
-  return prefix ? `${prefix}/${url}` : url;
-}
-
 async function fetchReleaseSha256(
   version: string,
   fileName: string,
   preferMirror: boolean
 ): Promise<string> {
-  const officialUrl = `${REPO_URL}/releases/download/v${version}/SHA256SUMS.txt`;
-  const hasMirror = Boolean(MIRROR_PREFIX.trim());
-  const candidates: Array<{ label: string; url: string }> = preferMirror && hasMirror
+  const officialUrl = buildReleaseDownloadUrl(version, 'SHA256SUMS.txt', false);
+  const mirrorUrl = HAS_DOWNLOAD_MIRROR
+    ? buildReleaseDownloadUrl(version, 'SHA256SUMS.txt', true)
+    : null;
+  const candidates: Array<{ label: string; url: string }> = preferMirror && mirrorUrl
     ? [
-        { label: '镜像', url: withMirror(officialUrl, true) },
+        { label: '加速节点', url: mirrorUrl },
         { label: '官方', url: officialUrl },
       ]
     : [
         { label: '官方', url: officialUrl },
-        ...(hasMirror ? [{ label: '镜像', url: withMirror(officialUrl, true) }] : []),
+        ...(mirrorUrl ? [{ label: '加速节点', url: mirrorUrl }] : []),
       ];
 
   const failures: string[] = [];
@@ -237,10 +243,7 @@ export async function startInAppUpdate(useMirror: boolean): Promise<void> {
   const fileName = isAndroid
     ? 'TerraFlora-android-release.apk'
     : 'TerraFlora-windows-x64-portable.exe';
-  const downloadUrl = withMirror(
-    `${REPO_URL}/releases/download/v${version}/${fileName}`,
-    useMirror
-  );
+  const downloadUrl = buildReleaseDownloadUrl(version, fileName, useMirror);
 
   updateState.downloading = true;
   updateState.phase = 'checksum';

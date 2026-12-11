@@ -799,7 +799,7 @@ interface WallPurifyRule {
 }
 
 // 严格对齐原版 TileID.Sets.Corrupt / Crimson / Hallow 与 TileLoader 转换映射
-const INFECTED_TILE_RULES = new Map<number, TilePurifyRule>([
+export const INFECTED_TILE_RULES: ReadonlyMap<number, TilePurifyRule> = new Map<number, TilePurifyRule>([
   // 腐化 (Corruption)
   [23, { biome: "corruption", targetTileId: 2 }], // 腐化草 -> 草
   [661, { biome: "corruption", targetTileId: 60 }], // 腐化丛林草 -> 丛林草
@@ -838,7 +838,7 @@ const INFECTED_TILE_RULES = new Map<number, TilePurifyRule>([
 ]);
 
 // 严格对齐原版 WallLoader.InitializeConversionFallbacks 与 WallID.Sets
-const INFECTED_WALL_RULES = new Map<number, WallPurifyRule>([
+export const INFECTED_WALL_RULES: ReadonlyMap<number, WallPurifyRule> = new Map<number, WallPurifyRule>([
   // 腐化墙 (Unsafe -> Unsafe, Echo -> 安全对应纯净墙)
   [69, { biome: "corruption", targetWallId: 63 }], // CorruptGrassUnsafe -> GrassUnsafe
   [264, { biome: "corruption", targetWallId: 66 }], // CorruptGrassEcho -> Grass

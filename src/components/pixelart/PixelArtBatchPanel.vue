@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
-import { Ban, ChevronDown, ChevronUp, Copy, Download, PackagePlus, Plus, Star, X } from 'lucide-vue-next';
+import { Ban, ChevronDown, ChevronUp, Copy, Download, PackagePlus, Plus, Stamp, Star, X } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
@@ -20,6 +20,7 @@ import {
   type TagCounts,
 } from '@/core/pixelArt';
 import PixelArtFilterBar from './PixelArtFilterBar.vue';
+import PixelArtStampModal from './PixelArtStampModal.vue';
 
 const props = defineProps<{
   result: BatchConvertResult;
@@ -43,6 +44,7 @@ const emit = defineEmits<{
 
 const exportingBlueprint = ref(false);
 const showDetails = ref(false);
+const showStampModal = ref(false);
 const MAX_PLR_STACK = 2_147_483_647;
 
 const colorLimitPresets: Array<number | null> = [null, 8, 16, 24, 32, 64];
@@ -444,6 +446,28 @@ function grantMaterialsToPlayer() {
             <PackagePlus class="w-3.5 h-3.5" />
             <span>放入「{{ store.player.name }}」背包（空位 {{ availableEmptySlotCount }}）</span>
           </Button>
+
+          <Button
+            :variant="store.worldData?.canEditProperties ? 'default' : 'outline'"
+            size="sm"
+            :class="[
+              'h-8 text-xs font-bold px-3 gap-1.5',
+              store.worldData?.canEditProperties
+                ? 'bg-[#2F658D] hover:bg-[#255274] text-white'
+                : 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#DFEBF5]',
+            ]"
+            title="在交互地图上选择落点，将当前像素画方块、背景墙与油漆直接写入 .wld 存档"
+            @click="showStampModal = true"
+          >
+            <Stamp class="w-3.5 h-3.5" />
+            <span>
+              {{
+                store.worldData?.canEditProperties
+                  ? `写入「${store.worldData.worldName || store.worldData.fileName}」`
+                  : '写入地图 (.wld)'
+              }}
+            </span>
+          </Button>
         </div>
 
         <!-- 折叠材料与油漆明细（平时隐藏，需要屏蔽或核对再展开） -->
@@ -597,5 +621,12 @@ function grantMaterialsToPlayer() {
         </template>
       </CardContent>
     </Card>
+
+    <PixelArtStampModal
+      :open="showStampModal"
+      :result="result"
+      :preview-canvas="previewCanvas"
+      @close="showStampModal = false"
+    />
   </div>
 </template>

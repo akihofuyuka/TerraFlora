@@ -8,7 +8,7 @@ import { getItemSpriteStyle } from '@/utils/sprite';
 import {
   ANDROID_SIGNING_SHA256,
   CLIENT_DOWNLOADS,
-  MIRROR_PREFIX,
+  HAS_DOWNLOAD_MIRROR,
   REPO_URL,
   RELEASES_LATEST_URL,
 } from '@/config/downloads';
@@ -28,7 +28,7 @@ withDefaults(
 
 const appVersion = __APP_VERSION__;
 const isNativeApp = hasNativeLibrary();
-const hasMirror = Boolean(MIRROR_PREFIX.trim());
+const hasMirror = HAS_DOWNLOAD_MIRROR;
 const signingFingerprint = ANDROID_SIGNING_SHA256.trim();
 
 function formatUpdateBytes(bytes: number): string {
@@ -151,7 +151,7 @@ async function handleCheckUpdate() {
               @click="startInAppUpdate(true)"
             >
               <Download class="w-3 h-3" />
-              <span>应用内更新 (镜像)</span>
+              <span>应用内更新 (加速)</span>
             </button>
             <button
               type="button"
@@ -255,7 +255,7 @@ async function handleCheckUpdate() {
               rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#F9D6DB]/40 text-[#4A3F3D] text-xs font-medium transition-colors"
             >
-              <span>备用镜像</span>
+              <span>加速下载</span>
               <ExternalLink class="w-3 h-3 text-[#8E807C]" />
             </a>
           </div>
@@ -279,7 +279,7 @@ async function handleCheckUpdate() {
       </div>
 
       <p class="text-[11px] text-[#8E807C] leading-relaxed">
-        备用镜像由第三方公共服务提供，非本站维护，请对照 Release 页 SHA256 校验；Android 覆盖更新若签名冲突，请勿卸载，改用官方源下载。
+        加速节点由本站自建反向代理（仅转发 GitHub 官方 Release），应用内更新自动核对 SHA-256 校验摘要；Android 覆盖更新若签名冲突，请勿卸载，改用官方源下载。
       </p>
     </section>
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ArrowUpDown, BookOpen, ExternalLink } from 'lucide-vue-next';
+import { SITE_URL } from '@/config/downloads';
 import { store, setGuideSubTab } from '@/store';
 import GuideView from './GuideView.vue';
 import logoUrl from '../../../public/logo.png';
@@ -49,7 +50,7 @@ import logoUrl from '../../../public/logo.png';
           </div>
 
           <a
-            href="https://terraflora-8cm.pages.dev/"
+            :href="SITE_URL"
             target="_blank"
             rel="noopener noreferrer"
             class="inline-flex items-center gap-1 h-8 px-2.5 rounded-md border border-[#EADFD9] bg-white text-xs font-semibold text-[#4A3F3D] hover:bg-[#F9D6DB]/40 shadow-sm transition-colors shrink-0"

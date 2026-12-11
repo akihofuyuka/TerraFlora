@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
-import { Check, Loader2, RotateCcw, Sparkles, Trash2 } from 'lucide-vue-next';
+import { Check, Loader2, Radar, RotateCcw, Sparkles, Trash2 } from 'lucide-vue-next';
+import { openInteractiveWorldMap } from './worldMapModal';
 import {
   applyWorldTileEditWithUndo,
   showToast,
@@ -25,6 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
+import WorldMapPreviewPanel from './WorldMapPreviewPanel.vue';
 
 defineProps<{
   standalone?: boolean;
@@ -33,7 +35,7 @@ defineProps<{
 const worldFile = computed(() => store.worldFile);
 const worldData = computed(() => store.worldData);
 
-type ToolsSubTab = 'tombstones' | 'purify';
+type ToolsSubTab = 'tombstones' | 'purify' | 'radar';
 const activeSubTab = ref<ToolsSubTab>('tombstones');
 
 const excludePattern = ref('');
@@ -84,6 +86,11 @@ const subTabs = computed<Array<{ id: ToolsSubTab; label: string; itemId: number 
         ? `全图净化 (${totalInfectedItems.value.toLocaleString()})`
         : '全图净化',
     itemId: 780,
+  },
+  {
+    id: 'radar',
+    label: '图格搜索',
+    itemId: 3102,
   },
 ]);
 
@@ -416,7 +423,8 @@ onMounted(() => {
       >
         <GuideIcon :item-id="tab.itemId" :size="15" :standalone="standalone">
           <Trash2 v-if="tab.id === 'tombstones'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Sparkles v-else class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Sparkles v-else-if="tab.id === 'purify'" class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Radar v-else class="w-3.5 h-3.5 text-[#739CBF]" />
         </GuideIcon>
         <span>{{ tab.label }}</span>
       </button>
@@ -711,8 +719,20 @@ onMounted(() => {
                 <GuideIcon :item-id="b.itemId" :size="16" :standalone="standalone" />
                 <span :class="['text-xs font-bold', b.accentCls]">{{ b.label }}</span>
               </div>
-              <div class="text-[11px] font-mono text-[#5E504D]">
-                方块 {{ infectionResult[b.id].tiles.toLocaleString() }} · 墙 {{ infectionResult[b.id].walls.toLocaleString() }}
+              <div class="text-[11px] font-mono text-[#5E504D] flex items-center gap-1.5 flex-wrap">
+                <span>方块 {{ infectionResult[b.id].tiles.toLocaleString() }} · 墙 {{ infectionResult[b.id].walls.toLocaleString() }}</span>
+                <span
+                  v-if="infectionResult[b.id].tiles > 0"
+                  role="button"
+                  tabindex="0"
+                  class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white hover:bg-[#EEF4F9] border border-[#EADFD9] text-[10px] font-sans font-semibold text-[#2F658D] transition-colors cursor-pointer"
+                  title="在交互雷达中定位残留方块坐标"
+                  @click.stop="openInteractiveWorldMap({ radarPresetId: b.id })"
+                  @keydown.enter.stop.prevent="openInteractiveWorldMap({ radarPresetId: b.id })"
+                >
+                  <Radar class="w-2.5 h-2.5 text-[#739CBF]" />
+                  <span>雷达定位</span>
+                </span>
               </div>
             </div>
             <span
@@ -729,5 +749,11 @@ onMounted(() => {
         </div>
       </CardContent>
     </Card>
+
+    <WorldMapPreviewPanel
+      v-else-if="activeSubTab === 'radar'"
+      :standalone="standalone"
+      title="图格搜索"
+    />
   </div>
 </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { ChevronRight, Clock, CloudRain, Compass, Moon, Palette, Plus, Sun, Swords, Trash2 } from 'lucide-vue-next';
+import { ChevronRight, Clock, CloudRain, Compass, MapPin, Moon, Palette, Plus, Sun, Swords, Trash2 } from 'lucide-vue-next';
+import { openInteractiveWorldMap } from './worldMapModal';
 import { markWorldModified, showToast, store } from '@/store';
 import {
   HARDMODE_ORE_TIERS,
@@ -914,7 +915,18 @@ function removeTeamSpawn(idx: number) {
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
           <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-1.5">
-            <span class="font-semibold text-[#4A3F3D]">出生点 (X / Y)</span>
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="font-semibold text-[#4A3F3D]">出生点 (X / Y)</span>
+              <button
+                type="button"
+                class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white hover:bg-[#EEF4F9] border border-[#EADFD9] text-[10px] font-semibold text-[#2F658D] transition-colors cursor-pointer"
+                title="在交互地图上点击设置出生点"
+                @click="openInteractiveWorldMap({ pickMode: 'spawn' })"
+              >
+                <MapPin class="w-3 h-3 text-[#F43F5E]" />
+                <span>地图选点</span>
+              </button>
+            </div>
             <div class="flex items-center gap-1.5">
               <input
                 v-model.number="p.spawnX"
@@ -937,7 +949,18 @@ function removeTeamSpawn(idx: number) {
           </div>
 
           <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-1.5">
-            <span class="font-semibold text-[#4A3F3D]">地牢入口 (X / Y)</span>
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="font-semibold text-[#4A3F3D]">地牢入口 (X / Y)</span>
+              <button
+                type="button"
+                class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white hover:bg-[#EEF4F9] border border-[#EADFD9] text-[10px] font-semibold text-[#2F658D] transition-colors cursor-pointer"
+                title="在交互地图上点击设置地牢坐标"
+                @click="openInteractiveWorldMap({ pickMode: 'dungeon' })"
+              >
+                <MapPin class="w-3 h-3 text-[#9333EA]" />
+                <span>地图选点</span>
+              </button>
+            </div>
             <div class="flex items-center gap-1.5">
               <input
                 v-model.number="p.dungeonX"

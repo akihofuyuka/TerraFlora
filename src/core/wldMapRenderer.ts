@@ -11,17 +11,58 @@ export interface WldMapPalette {
   tn: Record<string, string>;
 }
 
+export interface WldMapRenderOptions {
+  skipTileGrid?: boolean;
+  /** 整数降采样倍率（1=原尺寸，2=1/2 宽高 1/4 像素内存），默认 1 */
+  downsample?: number;
+  /** 是否构建每列字节偏移索引，用于 O(列高) 即时单格查询（约 50KB，替代 40MB tileGrid） */
+  buildColumnIndex?: boolean;
+  /** 是否在渲染时顺手统计全图各物块/液体/背景墙数量（用于自定义雷达候选） */
+  collectCounts?: boolean;
+}
+
 export interface WldMapRenderResult {
+  /** 输出图像宽度（原宽度 / downsample 向上取整） */
   width: number;
+  /** 输出图像高度（原高度 / downsample 向上取整） */
   height: number;
+  /** 世界原始图格宽度 */
+  worldWidth: number;
+  /** 世界原始图格高度 */
+  worldHeight: number;
+  /** 实际使用的降采样倍率 */
+  downsample: number;
   pixels: Uint8ClampedArray;
   tileGrid: Uint16Array;
+  /** 每列起始 RLE 条目在 sec1Bytes 中的字节偏移（长度 worldWidth，未开启为空） */
+  colOffsets: Uint32Array;
+  /** 每列起始像素在该 RLE 条目中的跳过偏移（长度 worldWidth，未开启为空） */
+  colSkips: Uint16Array;
+  /** 各 TileID 在全图中的出现格数（未开启为空） */
+  tileCounts: Uint32Array;
+  /** 4 种液体 [水, 岩浆, 蜂蜜, 微光] 的出现格数（未开启为空） */
+  liquidCounts: Uint32Array;
+  /** 各 WallID 的出现格数（未开启为空） */
+  wallCounts: Uint32Array;
   renderMs: number;
+}
+
+export interface MapCellLookupResult {
+  cellCode: number;
+  hasTile: boolean;
+  tileId: number;
+  frameX: number;
+  frameY: number;
+  hasWall: boolean;
+  wallId: number;
+  liqIdx: number;
+  actuated: boolean;
 }
 
 export const LIQUID_NAMES = ["水", "岩浆", "蜂蜜", "微光"] as const;
 
 const IS_LITTLE_ENDIAN = new Uint8Array(new Uint32Array([0x04030201]).buffer)[0] === 0x01;
+const STRIP_COLS = 64;
 
 function packRgba(r: number, g: number, b: number, a = 255): number {
   if (IS_LITTLE_ENDIAN) {
@@ -177,7 +218,7 @@ export function getDepthLayerLabel(
 }
 
 /**
- * 解码单个像素编码（tileGrid[y * width + x]）为中文名称与层高描述
+ * 解码单个像素编码（tileGrid 或 lookupMapCellAt 产出）为中文名称与层高描述
  */
 export function describeMapCell(
   code: number,
@@ -214,7 +255,126 @@ export function describeMapCell(
 }
 
 /**
- * 流式解码 Section 1（物块区），输出与游戏小地图配色一致的全图 RGBA 像素与紧凑图格索引
+ * 依托列偏移索引在单列内即时查询 (tx, ty) 处的精确图格信息（O(列高) ≈ <0.05ms，无需 40MB tileGrid）
+ */
+export function lookupMapCellAt(
+  sec1Bytes: Uint8Array,
+  tfiRaw: Uint8Array,
+  colOffsets: Uint32Array,
+  colSkips: Uint16Array,
+  width: number,
+  height: number,
+  tx: number,
+  ty: number
+): MapCellLookupResult | null {
+  if (tx < 0 || ty < 0 || tx >= width || ty >= height || tx >= colOffsets.length) {
+    return null;
+  }
+
+  const tfiCount = tfiRaw.length >= 2 ? tfiRaw[0] | (tfiRaw[1] << 8) : 0;
+  const len = sec1Bytes.length;
+  let p = colOffsets[tx];
+  let skip = tx < colSkips.length ? colSkips[tx] : 0;
+  let y = 0;
+
+  while (p < len && y <= ty) {
+    const f1 = sec1Bytes[p++];
+    let f2 = 0;
+    let f3 = 0;
+    if (f1 & 1) {
+      f2 = sec1Bytes[p++];
+      if (f2 & 1) {
+        f3 = sec1Bytes[p++];
+        if (f3 & 1) {
+          p++; // f4
+        }
+      }
+    }
+
+    const hasTile = (f1 & 2) !== 0;
+    let tileId = 0;
+    let frameX = 0;
+    let frameY = 0;
+    if (hasTile) {
+      if (f1 & 32) {
+        tileId = sec1Bytes[p] | (sec1Bytes[p + 1] << 8);
+        p += 2;
+      } else {
+        tileId = sec1Bytes[p++];
+      }
+      if (tileId < tfiCount && (tfiRaw[2 + (tileId >> 3)] & (1 << (tileId & 7))) !== 0) {
+        const rawFx = sec1Bytes[p] | (sec1Bytes[p + 1] << 8);
+        const rawFy = sec1Bytes[p + 2] | (sec1Bytes[p + 3] << 8);
+        frameX = (rawFx << 16) >> 16;
+        frameY = (rawFy << 16) >> 16;
+        p += 4;
+      }
+      if (f3 & 8) p++; // tilePaint
+    }
+
+    const hasWall = (f1 & 4) !== 0;
+    let wallLo = 0;
+    if (hasWall) {
+      wallLo = sec1Bytes[p++];
+      if (f3 & 16) p++; // wallPaint
+    }
+
+    const liqType = (f1 & 24) >> 3;
+    if (liqType !== 0) p++; // liquid amount
+
+    let wallHi = 0;
+    if (f3 & 64) {
+      wallHi = sec1Bytes[p++];
+    }
+    const wallId = hasWall ? ((wallHi << 8) | wallLo) : 0;
+
+    const rleType = (f1 & 192) >> 6;
+    let rle = 0;
+    if (rleType === 1) {
+      rle = sec1Bytes[p++];
+    } else if (rleType === 2) {
+      rle = sec1Bytes[p] | (sec1Bytes[p + 1] << 8);
+      p += 2;
+    }
+
+    const effectiveRun = 1 + rle - skip;
+    skip = 0;
+
+    if (effectiveRun > 0 && ty < y + effectiveRun) {
+      let liqIdx = -1;
+      if (liqType === 1) liqIdx = (f3 & 128) !== 0 ? 3 : 0;
+      else if (liqType === 2) liqIdx = 1;
+      else if (liqType === 3) liqIdx = 2;
+
+      let cellCode = 0;
+      if (hasTile) cellCode = 1 + tileId;
+      else if (liqIdx >= 0) cellCode = 2000 + liqIdx;
+      else if (hasWall) cellCode = 3000 + wallId;
+
+      return {
+        cellCode,
+        hasTile,
+        tileId,
+        frameX,
+        frameY,
+        hasWall,
+        wallId,
+        liqIdx,
+        actuated: (f3 & 4) !== 0,
+      };
+    }
+
+    if (effectiveRun > 0) {
+      y += effectiveRun;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * 流式解码 Section 1（物块区），采用 64 列条带缓冲转置写入消除大地图跨步 Cache Miss，
+ * 并可选输出降采样预览图、列偏移索引与全图物块计数。
  */
 export function renderWorldMap(
   sec1Bytes: Uint8Array,
@@ -224,16 +384,38 @@ export function renderWorldMap(
   surfaceLayer: number,
   rockLayer: number,
   palette: WldMapPalette,
-  options?: { skipTileGrid?: boolean }
+  options?: WldMapRenderOptions
 ): WldMapRenderResult {
   const t0 = typeof performance !== "undefined" ? performance.now() : Date.now();
-  const skipTileGrid = Boolean(options?.skipTileGrid);
-  const total = width * height;
-  const pixels = new Uint8ClampedArray(total * 4);
+  const ds = Math.max(1, Math.floor(options?.downsample ?? 1));
+  const outW = ds === 1 ? width : Math.ceil(width / ds);
+  const outH = ds === 1 ? height : Math.ceil(height / ds);
+  const skipTileGrid = Boolean(options?.skipTileGrid) || ds > 1;
+  const buildColumnIndex = Boolean(options?.buildColumnIndex);
+  const collectCounts = Boolean(options?.collectCounts);
+
+  const outTotal = outW * outH;
+  const pixels = new Uint8ClampedArray(outTotal * 4);
   const pix32 = new Uint32Array(pixels.buffer);
-  const tileGrid = skipTileGrid ? new Uint16Array(0) : new Uint16Array(total);
+  const tileGrid = skipTileGrid ? new Uint16Array(0) : new Uint16Array(width * height);
+  const colOffsets = buildColumnIndex ? new Uint32Array(width) : new Uint32Array(0);
+  const colSkips = buildColumnIndex ? new Uint16Array(width) : new Uint16Array(0);
+  const tileCounts = collectCounts ? new Uint32Array(Math.max(800, palette.t.length)) : new Uint32Array(0);
+  const liquidCounts = collectCounts ? new Uint32Array(4) : new Uint32Array(0);
+  const wallCounts = collectCounts ? new Uint32Array(Math.max(400, palette.w.length)) : new Uint32Array(0);
 
   const rowBg = buildRowBackgroundColors(height, surfaceLayer, rockLayer, palette.bg);
+  const outRowBg =
+    ds === 1
+      ? rowBg
+      : (() => {
+          const arr = new Uint32Array(outH);
+          for (let oy = 0; oy < outH; oy++) {
+            arr[oy] = rowBg[Math.min(height - 1, oy * ds)];
+          }
+          return arr;
+        })();
+
   const tileLen = palette.t.length;
   const tileAbgr = new Uint32Array(tileLen);
   for (let i = 0; i < tileLen; i++) {
@@ -251,6 +433,39 @@ export function renderWorldMap(
     rgbToAbgr(palette.l[3]),
   ];
 
+  // 64 输出列条带缓冲：写步长从 33.6KB 降至 256B，flush 时按行连续 memcpy
+  const stripPix = new Uint32Array(STRIP_COLS * outH);
+  const stripGrid = skipTileGrid ? null : new Uint16Array(STRIP_COLS * height);
+  // 降采样模式下记录每个输出像素已写入的优先级（0=背景, 1=墙, 2=液体, 3=物块），确保薄物块/矿脉不丢失
+  const stripPrio = ds > 1 ? new Uint8Array(STRIP_COLS * outH) : null;
+
+  let stripStartOutX = 0;
+
+  const initStripBg = () => {
+    if (!stripPrio) return;
+    stripPrio.fill(0);
+    for (let oy = 0; oy < outH; oy++) {
+      stripPix.fill(outRowBg[oy], oy * STRIP_COLS, (oy + 1) * STRIP_COLS);
+    }
+  };
+  initStripBg();
+
+  const flushStrip = (validCols: number) => {
+    if (validCols <= 0) return;
+    const clampedCols = Math.min(validCols, outW - stripStartOutX);
+    if (clampedCols <= 0) return;
+    for (let oy = 0; oy < outH; oy++) {
+      const srcBase = oy * STRIP_COLS;
+      pix32.set(stripPix.subarray(srcBase, srcBase + clampedCols), oy * outW + stripStartOutX);
+    }
+    if (stripGrid) {
+      for (let ry = 0; ry < height; ry++) {
+        const srcBase = ry * STRIP_COLS;
+        tileGrid.set(stripGrid.subarray(srcBase, srcBase + clampedCols), ry * width + stripStartOutX);
+      }
+    }
+  };
+
   const tfiCount = tfiRaw.length >= 2 ? tfiRaw[0] | (tfiRaw[1] << 8) : 0;
   const len = sec1Bytes.length;
   let p = 0;
@@ -258,6 +473,7 @@ export function renderWorldMap(
   let y = 0;
 
   while (p < len && x < width) {
+    const entryOffset = p;
     const f1 = sec1Bytes[p++];
     let f2 = 0;
     let f3 = 0;
@@ -328,14 +544,29 @@ export function renderWorldMap(
       liqIdx = 2; // Honey
     }
 
-    // 决定渲染颜色与索引编码
+    const totalRun = 1 + rle;
+    if (collectCounts) {
+      if (hasTile && tileId < tileCounts.length) {
+        tileCounts[tileId] += totalRun;
+      }
+      if (liqIdx >= 0) {
+        liquidCounts[liqIdx] += totalRun;
+      }
+      if (hasWall && wallId > 0 && wallId < wallCounts.length) {
+        wallCounts[wallId] += totalRun;
+      }
+    }
+
+    // 决定渲染颜色、索引编码与降采样优先级
     let fixedAbgr = 0; // 0 表示使用按行渐变背景色
     let cellCode = 0;
+    let prio = 0;
 
     if (hasTile) {
       cellCode = 1 + tileId;
       const baseRgb = tileId < tileLen ? palette.t[tileId] : 0;
       if (baseRgb > 0) {
+        prio = 3;
         const actuated = (f3 & 4) !== 0;
         if (tilePaint > 0 || actuated) {
           fixedAbgr = applyPaintAbgr(baseRgb, tilePaint, actuated);
@@ -343,80 +574,138 @@ export function renderWorldMap(
           fixedAbgr = tileAbgr[tileId];
         }
       } else if (liqIdx >= 0) {
+        prio = 2;
         fixedAbgr = liqAbgr[liqIdx];
       } else if (hasWall) {
         const wRgb = wallId < wallLen ? palette.w[wallId] : 0;
         if (wRgb > 0) {
+          prio = 1;
           fixedAbgr = wallPaint > 0 ? applyPaintAbgr(wRgb, wallPaint, false) : wallAbgr[wallId];
         }
       }
     } else if (liqIdx >= 0) {
       cellCode = 2000 + liqIdx;
+      prio = 2;
       fixedAbgr = liqAbgr[liqIdx];
     } else if (hasWall) {
       cellCode = 3000 + wallId;
       const wRgb = wallId < wallLen ? palette.w[wallId] : 0;
       if (wRgb > 0) {
+        prio = 1;
         fixedAbgr = wallPaint > 0 ? applyPaintAbgr(wRgb, wallPaint, false) : wallAbgr[wallId];
       }
     }
 
-    let remaining = 1 + rle;
-    if (fixedAbgr !== 0) {
+    let remaining = totalRun;
+    let consumedInRun = 0;
+
+    if (ds === 1) {
       while (remaining > 0 && x < width) {
+        if (y === 0 && buildColumnIndex) {
+          colOffsets[x] = entryOffset;
+          colSkips[x] = consumedInRun;
+        }
+        const localX = x - stripStartOutX;
         const take = Math.min(remaining, height - y);
-        let offset = y * width + x;
-        if (skipTileGrid) {
+        let offset = y * STRIP_COLS + localX;
+        if (fixedAbgr !== 0) {
+          if (stripGrid) {
+            for (let k = 0; k < take; k++) {
+              stripPix[offset] = fixedAbgr;
+              stripGrid[offset] = cellCode;
+              offset += STRIP_COLS;
+            }
+          } else {
+            for (let k = 0; k < take; k++) {
+              stripPix[offset] = fixedAbgr;
+              offset += STRIP_COLS;
+            }
+          }
+        } else if (stripGrid) {
           for (let k = 0; k < take; k++) {
-            pix32[offset] = fixedAbgr;
-            offset += width;
+            stripPix[offset] = rowBg[y + k];
+            stripGrid[offset] = cellCode;
+            offset += STRIP_COLS;
           }
         } else {
           for (let k = 0; k < take; k++) {
-            pix32[offset] = fixedAbgr;
-            tileGrid[offset] = cellCode;
-            offset += width;
+            stripPix[offset] = rowBg[y + k];
+            offset += STRIP_COLS;
           }
         }
+
         remaining -= take;
+        consumedInRun += take;
         y += take;
         if (y === height) {
           y = 0;
           x++;
+          if (x - stripStartOutX === STRIP_COLS) {
+            flushStrip(STRIP_COLS);
+            stripStartOutX = x;
+          }
         }
       }
     } else {
+      // 降采样渲染：只在 prio > 0 时按优先级覆盖条带像素，极大减少写入量并保留精细矿脉/建筑轮廓
       while (remaining > 0 && x < width) {
+        if (y === 0 && buildColumnIndex) {
+          colOffsets[x] = entryOffset;
+          colSkips[x] = consumedInRun;
+        }
         const take = Math.min(remaining, height - y);
-        let offset = y * width + x;
-        if (skipTileGrid) {
-          for (let k = 0; k < take; k++) {
-            pix32[offset] = rowBg[y + k];
-            offset += width;
-          }
-        } else {
-          for (let k = 0; k < take; k++) {
-            pix32[offset] = rowBg[y + k];
-            tileGrid[offset] = cellCode;
-            offset += width;
+        if (fixedAbgr !== 0 && stripPrio) {
+          const outX = Math.floor(x / ds);
+          const localX = outX - stripStartOutX;
+          const oyStart = Math.floor(y / ds);
+          const oyEnd = Math.floor((y + take - 1) / ds);
+          let offset = oyStart * STRIP_COLS + localX;
+          for (let oy = oyStart; oy <= oyEnd; oy++) {
+            if (prio >= stripPrio[offset]) {
+              stripPrio[offset] = prio;
+              stripPix[offset] = fixedAbgr;
+            }
+            offset += STRIP_COLS;
           }
         }
+
         remaining -= take;
+        consumedInRun += take;
         y += take;
         if (y === height) {
           y = 0;
           x++;
+          const nextOutX = Math.floor(x / ds);
+          if (nextOutX - stripStartOutX >= STRIP_COLS) {
+            flushStrip(STRIP_COLS);
+            stripStartOutX = nextOutX;
+            initStripBg();
+          }
         }
       }
     }
   }
 
+  // 刷出末尾不足 64 列的残留条带
+  const lastCols = outW - stripStartOutX;
+  if (lastCols > 0) {
+    flushStrip(lastCols);
+  }
+
   const t1 = typeof performance !== "undefined" ? performance.now() : Date.now();
   return {
-    width,
-    height,
+    width: outW,
+    height: outH,
+    worldWidth: width,
+    worldHeight: height,
+    downsample: ds,
     pixels,
     tileGrid,
+    colOffsets,
+    colSkips,
+    tileCounts,
+    liquidCounts,
+    wallCounts,
     renderMs: Math.round(t1 - t0),
   };
 }
