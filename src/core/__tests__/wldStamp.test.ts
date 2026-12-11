@@ -126,8 +126,9 @@ describe("wldStamp pixel art stamping engine", () => {
     expect(c33).toMatchObject({ hasTile: true, tileId: 0, hasWall: true, wallId: 2 });
   });
 
-  it("detects and removes overlapping chests/signs and round-trips a real .wld file cleanly", async () => {
-    const wldPath = path.resolve(import.meta.dirname, "fixtures/test1461.wld");
+  const realWldPath = path.resolve(import.meta.dirname, "fixtures/test1461.wld");
+  it.skipIf(!fs.existsSync(realWldPath))("detects and removes overlapping chests/signs and round-trips a real .wld file cleanly", async () => {
+    const wldPath = realWldPath;
     const raw = fs.readFileSync(wldPath);
     const file = new File([raw], "test1461.wld");
     const parsed = await parseWldFile(file);

@@ -184,10 +184,14 @@ function autoFindEmptySpot(options: { notify?: boolean; fallbackToSpawn?: boolea
   }
 }
 
-const maxWallIdForWorld = computed(() => {
+const targetVersionLimits = computed(() => {
   const w = worldData.value;
-  if (!w) return 65535;
-  return getWldVersionLimits(store.worldTargetVersion || w.version, store.worldTargetEdition).wallCount - 1;
+  if (!w) return { maxTileId: 65535, maxWallId: 65535 };
+  const limits = getWldVersionLimits(store.worldTargetVersion || w.version, store.worldTargetEdition);
+  return {
+    maxTileId: limits.tileCount - 1,
+    maxWallId: limits.wallCount - 1,
+  };
 });
 
 const overlapReport = computed(() => {
@@ -206,7 +210,8 @@ const overlapReport = computed(() => {
     w.signs ?? [],
     {
       clearTransparent: clearTransparent.value,
-      maxWallId: maxWallIdForWorld.value,
+      maxTileId: targetVersionLimits.value.maxTileId,
+      maxWallId: targetVersionLimits.value.maxWallId,
     }
   );
 });
@@ -669,7 +674,7 @@ function onTouchEnd(e: TouchEvent) {
 async function performStamp() {
   const file = worldFile.value;
   const w = worldData.value;
-  if (!file || !w || !w.canEditProperties || !fitsInWorld.value || stamping.value) return;
+  if (!file || !w || !w.canEditProperties || !fitsInWorld.value || stamping.value || store.isLoading) return;
 
   stamping.value = true;
   try {
@@ -694,7 +699,8 @@ async function performStamp() {
         clearWallsAndLiquids: clearWallsAndLiquids.value,
         clearTransparent: clearTransparent.value,
         fullbright: supportsFullbright.value && fullbright.value,
-        maxWallId: maxWallIdForWorld.value,
+        maxTileId: targetVersionLimits.value.maxTileId,
+        maxWallId: targetVersionLimits.value.maxWallId,
       }
     );
 
@@ -704,7 +710,9 @@ async function performStamp() {
     }
 
     let prevChestsSnapshot = undefined;
+    let removedChestsSnapshot = undefined;
     let prevSignsSnapshot = undefined;
+    let removedSignsSnapshot = undefined;
     let removedNote = '';
 
     if (removeContainers.value && overlapReport.value) {
@@ -713,7 +721,9 @@ async function performStamp() {
         const curChests = w.chests?.chests ?? [];
         const curSigns = w.signs ?? [];
         prevChestsSnapshot = curChests.slice();
+        removedChestsSnapshot = ov.chestIndices.map((idx) => curChests[idx]).filter(Boolean);
         prevSignsSnapshot = curSigns.slice();
+        removedSignsSnapshot = ov.signIndices.map((idx) => curSigns[idx]).filter(Boolean);
         const filtered = filterContainersAfterStamp(curChests, curSigns, ov);
         if (w.chests) w.chests.chests = filtered.chests;
         w.signs = filtered.signs;
@@ -728,7 +738,9 @@ async function performStamp() {
       kind: 'pixelart',
       prevTiles,
       prevChests: prevChestsSnapshot,
+      removedChests: removedChestsSnapshot,
       prevSigns: prevSignsSnapshot,
+      removedSigns: removedSignsSnapshot,
       prevModified,
       count: res.cellsWritten,
     });
@@ -1091,6 +1103,7 @@ onUnmounted(() => {
             variant="outline"
             size="sm"
             class="h-8 text-xs font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            :disabled="stamping || store.isLoading"
             @click="handleUndoStamp"
           >
             <RotateCcw class="w-3.5 h-3.5" />
@@ -1113,6 +1126,7 @@ onUnmounted(() => {
             variant="outline"
             size="sm"
             class="h-8 text-xs font-semibold border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#DFEBF5] gap-1.5"
+            :disabled="stamping || store.isLoading"
             @click="handleSaveOrExport"
           >
             <Save v-if="nativeWriteBack && store.worldSourcePath" class="w-3.5 h-3.5" />
@@ -1123,7 +1137,7 @@ onUnmounted(() => {
             variant="default"
             size="sm"
             class="h-8 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-3.5 gap-1.5"
-            :disabled="!fitsInWorld || stamping || isRendering"
+            :disabled="!fitsInWorld || stamping || isRendering || store.isLoading"
             @click="performStamp"
           >
             <Loader2 v-if="stamping" class="w-3.5 h-3.5 animate-spin" />

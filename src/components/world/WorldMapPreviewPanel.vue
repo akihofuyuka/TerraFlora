@@ -129,6 +129,7 @@ let radarToken = 0;
 // 持久 Worker 实例：缓存当前世界 sec1Bytes，使后续自定义雷达扫描免拷贝
 let persistentWorker: Worker | null = null;
 let workerHasSec1ForRev: { file: File | Blob; rev: number } | null = null;
+let sec1BytesMeta: { file: File | Blob; rev: number } | null = null;
 const pendingWorkerRequests = new Map<
   number,
   {
@@ -601,6 +602,7 @@ async function generatePreview() {
   if (cachedMap && cachedMap.file === file && cachedMap.revision === rev) {
     offscreenCanvas.value = cachedMap.canvas;
     sec1BytesRef.value = cachedMap.sec1Bytes;
+    sec1BytesMeta = { file, rev };
     colOffsetsRef.value = cachedMap.colOffsets;
     colSkipsRef.value = cachedMap.colSkips;
     tileCountsRef.value = cachedMap.tileCounts;
@@ -625,6 +627,8 @@ async function generatePreview() {
   const token = ++renderToken;
   isRendering.value = true;
   renderError.value = null;
+  sec1BytesRef.value = null;
+  sec1BytesMeta = null;
 
   try {
     const sec1Bytes =
@@ -690,6 +694,7 @@ async function generatePreview() {
 
     offscreenCanvas.value = off;
     sec1BytesRef.value = sec1Bytes;
+    sec1BytesMeta = { file, rev };
     colOffsetsRef.value = rendered.colOffsets;
     colSkipsRef.value = rendered.colSkips;
     tileCountsRef.value = rendered.tileCounts;
@@ -719,8 +724,7 @@ async function generatePreview() {
 async function executeRadarQuery(query: ActiveRadarQuery) {
   const file = worldFile.value;
   const w = worldData.value;
-  const sec1 = sec1BytesRef.value;
-  if (!file || !w || !w.props || !sec1) return;
+  if (!file || !w || !w.props || w.sectionPointers.length < 3) return;
 
   activeRadarQuery.value = query;
   activeClusterIndex.value = -1;
@@ -729,6 +733,13 @@ async function executeRadarQuery(query: ActiveRadarQuery) {
   const rev = store.worldTilesRevision;
 
   try {
+    const sec1 =
+      store.worldModifiedTiles ??
+      (sec1BytesMeta?.file === file && sec1BytesMeta.rev === rev && sec1BytesRef.value
+        ? sec1BytesRef.value
+        : new Uint8Array(await file.slice(w.sectionPointers[1], w.sectionPointers[2]).arrayBuffer()));
+    if (token !== radarToken + 100000) return;
+
     const needTransfer =
       !workerHasSec1ForRev ||
       workerHasSec1ForRev.file !== file ||

@@ -7,6 +7,7 @@ export interface StampPixelArtOptions {
   clearWallsAndLiquids?: boolean;
   clearTransparent?: boolean;
   fullbright?: boolean;
+  maxTileId?: number;
   maxWallId?: number;
 }
 
@@ -29,6 +30,17 @@ export interface StampOverlapReport {
 /** 泰拉瑞亚游戏中不可见边界宽度（四周约 41 格） */
 export const WORLD_PLAYABLE_BORDER = 42;
 
+function isCandidateInVersion(
+  cell: MatchCandidate,
+  maxTileId: number,
+  maxWallId: number
+): boolean {
+  if (cell.material.kind === "tile") {
+    return cell.material.id >= 0 && cell.material.id <= maxTileId;
+  }
+  return cell.material.id > 0 && cell.material.id <= maxWallId;
+}
+
 function isCellTouched(
   cells: ReadonlyArray<MatchCandidate | null>,
   cols: number,
@@ -37,13 +49,16 @@ function isCellTouched(
   originY: number,
   wx: number,
   wy: number,
-  clearTransparent: boolean
+  clearTransparent: boolean,
+  maxTileId: number,
+  maxWallId: number
 ): boolean {
   const lx = wx - originX;
   const ly = wy - originY;
   if (lx < 0 || ly < 0 || lx >= cols || ly >= rows) return false;
-  if (clearTransparent) return true;
-  return cells[ly * cols + lx] !== null;
+  const cell = cells[ly * cols + lx];
+  if (cell === null) return clearTransparent;
+  return isCandidateInVersion(cell, maxTileId, maxWallId);
 }
 
 /** 预检像素画落点范围内命中的箱子、标牌与版本越界物块数量 */
@@ -58,19 +73,20 @@ export function inspectStampOverlaps(
   tfiRaw: Uint8Array,
   chests: ReadonlyArray<WldChest>,
   signs: ReadonlyArray<WldSign>,
-  options?: { clearTransparent?: boolean; maxWallId?: number }
+  options?: { clearTransparent?: boolean; maxTileId?: number; maxWallId?: number }
 ): StampOverlapReport {
   const clearTransparent = Boolean(options?.clearTransparent);
   const tfiCount = tfiRaw.length >= 2 ? tfiRaw[0] | (tfiRaw[1] << 8) : 0;
+  const srcMaxTileId = tfiCount > 0 ? tfiCount - 1 : 65535;
+  const maxTileId =
+    options?.maxTileId !== undefined ? Math.min(srcMaxTileId, options.maxTileId) : srcMaxTileId;
   const maxWallId = options?.maxWallId ?? 65535;
 
   let outOfVersionCells = 0;
   for (let i = 0; i < cells.length; i++) {
     const c = cells[i];
     if (!c) continue;
-    if (c.material.kind === "tile" && tfiCount > 0 && c.material.id >= tfiCount) {
-      outOfVersionCells++;
-    } else if (c.material.kind === "wall" && c.material.id > maxWallId) {
+    if (!isCandidateInVersion(c, maxTileId, maxWallId)) {
       outOfVersionCells++;
     }
   }
@@ -79,10 +95,10 @@ export function inspectStampOverlaps(
   for (let i = 0; i < chests.length; i++) {
     const ch = chests[i];
     if (
-      isCellTouched(cells, cols, rows, originX, originY, ch.x, ch.y, clearTransparent) ||
-      isCellTouched(cells, cols, rows, originX, originY, ch.x + 1, ch.y, clearTransparent) ||
-      isCellTouched(cells, cols, rows, originX, originY, ch.x, ch.y + 1, clearTransparent) ||
-      isCellTouched(cells, cols, rows, originX, originY, ch.x + 1, ch.y + 1, clearTransparent)
+      isCellTouched(cells, cols, rows, originX, originY, ch.x, ch.y, clearTransparent, maxTileId, maxWallId) ||
+      isCellTouched(cells, cols, rows, originX, originY, ch.x + 1, ch.y, clearTransparent, maxTileId, maxWallId) ||
+      isCellTouched(cells, cols, rows, originX, originY, ch.x, ch.y + 1, clearTransparent, maxTileId, maxWallId) ||
+      isCellTouched(cells, cols, rows, originX, originY, ch.x + 1, ch.y + 1, clearTransparent, maxTileId, maxWallId)
     ) {
       chestIndices.push(i);
     }
@@ -92,10 +108,10 @@ export function inspectStampOverlaps(
   for (let i = 0; i < signs.length; i++) {
     const s = signs[i];
     if (
-      isCellTouched(cells, cols, rows, originX, originY, s.x, s.y, clearTransparent) ||
-      isCellTouched(cells, cols, rows, originX, originY, s.x + 1, s.y, clearTransparent) ||
-      isCellTouched(cells, cols, rows, originX, originY, s.x, s.y + 1, clearTransparent) ||
-      isCellTouched(cells, cols, rows, originX, originY, s.x + 1, s.y + 1, clearTransparent)
+      isCellTouched(cells, cols, rows, originX, originY, s.x, s.y, clearTransparent, maxTileId, maxWallId) ||
+      isCellTouched(cells, cols, rows, originX, originY, s.x + 1, s.y, clearTransparent, maxTileId, maxWallId) ||
+      isCellTouched(cells, cols, rows, originX, originY, s.x, s.y + 1, clearTransparent, maxTileId, maxWallId) ||
+      isCellTouched(cells, cols, rows, originX, originY, s.x + 1, s.y + 1, clearTransparent, maxTileId, maxWallId)
     ) {
       signIndices.push(i);
     }
@@ -191,6 +207,9 @@ export function stampPixelArtIntoTilesSection(
   const stampY1 = Math.min(maxTilesY, originY + rows);
 
   const tfiCount = srcTfiRaw.length >= 2 ? srcTfiRaw[0] | (srcTfiRaw[1] << 8) : 0;
+  const srcMaxTileId = tfiCount > 0 ? tfiCount - 1 : 65535;
+  const maxTileId =
+    options.maxTileId !== undefined ? Math.min(srcMaxTileId, options.maxTileId) : srcMaxTileId;
   let out = new Uint8Array(Math.max(256, srcBytes.length + cols * rows * 4));
   let p = 0;
   let q = 0;
@@ -517,7 +536,7 @@ export function stampPixelArtIntoTilesSection(
       const paint = cell.paintId > 0 && cell.paintId <= 30 ? cell.paintId : 0;
 
       if (kind === "tile") {
-        if (tfiCount > 0 && matId >= tfiCount) {
+        if (matId < 0 || matId > maxTileId) {
           skippedOutOfVersion++;
           unchangedPending++;
           continue;

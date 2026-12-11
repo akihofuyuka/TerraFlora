@@ -169,6 +169,7 @@ export interface WorldTileUndoSnapshot {
   prevSigns?: WldSign[];
   removedSigns?: WldSign[];
   prevChests?: WldChest[];
+  removedChests?: WldChest[];
   prevModified: boolean;
   expectedEditSeq: number;
   count: number;
@@ -896,10 +897,14 @@ export async function ensureWorldMapPalette(): Promise<WldMapPalette | null> {
   return store.worldMapPalette;
 }
 
+let worldLoadSeq = 0;
+
 export async function loadWldFile(file: File, options?: { sourcePath?: string | null }) {
+  const seq = ++worldLoadSeq;
   try {
     store.isLoading = true;
     const [data] = await Promise.all([parseWldFile(file), ensureWorldMeta()]);
+    if (seq !== worldLoadSeq) return;
 
     store.worldFile = markRaw(file);
     store.worldSourcePath = options?.sourcePath ?? null;
@@ -925,13 +930,17 @@ export async function loadWldFile(file: File, options?: { sourcePath?: string | 
       showToast(`成功载入地图: ${data.worldName || file.name} [${editionLabel}]`);
     }
   } catch (err: any) {
-    reportError(err, {
-      code: 'FILE_FORMAT',
-      title: '地图存档解析失败',
-      context: { fileName: file.name, fileSize: file.size },
-    });
+    if (seq === worldLoadSeq) {
+      reportError(err, {
+        code: 'FILE_FORMAT',
+        title: '地图存档解析失败',
+        context: { fileName: file.name, fileSize: file.size },
+      });
+    }
   } finally {
-    store.isLoading = false;
+    if (seq === worldLoadSeq) {
+      store.isLoading = false;
+    }
   }
 }
 
@@ -1027,6 +1036,13 @@ export function undoWorldTileEdit(): WorldTileUndoSnapshot | null {
       if (snap.prevChests && store.worldData.chests) {
         store.worldData.chests.chests = snap.prevChests;
       }
+    } else {
+      if (snap.removedSigns && snap.removedSigns.length > 0) {
+        store.worldData.signs = [...store.worldData.signs, ...snap.removedSigns];
+      }
+      if (snap.removedChests && snap.removedChests.length > 0 && store.worldData.chests) {
+        store.worldData.chests.chests = [...store.worldData.chests.chests, ...snap.removedChests];
+      }
     }
   }
   setWorldModifiedTiles(snap.prevTiles, false);
@@ -1084,6 +1100,7 @@ export async function exportWldFile() {
     showToast('当前未载入任何地图存档！');
     return;
   }
+  const startSeq = store.worldEditSeq;
   try {
     store.isLoading = true;
     const { blob, report, outName } = await buildExportedWld();
@@ -1096,8 +1113,10 @@ export async function exportWldFile() {
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-    store.worldModified = false;
-    store.worldEditSeq++;
+    if (store.worldEditSeq === startSeq) {
+      store.worldModified = false;
+      store.worldEditSeq++;
+    }
     showWldResultToast(report ? '已导出' : '已生成导出:', outName, report);
   } catch (err: any) {
     reportError(err, {
@@ -1121,14 +1140,17 @@ export async function saveWldToDisk() {
   if (!store.worldSourcePath) {
     return saveWldAs();
   }
+  const startSeq = store.worldEditSeq;
   try {
     store.isLoading = true;
     const { blob, report, outName } = await buildExportedWld();
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const res = await writeSaveBytes(store.worldSourcePath, bytes, { backup: true });
     // 保持原 worldFile/worldData 偏移引用不变，避免二次编辑时 section 偏移错乱
-    store.worldModified = false;
-    store.worldEditSeq++;
+    if (store.worldEditSeq === startSeq) {
+      store.worldModified = false;
+      store.worldEditSeq++;
+    }
     showWldResultToast('已保存写回:', basenameOf(res.path) || outName, report, res.backupPath);
   } catch (err: any) {
     reportError(err, {
@@ -1149,6 +1171,7 @@ export async function saveWldAs() {
     showToast('当前未载入任何地图存档！');
     return;
   }
+  const startSeq = store.worldEditSeq;
   try {
     store.isLoading = true;
     const { blob, report, outName } = await buildExportedWld();
@@ -1156,8 +1179,10 @@ export async function saveWldAs() {
     const res = await saveBytesAs(outName, bytes, 'world');
     if (!res) return;
     store.worldSourcePath = res.path;
-    store.worldModified = false;
-    store.worldEditSeq++;
+    if (store.worldEditSeq === startSeq) {
+      store.worldModified = false;
+      store.worldEditSeq++;
+    }
     showWldResultToast('已保存:', basenameOf(res.path), report, res.backupPath);
   } catch (err: any) {
     reportError(err, {

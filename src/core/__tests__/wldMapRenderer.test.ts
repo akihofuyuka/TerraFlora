@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { BinaryWriter } from "../binary";
 import { parseWldFile } from "../wld";
 import {
+  applyPaintAbgr,
   describeMapCell,
   lookupMapCellAt,
   renderWorldMap,
@@ -89,9 +90,16 @@ describe("wld 2D map preview renderer", () => {
     const actIdx = (0 * width + 1) * 4;
     expect(res.pixels[actIdx]).toBeLessThan(0x80);
 
-    // (1,2) Red-painted dirt should shift R up and B down
+    // (1,2) Red-painted dirt must match applyPaintAbgr and differ from unpainted dirt [0x97, 0x6b, 0x4b]
     const paintIdx = (2 * width + 1) * 4;
-    expect(res.pixels[paintIdx]).toBeGreaterThan(res.pixels[paintIdx + 2]);
+    const expectedPaintAbgr = applyPaintAbgr(0x976b4b, 1, false);
+    const paintedRgb = [res.pixels[paintIdx], res.pixels[paintIdx + 1], res.pixels[paintIdx + 2]];
+    expect(paintedRgb).toEqual([
+      expectedPaintAbgr & 0xff,
+      (expectedPaintAbgr >> 8) & 0xff,
+      (expectedPaintAbgr >> 16) & 0xff,
+    ]);
+    expect(paintedRgb).not.toEqual([0x97, 0x6b, 0x4b]);
 
     // Describer
     expect(describeMapCell(res.tileGrid[3 * width + 0], 3, height, 2, 3, miniPalette)).toEqual({
@@ -273,8 +281,9 @@ describe("wld 2D map preview renderer", () => {
     expect(corruptRadar.clusters.length).toBe(1);
   });
 
-  it("matches real .wld fixture (test1461.wld) on column lookup, tile counts, and custom radar", async () => {
-    const wldPath = path.resolve(import.meta.dirname, "fixtures/test1461.wld");
+  const realWldPath = path.resolve(import.meta.dirname, "fixtures/test1461.wld");
+  it.skipIf(!fs.existsSync(realWldPath))("matches real .wld fixture (test1461.wld) on column lookup, tile counts, and custom radar", async () => {
+    const wldPath = realWldPath;
     const palPath = path.resolve(import.meta.dirname, "../../../public/data/map-palette.min.json");
     const raw = fs.readFileSync(wldPath);
     const pal = JSON.parse(fs.readFileSync(palPath, "utf8")) as WldMapPalette;
