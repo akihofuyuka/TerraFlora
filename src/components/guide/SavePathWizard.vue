@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
+import { SITE_URL } from '@/config/downloads';
 import {
   ArrowLeft,
   ArrowRight,
@@ -61,7 +62,7 @@ const iosSaveTab = ref<'import' | 'export' | 'cable'>('import');
 
 function openPlrEditor() {
   if (props.standalone) {
-    window.open('https://terraflora-8cm.pages.dev/', '_blank', 'noopener,noreferrer');
+    window.open(SITE_URL, '_blank', 'noopener,noreferrer');
   } else {
     setActiveTool('plr');
   }

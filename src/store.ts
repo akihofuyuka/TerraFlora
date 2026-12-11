@@ -22,6 +22,7 @@ import {
   parseWldFile,
   buildConvertedWldBlob,
   isWldConvertibleVersion,
+  type WldChest,
   type WldSign,
   type WldWorldData,
 } from "./core/wld";
@@ -163,10 +164,11 @@ function detectInitialGuideSubTab(): GuideSubTab {
 }
 
 export interface WorldTileUndoSnapshot {
-  kind: "tombstones" | "purify";
+  kind: "tombstones" | "purify" | "pixelart";
   prevTiles: Uint8Array | null;
   prevSigns?: WldSign[];
   removedSigns?: WldSign[];
+  prevChests?: WldChest[];
   prevModified: boolean;
   expectedEditSeq: number;
   count: number;
@@ -1016,6 +1018,15 @@ export function undoWorldTileEdit(): WorldTileUndoSnapshot | null {
       store.worldData.signs = snap.prevSigns;
     } else if (snap.removedSigns && snap.removedSigns.length > 0) {
       store.worldData.signs = [...store.worldData.signs, ...snap.removedSigns];
+    }
+  } else if (snap.kind === "pixelart") {
+    if (store.worldEditSeq === snap.expectedEditSeq) {
+      if (snap.prevSigns) {
+        store.worldData.signs = snap.prevSigns;
+      }
+      if (snap.prevChests && store.worldData.chests) {
+        store.worldData.chests.chests = snap.prevChests;
+      }
     }
   }
   setWorldModifiedTiles(snap.prevTiles, false);
