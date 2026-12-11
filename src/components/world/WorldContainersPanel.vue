@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { FileText, Loader2, Package, Search, Trash2 } from 'lucide-vue-next';
+import { FileText, Loader2, MapPin, Package, Search, Trash2 } from 'lucide-vue-next';
+import { openInteractiveWorldMap } from './worldMapModal';
 import { markWorldModified, resolveSmartGodPrefix, showToast, store } from '@/store';
 import type { WldChest } from '@/core/wld';
 import {
@@ -501,8 +502,19 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                       {{ entry.chest.name.trim() || '未命名箱子' }}
                     </span>
                   </div>
-                  <span class="font-mono text-[11px] text-[#2F658D] shrink-0">
-                    ({{ entry.chest.x }}, {{ entry.chest.y }}) · {{ entry.nonEmpty }}/{{ entry.chest.maxItems }}
+                  <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#2F658D] shrink-0">
+                    <span
+                      role="button"
+                      tabindex="0"
+                      class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#EEF4F9]/80 hover:bg-[#DFEBF5] border border-[#C4D6E5]/80 text-[#2F658D] transition-colors"
+                      title="在交互地图中定位此箱子"
+                      @click.stop="openInteractiveWorldMap({ focusPoint: { x: entry.chest.x + 1, y: entry.chest.y + 1, label: entry.chest.name.trim() || `箱子 #${entry.idx + 1}` } })"
+                      @keydown.enter.stop.prevent="openInteractiveWorldMap({ focusPoint: { x: entry.chest.x + 1, y: entry.chest.y + 1, label: entry.chest.name.trim() || `箱子 #${entry.idx + 1}` } })"
+                    >
+                      <MapPin class="w-3 h-3 shrink-0" />
+                      <span>({{ entry.chest.x }}, {{ entry.chest.y }})</span>
+                    </span>
+                    <span class="text-[#8E807C]">{{ entry.nonEmpty }}/{{ entry.chest.maxItems }}</span>
                   </span>
                 </div>
 
@@ -633,7 +645,15 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                       {{ item.meta ? (item.meta.styleName ?? item.meta.label) : '标牌' }}
                     </span>
                   </div>
-                  <span class="font-mono text-[#2F658D] shrink-0">({{ item.sign.x }}, {{ item.sign.y }})</span>
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#EEF4F9]/80 hover:bg-[#DFEBF5] border border-[#C4D6E5]/80 font-mono text-[#2F658D] shrink-0 cursor-pointer transition-colors"
+                    title="在交互地图中定位此标牌"
+                    @click="openInteractiveWorldMap({ focusPoint: { x: item.sign.x + 1, y: item.sign.y + 1, label: (item.meta?.styleName ?? item.meta?.label ?? '标牌') + ` #${item.idx + 1}` } })"
+                  >
+                    <MapPin class="w-3 h-3 shrink-0" />
+                    <span>({{ item.sign.x }}, {{ item.sign.y }})</span>
+                  </button>
                 </div>
                 <textarea
                   :value="item.sign.text"

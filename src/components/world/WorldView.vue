@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -25,6 +25,7 @@ import {
 } from '@/store';
 import { inspectOversizedChests, repairOversizedChests } from '@/core/wld';
 import { Button } from '@/components/ui/button';
+import AppModal from '@/components/ui/AppModal.vue';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
 import WebSavePathHint from '@/components/WebSavePathHint.vue';
 import WorldBasicPanel from './WorldBasicPanel.vue';
@@ -34,6 +35,8 @@ import WorldNpcsPanel from './WorldNpcsPanel.vue';
 import WorldContainersPanel from './WorldContainersPanel.vue';
 import WorldJourneyPanel from './WorldJourneyPanel.vue';
 import WorldToolsPanel from './WorldToolsPanel.vue';
+import WorldMapPreviewPanel from './WorldMapPreviewPanel.vue';
+import { closeInteractiveWorldMap, worldMapModalState } from './worldMapModal';
 import { getStorageAdapter, hasNativeLibrary, hasNativeWriteBack, pickSaveFile } from '@/platform/saveStorage';
 
 const WorldSelectScreen = defineAsyncComponent(() => import('./WorldSelectScreen.vue'));
@@ -49,6 +52,15 @@ const desktop = hasNativeLibrary();
 const nativeWriteBack = hasNativeWriteBack();
 
 const worldData = computed(() => store.worldData);
+
+watch(
+  () => store.worldFile,
+  (file) => {
+    if (!file && worldMapModalState.open) {
+      closeInteractiveWorldMap();
+    }
+  }
+);
 
 const oversizedChests = computed(() => {
   const w = worldData.value;
@@ -313,5 +325,25 @@ function openGuide() {
         <span>导出 .wld</span>
       </Button>
     </div>
+
+    <AppModal
+      :open="worldMapModalState.open && Boolean(worldData?.canEditProperties)"
+      title="交互地图 · 全图雷达与选点"
+      :subtitle="worldData?.props ? `${worldData.worldName || worldData.fileName} (${worldData.props.maxTilesX} × ${worldData.props.maxTilesY})` : undefined"
+      max-width-class="max-w-6xl"
+      panel-class="max-h-[94dvh]"
+      body-class="p-3 overflow-y-auto overscroll-contain flex-1 min-h-0"
+      @close="closeInteractiveWorldMap"
+    >
+      <WorldMapPreviewPanel
+        v-if="worldMapModalState.open"
+        embedded
+        :standalone="standalone"
+        :initial-pick-mode="worldMapModalState.pickMode"
+        :initial-radar-preset="worldMapModalState.radarPresetId"
+        :initial-focus-point="worldMapModalState.focusPoint"
+        :request-seq="worldMapModalState.requestSeq"
+      />
+    </AppModal>
   </div>
 </template>

@@ -1,49 +1,66 @@
-<script lang="ts">
-interface MapPreviewCache {
-  file: File | Blob;
-  revision: number;
-  width: number;
-  height: number;
-  renderMs: number;
-  canvas: HTMLCanvasElement;
-  tileGrid: Uint16Array | null;
-  pngBlob: Blob | null;
-}
-
-let cachedMap: MapPreviewCache | null = null;
-</script>
-
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import {
+  getCachedWorldMap,
+  setCachedWorldMap,
+} from '@/components/world/worldMapCache';
+import {
   Compass,
+  Crosshair,
   Download,
   Loader2,
   Map as MapIcon,
+  MapPin,
   Maximize2,
+  Radar,
   ZoomIn,
   ZoomOut,
 } from 'lucide-vue-next';
 import {
   describeMapCell,
+  lookupMapCellAt,
   renderWorldMap,
   type WldMapPalette,
   type WldMapRenderResult,
 } from '@/core/wldMapRenderer';
+import {
+  findRadarPresetById,
+  scanWorldRadar,
+  type RadarCluster,
+  type WldRadarScanResult,
+} from '@/core/wldRadar';
 import WldMapWorker from '@/core/wldMapWorker?worker&inline';
-import type { WldMapWorkerRequest, WldMapWorkerResponse } from '@/core/wldMapWorker';
-import { ensureWorldMapPalette, showToast, store } from '@/store';
+import type {
+  WldMapWorkerRadarRequest,
+  WldMapWorkerRadarResponse,
+  WldMapWorkerRenderRequest,
+  WldMapWorkerRenderResponse,
+  WldMapWorkerResponse,
+} from '@/core/wldMapWorker';
+import { ensureWorldMapPalette, markWorldModified, showToast, store } from '@/store';
 import { exportFile, formatExportToast } from '@/platform/exportFile';
 import { TOWN_NPC_META } from '@/data/worldStyles';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import AppModal from '@/components/ui/AppModal.vue';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
 import WorldMapExportPanel from '@/components/world/WorldMapExportPanel.vue';
+import WorldMapRadarBar, { type ActiveRadarQuery } from '@/components/world/WorldMapRadarBar.vue';
+import {
+  openInteractiveWorldMap,
+  type MapFocusPoint,
+  type MapPickTarget,
+} from '@/components/world/worldMapModal';
 
 const props = defineProps<{
   standalone?: boolean;
   compact?: boolean;
+  embedded?: boolean;
+  title?: string;
+  initialPickMode?: MapPickTarget;
+  initialRadarPreset?: string | null;
+  initialFocusPoint?: MapFocusPoint | null;
+  requestSeq?: number;
 }>();
 
 const worldFile = computed(() => store.worldFile);
@@ -53,8 +70,14 @@ const p = computed(() => store.worldData?.props ?? null);
 const canvasWrapRef = ref<HTMLDivElement | null>(null);
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const compactCanvasRef = ref<HTMLCanvasElement | null>(null);
+
 const offscreenCanvas = shallowRef<HTMLCanvasElement | null>(null);
-const tileGrid = shallowRef<Uint16Array | null>(null);
+const sec1BytesRef = shallowRef<Uint8Array | null>(null);
+const colOffsetsRef = shallowRef<Uint32Array | null>(null);
+const colSkipsRef = shallowRef<Uint16Array | null>(null);
+const tileCountsRef = shallowRef<Uint32Array | null>(null);
+const liquidCountsRef = shallowRef<Uint32Array | null>(null);
+const wallCountsRef = shallowRef<Uint32Array | null>(null);
 const palette = shallowRef<WldMapPalette | null>(null);
 
 const isRendering = ref(false);
@@ -64,16 +87,30 @@ const renderError = ref<string | null>(null);
 const renderMs = ref(0);
 const mapWidth = ref(0);
 const mapHeight = ref(0);
+const previewDownsample = ref(1);
 
-// 视口变换状态（世界坐标 (0,0) 在画布上的偏移与缩放倍率）
+// 视口变换状态（世界图格坐标 (0,0) 在画布上的偏移与缩放倍率）
 const view = ref({ x: 0, y: 0, scale: 0.15 });
 const fitScale = ref(0.15);
 
 // 图层开关
 const showMarkers = ref(true);
 const showNpcs = ref(true);
-const showChests = ref(false);
-const showSigns = ref(false);
+
+// 地图选点模式（设出生点 / 设地牢）
+const pickMode = ref<MapPickTarget>(props.initialPickMode ?? 'none');
+
+// 雷达状态
+const radarScanning = ref(false);
+const activeRadarQuery = ref<ActiveRadarQuery | null>(null);
+const radarResult = shallowRef<WldRadarScanResult | null>(null);
+const radarMaskCanvas = shallowRef<HTMLCanvasElement | null>(null);
+const showRadarMask = ref(true);
+const dimRadarTerrain = ref(true);
+const activeClusterIndex = ref(-1);
+
+// 聚焦定位点（点击雷达点位 / 箱子定位 / 刚设好的出生点）
+const focusedPoint = ref<{ x: number; y: number; label?: string; color?: string } | null>(null);
 
 // 悬停/点击坐标检查
 const hoverInfo = ref<{
@@ -87,13 +124,58 @@ const hoverInfo = ref<{
 let rafId = 0;
 let resizeObserver: ResizeObserver | null = null;
 let renderToken = 0;
-let activeWorker: Worker | null = null;
+let radarToken = 0;
+
+// 持久 Worker 实例：缓存当前世界 sec1Bytes，使后续自定义雷达扫描免拷贝
+let persistentWorker: Worker | null = null;
+let workerHasSec1ForRev: { file: File | Blob; rev: number } | null = null;
+let sec1BytesMeta: { file: File | Blob; rev: number } | null = null;
+const pendingWorkerRequests = new Map<
+  number,
+  {
+    resolve: (res: WldMapWorkerResponse) => void;
+    reject: (err: Error) => void;
+  }
+>();
 
 function stopWorker() {
-  if (activeWorker) {
-    activeWorker.terminate();
-    activeWorker = null;
+  if (persistentWorker) {
+    persistentWorker.terminate();
+    persistentWorker = null;
   }
+  workerHasSec1ForRev = null;
+  for (const [, pending] of pendingWorkerRequests) {
+    pending.reject(new Error('Worker 已重置'));
+  }
+  pendingWorkerRequests.clear();
+}
+
+function getOrCreateWorker(): Worker {
+  if (persistentWorker) return persistentWorker;
+  const worker = new WldMapWorker();
+  worker.onmessage = (ev: MessageEvent<WldMapWorkerResponse>) => {
+    const msg = ev.data;
+    const pending = pendingWorkerRequests.get(msg.token);
+    if (!pending) return;
+    pendingWorkerRequests.delete(msg.token);
+    if (msg.type === 'error') {
+      pending.reject(new Error(msg.message));
+    } else {
+      pending.resolve(msg);
+    }
+  };
+  worker.onerror = (err) => {
+    const error = new Error(err?.message || 'Worker 异常');
+    for (const [, pending] of pendingWorkerRequests) {
+      pending.reject(error);
+    }
+    pendingWorkerRequests.clear();
+    persistentWorker?.terminate();
+    persistentWorker = null;
+    workerHasSec1ForRev = null;
+  };
+  persistentWorker = worker;
+  return worker;
 }
 
 // 交互指针状态（鼠标拖拽与双指缩放）
@@ -126,6 +208,20 @@ function fitToView() {
     scale,
     x: (cw - mapWidth.value * scale) / 2,
     y: (ch - mapHeight.value * scale) / 2,
+  };
+  scheduleDraw();
+}
+
+function centerOnWorldPoint(wx: number, wy: number, minZoom = 1.6) {
+  const wrap = canvasWrapRef.value;
+  if (!wrap || mapWidth.value <= 0 || mapHeight.value <= 0) return;
+  const cw = Math.max(200, wrap.clientWidth);
+  const ch = Math.max(200, wrap.clientHeight);
+  const nextS = Math.min(24, Math.max(view.value.scale, minZoom));
+  view.value = {
+    scale: nextS,
+    x: cw / 2 - wx * nextS,
+    y: ch / 2 - wy * nextS,
   };
   scheduleDraw();
 }
@@ -176,7 +272,7 @@ function drawMarkerPin(
     const textW = ctx.measureText(label).width;
     const bx = sx + radius + 4;
     const by = sy - 8;
-    ctx.fillStyle = 'rgba(255, 247, 242, 0.92)';
+    ctx.fillStyle = 'rgba(255, 247, 242, 0.94)';
     ctx.fillRect(bx - 3, by - 2, textW + 6, 15);
     ctx.strokeStyle = 'rgba(74, 63, 61, 0.35)';
     ctx.lineWidth = 1;
@@ -185,6 +281,41 @@ function drawMarkerPin(
     ctx.textBaseline = 'top';
     ctx.fillText(label, bx, by);
   }
+}
+
+function parseHexRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  if (clean.length === 6) {
+    const n = parseInt(clean, 16);
+    if (!Number.isNaN(n)) {
+      return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+    }
+  }
+  return [34, 211, 238];
+}
+
+function buildRadarMaskCanvas(res: WldRadarScanResult, hexColor: string): HTMLCanvasElement | null {
+  if (res.totalMatches <= 0 || res.maskWidth <= 0 || res.maskHeight <= 0) return null;
+  const c = document.createElement('canvas');
+  c.width = res.maskWidth;
+  c.height = res.maskHeight;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  const img = ctx.createImageData(res.maskWidth, res.maskHeight);
+  const data = img.data;
+  const [r, g, b] = parseHexRgb(hexColor);
+  const mask = res.mask;
+  for (let i = 0; i < mask.length; i++) {
+    if (mask[i]) {
+      const p4 = i << 2;
+      data[p4] = r;
+      data[p4 + 1] = g;
+      data[p4 + 2] = b;
+      data[p4 + 3] = 245;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
 }
 
 function drawViewport() {
@@ -211,39 +342,27 @@ function drawViewport() {
   ctx.fillRect(0, 0, cssW, cssH);
 
   const { x: vx, y: vy, scale } = view.value;
-  ctx.imageSmoothingEnabled = scale < 1.1;
-  ctx.drawImage(off, vx, vy, mapWidth.value * scale, mapHeight.value * scale);
+  const drawW = mapWidth.value * scale;
+  const drawH = mapHeight.value * scale;
 
-  // 绘制层高参考虚线（地表/洞穴/地狱）当视野足够清晰时轻度描边边框
+  ctx.imageSmoothingEnabled = scale < 1.1;
+  ctx.drawImage(off, vx, vy, drawW, drawH);
+
+  // 雷达激活且开启掩码时：轻度压暗底图并叠高亮掩码层，目标一目了然
+  if (activeRadarQuery.value && radarResult.value && radarResult.value.totalMatches > 0) {
+    if (showRadarMask.value && dimRadarTerrain.value) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.48)';
+      ctx.fillRect(vx, vy, drawW, drawH);
+    }
+    if (showRadarMask.value && radarMaskCanvas.value) {
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(radarMaskCanvas.value, vx, vy, drawW, drawH);
+    }
+  }
+
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
   ctx.lineWidth = 1;
-  ctx.strokeRect(vx, vy, mapWidth.value * scale, mapHeight.value * scale);
-
-  // 箱子标记
-  if (showChests.value && worldData.value?.chests) {
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
-    ctx.strokeStyle = '#78350F';
-    ctx.lineWidth = 1;
-    const r = scale >= 1 ? 4 : 2.5;
-    for (const c of worldData.value.chests.chests) {
-      const sx = vx + (c.x + 1) * scale;
-      const sy = vy + (c.y + 1) * scale;
-      if (sx < -8 || sy < -8 || sx > cssW + 8 || sy > cssH + 8) continue;
-      ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
-      if (scale >= 0.8) ctx.strokeRect(sx - r, sy - r, r * 2, r * 2);
-    }
-  }
-
-  // 标牌类标记
-  if (showSigns.value && worldData.value?.signs) {
-    const r = scale >= 1 ? 3.5 : 2.2;
-    for (const s of worldData.value.signs) {
-      const sx = vx + (s.x + 1) * scale;
-      const sy = vy + (s.y + 1) * scale;
-      if (sx < -8 || sy < -8 || sx > cssW + 8 || sy > cssH + 8) continue;
-      drawMarkerPin(ctx, sx, sy, '#38BDF8', '#0C4A6E', r);
-    }
-  }
+  ctx.strokeRect(vx, vy, drawW, drawH);
 
   // 城镇 NPC
   if (showNpcs.value && worldData.value?.npcs) {
@@ -254,7 +373,10 @@ function drawViewport() {
       const sx = vx + tx * scale;
       const sy = vy + ty * scale;
       if (sx < -40 || sy < -20 || sx > cssW + 40 || sy > cssH + 20) continue;
-      const roleName = TOWN_NPC_META[npc.spriteId]?.name ?? store.worldMeta?.npcs[String(npc.spriteId)] ?? `NPC#${npc.spriteId}`;
+      const roleName =
+        TOWN_NPC_META[npc.spriteId]?.name ??
+        store.worldMeta?.npcs[String(npc.spriteId)] ??
+        `NPC#${npc.spriteId}`;
       drawMarkerPin(
         ctx,
         sx,
@@ -264,6 +386,28 @@ function drawViewport() {
         scale >= 1 ? 4.5 : 3.5,
         showName ? roleName : undefined
       );
+    }
+  }
+
+  // 雷达离散点位圆环（命中簇 <= 180 或高倍率放大时绘制，防止海量物块遮挡画面）
+  if (activeRadarQuery.value && radarResult.value && radarResult.value.clusters.length > 0) {
+    const clusters = radarResult.value.clusters;
+    if (clusters.length <= 180 || scale >= 0.8) {
+      const accent = activeRadarQuery.value.color;
+      for (let i = 0; i < clusters.length; i++) {
+        const c = clusters[i];
+        const sx = vx + c.x * scale;
+        const sy = vy + c.y * scale;
+        if (sx < -16 || sy < -16 || sx > cssW + 16 || sy > cssH + 16) continue;
+        const isSelected = i === activeClusterIndex.value;
+        ctx.beginPath();
+        ctx.arc(sx, sy, isSelected ? 8 : 5, 0, Math.PI * 2);
+        ctx.fillStyle = isSelected ? accent : 'rgba(15, 23, 42, 0.55)';
+        ctx.fill();
+        ctx.lineWidth = isSelected ? 2.5 : 1.75;
+        ctx.strokeStyle = isSelected ? '#FFFFFF' : accent;
+        ctx.stroke();
+      }
     }
   }
 
@@ -278,6 +422,38 @@ function drawViewport() {
       const dunSy = vy + p.value.dungeonY * scale;
       drawMarkerPin(ctx, dunSx, dunSy, '#A855F7', '#FFFFFF', 4.5, '地牢');
     }
+  }
+
+  // 聚焦目标准星（来自雷达点击 / 箱子标牌定位 / 选点确认）
+  if (focusedPoint.value) {
+    const fx = vx + focusedPoint.value.x * scale;
+    const fy = vy + focusedPoint.value.y * scale;
+    const color = focusedPoint.value.color || '#22D3EE';
+    ctx.save();
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(fx, fy, 12, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(fx, fy, 12, 0, Math.PI * 2);
+    ctx.moveTo(fx - 18, fy);
+    ctx.lineTo(fx - 7, fy);
+    ctx.moveTo(fx + 7, fy);
+    ctx.lineTo(fx + 18, fy);
+    ctx.moveTo(fx, fy - 18);
+    ctx.lineTo(fx, fy - 7);
+    ctx.moveTo(fx, fy + 7);
+    ctx.lineTo(fx, fy + 18);
+    ctx.stroke();
+
+    if (focusedPoint.value.label) {
+      drawMarkerPin(ctx, fx, fy, color, '#FFFFFF', 3.5, focusedPoint.value.label);
+    }
+    ctx.restore();
   }
 }
 
@@ -298,8 +474,7 @@ function paintCompactPreview() {
   ctx.drawImage(src, 0, 0, dw, dh);
 }
 
-function renderInWorker(payload: WldMapWorkerRequest): Promise<WldMapRenderResult> {
-  stopWorker();
+function runRenderInWorker(payload: WldMapWorkerRenderRequest): Promise<WldMapRenderResult> {
   const runSync = () =>
     renderWorldMap(
       payload.sec1Bytes,
@@ -309,45 +484,112 @@ function renderInWorker(payload: WldMapWorkerRequest): Promise<WldMapRenderResul
       payload.surfaceLayer,
       payload.rockLayer,
       payload.palette,
-      { skipTileGrid: payload.skipTileGrid }
+      {
+        skipTileGrid: payload.skipTileGrid,
+        downsample: payload.downsample,
+        buildColumnIndex: payload.buildColumnIndex,
+        collectCounts: payload.collectCounts,
+      }
     );
 
-  if (props.standalone || typeof Worker === 'undefined') {
-    return Promise.resolve(runSync());
-  }
+  const worker = getOrCreateWorker();
 
   return new Promise((resolve) => {
-    try {
-      const worker = new WldMapWorker();
-      activeWorker = worker;
-      worker.onmessage = (ev: MessageEvent<WldMapWorkerResponse>) => {
-        if (activeWorker === worker) activeWorker = null;
-        worker.terminate();
-        resolve(ev.data);
-      };
-      worker.onerror = () => {
-        if (activeWorker === worker) activeWorker = null;
-        worker.terminate();
-        resolve(runSync());
-      };
-      worker.postMessage(payload);
-    } catch {
-      resolve(runSync());
-    }
+    pendingWorkerRequests.set(payload.token, {
+      resolve: (msg) => {
+        const res = msg as WldMapWorkerRenderResponse;
+        resolve({
+          width: res.width,
+          height: res.height,
+          worldWidth: res.worldWidth,
+          worldHeight: res.worldHeight,
+          downsample: res.downsample,
+          pixels: res.pixels,
+          tileGrid: res.tileGrid,
+          colOffsets: res.colOffsets,
+          colSkips: res.colSkips,
+          tileCounts: res.tileCounts,
+          liquidCounts: res.liquidCounts,
+          wallCounts: res.wallCounts,
+          renderMs: res.renderMs,
+        });
+      },
+      reject: () => resolve(runSync()),
+    });
+    worker.postMessage(payload);
   });
+}
+
+function runRadarInWorker(
+  payload: WldMapWorkerRadarRequest,
+  fallbackSec1: Uint8Array,
+  fallbackTfi: Uint8Array
+): Promise<WldRadarScanResult> {
+  const runSync = () =>
+    scanWorldRadar(fallbackSec1, fallbackTfi, payload.width, payload.height, payload.target, {
+      spawnX: payload.spawnX,
+      spawnY: payload.spawnY,
+      bucketSize: payload.bucketSize,
+      maskScale: payload.maskScale,
+      maxClusters: payload.maxClusters,
+    });
+
+  const worker = getOrCreateWorker();
+
+  return new Promise((resolve) => {
+    pendingWorkerRequests.set(payload.token, {
+      resolve: (msg) => {
+        const res = msg as WldMapWorkerRadarResponse;
+        resolve({
+          totalMatches: res.totalMatches,
+          clusters: res.clusters,
+          clustersTruncated: res.clustersTruncated,
+          maskScale: res.maskScale,
+          maskWidth: res.maskWidth,
+          maskHeight: res.maskHeight,
+          mask: res.mask,
+          scanMs: res.scanMs,
+        });
+      },
+      reject: () => resolve(runSync()),
+    });
+    worker.postMessage(payload);
+  });
+}
+
+async function applyIncomingOpenDirectives() {
+  if (props.compact) return;
+  if (props.initialPickMode) {
+    pickMode.value = props.initialPickMode;
+  }
+  if (props.initialFocusPoint) {
+    const fp = props.initialFocusPoint;
+    focusedPoint.value = { x: fp.x, y: fp.y, label: fp.label, color: '#22D3EE' };
+    centerOnWorldPoint(fp.x, fp.y, fp.zoom ?? 1.8);
+  }
+  if (props.initialRadarPreset) {
+    const preset = findRadarPresetById(props.initialRadarPreset);
+    if (preset) {
+      await executeRadarQuery({
+        id: preset.id,
+        label: preset.label.replace(/（.*）$/, ''),
+        color: preset.color,
+        bucketSize: preset.bucketSize,
+        target: preset.target,
+      });
+    }
+  }
 }
 
 async function generatePreview() {
   const file = worldFile.value;
   const w = worldData.value;
   if (!file || !w || !w.canEditProperties || !w.props || w.sectionPointers.length < 3) {
-    if (!file) cachedMap = null;
+    if (!file) setCachedWorldMap(null);
     return;
   }
 
   const rev = store.worldTilesRevision;
-  const skipTileGrid = Boolean(props.compact);
-
   const pal = await ensureWorldMapPalette();
   if (!pal) {
     renderError.value = '未能加载小地图配色表（map-palette.min.json）';
@@ -355,16 +597,20 @@ async function generatePreview() {
   }
   palette.value = pal;
 
-  if (
-    cachedMap &&
-    cachedMap.file === file &&
-    cachedMap.revision === rev &&
-    (skipTileGrid || cachedMap.tileGrid !== null)
-  ) {
+  // 紧凑预览与全屏交互共享同一份缓存（含 50KB 列索引 + 物块计数），打开交互弹窗零重复渲染
+  const cachedMap = getCachedWorldMap();
+  if (cachedMap && cachedMap.file === file && cachedMap.revision === rev) {
     offscreenCanvas.value = cachedMap.canvas;
-    tileGrid.value = cachedMap.tileGrid;
-    mapWidth.value = cachedMap.width;
-    mapHeight.value = cachedMap.height;
+    sec1BytesRef.value = cachedMap.sec1Bytes;
+    sec1BytesMeta = { file, rev };
+    colOffsetsRef.value = cachedMap.colOffsets;
+    colSkipsRef.value = cachedMap.colSkips;
+    tileCountsRef.value = cachedMap.tileCounts;
+    liquidCountsRef.value = cachedMap.liquidCounts;
+    wallCountsRef.value = cachedMap.wallCounts;
+    mapWidth.value = cachedMap.worldWidth;
+    mapHeight.value = cachedMap.worldHeight;
+    previewDownsample.value = cachedMap.downsample;
     renderMs.value = cachedMap.renderMs;
     renderError.value = null;
     isRendering.value = false;
@@ -373,6 +619,7 @@ async function generatePreview() {
       paintCompactPreview();
     } else {
       fitToView();
+      await applyIncomingOpenDirectives();
     }
     return;
   }
@@ -380,6 +627,8 @@ async function generatePreview() {
   const token = ++renderToken;
   isRendering.value = true;
   renderError.value = null;
+  sec1BytesRef.value = null;
+  sec1BytesMeta = null;
 
   try {
     const sec1Bytes =
@@ -387,45 +636,73 @@ async function generatePreview() {
       new Uint8Array(await file.slice(w.sectionPointers[1], w.sectionPointers[2]).arrayBuffer());
     if (token !== renderToken) return;
 
-    const width = w.maxTilesX ?? w.props.maxTilesX;
-    const height = w.maxTilesY ?? w.props.maxTilesY;
-    const rendered = await renderInWorker({
+    const worldWidth = w.maxTilesX ?? w.props.maxTilesX;
+    const worldHeight = w.maxTilesY ?? w.props.maxTilesY;
+    // 大地图交互预览默认 1/2 降采样，显存从 80MB 降至 20MB；导出 PNG 时按需 1:1 渲染
+    const downsample = worldWidth >= 6000 ? 2 : 1;
+
+    const rendered = await runRenderInWorker({
+      type: 'render',
       token,
       sec1Bytes,
       tfiRaw: w.rawTileFrameImportant,
-      width,
-      height,
+      width: worldWidth,
+      height: worldHeight,
       surfaceLayer: w.props.surfaceLayer,
       rockLayer: w.props.rockLayer,
       palette: pal,
-      skipTileGrid,
+      skipTileGrid: true,
+      downsample,
+      buildColumnIndex: true,
+      collectCounts: true,
+      cacheSec1: true,
     });
     if (token !== renderToken) return;
 
+    workerHasSec1ForRev = { file, rev };
+
     const off = document.createElement('canvas');
-    off.width = width;
-    off.height = height;
+    off.width = rendered.width;
+    off.height = rendered.height;
     const offCtx = off.getContext('2d');
     if (!offCtx) throw new Error('浏览器不支持 Canvas 2D');
-    const imgData = new ImageData(rendered.pixels as Uint8ClampedArray<ArrayBuffer>, width, height);
+    const imgData = new ImageData(
+      rendered.pixels as Uint8ClampedArray<ArrayBuffer>,
+      rendered.width,
+      rendered.height
+    );
     offCtx.putImageData(imgData, 0, 0);
 
-    const grid = rendered.tileGrid.byteLength > 0 ? rendered.tileGrid : null;
-    cachedMap = {
+    setCachedWorldMap({
       file,
       revision: rev,
-      width,
-      height,
+      width: rendered.width,
+      height: rendered.height,
+      worldWidth,
+      worldHeight,
+      downsample: rendered.downsample,
       renderMs: rendered.renderMs,
       canvas: off,
-      tileGrid: grid,
+      sec1Bytes,
+      colOffsets: rendered.colOffsets,
+      colSkips: rendered.colSkips,
+      tileCounts: rendered.tileCounts,
+      liquidCounts: rendered.liquidCounts,
+      wallCounts: rendered.wallCounts,
       pngBlob: null,
-    };
+    });
 
     offscreenCanvas.value = off;
-    tileGrid.value = grid;
-    mapWidth.value = width;
-    mapHeight.value = height;
+    sec1BytesRef.value = sec1Bytes;
+    sec1BytesMeta = { file, rev };
+    colOffsetsRef.value = rendered.colOffsets;
+    colSkipsRef.value = rendered.colSkips;
+    tileCountsRef.value = rendered.tileCounts;
+    liquidCountsRef.value = rendered.liquidCounts;
+    wallCountsRef.value = rendered.wallCounts;
+    mapWidth.value = worldWidth;
+    mapHeight.value = worldHeight;
+    previewDownsample.value = rendered.downsample;
     renderMs.value = rendered.renderMs;
 
     await nextTick();
@@ -433,6 +710,7 @@ async function generatePreview() {
       paintCompactPreview();
     } else {
       fitToView();
+      await applyIncomingOpenDirectives();
     }
   } catch (err: any) {
     renderError.value = err?.message || '地图渲染失败';
@@ -443,27 +721,179 @@ async function generatePreview() {
   }
 }
 
-function updateHoverAtClient(clientX: number, clientY: number) {
-  const canvas = canvasRef.value;
-  const grid = tileGrid.value;
-  const pal = palette.value;
-  const wProps = p.value;
-  if (!canvas || !grid || !pal || !wProps) return;
+async function executeRadarQuery(query: ActiveRadarQuery) {
+  const file = worldFile.value;
+  const w = worldData.value;
+  if (!file || !w || !w.props || w.sectionPointers.length < 3) return;
 
+  activeRadarQuery.value = query;
+  activeClusterIndex.value = -1;
+  radarScanning.value = true;
+  const token = ++radarToken + 100000;
+  const rev = store.worldTilesRevision;
+
+  try {
+    const sec1 =
+      store.worldModifiedTiles ??
+      (sec1BytesMeta?.file === file && sec1BytesMeta.rev === rev && sec1BytesRef.value
+        ? sec1BytesRef.value
+        : new Uint8Array(await file.slice(w.sectionPointers[1], w.sectionPointers[2]).arrayBuffer()));
+    if (token !== radarToken + 100000) return;
+
+    const needTransfer =
+      !workerHasSec1ForRev ||
+      workerHasSec1ForRev.file !== file ||
+      workerHasSec1ForRev.rev !== rev;
+
+    const res = await runRadarInWorker(
+      {
+        type: 'radar',
+        token,
+        sec1Bytes: needTransfer ? sec1 : undefined,
+        tfiRaw: needTransfer ? w.rawTileFrameImportant : undefined,
+        width: mapWidth.value,
+        height: mapHeight.value,
+        target: query.target,
+        spawnX: w.props.spawnX,
+        spawnY: w.props.spawnY,
+        bucketSize: query.bucketSize,
+      },
+      sec1,
+      w.rawTileFrameImportant
+    );
+    if (token !== radarToken + 100000) return;
+
+    if (needTransfer) {
+      workerHasSec1ForRev = { file, rev };
+    }
+    radarResult.value = res;
+    radarMaskCanvas.value = buildRadarMaskCanvas(res, query.color);
+    showRadarMask.value = true;
+
+    // 若结果仅有 1~3 个精确点位（如微光湖、附魔剑冢、神庙祭坛），自动聚焦到第一处
+    if (res.clusters.length > 0 && res.clusters.length <= 3) {
+      focusRadarCluster(0, res.clusters[0]);
+    } else {
+      scheduleDraw();
+    }
+  } catch (err: any) {
+    showToast(`雷达扫描失败：${err?.message || '未知错误'}`);
+  } finally {
+    if (token === radarToken + 100000) {
+      radarScanning.value = false;
+    }
+  }
+}
+
+function clearRadar() {
+  radarToken++;
+  radarScanning.value = false;
+  activeRadarQuery.value = null;
+  radarResult.value = null;
+  radarMaskCanvas.value = null;
+  activeClusterIndex.value = -1;
+  focusedPoint.value = null;
+  scheduleDraw();
+}
+
+function focusRadarCluster(index: number, cluster: RadarCluster) {
+  activeClusterIndex.value = index;
+  focusedPoint.value = {
+    x: cluster.x,
+    y: cluster.y,
+    label: `${activeRadarQuery.value?.label || '目标'} #${index + 1}`,
+    color: activeRadarQuery.value?.color || '#22D3EE',
+  };
+  centerOnWorldPoint(cluster.x, cluster.y, 1.5);
+}
+
+function clientToWorld(clientX: number, clientY: number): { wx: number; wy: number } | null {
+  const canvas = canvasRef.value;
+  if (!canvas || mapWidth.value <= 0 || mapHeight.value <= 0) return null;
   const rect = canvas.getBoundingClientRect();
   const sx = clientX - rect.left;
   const sy = clientY - rect.top;
   const wx = Math.floor((sx - view.value.x) / view.value.scale);
   const wy = Math.floor((sy - view.value.y) / view.value.scale);
+  if (wx < 0 || wy < 0 || wx >= mapWidth.value || wy >= mapHeight.value) return null;
+  return { wx, wy };
+}
 
-  if (wx < 0 || wy < 0 || wx >= mapWidth.value || wy >= mapHeight.value) {
+function handlePickAtClient(clientX: number, clientY: number) {
+  if (pickMode.value === 'none' || !p.value || !worldData.value) return;
+  const coord = clientToWorld(clientX, clientY);
+  if (!coord) return;
+  const { wx, wy } = coord;
+
+  if (pickMode.value === 'spawn') {
+    p.value.spawnX = wx;
+    p.value.spawnY = wy;
+    markWorldModified();
+    showMarkers.value = true;
+    focusedPoint.value = { x: wx, y: wy, label: '新出生点', color: '#F43F5E' };
+
+    let solidHint = '';
+    const sec1 = sec1BytesRef.value;
+    const offsets = colOffsetsRef.value;
+    const skips = colSkipsRef.value;
+    if (sec1 && offsets && skips && wy > 0) {
+      const above = lookupMapCellAt(
+        sec1,
+        worldData.value.rawTileFrameImportant,
+        offsets,
+        skips,
+        mapWidth.value,
+        mapHeight.value,
+        wx,
+        wy - 1
+      );
+      if (above?.hasTile && !above.actuated) {
+        solidHint = '（提示：该处上方存在实心物块，进图可能卡墙）';
+      }
+    }
+    showToast(`已将世界出生点设为 (${wx}, ${wy})${solidHint}`, solidHint ? 3800 : 2500);
+    pickMode.value = 'none';
+    scheduleDraw();
+  } else if (pickMode.value === 'dungeon') {
+    p.value.dungeonX = wx;
+    p.value.dungeonY = wy;
+    markWorldModified();
+    showMarkers.value = true;
+    focusedPoint.value = { x: wx, y: wy, label: '新地牢点', color: '#A855F7' };
+    showToast(`已将地牢坐标设为 (${wx}, ${wy})`);
+    pickMode.value = 'none';
+    scheduleDraw();
+  }
+}
+
+function updateHoverAtClient(clientX: number, clientY: number) {
+  const pal = palette.value;
+  const wProps = p.value;
+  const sec1 = sec1BytesRef.value;
+  const offsets = colOffsetsRef.value;
+  const skips = colSkipsRef.value;
+  const w = worldData.value;
+  if (!pal || !wProps || !sec1 || !offsets || !skips || !w) return;
+
+  const coord = clientToWorld(clientX, clientY);
+  if (!coord) {
     hoverInfo.value = null;
     return;
   }
+  const { wx, wy } = coord;
 
-  const code = grid[wy * mapWidth.value + wx];
+  const cell = lookupMapCellAt(
+    sec1,
+    w.rawTileFrameImportant,
+    offsets,
+    skips,
+    mapWidth.value,
+    mapHeight.value,
+    wx,
+    wy
+  );
   const desc = describeMapCell(
-    code,
+    cell ? cell.cellCode : 0,
     wy,
     mapHeight.value,
     wProps.surfaceLayer,
@@ -473,31 +903,13 @@ function updateHoverAtClient(clientX: number, clientY: number) {
 
   let extra = '';
   const hitRadius = Math.max(4, Math.ceil(6 / view.value.scale));
-  if (showNpcs.value && worldData.value?.npcs) {
-    for (const npc of worldData.value.npcs.townNpcs) {
+  if (showNpcs.value && w.npcs) {
+    for (const npc of w.npcs.townNpcs) {
       const nx = npc.posX / 16;
       const ny = npc.posY / 16;
       if (Math.abs(nx - wx) <= hitRadius && Math.abs(ny - wy) <= hitRadius) {
         const role = TOWN_NPC_META[npc.spriteId]?.name ?? `NPC#${npc.spriteId}`;
         extra = npc.displayName ? `${role}（${npc.displayName}）` : role;
-        break;
-      }
-    }
-  }
-  if (!extra && showChests.value && worldData.value?.chests) {
-    for (const c of worldData.value.chests.chests) {
-      if (Math.abs(c.x + 1 - wx) <= hitRadius && Math.abs(c.y + 1 - wy) <= hitRadius) {
-        const nonEmpty = c.items.filter((it) => it.stack > 0 && it.id > 0).length;
-        extra = `${c.name || '宝箱'}（${nonEmpty} 格有物品）`;
-        break;
-      }
-    }
-  }
-  if (!extra && showSigns.value && worldData.value?.signs) {
-    for (const s of worldData.value.signs) {
-      if (Math.abs(s.x + 1 - wx) <= hitRadius && Math.abs(s.y + 1 - wy) <= hitRadius) {
-        const snippet = s.text.replace(/\s+/g, ' ').slice(0, 24);
-        extra = `标牌: ${snippet || '(空)'}`;
         break;
       }
     }
@@ -520,14 +932,22 @@ function onMouseMove(e: MouseEvent) {
   if (dragging) {
     const dx = e.clientX - dragStartX;
     const dy = e.clientY - dragStartY;
-    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragMoved = true;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
     view.value = { ...view.value, x: dragViewX + dx, y: dragViewY + dy };
     scheduleDraw();
   }
   updateHoverAtClient(e.clientX, e.clientY);
 }
 
-function onMouseUp() {
+function onMouseUp(e: MouseEvent) {
+  const wasClick = dragging && !dragMoved;
+  dragging = false;
+  if (wasClick && pickMode.value !== 'none') {
+    handlePickAtClient(e.clientX, e.clientY);
+  }
+}
+
+function onMouseLeave() {
   dragging = false;
 }
 
@@ -568,7 +988,7 @@ function onTouchMove(e: TouchEvent) {
   if (e.touches.length === 1 && dragging) {
     const dx = e.touches[0].clientX - dragStartX;
     const dy = e.touches[0].clientY - dragStartY;
-    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragMoved = true;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
     view.value = { ...view.value, x: dragViewX + dx, y: dragViewY + dy };
     scheduleDraw();
   } else if (e.touches.length === 2 && pinchDist > 0) {
@@ -582,7 +1002,12 @@ function onTouchMove(e: TouchEvent) {
 function onTouchEnd(e: TouchEvent) {
   if (e.touches.length === 0) {
     if (dragging && !dragMoved && e.changedTouches.length === 1) {
-      updateHoverAtClient(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      const tx = e.changedTouches[0].clientX;
+      const ty = e.changedTouches[0].clientY;
+      updateHoverAtClient(tx, ty);
+      if (pickMode.value !== 'none') {
+        handlePickAtClient(tx, ty);
+      }
     }
     dragging = false;
     pinchDist = 0;
@@ -598,22 +1023,58 @@ function onTouchEnd(e: TouchEvent) {
 
 async function exportMapPng() {
   const off = offscreenCanvas.value;
-  if (!off || !worldData.value || isExportingPng.value) return;
+  const w = worldData.value;
+  const pal = palette.value;
+  const sec1 = sec1BytesRef.value;
+  if (!off || !w || !w.props || !pal || isExportingPng.value) return;
   isExportingPng.value = true;
   try {
-    let blob = cachedMap?.canvas === off ? cachedMap.pngBlob : null;
+    const currentCache = getCachedWorldMap();
+    let blob = currentCache?.canvas === off ? currentCache.pngBlob : null;
     if (!blob) {
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-      blob = await new Promise<Blob | null>((resolve) => off.toBlob(resolve, 'image/png'));
-      if (blob && cachedMap?.canvas === off) {
-        cachedMap.pngBlob = blob;
+      // 若预览为 1/2 降采样，导出 PNG 时按需在 Worker 渲染一次 1:1 完整原图
+      let exportCanvas: HTMLCanvasElement = off;
+      if (previewDownsample.value > 1 && sec1) {
+        const full = await runRenderInWorker({
+          type: 'render',
+          token: ++renderToken + 500000,
+          sec1Bytes: sec1,
+          tfiRaw: w.rawTileFrameImportant,
+          width: mapWidth.value,
+          height: mapHeight.value,
+          surfaceLayer: w.props.surfaceLayer,
+          rockLayer: w.props.rockLayer,
+          palette: pal,
+          skipTileGrid: true,
+          downsample: 1,
+          buildColumnIndex: false,
+          collectCounts: false,
+          cacheSec1: false,
+        });
+        const fullCanvas = document.createElement('canvas');
+        fullCanvas.width = full.width;
+        fullCanvas.height = full.height;
+        const fullCtx = fullCanvas.getContext('2d');
+        if (fullCtx) {
+          fullCtx.putImageData(
+            new ImageData(full.pixels as Uint8ClampedArray<ArrayBuffer>, full.width, full.height),
+            0,
+            0
+          );
+          exportCanvas = fullCanvas;
+        }
+      }
+      blob = await new Promise<Blob | null>((resolve) => exportCanvas.toBlob(resolve, 'image/png'));
+      if (blob && currentCache?.canvas === off) {
+        currentCache.pngBlob = blob;
       }
     }
     if (!blob) {
       showToast('地图全景图导出失败');
       return;
     }
-    const baseName = (worldData.value?.worldName || worldData.value?.fileName || 'world').replace(/\.wld$/i, '');
+    const baseName = (w.worldName || w.fileName || 'world').replace(/\.wld$/i, '');
     const res = await exportFile({
       fileName: `${baseName}_map.png`,
       mimeType: 'image/png',
@@ -628,21 +1089,36 @@ async function exportMapPng() {
   }
 }
 
+function togglePickMode(mode: MapPickTarget) {
+  pickMode.value = pickMode.value === mode ? 'none' : mode;
+}
+
 watch(compactCanvasRef, (el) => {
   if (el && offscreenCanvas.value) paintCompactPreview();
 });
 
-watch([showMarkers, showNpcs, showChests, showSigns], () => {
+watch([showMarkers, showNpcs, showRadarMask, dimRadarTerrain], () => {
   if (!props.compact) scheduleDraw();
 });
+
+watch(
+  () => props.requestSeq,
+  () => {
+    if (!props.compact && offscreenCanvas.value) {
+      void applyIncomingOpenDirectives();
+    }
+  }
+);
 
 watch(
   () => [worldFile.value, store.worldTilesRevision],
   () => {
     if (!worldFile.value) {
-      cachedMap = null;
+      setCachedWorldMap(null);
+      clearRadar();
       return;
     }
+    clearRadar();
     generatePreview();
   }
 );
@@ -657,20 +1133,22 @@ onMounted(() => {
 
 onUnmounted(() => {
   renderToken++;
+  radarToken++;
   stopWorker();
   if (rafId) cancelAnimationFrame(rafId);
   resizeObserver?.disconnect();
   offscreenCanvas.value = null;
-  tileGrid.value = null;
+  radarMaskCanvas.value = null;
 });
 </script>
 
 <template>
+  <!-- 紧凑模式（嵌入基础信息卡片，点击即可秒开全屏交互雷达） -->
   <div
     v-if="compact && worldData && worldData.canEditProperties"
     class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5"
   >
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5">
         <GuideIcon :item-id="893" :size="14" :standalone="standalone">
           <Compass class="w-3.5 h-3.5 text-[#739CBF]" />
@@ -681,7 +1159,17 @@ onUnmounted(() => {
         </span>
       </span>
 
-      <div class="flex items-center gap-1.5">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <Button
+          variant="default"
+          size="xs"
+          class="h-7 px-2.5 bg-[#739CBF] hover:bg-[#5f87a8] text-white font-semibold text-[11px]"
+          :disabled="!offscreenCanvas || isRendering"
+          @click="openInteractiveWorldMap()"
+        >
+          <Radar class="w-3.5 h-3.5 mr-1" />
+          雷达与选点
+        </Button>
         <Button
           variant="secondary"
           size="xs"
@@ -705,12 +1193,23 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div class="relative w-full rounded-lg overflow-hidden border border-[#EADFD9] bg-[#1E2430] min-h-[120px] flex items-center justify-center">
+    <div
+      class="group relative w-full rounded-lg overflow-hidden border border-[#EADFD9] bg-[#1E2430] min-h-[120px] flex items-center justify-center cursor-pointer"
+      title="点击打开交互地图、自定义物块雷达与选点"
+      @click="offscreenCanvas && !isRendering && openInteractiveWorldMap()"
+    >
       <canvas
         v-show="offscreenCanvas"
         ref="compactCanvasRef"
         class="w-full h-auto max-h-[380px] object-contain block [image-rendering:pixelated]"
       />
+      <div
+        v-if="offscreenCanvas && !isRendering"
+        class="pointer-events-none absolute bottom-2 right-2 px-2 py-1 rounded-md bg-[#1E2430]/80 text-white/95 text-[11px] font-medium opacity-85 group-hover:opacity-100 transition-opacity flex items-center gap-1 shadow-sm"
+      >
+        <Radar class="w-3 h-3 text-[#38BDF8]" />
+        <span>点击进入交互雷达 / 设出生点</span>
+      </div>
       <div
         v-if="isRendering"
         class="absolute inset-0 bg-[#1E2430]/80 backdrop-blur-2xs flex flex-col items-center justify-center gap-1.5 text-white text-xs"
@@ -721,6 +1220,7 @@ onUnmounted(() => {
       <div
         v-else-if="renderError"
         class="absolute inset-0 bg-[#1E2430]/90 flex flex-col items-center justify-center gap-2 text-[#F9D6DB] text-xs p-3 text-center"
+        @click.stop
       >
         <span>{{ renderError }}</span>
         <Button variant="secondary" size="xs" @click="generatePreview">重试</Button>
@@ -728,18 +1228,25 @@ onUnmounted(() => {
     </div>
   </div>
 
-  <Card v-else-if="worldData && worldData.canEditProperties" class="bg-white border-[#EADFD9] shadow-sm">
-    <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
-      <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-        <GuideIcon :item-id="893" :size="14" :standalone="standalone">
-          <Compass class="w-3.5 h-3.5 text-[#739CBF]" />
+  <!-- 完整交互模式（支持弹窗嵌入或独立卡片） -->
+  <component
+    :is="embedded ? 'div' : Card"
+    v-else-if="worldData && worldData.canEditProperties"
+    :class="embedded ? 'flex flex-col gap-2.5' : 'bg-white border-[#EADFD9] shadow-sm'"
+  >
+    <div :class="embedded ? 'flex flex-wrap items-center justify-between gap-2' : 'p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2'">
+      <div v-if="!embedded" class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <GuideIcon :item-id="props.title ? 3102 : 893" :size="14" :standalone="standalone">
+          <Radar v-if="props.title" class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Compass v-else class="w-3.5 h-3.5 text-[#739CBF]" />
         </GuideIcon>
-        <span>世界地图全景预览</span>
+        <span>{{ props.title || '世界地图全景预览' }}</span>
         <span v-if="mapWidth > 0" class="text-[11px] font-mono font-normal text-[#8E807C]">
           ({{ mapWidth }} × {{ mapHeight }})
         </span>
-      </CardTitle>
+      </div>
 
+      <!-- 图层开关 + 选点按钮 -->
       <div class="flex flex-wrap items-center gap-1.5 text-xs">
         <button
           type="button"
@@ -761,29 +1268,39 @@ onUnmounted(() => {
         >
           NPC
         </button>
-        <button
-          type="button"
-          :class="[
-            'px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors',
-            showChests ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]' : 'bg-[#FFF7F2] text-[#8E807C] border-[#EADFD9]',
-          ]"
-          @click="showChests = !showChests"
-        >
-          箱子
-        </button>
-        <button
-          type="button"
-          :class="[
-            'px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors',
-            showSigns ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]' : 'bg-[#FFF7F2] text-[#8E807C] border-[#EADFD9]',
-          ]"
-          @click="showSigns = !showSigns"
-        >
-          标牌
-        </button>
 
         <div class="h-4 w-px bg-[#EADFD9] mx-0.5 hidden sm:block"></div>
 
+        <button
+          type="button"
+          :class="[
+            'inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors',
+            pickMode === 'spawn'
+              ? 'bg-[#F43F5E] text-white border-[#E11D48] shadow-2xs'
+              : 'bg-[#FFF7F2] text-[#B84A5A] border-[#E598A3]/60 hover:bg-[#F9D6DB]/50',
+          ]"
+          @click="togglePickMode('spawn')"
+        >
+          <MapPin class="w-3 h-3" />
+          <span>{{ pickMode === 'spawn' ? '取消设出生点' : '点选出生点' }}</span>
+        </button>
+        <button
+          type="button"
+          :class="[
+            'inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors',
+            pickMode === 'dungeon'
+              ? 'bg-[#9333EA] text-white border-[#7E22CE] shadow-2xs'
+              : 'bg-[#FFF7F2] text-[#6B21A8] border-[#D8B4FE] hover:bg-[#F3E8FF]',
+          ]"
+          @click="togglePickMode('dungeon')"
+        >
+          <Crosshair class="w-3 h-3" />
+          <span>{{ pickMode === 'dungeon' ? '取消设地牢' : '点选地牢' }}</span>
+        </button>
+      </div>
+
+      <!-- 缩放与导出控制 -->
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
         <Button
           variant="outline"
           size="xs"
@@ -830,24 +1347,89 @@ onUnmounted(() => {
           @click="showMapExportModal = true"
         >
           <MapIcon class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
-          导出玩家视野 (.map)
+          导出 .map
+        </Button>
+        <Button
+          v-if="!embedded"
+          variant="outline"
+          size="xs"
+          class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] text-[11px]"
+          title="在大弹窗中全屏查看"
+          @click="openInteractiveWorldMap()"
+        >
+          <Maximize2 class="w-3 h-3 mr-1 text-[#739CBF]" />
+          大窗
         </Button>
       </div>
-    </CardHeader>
+    </div>
 
-    <CardContent class="p-3 pt-0 flex flex-col gap-2.5">
+    <div :class="embedded ? 'flex flex-col gap-2.5' : 'p-3 pt-0 flex flex-col gap-2.5'">
+      <!-- 选点模式横幅提示 -->
+      <div
+        v-if="pickMode !== 'none'"
+        :class="[
+          'px-3 py-1.5 rounded-lg border text-xs flex items-center justify-between gap-2',
+          pickMode === 'spawn'
+            ? 'bg-[#FFF1F2] border-[#FECDD3] text-[#BE123C]'
+            : 'bg-[#FAF5FF] border-[#E9D5FF] text-[#7E22CE]',
+        ]"
+      >
+        <span class="font-semibold">
+          {{
+            pickMode === 'spawn'
+              ? '选点模式：轻点/单击地图任意位置即可设为世界出生点（可正常双指/滚轮缩放与拖拽平移）'
+              : '选点模式：轻点/单击地图任意位置即可设为地牢坐标（可正常缩放与拖拽平移）'
+          }}
+        </span>
+        <button
+          type="button"
+          class="underline text-[11px] font-bold cursor-pointer shrink-0"
+          @click="pickMode = 'none'"
+        >
+          退出选点
+        </button>
+      </div>
+
+      <!-- 自定义物块雷达栏 -->
+      <WorldMapRadarBar
+        :palette="palette"
+        :tile-counts="tileCountsRef"
+        :liquid-counts="liquidCountsRef"
+        :wall-counts="wallCountsRef"
+        :world-height="mapHeight"
+        :surface-layer="p?.surfaceLayer ?? 0"
+        :rock-layer="p?.rockLayer ?? 0"
+        :spawn-x="p?.spawnX ?? Math.floor(mapWidth / 2)"
+        :spawn-y="p?.spawnY ?? Math.floor(mapHeight / 3)"
+        :standalone="standalone"
+        :scanning="radarScanning"
+        :active-query="activeRadarQuery"
+        :result="radarResult"
+        :active-cluster-index="activeClusterIndex"
+        :show-mask="showRadarMask"
+        :dim-terrain="dimRadarTerrain"
+        @run-query="executeRadarQuery"
+        @clear="clearRadar"
+        @focus-cluster="focusRadarCluster"
+        @update:show-mask="showRadarMask = $event"
+        @update:dim-terrain="dimRadarTerrain = $event"
+      />
+
       <!-- 主预览画布 -->
       <div
         ref="canvasWrapRef"
-        class="relative w-full h-[50vh] sm:h-[60vh] min-h-[340px] max-h-[680px] rounded-xl overflow-hidden border border-[#EADFD9] bg-[#1E2430] select-none touch-none"
+        class="relative w-full h-[46vh] sm:h-[52vh] min-h-[280px] max-h-[600px] rounded-xl overflow-hidden border border-[#EADFD9] bg-[#1E2430] select-none touch-none"
       >
         <canvas
           ref="canvasRef"
-          class="w-full h-full block cursor-grab active:cursor-grabbing"
+          :class="[
+            'w-full h-full block',
+            pickMode !== 'none' ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing',
+          ]"
           @mousedown="onMouseDown"
           @mousemove="onMouseMove"
           @mouseup="onMouseUp"
-          @mouseleave="onMouseUp"
+          @mouseleave="onMouseLeave"
           @wheel.prevent="onWheel"
           @touchstart.prevent="onTouchStart"
           @touchmove.prevent="onTouchMove"
@@ -884,15 +1466,15 @@ onUnmounted(() => {
           </span>
         </div>
         <span v-else class="text-[#8E807C]">
-          滚轮/双指缩放，拖拽平移；移动指针或轻点查看坐标与物块名称
+          拖拽平移 · 滚轮缩放 · 点击或悬停查看坐标
         </span>
 
         <span v-if="renderMs > 0" class="font-mono text-[#8E807C] shrink-0">
           缩放 {{ Math.round(view.scale * 100) }}% · 渲染 {{ renderMs }}ms
         </span>
       </div>
-    </CardContent>
-  </Card>
+    </div>
+  </component>
 
   <AppModal
     :open="showMapExportModal"
