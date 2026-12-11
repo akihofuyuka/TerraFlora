@@ -277,10 +277,6 @@ async function handleCheckUpdate() {
           复制
         </button>
       </div>
-
-      <p class="text-[11px] text-[#8E807C] leading-relaxed">
-        加速节点由本站自建反向代理（仅转发 GitHub 官方 Release），应用内更新自动核对 SHA-256 校验摘要；Android 覆盖更新若签名冲突，请勿卸载，改用官方源下载。
-      </p>
     </section>
 
     <section class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-3.5 flex flex-col gap-2 text-xs leading-relaxed">
