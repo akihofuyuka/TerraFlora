@@ -1,6 +1,6 @@
 /**
  * TerraFlora GitHub Release / API 反向代理 (Cloudflare Worker, dl.terraflora.top)
- * 仅放行 akihofuyuka/TerraFlora 仓库，支持固定入口与前缀拼接式、流式透传、边缘缓存与断点续传。
+ * 仅放行 akihofuyuka/TerraFlora 仓库，支持固定入口与前缀拼接式、流式透传、边缘缓存复用与断点续传。
  */
 
 const ALLOWED_OWNER = 'akihofuyuka';
@@ -26,9 +26,11 @@ const PASS_THROUGH_RESPONSE_HEADERS = [
   'last-modified',
 ];
 
-const USER_AGENT = 'TerraFlora-Worker-Proxy/1.1';
+const USER_AGENT = 'TerraFlora-Worker-Proxy/1.2';
 const MAX_REDIRECTS = 5;
-const MAX_CACHEABLE_BYTES = 50 * 1024 * 1024; // 50MB 以内允许进边缘缓存（覆盖 20MB 内安装包）
+const MAX_CACHEABLE_BYTES = 50 * 1024 * 1024;
+const LATEST_TAG_TTL = 300;
+const RELEASE_ASSET_TTL = 86400;
 
 function withCorsHeaders(headers = new Headers()) {
   headers.set('Access-Control-Allow-Origin', '*');
@@ -85,11 +87,33 @@ function parsePrefixedTarget(pathname, search) {
   const pathLower = target.pathname.toLowerCase();
 
   if (host === 'github.com') {
-    if (pathLower.startsWith(`${ALLOWED_REPO_PREFIX}releases/download/`)) {
-      return { url: target.toString(), kind: 'release', cacheTtl: 86400, immutable: true };
+    const tagAssetMatch = /^\/[^/]+\/[^/]+\/releases\/download\/([^/]+)\/([^/]+)$/i.exec(target.pathname);
+    if (pathLower.startsWith(`${ALLOWED_REPO_PREFIX}releases/download/`) && tagAssetMatch) {
+      const tag = safeDecode(tagAssetMatch[1]);
+      const fileName = safeDecode(tagAssetMatch[2]);
+      if (!tag || !fileName || !isSafeSegment(tag) || !isSafeSegment(fileName)) return null;
+      return {
+        url: target.toString(),
+        kind: 'release',
+        tag,
+        fileName,
+        isLatestAlias: false,
+        cacheTtl: RELEASE_ASSET_TTL,
+        immutable: true,
+      };
     }
-    if (pathLower.startsWith(`${ALLOWED_REPO_PREFIX}releases/latest/download/`)) {
-      return { url: target.toString(), kind: 'release', cacheTtl: 300, immutable: false };
+    const latestAssetMatch = /^\/[^/]+\/[^/]+\/releases\/latest\/download\/([^/]+)$/i.exec(target.pathname);
+    if (pathLower.startsWith(`${ALLOWED_REPO_PREFIX}releases/latest/download/`) && latestAssetMatch) {
+      const fileName = safeDecode(latestAssetMatch[1]);
+      if (!fileName || !isSafeSegment(fileName)) return null;
+      return {
+        url: target.toString(),
+        kind: 'release',
+        fileName,
+        isLatestAlias: true,
+        cacheTtl: LATEST_TAG_TTL,
+        immutable: false,
+      };
     }
     return null;
   }
@@ -97,13 +121,13 @@ function parsePrefixedTarget(pathname, search) {
   if (host === 'api.github.com') {
     const apiPrefix = `/repos${ALLOWED_REPO_PREFIX}releases`;
     if (pathLower === apiPrefix || pathLower.startsWith(`${apiPrefix}/`)) {
-      return { url: target.toString(), kind: 'api', cacheTtl: 300, immutable: false };
+      return { url: target.toString(), kind: 'api', cacheTtl: LATEST_TAG_TTL, immutable: false };
     }
     return null;
   }
 
   if (host === 'raw.githubusercontent.com' && pathLower.startsWith(ALLOWED_REPO_PREFIX)) {
-    return { url: target.toString(), kind: 'raw', cacheTtl: 300, immutable: false };
+    return { url: target.toString(), kind: 'raw', cacheTtl: LATEST_TAG_TTL, immutable: false };
   }
 
   return null;
@@ -120,7 +144,7 @@ function resolveUpstream(url) {
     return {
       url: `https://api.github.com/repos/${ALLOWED_OWNER}/${ALLOWED_REPO}/releases/latest`,
       kind: 'api',
-      cacheTtl: 300,
+      cacheTtl: LATEST_TAG_TTL,
       immutable: false,
     };
   }
@@ -132,7 +156,9 @@ function resolveUpstream(url) {
     return {
       url: `https://github.com/${ALLOWED_OWNER}/${ALLOWED_REPO}/releases/latest/download/${encodeURIComponent(fileName)}`,
       kind: 'release',
-      cacheTtl: 300,
+      fileName,
+      isLatestAlias: true,
+      cacheTtl: LATEST_TAG_TTL,
       immutable: false,
     };
   }
@@ -145,7 +171,10 @@ function resolveUpstream(url) {
     return {
       url: `https://github.com/${ALLOWED_OWNER}/${ALLOWED_REPO}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(fileName)}`,
       kind: 'release',
-      cacheTtl: 86400,
+      tag,
+      fileName,
+      isLatestAlias: false,
+      cacheTtl: RELEASE_ASSET_TTL,
       immutable: true,
     };
   }
@@ -158,12 +187,49 @@ function resolveUpstream(url) {
     return {
       url: `https://raw.githubusercontent.com/${ALLOWED_OWNER}/${ALLOWED_REPO}/${encodeURIComponent(ref)}/${rest}`,
       kind: 'raw',
-      cacheTtl: 300,
+      cacheTtl: LATEST_TAG_TTL,
       immutable: false,
     };
   }
 
   return parsePrefixedTarget(pathname, search);
+}
+
+/**
+ * 解析当前最新 Release tag（边缘短缓存 5 分钟），让 /download/latest/* 复用对应固定版本的 24h 大文件缓存。
+ * 使用 github.com/releases/latest 的 302 Location，不消耗 GitHub API 匿名限额。
+ */
+async function resolveLatestTag(origin, cache, ctx) {
+  const tagKey = new Request(`${origin}/__internal/latest-tag`, { method: 'GET' });
+  const cachedTag = await cache.match(tagKey);
+  if (cachedTag) {
+    const tag = (await cachedTag.text()).trim();
+    if (isSafeSegment(tag)) return tag;
+  }
+
+  const res = await fetch(`https://github.com/${ALLOWED_OWNER}/${ALLOWED_REPO}/releases/latest`, {
+    method: 'HEAD',
+    headers: { 'User-Agent': USER_AGENT },
+    redirect: 'manual',
+  });
+  await res.body?.cancel();
+
+  const location = res.headers.get('Location');
+  if (!location) return null;
+  const match = /\/releases\/tag\/([^/?#]+)/i.exec(location);
+  const tag = match ? safeDecode(match[1]) : null;
+  if (!tag || !isSafeSegment(tag)) return null;
+
+  ctx.waitUntil(
+    cache.put(
+      tagKey,
+      new Response(tag, {
+        status: 200,
+        headers: { 'Cache-Control': `public, max-age=${LATEST_TAG_TTL}` },
+      })
+    )
+  );
+  return tag;
 }
 
 async function fetchWithValidatedRedirects(initialUrl, method, incomingHeaders, resolved) {
@@ -254,10 +320,35 @@ export default {
       });
     }
 
-    // 使用规范化后的 Worker URL 作为边缘缓存键（屏蔽随机查询参数与 GitHub 临时签名变化）
     const cache = caches.default;
-    const canonicalUrl = `${url.origin}${url.pathname}`;
-    const cacheMatchReq = new Request(canonicalUrl, {
+
+    // /download/latest/<file> 先解析当前最新 tag，共享对应固定版本的 24h 边缘大文件缓存
+    let upstreamUrl = resolved.url;
+    let edgeCacheUrl = `${url.origin}${url.pathname}`;
+    let edgeCacheTtl = resolved.cacheTtl;
+    let edgeImmutable = resolved.immutable;
+
+    if (resolved.kind === 'release' && resolved.fileName) {
+      let effectiveTag = resolved.tag || null;
+      if (resolved.isLatestAlias) {
+        effectiveTag = await resolveLatestTag(url.origin, cache, ctx);
+        if (effectiveTag) {
+          upstreamUrl = `https://github.com/${ALLOWED_OWNER}/${ALLOWED_REPO}/releases/download/${encodeURIComponent(effectiveTag)}/${encodeURIComponent(resolved.fileName)}`;
+        }
+      }
+      if (effectiveTag) {
+        edgeCacheUrl = `${url.origin}/download/${encodeURIComponent(effectiveTag)}/${encodeURIComponent(resolved.fileName)}`;
+        edgeCacheTtl = RELEASE_ASSET_TTL;
+        edgeImmutable = true;
+      }
+    }
+
+    // 返回给客户端的 Cache-Control：latest 别名始终短缓存，固定版本可长缓存
+    const clientCacheControl = resolved.immutable
+      ? `public, max-age=${resolved.cacheTtl}, immutable`
+      : `public, max-age=${resolved.cacheTtl}`;
+
+    const cacheMatchReq = new Request(edgeCacheUrl, {
       method: request.method,
       headers: request.headers,
     });
@@ -265,6 +356,7 @@ export default {
     const cached = await cache.match(cacheMatchReq);
     if (cached) {
       const hitHeaders = withCorsHeaders(new Headers(cached.headers));
+      hitHeaders.set('Cache-Control', clientCacheControl);
       hitHeaders.set('X-Cache', 'HIT');
       return new Response(request.method === 'HEAD' ? null : cached.body, {
         status: cached.status,
@@ -274,7 +366,7 @@ export default {
     }
 
     const upstream = await fetchWithValidatedRedirects(
-      resolved.url,
+      upstreamUrl,
       request.method,
       request.headers,
       resolved
@@ -290,27 +382,47 @@ export default {
       outHeaders.set('Accept-Ranges', 'bytes');
     }
 
-    const cacheControl = resolved.immutable
-      ? `public, max-age=${resolved.cacheTtl}, immutable`
-      : `public, max-age=${resolved.cacheTtl}`;
-    outHeaders.set('Cache-Control', cacheControl);
     outHeaders.set('X-Content-Type-Options', 'nosniff');
     outHeaders.set('X-Cache', 'MISS');
 
-    const response = new Response(request.method === 'HEAD' ? null : upstream.body, {
+    const contentLength = Number(outHeaders.get('content-length') || '0');
+    const withinLimit = !Number.isFinite(contentLength) || contentLength <= MAX_CACHEABLE_BYTES;
+    const shouldStoreEdgeCache = request.method === 'GET' && upstream.status === 200 && withinLimit;
+
+    if (shouldStoreEdgeCache) {
+      // 存入边缘缓存时使用边缘 TTL（例如固定版本 24h），返回给客户端使用 clientCacheControl
+      const edgeCacheControl = edgeImmutable
+        ? `public, max-age=${edgeCacheTtl}, immutable`
+        : `public, max-age=${edgeCacheTtl}`;
+
+      const clientHeaders = new Headers(outHeaders);
+      clientHeaders.set('Cache-Control', clientCacheControl);
+
+      const responseForClient = new Response(upstream.body, {
+        status: upstream.status,
+        statusText: upstream.statusText,
+        headers: clientHeaders,
+      });
+
+      const cacheCopy = responseForClient.clone();
+      const cacheHeaders = new Headers(cacheCopy.headers);
+      cacheHeaders.set('Cache-Control', edgeCacheControl);
+      const responseForCache = new Response(cacheCopy.body, {
+        status: cacheCopy.status,
+        statusText: cacheCopy.statusText,
+        headers: cacheHeaders,
+      });
+
+      const cacheKey = new Request(edgeCacheUrl, { method: 'GET' });
+      ctx.waitUntil(cache.put(cacheKey, responseForCache));
+      return responseForClient;
+    }
+
+    outHeaders.set('Cache-Control', clientCacheControl);
+    return new Response(request.method === 'HEAD' ? null : upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,
       headers: outHeaders,
     });
-
-    // 仅对完整 200 GET 且体积 <= 50MB 的响应流式 clone 写入边缘缓存（不读入内存、不缓存 206）
-    const contentLength = Number(outHeaders.get('content-length') || '0');
-    const withinLimit = !Number.isFinite(contentLength) || contentLength <= MAX_CACHEABLE_BYTES;
-    if (request.method === 'GET' && upstream.status === 200 && withinLimit) {
-      const cacheKey = new Request(canonicalUrl, { method: 'GET' });
-      ctx.waitUntil(cache.put(cacheKey, response.clone()));
-    }
-
-    return response;
   },
 };
