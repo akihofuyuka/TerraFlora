@@ -103,6 +103,23 @@ export {
 };
 export type { ShizukuDirFileEntry } from './androidBrowser';
 
+const ACTIVE_SOURCE_KEY_PREFIX = 'terraflora.activeSourceId.';
+
+export function readActiveSaveSourceId(kind: SaveKind): string {
+  try {
+    return localStorage.getItem(`${ACTIVE_SOURCE_KEY_PREFIX}${kind}`) || 'all';
+  } catch {
+    return 'all';
+  }
+}
+
+export function writeActiveSaveSourceId(kind: SaveKind, id: string): void {
+  try {
+    localStorage.setItem(`${ACTIVE_SOURCE_KEY_PREFIX}${kind}`, id || 'all');
+  } catch {
+  }
+}
+
 export async function discoverSaveSources(kind: SaveKind): Promise<SaveSource[]> {
   if (isAndroidApp()) {
     const res = await discoverAndroidSources(kind);

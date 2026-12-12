@@ -10,6 +10,7 @@ import {
   classifySaveFileName,
   groupSavesWithBackups,
   manualBackupNameFor,
+  planRelatedBackupRenames,
   type SaveBackupEntry,
 } from '../backups';
 import type { SaveEntry } from '../types';
@@ -115,6 +116,45 @@ describe('platform save storage & backups', () => {
     expect(grouped[0].backups.map((b) => b.source)).toEqual(['terraflora-manual', 'game-bak']);
     expect(grouped[1].isOrphan).toBe(true);
     expect(grouped[1].primary).toBeNull();
+  });
+
+  it('plans renames for all related backup variants without touching other saves and detects conflicts', () => {
+    const siblings = [
+      'Hero.plr',
+      'Hero.plr.bak',
+      'Hero.plr.bak2',
+      'Hero.plr.bak3',
+      'Hero.terraflora.plr.bak',
+      'Hero_20261201-164608.terraflora.plr.bak',
+      'Hero_20261201-164608-1.terraflora.plr.bak',
+      'Hero.plr.terraflora.bak',
+      'Hero2.plr',
+      'Hero2.plr.bak',
+    ];
+
+    const plan = planRelatedBackupRenames(siblings, 'player', 'Hero', 'NewHero');
+    expect(plan.conflict).toBeNull();
+    expect(plan.items).toEqual([
+      { oldName: 'Hero.plr.bak', newName: 'NewHero.plr.bak' },
+      { oldName: 'Hero.plr.bak2', newName: 'NewHero.plr.bak2' },
+      { oldName: 'Hero.plr.bak3', newName: 'NewHero.plr.bak3' },
+      { oldName: 'Hero.terraflora.plr.bak', newName: 'NewHero.terraflora.plr.bak' },
+      { oldName: 'Hero_20261201-164608.terraflora.plr.bak', newName: 'NewHero_20261201-164608.terraflora.plr.bak' },
+      { oldName: 'Hero_20261201-164608-1.terraflora.plr.bak', newName: 'NewHero_20261201-164608-1.terraflora.plr.bak' },
+      { oldName: 'Hero.plr.terraflora.bak', newName: 'NewHero.plr.terraflora.bak' },
+    ]);
+
+    const casePlan = planRelatedBackupRenames(['hero.plr', 'hero.plr.bak'], 'player', 'hero', 'Hero');
+    expect(casePlan.conflict).toBeNull();
+    expect(casePlan.items).toEqual([{ oldName: 'hero.plr.bak', newName: 'Hero.plr.bak' }]);
+
+    const clashPlan = planRelatedBackupRenames(
+      ['Hero.plr', 'Hero.plr.bak', 'Taken.plr.bak'],
+      'player',
+      'Hero',
+      'Taken'
+    );
+    expect(clashPlan.conflict).toBe('Taken.plr.bak');
   });
 
   it('writes atomically with independent backup and rolls back .tmp on failure', async () => {

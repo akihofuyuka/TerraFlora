@@ -10,6 +10,7 @@ import {
   classifySaveFileName,
   groupSavesWithBackups,
   manualBackupNameFor,
+  planRelatedBackupRenames,
   saveExtOf,
   type SaveBackupEntry,
 } from './backups';
@@ -818,13 +819,30 @@ export const androidAdapter: SaveStorageAdapter = {
     if (newName === entry.name) return entry.path;
 
     const treeUri = resolveTreeContext(entry.path, entry.kind).treeUri;
+    let siblingEntries: Array<{ name: string; path: string }> = [];
     if (treeUri) {
       const { entries } = await SaveStorage.listSavesIn({ uri: treeUri });
-      const clash = entries.some((item) => item.name.toLowerCase() === newName.toLowerCase() && item.path !== entry.path);
+      siblingEntries = entries ?? [];
+      const clash = siblingEntries.some(
+        (item) => item.name.toLowerCase() === newName.toLowerCase() && item.path !== entry.path
+      );
       if (clash) {
         throw new Error(`已存在同名文件：${newName}`);
       }
     }
+
+    const backupPlan = treeUri
+      ? planRelatedBackupRenames(
+          siblingEntries.map((item) => item.name),
+          entry.kind,
+          oldBase,
+          validBase
+        )
+      : { items: [], conflict: null };
+    if (backupPlan.conflict) {
+      throw new Error(`已存在同名备份文件：${backupPlan.conflict}`);
+    }
+    const siblingByName = new Map(siblingEntries.map((item) => [item.name, item]));
 
     let shouldRenameMapDir = false;
     if (entry.kind === 'player' && treeUri && oldBase !== validBase) {
@@ -863,6 +881,40 @@ export const androidAdapter: SaveStorageAdapter = {
         }
         throw err;
       }
+    }
+
+    const renamedBackups: Array<{ oldUri: string; newUri: string; oldName: string; newName: string }> = [];
+    try {
+      for (const item of backupPlan.items) {
+        const srcEntry = siblingByName.get(item.oldName);
+        if (!srcEntry) continue;
+        const bRes = await SaveStorage.renameUri({ uri: srcEntry.path, newName: item.newName });
+        renamedBackups.push({
+          oldUri: srcEntry.path,
+          newUri: bRes.uri,
+          oldName: item.oldName,
+          newName: bRes.name || item.newName,
+        });
+      }
+    } catch (err) {
+      for (let i = renamedBackups.length - 1; i >= 0; i--) {
+        const done = renamedBackups[i];
+        await SaveStorage.renameUri({ uri: done.newUri, newName: done.oldName }).catch(() => {});
+      }
+      if (shouldRenameMapDir && treeUri) {
+        await SaveStorage.renameSubDir({ treeUri, oldName: validBase, newName: oldBase }).catch(() => {});
+      }
+      await SaveStorage.renameUri({ uri: res.uri, newName: entry.name }).catch(() => {});
+      throw err;
+    }
+
+    for (const done of renamedBackups) {
+      uriMeta.delete(done.oldUri);
+      uriMeta.set(done.newUri, {
+        treeUri: treeUri || '',
+        name: done.newName,
+        kind: entry.kind,
+      });
     }
 
     const oldMeta = uriMeta.get(entry.path);
