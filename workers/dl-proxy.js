@@ -1,6 +1,6 @@
 /**
  * TerraFlora GitHub Release / API 反向代理 (Cloudflare Worker, dl.terraflora.top)
- * 仅放行 akihofuyuka/TerraFlora 仓库，支持固定入口（/api/latest, /download/*, /raw/*）与前缀拼接式。
+ * 仅放行 akihofuyuka/TerraFlora 仓库，支持固定入口与前缀拼接式、流式透传、边缘缓存与断点续传。
  */
 
 const ALLOWED_OWNER = 'akihofuyuka';
@@ -26,14 +26,15 @@ const PASS_THROUGH_RESPONSE_HEADERS = [
   'last-modified',
 ];
 
-const USER_AGENT = 'TerraFlora-Worker-Proxy/1.0';
+const USER_AGENT = 'TerraFlora-Worker-Proxy/1.1';
 const MAX_REDIRECTS = 5;
+const MAX_CACHEABLE_BYTES = 50 * 1024 * 1024; // 50MB 以内允许进边缘缓存（覆盖 20MB 内安装包）
 
 function withCorsHeaders(headers = new Headers()) {
   headers.set('Access-Control-Allow-Origin', '*');
   headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-  headers.set('Access-Control-Allow-Headers', 'Range, Content-Type, If-None-Match');
-  headers.set('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Content-Disposition, ETag');
+  headers.set('Access-Control-Allow-Headers', 'Range, If-Range, Content-Type, If-None-Match');
+  headers.set('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Content-Disposition, Accept-Ranges, ETag, X-Cache');
   return headers;
 }
 
@@ -64,18 +65,12 @@ function hasPathTraversal(pathname) {
   return decoded.split('/').some((part) => part === '..');
 }
 
-/**
- * 校验并规范化前缀拼接式的上游 URL
- */
 function parsePrefixedTarget(pathname, search) {
-  let raw = pathname.slice(1); // 去掉前导 '/'
-  // 兼容某些客户端把 https:// 折叠成 https:/ 的情况
+  let raw = pathname.slice(1);
   if (/^https:\/[^/]/i.test(raw)) {
     raw = raw.replace(/^https:\//i, 'https://');
   }
-  if (!/^https:\/\//i.test(raw)) {
-    return null;
-  }
+  if (!/^https:\/\//i.test(raw)) return null;
 
   let target;
   try {
@@ -84,18 +79,17 @@ function parsePrefixedTarget(pathname, search) {
     return null;
   }
 
-  if (target.protocol !== 'https:') return null;
-  if (hasPathTraversal(target.pathname)) return null;
+  if (target.protocol !== 'https:' || hasPathTraversal(target.pathname)) return null;
 
   const host = target.hostname.toLowerCase();
   const pathLower = target.pathname.toLowerCase();
 
   if (host === 'github.com') {
-    if (
-      pathLower.startsWith(`${ALLOWED_REPO_PREFIX}releases/download/`) ||
-      pathLower.startsWith(`${ALLOWED_REPO_PREFIX}releases/latest/download/`)
-    ) {
-      return { url: target.toString(), kind: 'release' };
+    if (pathLower.startsWith(`${ALLOWED_REPO_PREFIX}releases/download/`)) {
+      return { url: target.toString(), kind: 'release', cacheTtl: 86400, immutable: true };
+    }
+    if (pathLower.startsWith(`${ALLOWED_REPO_PREFIX}releases/latest/download/`)) {
+      return { url: target.toString(), kind: 'release', cacheTtl: 300, immutable: false };
     }
     return null;
   }
@@ -103,24 +97,18 @@ function parsePrefixedTarget(pathname, search) {
   if (host === 'api.github.com') {
     const apiPrefix = `/repos${ALLOWED_REPO_PREFIX}releases`;
     if (pathLower === apiPrefix || pathLower.startsWith(`${apiPrefix}/`)) {
-      return { url: target.toString(), kind: 'api' };
+      return { url: target.toString(), kind: 'api', cacheTtl: 300, immutable: false };
     }
     return null;
   }
 
-  if (host === 'raw.githubusercontent.com') {
-    if (pathLower.startsWith(ALLOWED_REPO_PREFIX)) {
-      return { url: target.toString(), kind: 'raw' };
-    }
-    return null;
+  if (host === 'raw.githubusercontent.com' && pathLower.startsWith(ALLOWED_REPO_PREFIX)) {
+    return { url: target.toString(), kind: 'raw', cacheTtl: 300, immutable: false };
   }
 
   return null;
 }
 
-/**
- * 将请求路径映射为受白名单保护的上游目标 URL
- */
 function resolveUpstream(url) {
   const { pathname, search } = url;
 
@@ -128,15 +116,15 @@ function resolveUpstream(url) {
     return { kind: 'health' };
   }
 
-  // 1) 固定入口：最新版本 API
   if (pathname === '/api/latest') {
     return {
       url: `https://api.github.com/repos/${ALLOWED_OWNER}/${ALLOWED_REPO}/releases/latest`,
       kind: 'api',
+      cacheTtl: 300,
+      immutable: false,
     };
   }
 
-  // 2) 固定入口：最新 Release 文件下载 /download/latest/<fileName>
   const latestMatch = /^\/download\/latest\/([^/]+)$/.exec(pathname);
   if (latestMatch) {
     const fileName = safeDecode(latestMatch[1]);
@@ -144,10 +132,11 @@ function resolveUpstream(url) {
     return {
       url: `https://github.com/${ALLOWED_OWNER}/${ALLOWED_REPO}/releases/latest/download/${encodeURIComponent(fileName)}`,
       kind: 'release',
+      cacheTtl: 300,
+      immutable: false,
     };
   }
 
-  // 3) 固定入口：指定版本 Release 文件下载 /download/<tag>/<fileName>
   const tagMatch = /^\/download\/([^/]+)\/([^/]+)$/.exec(pathname);
   if (tagMatch) {
     const tag = safeDecode(tagMatch[1]);
@@ -156,10 +145,11 @@ function resolveUpstream(url) {
     return {
       url: `https://github.com/${ALLOWED_OWNER}/${ALLOWED_REPO}/releases/download/${encodeURIComponent(tag)}/${encodeURIComponent(fileName)}`,
       kind: 'release',
+      cacheTtl: 86400,
+      immutable: true,
     };
   }
 
-  // 4) 固定入口：仓库 raw 文件 /raw/<ref>/<path...>
   const rawMatch = /^\/raw\/([^/]+)\/(.+)$/.exec(pathname);
   if (rawMatch) {
     const ref = safeDecode(rawMatch[1]);
@@ -168,29 +158,35 @@ function resolveUpstream(url) {
     return {
       url: `https://raw.githubusercontent.com/${ALLOWED_OWNER}/${ALLOWED_REPO}/${encodeURIComponent(ref)}/${rest}`,
       kind: 'raw',
+      cacheTtl: 300,
+      immutable: false,
     };
   }
 
-  // 5) 前缀拼接式兼容
   return parsePrefixedTarget(pathname, search);
 }
 
-/**
- * 手动跟随 3xx 跳转（校验每一跳主机名白名单，解决 GitHub Release -> objects.githubusercontent.com 的 302）
- */
-async function fetchWithValidatedRedirects(initialUrl, method, incomingHeaders, kind) {
+async function fetchWithValidatedRedirects(initialUrl, method, incomingHeaders, resolved) {
   let currentUrl = initialUrl;
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const reqHeaders = new Headers();
     reqHeaders.set('User-Agent', USER_AGENT);
 
-    if (kind === 'api') {
+    const host = new URL(currentUrl).hostname.toLowerCase();
+    const isFinalAssetHost =
+      host === 'objects.githubusercontent.com' ||
+      host === 'release-assets.githubusercontent.com' ||
+      host === 'raw.githubusercontent.com';
+
+    if (resolved.kind === 'api') {
       reqHeaders.set('Accept', 'application/vnd.github+json');
       reqHeaders.set('X-GitHub-Api-Version', '2022-11-28');
-    } else {
+    } else if (isFinalAssetHost || resolved.kind === 'raw') {
       const range = incomingHeaders.get('Range');
       if (range) reqHeaders.set('Range', range);
+      const ifRange = incomingHeaders.get('If-Range');
+      if (ifRange) reqHeaders.set('If-Range', ifRange);
       const ifNoneMatch = incomingHeaders.get('If-None-Match');
       if (ifNoneMatch) reqHeaders.set('If-None-Match', ifNoneMatch);
     }
@@ -201,27 +197,27 @@ async function fetchWithValidatedRedirects(initialUrl, method, incomingHeaders, 
       redirect: 'manual',
     };
 
-    // 对 GitHub API 开启 5 分钟边缘缓存，防止共享出口 IP 触发 60 次/小时匿名限流
-    if (kind === 'api' && method === 'GET') {
-      fetchInit.cf = { cacheTtl: 300, cacheEverything: true };
+    if (method === 'GET' && !reqHeaders.has('Range') && (resolved.kind === 'api' || resolved.kind === 'raw')) {
+      fetchInit.cf = { cacheEverything: true, cacheTtl: resolved.cacheTtl };
     }
 
     const res = await fetch(currentUrl, fetchInit);
 
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get('Location');
-      if (!location) {
-        return res;
-      }
+      if (!location) return res;
+
       let nextUrl;
       try {
         nextUrl = new URL(location, currentUrl);
       } catch {
         return jsonResponse({ error: 'Invalid redirect target' }, 502);
       }
+
       if (nextUrl.protocol !== 'https:' || !ALLOWED_REDIRECT_HOSTS.has(nextUrl.hostname.toLowerCase())) {
         return jsonResponse({ error: 'Blocked redirect host' }, 403);
       }
+
       await res.body?.cancel();
       currentUrl = nextUrl.toString();
       continue;
@@ -234,7 +230,7 @@ async function fetchWithValidatedRedirects(initialUrl, method, incomingHeaders, 
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, _env, ctx) {
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: withCorsHeaders() });
     }
@@ -258,36 +254,63 @@ export default {
       });
     }
 
+    // 使用规范化后的 Worker URL 作为边缘缓存键（屏蔽随机查询参数与 GitHub 临时签名变化）
+    const cache = caches.default;
+    const canonicalUrl = `${url.origin}${url.pathname}`;
+    const cacheMatchReq = new Request(canonicalUrl, {
+      method: request.method,
+      headers: request.headers,
+    });
+
+    const cached = await cache.match(cacheMatchReq);
+    if (cached) {
+      const hitHeaders = withCorsHeaders(new Headers(cached.headers));
+      hitHeaders.set('X-Cache', 'HIT');
+      return new Response(request.method === 'HEAD' ? null : cached.body, {
+        status: cached.status,
+        statusText: cached.statusText,
+        headers: hitHeaders,
+      });
+    }
+
     const upstream = await fetchWithValidatedRedirects(
       resolved.url,
       request.method,
       request.headers,
-      resolved.kind
+      resolved
     );
 
     const outHeaders = withCorsHeaders();
     for (const name of PASS_THROUGH_RESPONSE_HEADERS) {
       const val = upstream.headers.get(name);
-      if (val !== null) {
-        outHeaders.set(name, val);
-      }
+      if (val !== null) outHeaders.set(name, val);
     }
 
-    if (resolved.kind === 'api') {
-      outHeaders.set('Cache-Control', 'public, max-age=300');
-    } else if (resolved.kind === 'release' && !url.pathname.startsWith('/download/latest/')) {
-      // 带明确版本号的 Release 资产（如 v1.1.12）可安全缓存较短时间，latest 不长缓存
-      outHeaders.set('Cache-Control', 'public, max-age=600');
-    } else {
-      outHeaders.set('Cache-Control', 'public, max-age=60');
+    if (resolved.kind === 'release' && !outHeaders.has('accept-ranges') && (upstream.status === 200 || upstream.status === 206)) {
+      outHeaders.set('Accept-Ranges', 'bytes');
     }
 
+    const cacheControl = resolved.immutable
+      ? `public, max-age=${resolved.cacheTtl}, immutable`
+      : `public, max-age=${resolved.cacheTtl}`;
+    outHeaders.set('Cache-Control', cacheControl);
     outHeaders.set('X-Content-Type-Options', 'nosniff');
+    outHeaders.set('X-Cache', 'MISS');
 
-    return new Response(request.method === 'HEAD' ? null : upstream.body, {
+    const response = new Response(request.method === 'HEAD' ? null : upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,
       headers: outHeaders,
     });
+
+    // 仅对完整 200 GET 且体积 <= 50MB 的响应流式 clone 写入边缘缓存（不读入内存、不缓存 206）
+    const contentLength = Number(outHeaders.get('content-length') || '0');
+    const withinLimit = !Number.isFinite(contentLength) || contentLength <= MAX_CACHEABLE_BYTES;
+    if (request.method === 'GET' && upstream.status === 200 && withinLimit) {
+      const cacheKey = new Request(canonicalUrl, { method: 'GET' });
+      ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    }
+
+    return response;
   },
 };
