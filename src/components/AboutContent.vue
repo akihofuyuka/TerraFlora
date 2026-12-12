@@ -164,7 +164,7 @@ async function handleCheckUpdate() {
               @click="startInAppUpdate(false)"
             >
               <Download class="w-3 h-3" />
-              <span>{{ hasMirror ? '官方直连更新' : '应用内更新' }}</span>
+              <span>{{ hasMirror ? 'GitHub 直连' : '应用内更新' }}</span>
             </button>
           </div>
         </div>
@@ -229,8 +229,8 @@ async function handleCheckUpdate() {
             <button
               type="button"
               class="inline-flex items-center gap-1 text-[11px] text-[#8E807C] hover:text-[#4A3F3D] transition-colors cursor-pointer"
-              title="复制 GitHub 官方直链"
-              @click="handleCopy(item.officialUrl, `已复制 ${item.label} 官方直链`)"
+              title="复制下载直链"
+              @click="handleCopy(item.mirrorUrl || item.officialUrl, `已复制 ${item.label} 下载直链`)"
             >
               <Copy class="w-3 h-3" />
               <span>复制直链</span>
@@ -239,24 +239,30 @@ async function handleCheckUpdate() {
 
           <div :class="['grid gap-2', item.mirrorUrl ? 'grid-cols-2' : 'grid-cols-1']">
             <a
-              :href="item.officialUrl"
+              v-if="item.mirrorUrl"
+              :href="item.mirrorUrl"
               target="_blank"
               rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#739CBF] hover:bg-[#5f87a8] text-white text-xs font-semibold transition-colors shadow-2xs"
             >
               <Download class="w-3.5 h-3.5" />
-              <span>GitHub 官方</span>
+              <span>加速下载</span>
             </a>
 
             <a
-              v-if="item.mirrorUrl"
-              :href="item.mirrorUrl"
+              :href="item.officialUrl"
               target="_blank"
               rel="noopener noreferrer"
-              class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#F9D6DB]/40 text-[#4A3F3D] text-xs font-medium transition-colors"
+              :class="[
+                'inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs transition-colors',
+                item.mirrorUrl
+                  ? 'border border-[#EADFD9] bg-white hover:bg-[#F9D6DB]/40 text-[#4A3F3D] font-medium'
+                  : 'bg-[#739CBF] hover:bg-[#5f87a8] text-white font-semibold shadow-2xs'
+              ]"
             >
-              <span>加速下载</span>
-              <ExternalLink class="w-3 h-3 text-[#8E807C]" />
+              <Download v-if="!item.mirrorUrl" class="w-3.5 h-3.5" />
+              <span>GitHub 下载</span>
+              <ExternalLink v-if="item.mirrorUrl" class="w-3 h-3 text-[#8E807C]" />
             </a>
           </div>
         </div>
