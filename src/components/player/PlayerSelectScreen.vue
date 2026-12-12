@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { FolderOpen, FolderSearch, Loader2, Plus, Search, ShieldCheck, X } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,10 +22,12 @@ import {
   pickAndroidFolderViaShizuku,
   pickSaveFile,
   pickSaveFolder,
+  readActiveSaveSourceId,
   readPathAsFile,
   readSaveAsFile,
   removeCustomSaveSource,
   saveBuiltInSafSource,
+  writeActiveSaveSourceId,
   type SaveBackupEntry,
   type SaveLibraryItem,
   type SaveSource,
@@ -53,7 +55,8 @@ type TaggedPlayerSummary = PlayerLibrarySummary & { sourceId?: string; sourceLab
 const cachedScreen = getPlayerScreenSnapshot();
 const summaries = ref<TaggedPlayerSummary[]>(cachedScreen?.summaries ?? []);
 const sources = ref<SaveSource[]>(cachedScreen?.sources ?? []);
-const activeSourceId = ref('all');
+const activeSourceId = ref(readActiveSaveSourceId('player'));
+watch(activeSourceId, (id) => writeActiveSaveSourceId('player', id));
 const loading = ref(false);
 const refreshing = ref(false);
 const error = ref<string | null>(null);

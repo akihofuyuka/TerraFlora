@@ -91,6 +91,73 @@ export function classifySaveFileName(fileName: string, kind: SaveKind): Classifi
   return null;
 }
 
+export interface BackupRenamePlanItem {
+  oldName: string;
+  newName: string;
+}
+
+export function renamedBackupFileName(
+  fileName: string,
+  kind: SaveKind,
+  oldBase: string,
+  newBase: string
+): string | null {
+  const oldLower = oldBase.toLowerCase();
+  const classified = classifySaveFileName(fileName, kind);
+  if (classified?.role === 'backup' && classified.ownerBase.toLowerCase() === oldLower) {
+    const candidate = `${newBase}${fileName.slice(classified.ownerBase.length)}`;
+    return candidate === fileName ? null : candidate;
+  }
+
+  // 兼容其他游戏/旧版 .bak 变体（如 .plr.bak3、.plr.terraflora.bak）
+  const ext = saveExtOf(kind);
+  const extraBakRe = new RegExp(`^(.+)(\\.${ext}\\.(?:bak\\d+|terraflora\\.bak))$`, 'i');
+  const extraMatch = extraBakRe.exec(fileName);
+  if (extraMatch && extraMatch[1].toLowerCase() === oldLower) {
+    const candidate = `${newBase}${extraMatch[2]}`;
+    return candidate === fileName ? null : candidate;
+  }
+
+  return null;
+}
+
+/**
+ * 规划与某存档同名的所有关联备份重命名清单，并提前检测目标名冲突。
+ */
+export function planRelatedBackupRenames(
+  siblingFileNames: ReadonlyArray<string>,
+  kind: SaveKind,
+  oldBase: string,
+  newBase: string
+): { items: BackupRenamePlanItem[]; conflict: string | null } {
+  const caseOnly = oldBase.toLowerCase() === newBase.toLowerCase();
+  const items: BackupRenamePlanItem[] = [];
+  const sourceLowerSet = new Set<string>();
+
+  for (const name of siblingFileNames) {
+    const nextName = renamedBackupFileName(name, kind, oldBase, newBase);
+    if (!nextName) continue;
+    items.push({ oldName: name, newName: nextName });
+    sourceLowerSet.add(name.toLowerCase());
+  }
+
+  const existingExact = new Set(siblingFileNames);
+  const existingLower = new Set(siblingFileNames.map((n) => n.toLowerCase()));
+  const plannedLower = new Set<string>();
+
+  for (const item of items) {
+    const nextLower = item.newName.toLowerCase();
+    const exactClash = existingExact.has(item.newName);
+    const ciClash = !caseOnly && existingLower.has(nextLower) && !sourceLowerSet.has(nextLower);
+    if (exactClash || ciClash || plannedLower.has(nextLower)) {
+      return { items, conflict: item.newName };
+    }
+    plannedLower.add(nextLower);
+  }
+
+  return { items, conflict: null };
+}
+
 export function groupSavesWithBackups(
   primaries: SaveEntry[],
   backups: SaveBackupEntry[],

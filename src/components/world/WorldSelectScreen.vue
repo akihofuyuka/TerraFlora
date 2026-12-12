@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { FolderOpen, FolderSearch, Loader2, Search, ShieldCheck, X } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,10 +20,12 @@ import {
   pickAndroidFolderViaShizuku,
   pickSaveFile,
   pickSaveFolder,
+  readActiveSaveSourceId,
   readPathAsFile,
   readSaveAsFile,
   removeCustomSaveSource,
   saveBuiltInSafSource,
+  writeActiveSaveSourceId,
   type SaveBackupEntry,
   type SaveLibraryItem,
   type SaveSource,
@@ -45,7 +47,8 @@ type TaggedWorldSummary = WorldLibrarySummary & { sourceId?: string; sourceLabel
 
 const summaries = ref<TaggedWorldSummary[]>([]);
 const sources = ref<SaveSource[]>([]);
-const activeSourceId = ref('all');
+const activeSourceId = ref(readActiveSaveSourceId('world'));
+watch(activeSourceId, (id) => writeActiveSaveSourceId('world', id));
 const loading = ref(false);
 const refreshing = ref(false);
 const error = ref<string | null>(null);

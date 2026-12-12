@@ -8,6 +8,7 @@ import {
   classifySaveFileName,
   groupSavesWithBackups,
   manualBackupNameFor,
+  planRelatedBackupRenames,
   saveExtOf,
   type SaveBackupEntry,
 } from './backups';
@@ -525,6 +526,18 @@ export const tauriAdapter: SaveStorageAdapter = {
       }
     }
 
+    const backupPlan = dirEntries
+      ? planRelatedBackupRenames(
+          dirEntries.filter((item) => !item.isDirectory).map((item) => item.name),
+          entry.kind,
+          oldBase,
+          validBase
+        )
+      : { items: [], conflict: null };
+    if (backupPlan.conflict) {
+      throw new Error(`已存在同名备份文件：${backupPlan.conflict}`);
+    }
+
     await rename(entry.path, target);
     if (hasMapDir) {
       try {
@@ -541,6 +554,28 @@ export const tauriAdapter: SaveStorageAdapter = {
         }
         throw err;
       }
+    }
+
+    const renamedBackups: Array<{ from: string; to: string }> = [];
+    try {
+      for (const item of backupPlan.items) {
+        const from = await join(dir, item.oldName);
+        const to = await join(dir, item.newName);
+        await allowPath(from, false);
+        await allowPath(to, false);
+        await rename(from, to);
+        renamedBackups.push({ from, to });
+      }
+    } catch (err) {
+      for (let i = renamedBackups.length - 1; i >= 0; i--) {
+        const done = renamedBackups[i];
+        await rename(done.to, done.from).catch(() => {});
+      }
+      if (hasMapDir) {
+        await rename(newMapDir, oldMapDir).catch(() => {});
+      }
+      await rename(target, entry.path).catch(() => {});
+      throw err;
     }
     return target;
   },
