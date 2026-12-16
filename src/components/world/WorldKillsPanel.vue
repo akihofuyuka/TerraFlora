@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Flag, Search } from 'lucide-vue-next';
 import { markWorldModified, showToast, store } from '@/store';
 import { useVirtualGrid } from '@/composables/useVirtualGrid';
@@ -7,9 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
 
-defineProps<{
-  standalone?: boolean;
-}>();
+const { t } = useI18n();
 
 const worldData = computed(() => store.worldData);
 const p = computed(() => store.worldData?.props ?? null);
@@ -19,6 +18,12 @@ const filterMode = ref<'all' | 'killed' | 'claimable'>('all');
 const scrollEl = ref<HTMLElement | null>(null);
 
 const isBannerIndexed = computed(() => (worldData.value?.version ?? 0) >= 289);
+
+const filterTabs = computed<ReadonlyArray<{ id: 'all' | 'killed' | 'claimable'; label: string }>>(() => [
+  { id: 'all', label: t('world.kills.filters.all') },
+  { id: 'killed', label: t('world.kills.filters.killed') },
+  ...(isBannerIndexed.value ? [{ id: 'claimable' as const, label: t('world.kills.filters.claimable') }] : []),
+]);
 
 interface KillRow {
   idx: number;
@@ -52,7 +57,7 @@ const allRows = computed<KillRow[]>(() => {
       if (!meta && kills === 0 && claimable === 0) continue;
       rows.push({
         idx,
-        name: meta?.name ?? `旗帜 #${idx}`,
+        name: meta?.name ?? t('world.kills.bannerFallback', { id: idx }),
         itemId: meta?.i ?? 1615,
         npcId: meta?.n ?? 0,
         kills,
@@ -67,7 +72,7 @@ const allRows = computed<KillRow[]>(() => {
       if (!name && kills === 0) continue;
       rows.push({
         idx,
-        name: name ?? `NPC #${idx}`,
+        name: name ?? t('world.kills.npcFallback', { id: idx }),
         itemId: 1615,
         npcId: idx,
         kills,
@@ -134,14 +139,14 @@ function ensureFiftyAll() {
     }
   }
   markWorldModified();
-  showToast('已将全部条目击杀数设为至少 50');
+  showToast(t('world.kills.toast.set50'));
 }
 
 function clearAllKills() {
   if (!p.value) return;
   p.value.killCount = p.value.killCount.map(() => 0);
   markWorldModified();
-  showToast('已清空所有击杀计数');
+  showToast(t('world.kills.toast.clearedKills'));
 }
 
 function addOneBannerAll() {
@@ -153,14 +158,14 @@ function addOneBannerAll() {
     }
   }
   markWorldModified();
-  showToast('已将所有旗帜设为至少 1 面待领取');
+  showToast(t('world.kills.toast.setBanner1'));
 }
 
 function clearAllClaimable() {
   if (!p.value) return;
   p.value.claimableBanners = p.value.claimableBanners.map(() => 0);
   markWorldModified();
-  showToast('已清空待领取旗帜');
+  showToast(t('world.kills.toast.clearedClaimable'));
 }
 </script>
 
@@ -170,19 +175,19 @@ function clearAllClaimable() {
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-2">
           <span class="font-semibold text-[#4A3F3D] flex items-center gap-1.5">
-            <GuideIcon :item-id="1615" :size="14" :standalone="standalone">
+            <GuideIcon :item-id="1615" :size="14">
               <Flag class="w-3.5 h-3.5 text-[#739CBF]" />
             </GuideIcon>
-            <span>{{ isBannerIndexed ? '旗帜击杀与待领计数 (1.4.5+)' : '敌怪击杀计数' }}</span>
+            <span>{{ isBannerIndexed ? t('world.kills.titleBanner') : t('world.kills.titleLegacy') }}</span>
           </span>
           <span class="px-2 py-0.5 rounded-md bg-white border border-[#EADFD9] text-[11px] font-mono text-[#2F658D]">
-            已记录 {{ stats.killedTypes }} / {{ stats.total }}
+            {{ t('world.kills.recorded', { killed: stats.killedTypes, total: stats.total }) }}
           </span>
           <span
             v-if="isBannerIndexed"
             class="px-2 py-0.5 rounded-md bg-[#F9D6DB]/35 border border-[#E598A3]/50 text-[11px] font-mono text-[#B84A5A]"
           >
-            待领 {{ stats.totalClaimable }} 面
+            {{ t('world.kills.claimableCount', { count: stats.totalClaimable }) }}
           </span>
         </div>
 
@@ -193,7 +198,7 @@ function clearAllClaimable() {
             class="h-6 text-[11px] px-2 text-[#2F658D] bg-[#EEF4F9] hover:bg-[#dce9f5] font-semibold"
             @click="ensureFiftyAll"
           >
-            全设 50 杀
+            {{ t('world.kills.setAll50') }}
           </Button>
           <Button
             variant="outline"
@@ -201,7 +206,7 @@ function clearAllClaimable() {
             class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D]"
             @click="clearAllKills"
           >
-            击杀清零
+            {{ t('world.kills.clearKills') }}
           </Button>
           <template v-if="isBannerIndexed">
             <Button
@@ -210,7 +215,7 @@ function clearAllClaimable() {
               class="h-6 text-[11px] px-2 text-[#739CBF] bg-[#F9D6DB]/40 hover:bg-[#F9D6DB] font-semibold"
               @click="addOneBannerAll"
             >
-              全部待领 ≥1
+              {{ t('world.kills.claimableAtLeast1') }}
             </Button>
             <Button
               variant="outline"
@@ -218,7 +223,7 @@ function clearAllClaimable() {
               class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#8E807C]"
               @click="clearAllClaimable"
             >
-              清空待领
+              {{ t('world.kills.clearClaimable') }}
             </Button>
           </template>
         </div>
@@ -230,18 +235,14 @@ function clearAllClaimable() {
           <Input
             v-model="searchQuery"
             type="text"
-            placeholder="搜索敌怪名称或编号..."
+            :placeholder="t('world.kills.searchPlaceholder')"
             class="h-7 pl-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
           />
         </div>
 
         <div class="flex items-center gap-1">
           <button
-            v-for="tab in ([
-              { id: 'all', label: '全部' },
-              { id: 'killed', label: '已有击杀' },
-              ...(isBannerIndexed ? [{ id: 'claimable', label: '有待领旗帜' }] : []),
-            ] as const)"
+            v-for="tab in filterTabs"
             :key="tab.id"
             type="button"
             :class="[
@@ -262,7 +263,7 @@ function clearAllClaimable() {
       v-if="filteredRows.length === 0"
       class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] text-center text-xs text-[#8E807C]"
     >
-      暂无符合条件的记录
+      {{ t('world.kills.empty') }}
     </div>
 
     <div
@@ -293,7 +294,7 @@ function clearAllClaimable() {
           >
             <div class="flex items-center gap-2 min-w-0">
               <div class="w-7 h-7 rounded-lg bg-[#FFF7F2] border border-[#EADFD9] flex items-center justify-center shrink-0">
-                <GuideIcon :item-id="row.itemId" :size="18" :standalone="standalone">
+                <GuideIcon :item-id="row.itemId" :size="18">
                   <Flag class="w-3.5 h-3.5 text-[#739CBF]" />
                 </GuideIcon>
               </div>
@@ -305,7 +306,7 @@ function clearAllClaimable() {
 
             <div class="flex items-center gap-1.5 shrink-0">
               <label class="flex items-center gap-1 text-[11px] text-[#8E807C]">
-                <span>击杀</span>
+                <span>{{ t('world.kills.killLabel') }}</span>
                 <input
                   :value="row.kills"
                   type="number"
@@ -317,13 +318,13 @@ function clearAllClaimable() {
               <button
                 type="button"
                 class="h-7 px-1.5 rounded-lg border border-[#EADFD9] bg-[#FFF7F2] hover:bg-[#EFE7E2] text-[10px] font-bold text-[#2F658D] cursor-pointer"
-                title="加 50 击杀"
+                :title="t('world.kills.add50Title')"
                 @click="setKills(row.idx, row.kills + 50)"
               >
                 +50
               </button>
               <label v-if="isBannerIndexed" class="flex items-center gap-1 text-[11px] text-[#8E807C]">
-                <span>旗</span>
+                <span>{{ t('world.kills.bannerShort') }}</span>
                 <input
                   :value="row.claimable"
                   type="number"

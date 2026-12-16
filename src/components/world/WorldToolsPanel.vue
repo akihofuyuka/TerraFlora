@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Check, Loader2, Radar, RotateCcw, Sparkles, Trash2 } from 'lucide-vue-next';
 import { openInteractiveWorldMap } from './worldMapModal';
 import {
@@ -8,7 +9,6 @@ import {
   store,
   undoWorldTileEdit,
 } from '@/store';
-import type { WldSign } from '@/core/wldSections';
 import {
   compileExcludeRegex,
   evaluateTombstoneClearPlan,
@@ -23,14 +23,13 @@ import {
   type WorldInfectionScanResult,
 } from '@/core/wldTileTools';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatNativeError } from '@/i18n/nativeErrors';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
 import WorldMapPreviewPanel from './WorldMapPreviewPanel.vue';
 
-defineProps<{
-  standalone?: boolean;
-}>();
+const { t } = useI18n();
 
 const worldFile = computed(() => store.worldFile);
 const worldData = computed(() => store.worldData);
@@ -76,20 +75,20 @@ const totalInfectedItems = computed(() => {
 const subTabs = computed<Array<{ id: ToolsSubTab; label: string; itemId: number }>>(() => [
   {
     id: 'tombstones',
-    label: `墓碑清理 (${scanResult.value?.tombstones.length ?? 0})`,
+    label: t('world.tools.subTabs.tombstones', { count: scanResult.value?.tombstones.length ?? 0 }),
     itemId: 321,
   },
   {
     id: 'purify',
     label:
       totalInfectedItems.value !== null
-        ? `全图净化 (${totalInfectedItems.value.toLocaleString()})`
-        : '全图净化',
+        ? t('world.tools.subTabs.purifyCount', { count: totalInfectedItems.value.toLocaleString() })
+        : t('world.tools.subTabs.purify'),
     itemId: 780,
   },
   {
     id: 'radar',
-    label: '图格搜索',
+    label: t('world.tools.subTabs.radar'),
     itemId: 3102,
   },
 ]);
@@ -139,7 +138,7 @@ async function runScan() {
     );
   } catch (err: any) {
     if (token === scanToken) {
-      scanError.value = err?.message || '扫描墓碑失败';
+      scanError.value = err?.message || t('world.tools.tombstones.toast.scanFailed');
     }
   } finally {
     if (token === scanToken) {
@@ -161,11 +160,23 @@ const evaluations = computed<TombstoneClearEvaluation[]>(() => {
 
 const clearTargets = computed(() => evaluations.value.filter((ev) => ev.willClear));
 const deathTombstoneCount = computed(
-  () => scanResult.value?.tombstones.filter((t) => t.isDeathMessage).length ?? 0
+  () => scanResult.value?.tombstones.filter((item) => item.isDeathMessage).length ?? 0
 );
 const nonDeathTombstoneCount = computed(
   () => (scanResult.value?.tombstones.length ?? 0) - deathTombstoneCount.value
 );
+
+const tombstoneFilterTabs = computed(() => [
+  { id: 'all' as const, label: t('world.tools.tombstones.filters.all', { count: evaluations.value.length }) },
+  { id: 'clear' as const, label: t('world.tools.tombstones.filters.clear', { count: clearTargets.value.length }) },
+  { id: 'kept' as const, label: t('world.tools.tombstones.filters.kept', { count: evaluations.value.length - clearTargets.value.length }) },
+]);
+
+function getTombstoneStyleLabel(style: number): string {
+  return style >= 0 && style <= 10
+    ? t(`world.tombstoneStyles.${style}`)
+    : t('world.tombstoneStyles.fallback', { style });
+}
 
 const visibleEvaluations = computed(() => {
   if (listFilter.value === 'clear') {
@@ -203,7 +214,7 @@ async function clearTombstones() {
       targetKeys
     );
     if (!res.modified) {
-      showToast('未发现需要清理的墓碑图格');
+      showToast(t('world.tools.tombstones.toast.noneToClear'));
       return;
     }
 
@@ -223,11 +234,19 @@ async function clearTombstones() {
       count: targetKeys.size,
     });
     showToast(
-      `已清理 ${targetKeys.size} 座墓碑（${res.tilesCleared} 格图格，同步移除 ${signRes.signsRemoved} 条墓碑文字）`,
+      t('world.tools.tombstones.toast.cleared', {
+        count: targetKeys.size,
+        tiles: res.tilesCleared,
+        signs: signRes.signsRemoved,
+      }),
       4000
     );
   } catch (err: any) {
-    showToast(`清理墓碑失败：${err?.message || '未知错误'}`);
+    showToast(
+      t('world.tools.tombstones.toast.clearFailed', {
+        error: err?.message || t('world.select.toast.unknownError'),
+      })
+    );
   } finally {
     clearing.value = false;
   }
@@ -236,25 +255,25 @@ async function clearTombstones() {
 function undoLastClear() {
   const snap = undoWorldTileEdit();
   if (!snap || snap.kind !== 'tombstones') return;
-  showToast(`已撤销上次清理（恢复 ${snap.count} 座墓碑）`);
+  showToast(t('world.tools.tombstones.toast.undone', { count: snap.count }));
 }
 
 function reasonBadge(reason: TombstoneClearEvaluation['reason']) {
   switch (reason) {
     case 'clear':
       return {
-        label: '将清理',
+        label: t('world.tools.tombstones.badges.clear'),
         cls: 'bg-[#FDECEF] text-[#B84A5A] border-[#F2C4CD]',
       };
     case 'regex_excluded':
       return {
-        label: '正则排除',
+        label: t('world.tools.tombstones.badges.regexExcluded'),
         cls: 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]',
       };
     case 'blank_kept':
     case 'custom_kept':
       return {
-        label: '保留',
+        label: t('world.tools.tombstones.badges.kept'),
         cls: 'bg-[#FFF7F2] text-[#8E807C] border-[#EADFD9]',
       };
   }
@@ -314,7 +333,7 @@ async function runInfectionScan() {
     infectionResult.value = res;
   } catch (err: any) {
     if (token === infectionToken) {
-      infectionError.value = err?.message || '扫描感染图格失败';
+      infectionError.value = err?.message || t('world.tools.purify.toast.scanFailed');
     }
   } finally {
     if (token === infectionToken) {
@@ -323,16 +342,18 @@ async function runInfectionScan() {
   }
 }
 
-const BIOME_CARDS: ReadonlyArray<{
-  id: InfectionBiome;
-  label: string;
-  itemId: number;
-  accentCls: string;
-}> = [
-  { id: 'corruption', label: '腐化', itemId: 59, accentCls: 'text-[#6A4C93]' },
-  { id: 'crimson', label: '猩红', itemId: 2171, accentCls: 'text-[#B84A5A]' },
-  { id: 'hallow', label: '神圣', itemId: 369, accentCls: 'text-[#2F658D]' },
-];
+const biomeCards = computed<
+  ReadonlyArray<{
+    id: InfectionBiome;
+    label: string;
+    itemId: number;
+    accentCls: string;
+  }>
+>(() => [
+  { id: 'corruption', label: t('world.tools.purify.biomes.corruption'), itemId: 59, accentCls: 'text-[#6A4C93]' },
+  { id: 'crimson', label: t('world.tools.purify.biomes.crimson'), itemId: 2171, accentCls: 'text-[#B84A5A]' },
+  { id: 'hallow', label: t('world.tools.purify.biomes.hallow'), itemId: 369, accentCls: 'text-[#2F658D]' },
+]);
 
 const selectedPurifyTargets = computed(() => {
   const res = infectionResult.value;
@@ -372,7 +393,7 @@ async function purifyWorld() {
 
     const res = purifyWorldTilesSection(sec1, w.rawTileFrameImportant, opts);
     if (!res.modified) {
-      showToast('未发现需要净化的感染图格或背景墙');
+      showToast(t('world.tools.purify.toast.noneToPurify'));
       return;
     }
 
@@ -384,12 +405,27 @@ async function purifyWorld() {
       count: totalChanged,
     });
     const parts: string[] = [];
-    if (res.tilesConverted > 0) parts.push(`转换 ${res.tilesConverted.toLocaleString()} 格方块`);
-    if (res.tilesCleared > 0) parts.push(`清除 ${res.tilesCleared.toLocaleString()} 格荆棘/藤蔓/杂草`);
-    if (res.wallsConverted > 0) parts.push(`净化 ${res.wallsConverted.toLocaleString()} 格背景墙`);
-    showToast(`全图净化完成（${parts.join('，')}）`, 4000);
+    if (res.tilesConverted > 0) {
+      parts.push(t('world.tools.purify.toast.partTilesConverted', { count: res.tilesConverted.toLocaleString() }));
+    }
+    if (res.tilesCleared > 0) {
+      parts.push(t('world.tools.purify.toast.partTilesCleared', { count: res.tilesCleared.toLocaleString() }));
+    }
+    if (res.wallsConverted > 0) {
+      parts.push(t('world.tools.purify.toast.partWallsConverted', { count: res.wallsConverted.toLocaleString() }));
+    }
+    showToast(
+      t('world.tools.purify.toast.completed', {
+        details: parts.join(t('world.tools.purify.toast.listSeparator')),
+      }),
+      4000
+    );
   } catch (err: any) {
-    showToast(`全图净化失败：${err?.message || '未知错误'}`);
+    showToast(
+      t('world.tools.purify.toast.failed', {
+        error: err?.message || t('world.select.toast.unknownError'),
+      })
+    );
   } finally {
     purifying.value = false;
   }
@@ -398,7 +434,7 @@ async function purifyWorld() {
 function undoLastPurify() {
   const snap = undoWorldTileEdit();
   if (!snap || snap.kind !== 'purify') return;
-  showToast(`已撤销上次净化（恢复 ${snap.count.toLocaleString()} 处改动）`);
+  showToast(t('world.tools.purify.toast.undone', { count: snap.count.toLocaleString() }));
 }
 
 onMounted(() => {
@@ -421,7 +457,7 @@ onMounted(() => {
         ]"
         @click="activeSubTab = tab.id"
       >
-        <GuideIcon :item-id="tab.itemId" :size="15" :standalone="standalone">
+        <GuideIcon :item-id="tab.itemId" :size="15">
           <Trash2 v-if="tab.id === 'tombstones'" class="w-3.5 h-3.5 text-[#739CBF]" />
           <Sparkles v-else-if="tab.id === 'purify'" class="w-3.5 h-3.5 text-[#739CBF]" />
           <Radar v-else class="w-3.5 h-3.5 text-[#739CBF]" />
@@ -433,15 +469,15 @@ onMounted(() => {
     <Card v-if="activeSubTab === 'tombstones'" class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <GuideIcon :item-id="321" :size="14" :standalone="standalone">
+          <GuideIcon :item-id="321" :size="14">
             <Trash2 class="w-3.5 h-3.5 text-[#739CBF]" />
           </GuideIcon>
-          <span>墓碑清理</span>
+          <span>{{ t('world.tools.tombstones.title') }}</span>
         </CardTitle>
 
         <div class="flex flex-wrap items-center gap-1.5">
           <span v-if="scanResult" class="text-[11px] font-mono text-[#8E807C]">
-            待清理 {{ clearTargets.length }} 座
+            {{ t('world.tools.tombstones.toClear', { count: clearTargets.length }) }}
           </span>
           <Button
             v-if="hasTombstoneUndo"
@@ -451,7 +487,7 @@ onMounted(() => {
             @click="undoLastClear"
           >
             <RotateCcw class="w-3 h-3" />
-            <span>撤销</span>
+            <span>{{ t('world.tools.tombstones.undo') }}</span>
           </Button>
           <Button
             variant="secondary"
@@ -462,7 +498,7 @@ onMounted(() => {
           >
             <Loader2 v-if="clearing" class="w-3 h-3 animate-spin" />
             <Trash2 v-else class="w-3 h-3" />
-            <span>清理</span>
+            <span>{{ t('world.tools.tombstones.clear') }}</span>
           </Button>
         </div>
       </CardHeader>
@@ -473,7 +509,7 @@ onMounted(() => {
           class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex items-center justify-center gap-2 text-xs text-[#8E807C]"
         >
           <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
-          <span>扫描中...</span>
+          <span>{{ t('world.tools.tombstones.scanning') }}</span>
         </div>
 
         <div
@@ -487,7 +523,7 @@ onMounted(() => {
             class="h-6 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
             @click="runScan"
           >
-            重试
+            {{ t('world.tools.tombstones.retry') }}
           </Button>
         </div>
 
@@ -504,8 +540,8 @@ onMounted(() => {
               @click="includeDeath = !includeDeath"
             >
               <div class="min-w-0">
-                <div class="text-xs font-bold text-[#4A3F3D]">死亡墓碑</div>
-                <div class="text-[11px] font-mono text-[#5E504D]">{{ deathTombstoneCount }} 座</div>
+                <div class="text-xs font-bold text-[#4A3F3D]">{{ t('world.tools.tombstones.deathTitle') }}</div>
+                <div class="text-[11px] font-mono text-[#5E504D]">{{ t('world.tools.tombstones.countUnit', { count: deathTombstoneCount }) }}</div>
               </div>
               <span
                 :class="[
@@ -530,8 +566,8 @@ onMounted(() => {
               @click="includeNonDeath = !includeNonDeath"
             >
               <div class="min-w-0">
-                <div class="text-xs font-bold text-[#4A3F3D]">自定义墓碑</div>
-                <div class="text-[11px] font-mono text-[#5E504D]">{{ nonDeathTombstoneCount }} 座</div>
+                <div class="text-xs font-bold text-[#4A3F3D]">{{ t('world.tools.tombstones.customTitle') }}</div>
+                <div class="text-[11px] font-mono text-[#5E504D]">{{ t('world.tools.tombstones.countUnit', { count: nonDeathTombstoneCount }) }}</div>
               </div>
               <span
                 :class="[
@@ -551,7 +587,7 @@ onMounted(() => {
               <Input
                 v-model="excludePattern"
                 type="text"
-                placeholder="排除正则（如：月球领主|玩家名）"
+                :placeholder="t('world.tools.tombstones.excludePlaceholder')"
                 class="h-7 flex-1 min-w-[180px] text-xs font-mono bg-white border-[#EADFD9] text-[#4A3F3D]"
               />
               <button
@@ -574,15 +610,11 @@ onMounted(() => {
                 >
                   <Check v-if="ignoreCase" class="w-2.5 h-2.5" />
                 </span>
-                <span>忽略大小写</span>
+                <span>{{ t('world.tools.tombstones.ignoreCase') }}</span>
               </button>
               <div class="flex items-center gap-1 shrink-0">
                 <button
-                  v-for="tab in ([
-                    { id: 'all', label: `全部 (${evaluations.length})` },
-                    { id: 'clear', label: `将清理 (${clearTargets.length})` },
-                    { id: 'kept', label: `保留 (${evaluations.length - clearTargets.length})` },
-                  ] as const)"
+                  v-for="tab in tombstoneFilterTabs"
                   :key="tab.id"
                   type="button"
                   :class="[
@@ -598,7 +630,7 @@ onMounted(() => {
               </div>
             </div>
             <span v-if="regexInfo.error" class="text-[11px] text-[#B84A5A] font-medium px-1">
-              正则错误：{{ regexInfo.error }}
+              {{ t('world.tools.tombstones.regexError', { error: formatNativeError(regexInfo.error) }) }}
             </span>
           </div>
 
@@ -606,7 +638,7 @@ onMounted(() => {
             v-if="visibleEvaluations.length === 0"
             class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] text-center text-xs text-[#8E807C]"
           >
-            {{ scanResult.tombstones.length === 0 ? '暂无墓碑' : '当前筛选下无记录' }}
+            {{ scanResult.tombstones.length === 0 ? t('world.tools.tombstones.emptyWorld') : t('world.tools.tombstones.emptyFilter') }}
           </div>
 
           <div
@@ -619,11 +651,11 @@ onMounted(() => {
               class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-1.5 text-xs"
             >
               <div class="flex items-center justify-between gap-2 text-[11px]">
-                <span class="font-bold text-[#4A3F3D] truncate">{{ ev.item.styleName }}</span>
+                <span class="font-bold text-[#4A3F3D] truncate">{{ getTombstoneStyleLabel(ev.item.style) }}</span>
                 <span class="font-mono text-[#2F658D] shrink-0">({{ ev.item.x }}, {{ ev.item.y }})</span>
               </div>
               <p class="text-[11px] text-[#5E504D] whitespace-pre-wrap break-words min-h-[1rem]">
-                {{ ev.item.text.trim() ? ev.item.text : '（无刻字）' }}
+                {{ ev.item.text.trim() ? ev.item.text : t('world.tools.tombstones.noText') }}
               </p>
               <span
                 :class="[
@@ -642,15 +674,15 @@ onMounted(() => {
     <Card v-else-if="activeSubTab === 'purify'" class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <GuideIcon :item-id="780" :size="14" :standalone="standalone">
+          <GuideIcon :item-id="780" :size="14">
             <Sparkles class="w-3.5 h-3.5 text-[#739CBF]" />
           </GuideIcon>
-          <span>全图净化</span>
+          <span>{{ t('world.tools.purify.title') }}</span>
         </CardTitle>
 
         <div class="flex flex-wrap items-center gap-1.5">
           <span v-if="infectionResult" class="text-[11px] font-mono text-[#8E807C]">
-            待净化 {{ selectedPurifyTargets.total.toLocaleString() }} 格
+            {{ t('world.tools.purify.toPurify', { count: selectedPurifyTargets.total.toLocaleString() }) }}
           </span>
           <Button
             v-if="hasPurifyUndo"
@@ -660,7 +692,7 @@ onMounted(() => {
             @click="undoLastPurify"
           >
             <RotateCcw class="w-3 h-3" />
-            <span>撤销</span>
+            <span>{{ t('world.tools.purify.undo') }}</span>
           </Button>
           <Button
             variant="secondary"
@@ -671,7 +703,7 @@ onMounted(() => {
           >
             <Loader2 v-if="purifying" class="w-3 h-3 animate-spin" />
             <Sparkles v-else class="w-3 h-3" />
-            <span>净化</span>
+            <span>{{ t('world.tools.purify.purifyBtn') }}</span>
           </Button>
         </div>
       </CardHeader>
@@ -682,7 +714,7 @@ onMounted(() => {
           class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex items-center justify-center gap-2 text-xs text-[#8E807C]"
         >
           <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
-          <span>扫描中...</span>
+          <span>{{ t('world.tools.purify.scanning') }}</span>
         </div>
 
         <div
@@ -696,13 +728,13 @@ onMounted(() => {
             class="h-6 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
             @click="runInfectionScan"
           >
-            重试
+            {{ t('world.tools.purify.retry') }}
           </Button>
         </div>
 
         <div v-else-if="infectionResult" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <button
-            v-for="b in BIOME_CARDS"
+            v-for="b in biomeCards"
             :key="b.id"
             type="button"
             :disabled="purifying"
@@ -716,22 +748,22 @@ onMounted(() => {
           >
             <div class="min-w-0 flex flex-col gap-1">
               <div class="flex items-center gap-1.5 min-w-0">
-                <GuideIcon :item-id="b.itemId" :size="16" :standalone="standalone" />
+                <GuideIcon :item-id="b.itemId" :size="16" />
                 <span :class="['text-xs font-bold', b.accentCls]">{{ b.label }}</span>
               </div>
               <div class="text-[11px] font-mono text-[#5E504D] flex items-center gap-1.5 flex-wrap">
-                <span>方块 {{ infectionResult[b.id].tiles.toLocaleString() }} · 墙 {{ infectionResult[b.id].walls.toLocaleString() }}</span>
+                <span>{{ t('world.tools.purify.stats', { tiles: infectionResult[b.id].tiles.toLocaleString(), walls: infectionResult[b.id].walls.toLocaleString() }) }}</span>
                 <span
                   v-if="infectionResult[b.id].tiles > 0"
                   role="button"
                   tabindex="0"
                   class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white hover:bg-[#EEF4F9] border border-[#EADFD9] text-[10px] font-sans font-semibold text-[#2F658D] transition-colors cursor-pointer"
-                  title="在交互雷达中定位残留方块坐标"
+                  :title="t('world.tools.purify.locateTitle')"
                   @click.stop="openInteractiveWorldMap({ radarPresetId: b.id })"
                   @keydown.enter.stop.prevent="openInteractiveWorldMap({ radarPresetId: b.id })"
                 >
                   <Radar class="w-2.5 h-2.5 text-[#739CBF]" />
-                  <span>雷达定位</span>
+                  <span>{{ t('world.tools.purify.locateBtn') }}</span>
                 </span>
               </div>
             </div>
@@ -752,8 +784,8 @@ onMounted(() => {
 
     <WorldMapPreviewPanel
       v-else-if="activeSubTab === 'radar'"
-      :standalone="standalone"
-      title="图格搜索"
+     
+      :title="t('world.tools.subTabs.radar')"
     />
   </div>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   Check,
   ChevronDown,
@@ -42,13 +43,13 @@ import {
   type MapEdition,
 } from '@/core/worldMapFile';
 
+const { t } = useI18n();
+
 const props = withDefaults(
   defineProps<{
-    standalone?: boolean;
     embedded?: boolean;
   }>(),
   {
-    standalone: false,
     embedded: false,
   }
 );
@@ -102,11 +103,17 @@ const worldEdition = computed<MapEdition>(() =>
 
 const worldEditionLabel = computed(() =>
   worldData.value?.edition === 'xindong'
-    ? '国服'
+    ? t('common.edition.xindong')
     : worldData.value?.edition === 'relogic'
-      ? '国际服'
-      : '未知'
+      ? t('common.edition.relogic')
+      : t('common.status.unknown')
 );
+
+const editionOptions = computed(() => [
+  { id: 'auto' as const, label: t('world.mapExport.editionAuto') },
+  { id: 'relogic' as const, label: t('common.edition.relogic') },
+  { id: 'xindong' as const, label: t('common.edition.xindong') },
+]);
 
 const worldVersionLabel = computed(() =>
   formatMapGameVersion(worldData.value?.version || 0, worldEdition.value)
@@ -114,8 +121,8 @@ const worldVersionLabel = computed(() =>
 
 const sourceCounts = computed(() => {
   const counts = new Map<string, number>();
-  for (const t of targets.value) {
-    counts.set(t.sourceId, (counts.get(t.sourceId) ?? 0) + 1);
+  for (const item of targets.value) {
+    counts.set(item.sourceId, (counts.get(item.sourceId) ?? 0) + 1);
   }
   return counts;
 });
@@ -126,19 +133,19 @@ const showTargetSourceBadge = computed(
 
 const filteredTargets = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
-  return targets.value.filter((t) => {
-    if (activeSourceId.value !== 'all' && t.sourceId !== activeSourceId.value) return false;
+  return targets.value.filter((item) => {
+    if (activeSourceId.value !== 'all' && item.sourceId !== activeSourceId.value) return false;
     if (!q) return true;
     return (
-      t.playerName.toLowerCase().includes(q) ||
-      t.playerBase.toLowerCase().includes(q) ||
-      t.sourceLabel.toLowerCase().includes(q)
+      item.playerName.toLowerCase().includes(q) ||
+      item.playerBase.toLowerCase().includes(q) ||
+      item.sourceLabel.toLowerCase().includes(q)
     );
   });
 });
 
 const selectedTargets = computed(() =>
-  targets.value.filter((t) => selectedKeys.value.has(t.key))
+  targets.value.filter((item) => selectedKeys.value.has(item.key))
 );
 
 function toggleTarget(key: string) {
@@ -150,7 +157,7 @@ function toggleTarget(key: string) {
 
 function selectAllFiltered() {
   const next = new Set(selectedKeys.value);
-  for (const t of filteredTargets.value) next.add(t.key);
+  for (const item of filteredTargets.value) next.add(item.key);
   selectedKeys.value = next;
 }
 
@@ -218,9 +225,9 @@ async function loadPlayerTargets() {
       const activeDir = parentDirFromSavePath(store.plrSourcePath);
       const activeBase = playerMapFolderBase(store.fileName).toLowerCase();
       const match = collected.find(
-        (t) =>
-          t.playerBase.toLowerCase() === activeBase &&
-          (!activeDir || t.sourcePath === activeDir)
+        (item) =>
+          item.playerBase.toLowerCase() === activeBase &&
+          (!activeDir || item.sourcePath === activeDir)
       );
       if (match) {
         selectedKeys.value = new Set([match.key]);
@@ -245,7 +252,13 @@ async function addCustomFolder() {
     if (!path) return;
     await selectCustomFolderPath(path);
   } catch (err: any) {
-    showToast(`添加目录失败：${err?.message || '未知错误'}`, 3000, 'error');
+    showToast(
+      t('world.mapExport.toast.addFolderFailed', {
+        error: err?.message || t('world.select.toast.unknownError'),
+      }),
+      3000,
+      'error'
+    );
   }
 }
 
@@ -256,7 +269,7 @@ async function handleExportStandalone() {
   try {
     const sec1 = await getCurrentSection1Bytes();
     if (!sec1) {
-      showToast('无法读取世界物块数据', 3000, 'error');
+      showToast(t('world.mapExport.toast.readTilesFailed'), 3000, 'error');
       return;
     }
     const targetEdition: MapEdition =
@@ -277,9 +290,9 @@ async function handleExportStandalone() {
       category: 'file',
       data: bytes,
     });
-    showToast(formatExportToast('全图视野 (.map)', res), 3200, res.saved ? 'success' : 'info');
+    showToast(formatExportToast(t('world.mapExport.exportLabel'), res), 3200, res.saved ? 'success' : 'info');
   } catch (err: any) {
-    showToast(err?.message || '生成 .map 文件失败', 3500, 'error');
+    showToast(err?.message || t('world.mapExport.toast.buildFailed'), 3500, 'error');
   } finally {
     exportingFile.value = false;
   }
@@ -294,7 +307,7 @@ async function handleImportToPlayers() {
   try {
     const sec1 = await getCurrentSection1Bytes();
     if (!sec1) {
-      showToast('无法读取世界物块数据', 3000, 'error');
+      showToast(t('world.mapExport.toast.readTilesFailed'), 3000, 'error');
       return;
     }
 
@@ -326,19 +339,28 @@ async function handleImportToPlayers() {
       }
     }
 
+    const sep = t('world.mapExport.toast.nameSeparator');
     if (successCount > 0 && failedNames.length === 0) {
-      showToast(`已将 ${fileName} 写入 ${successCount} 个角色的小地图目录`, 3200, 'success');
+      showToast(t('world.mapExport.toast.writeSuccess', { fileName, count: successCount }), 3200, 'success');
     } else if (successCount > 0) {
       showToast(
-        `已写入 ${successCount} 个角色，${failedNames.length} 个失败（${failedNames.join('、')}）`,
+        t('world.mapExport.toast.writePartial', {
+          success: successCount,
+          failed: failedNames.length,
+          names: failedNames.join(sep),
+        }),
         4000,
         'warning'
       );
     } else {
-      showToast(`写入角色小地图目录失败（${failedNames.join('、')}）`, 3500, 'error');
+      showToast(
+        t('world.mapExport.toast.writeFailed', { names: failedNames.join(sep) }),
+        3500,
+        'error'
+      );
     }
   } catch (err: any) {
-    showToast(err?.message || '导出并写入失败', 3500, 'error');
+    showToast(err?.message || t('world.mapExport.toast.exportWriteFailed'), 3500, 'error');
   } finally {
     importingTargets.value = false;
   }
@@ -367,10 +389,10 @@ watch(
   >
     <CardHeader v-if="!embedded" class="p-3 pb-2 border-b border-[#EADFD9]/60">
       <CardTitle class="text-sm font-bold text-[#4A3F3D] flex items-center gap-2">
-        <GuideIcon :item-id="893" :size="16" :standalone="standalone">
+        <GuideIcon :item-id="893" :size="16">
           <MapIcon class="w-4 h-4 text-[#739CBF]" />
         </GuideIcon>
-        <span>导出视野 (.map)</span>
+        <span>{{ t('world.mapExport.title') }}</span>
       </CardTitle>
     </CardHeader>
 
@@ -382,7 +404,7 @@ watch(
         v-if="!canGenerateMap"
         class="rounded-xl border border-[#EADFD9] bg-[#FFF7F2] px-3 py-4 text-xs text-[#8E807C] text-center"
       >
-        兼容模式或缺少区块数据，无法生成 .map。
+        {{ t('world.mapExport.unavailable') }}
       </div>
 
       <template v-else>
@@ -406,11 +428,7 @@ watch(
           <div class="flex flex-wrap items-center gap-1.5">
             <div class="inline-flex rounded-lg border border-[#EADFD9] bg-[#FFF7F2] p-0.5 text-xs">
               <button
-                v-for="opt in [
-                  { id: 'auto', label: '自动' },
-                  { id: 'relogic', label: '国际服' },
-                  { id: 'xindong', label: '国服' },
-                ] as const"
+                v-for="opt in editionOptions"
                 :key="opt.id"
                 type="button"
                 :class="[
@@ -435,7 +453,7 @@ watch(
               v-if="editionChoice === 'xindong'"
               class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-xs font-semibold text-[#6E5D59] inline-flex items-center"
             >
-              版本：{{ formatMapGameVersion(XINDONG_CURRENT_VERSION, 'xindong') }} (国服当前)
+              {{ t('world.mapExport.versionXindong', { version: formatMapGameVersion(XINDONG_CURRENT_VERSION, 'xindong') }) }}
             </span>
 
             <button
@@ -449,7 +467,7 @@ watch(
               ]"
               @click="versionPanelOpen = !versionPanelOpen"
             >
-              <span>版本：{{ versionChoice === 'auto' ? '自动' : formatMapGameVersion(versionChoice) }}</span>
+              <span>{{ t('world.mapExport.versionLabel', { version: versionChoice === 'auto' ? t('world.mapExport.versionAuto') : formatMapGameVersion(versionChoice) }) }}</span>
               <ChevronDown :class="['w-3.5 h-3.5 transition-transform', versionPanelOpen ? 'rotate-180' : '']" />
             </button>
           </div>
@@ -463,7 +481,7 @@ watch(
           >
             <Loader2 v-if="exportingFile" class="w-3.5 h-3.5 mr-1.5 animate-spin text-[#739CBF]" />
             <Download v-else class="w-3.5 h-3.5 mr-1.5 text-[#739CBF]" />
-            {{ exportingFile ? '生成中...' : '导出 .map' }}
+            {{ exportingFile ? t('world.mapExport.exporting') : t('world.mapExport.exportBtn') }}
           </Button>
         </div>
 
@@ -481,7 +499,7 @@ watch(
             ]"
             @click="versionChoice = 'auto'; versionPanelOpen = false"
           >
-            自动
+            {{ t('world.mapExport.versionAuto') }}
           </button>
           <button
             v-for="v in MAP_TARGET_VERSIONS"
@@ -509,7 +527,7 @@ watch(
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
               <FolderInput class="w-3.5 h-3.5 text-[#739CBF]" />
-              <span>写入角色小地图目录</span>
+              <span>{{ t('world.mapExport.writeToPlayersTitle') }}</span>
             </div>
 
             <div class="flex items-center gap-1">
@@ -520,7 +538,7 @@ watch(
                 class="h-6.5 px-2 border-[#EADFD9] text-[11px]"
                 @click="selectAllFiltered"
               >
-                全选
+                {{ t('world.mapExport.selectAll') }}
               </Button>
               <Button
                 v-if="selectedTargets.length > 0"
@@ -529,14 +547,14 @@ watch(
                 class="h-6.5 px-2 border-[#EADFD9] text-[11px]"
                 @click="clearSelection"
               >
-                清空
+                {{ t('world.mapExport.clearSelection') }}
               </Button>
               <Button
                 size="xs"
                 variant="outline"
                 class="h-6.5 px-2 border-[#EADFD9]"
                 :disabled="loadingPlayers"
-                title="刷新"
+                :title="t('world.mapExport.refreshTitle')"
                 @click="loadPlayerTargets"
               >
                 <RefreshCw :class="['w-3.5 h-3.5', loadingPlayers ? 'animate-spin' : '']" />
@@ -556,7 +574,7 @@ watch(
               ]"
               @click="activeSourceId = 'all'"
             >
-              全部 ({{ targets.length }})
+              {{ t('world.mapExport.allSources', { count: targets.length }) }}
             </button>
             <button
               v-for="src in sources"
@@ -579,7 +597,7 @@ watch(
               @click="addCustomFolder"
             >
               <Plus class="w-3 h-3" />
-              <span>添加目录</span>
+              <span>{{ t('world.mapExport.addFolder') }}</span>
             </button>
           </div>
 
@@ -587,7 +605,7 @@ watch(
             <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <Input
               v-model="searchQuery"
-              placeholder="筛选角色..."
+              :placeholder="t('world.mapExport.searchPlaceholder')"
               class="h-7.5 pl-8 text-xs bg-white border-[#EADFD9]"
             />
           </div>
@@ -597,47 +615,47 @@ watch(
             class="py-4 flex items-center justify-center gap-2 text-xs text-[#8E807C]"
           >
             <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
-            <span>扫描中...</span>
+            <span>{{ t('world.mapExport.scanning') }}</span>
           </div>
 
           <div
             v-else-if="filteredTargets.length === 0"
             class="py-3 text-center text-xs text-[#8E807C] bg-[#FFF7F2] rounded-lg border border-dashed border-[#EADFD9]"
           >
-            {{ targets.length === 0 ? '暂无可用角色存档' : '无匹配角色' }}
+            {{ targets.length === 0 ? t('world.mapExport.emptyNoPlayers') : t('world.mapExport.emptyNoMatch') }}
           </div>
 
           <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-52 overflow-y-auto pr-0.5">
             <button
-              v-for="t in filteredTargets"
-              :key="t.key"
+              v-for="target in filteredTargets"
+              :key="target.key"
               type="button"
               :class="[
                 'flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors cursor-pointer',
-                selectedKeys.has(t.key)
+                selectedKeys.has(target.key)
                   ? 'bg-[#EEF4F9] border-[#739CBF]'
                   : 'bg-white border-[#EADFD9] hover:bg-[#FFF7F2]',
               ]"
-              @click="toggleTarget(t.key)"
+              @click="toggleTarget(target.key)"
             >
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-bold text-[#4A3F3D] truncate">
-                  {{ t.playerName }}
+                  {{ target.playerName }}
                 </div>
                 <div class="text-[10px] text-[#8E807C] truncate">
-                  <template v-if="showTargetSourceBadge">{{ t.sourceLabel }} · </template>
-                  {{ t.edition === 'xindong' ? '国服' : '国际服' }} · {{ formatMapGameVersion(t.playerVersion, t.edition) }}
+                  <template v-if="showTargetSourceBadge">{{ target.sourceLabel }} · </template>
+                  {{ target.edition === 'xindong' ? t('common.edition.xindong') : t('common.edition.relogic') }} · {{ formatMapGameVersion(target.playerVersion, target.edition) }}
                 </div>
               </div>
               <span
                 :class="[
                   'w-4 h-4 rounded flex items-center justify-center shrink-0 border',
-                  selectedKeys.has(t.key)
+                  selectedKeys.has(target.key)
                     ? 'bg-[#739CBF] border-[#739CBF] text-white'
                     : 'bg-white border-[#DECFC8]',
                 ]"
               >
-                <Check v-if="selectedKeys.has(t.key)" class="w-3 h-3" />
+                <Check v-if="selectedKeys.has(target.key)" class="w-3 h-3" />
               </span>
             </button>
           </div>
@@ -651,7 +669,7 @@ watch(
             >
               <Loader2 v-if="importingTargets" class="w-3.5 h-3.5 mr-1.5 animate-spin" />
               <FolderInput v-else class="w-3.5 h-3.5 mr-1.5" />
-              {{ importingTargets ? '写入中...' : `写入所选角色 (${selectedTargets.length})` }}
+              {{ importingTargets ? t('world.mapExport.writing') : t('world.mapExport.writeBtn', { count: selectedTargets.length }) }}
             </Button>
           </div>
         </div>
