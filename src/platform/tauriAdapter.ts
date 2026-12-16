@@ -287,6 +287,17 @@ export const tauriAdapter: SaveStorageAdapter = {
   },
 
   async resolveDefaultDirs() {
+    try {
+      const { invoke } = await tauriCore();
+      const detected = await invoke<Array<{ id: string; path: string }>>('detect_terraria_paths');
+      const players = detected.find((d) => d.id === 'players')?.path;
+      const worlds = detected.find((d) => d.id === 'worlds')?.path;
+      if (players && worlds) {
+        return { players, worlds };
+      }
+    } catch {
+      // ignore and fall back to Windows default path
+    }
     const { documentDir, join } = await tauriPath();
     const base = await join(await documentDir(), 'My Games', 'Terraria');
     return { players: await join(base, 'Players'), worlds: await join(base, 'Worlds') };

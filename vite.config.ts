@@ -101,5 +101,9 @@ export default defineConfig({
       '@': path.resolve(import.meta.dirname, './src'),
     },
   },
+  build: {
+    target: 'chrome74',
+    cssTarget: 'chrome74',
+  },
   plugins: [vue(), emitVersionJsonPlugin(pkg.version), ...(isNativeBuild ? [] : [pwaPlugin])],
 });

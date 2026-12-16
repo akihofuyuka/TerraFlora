@@ -19,7 +19,7 @@ export const PROXY_LATEST_API_URL = HAS_DOWNLOAD_MIRROR
 export const ANDROID_SIGNING_SHA256 = 'ae6687c7337f6ce40eeceeceee001ca2f16fe32d2ba2c39be99ec7d589b47a05';
 
 export interface ClientDownloadItem {
-  id: 'android' | 'windows';
+  id: 'android' | 'windows' | 'macos' | 'linux';
   label: string;
   fileName: string;
   officialUrl: string;
@@ -43,12 +43,14 @@ export function buildReleaseDownloadUrl(version: string, fileName: string, useMi
 }
 
 const CLIENT_SPECS: ReadonlyArray<{
-  id: 'android' | 'windows';
+  id: 'android' | 'windows' | 'macos' | 'linux';
   label: string;
   fileName: string;
 }> = [
   { id: 'android', label: 'Android APK', fileName: 'TerraFlora-android-release.apk' },
   { id: 'windows', label: 'Windows x64', fileName: 'TerraFlora-windows-x64-portable.exe' },
+  { id: 'macos', label: 'macOS (Universal DMG)', fileName: 'TerraFlora-macos-universal.dmg' },
+  { id: 'linux', label: 'Linux x64 (AppImage)', fileName: 'TerraFlora-linux-x64.AppImage' },
 ];
 
 export const CLIENT_DOWNLOADS: ClientDownloadItem[] = CLIENT_SPECS.map((spec) => {

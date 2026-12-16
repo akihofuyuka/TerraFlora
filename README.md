@@ -5,7 +5,7 @@
 # TerraFlora
 
 **A fast, 100% local, cross-platform toolbox for *Terraria* players.**  
-Edit characters, explore & purify worlds, turn images into in-game pixel art, and manage saves seamlessly across **Web, Windows, and Android**.
+Edit characters, explore & purify worlds, turn images into in-game pixel art, and manage saves seamlessly across **Web, Windows, macOS, Linux, and Android**.
 
 **English** | [简体中文](./README.zh-CN.md)
 
@@ -24,7 +24,7 @@ Edit characters, explore & purify worlds, turn images into in-game pixel art, an
 ## Why TerraFlora?
 
 - **100% Local & Private** — Everything runs directly on your device. Your saves and images are never uploaded to any server, and the web app works offline (PWA).
-- **Web · Windows · Android** — Open right in your browser, install the lightweight Windows app, or use the native Android app with **Shizuku** to edit `Android/data` saves directly without root.
+- **Web · Windows · macOS · Linux · Android** — Open right in your browser, install the lightweight desktop app (Windows / macOS / Linux), or use the native Android app with **Shizuku** to edit `Android/data` saves directly without root.
 - **Multi-Language Ready** — Built-in English & Simplified Chinese UI with official *Terraria* game item/NPC/buff translations.
 
 ---
@@ -61,9 +61,13 @@ Edit characters, explore & purify worlds, turn images into in-game pixel art, an
 | Platform | Characters (`.plr`) & Worlds (`.wld`) |
 | :--- | :--- |
 | **Windows (Steam)** | `Documents\My Games\Terraria\Players` & `Worlds` (or `Win + R` → `shell:Personal`) |
+| **macOS (Steam)** | `~/Library/Application Support/Terraria/Players` & `Worlds` (`⌘⇧G` in Finder) |
+| **Linux (Steam)** | `~/.local/share/Terraria/Players` & `Worlds` |
 | **Android (Global)** | `Android/data/com.and.games505.TerrariaPaid/Players` & `Worlds` |
 | **Android (China XD)** | `Android/data/com.xd.terraria/[NumericID]/Players` & `Worlds` |
 | **iOS / iPadOS** | `Files App > On My iPhone / iPad > Terraria > Players` & `Worlds` |
+
+> **macOS note**: Release builds are not Apple-notarized. If Gatekeeper blocks first launch, run `xattr -cr /Applications/TerraFlora.app` once in Terminal.
 
 ---
 
@@ -78,7 +82,7 @@ npm run dev           # Start web dev server
 npm test              # Run unit tests
 npm run i18n:check    # Verify locale dictionary parity
 npm run build         # Production web build
-npm run desktop:build # Build Windows Tauri app
+npm run desktop:build # Build desktop Tauri app (Windows / macOS / Linux)
 npm run mobile:sync   # Build & sync Android Capacitor project
 ```
 

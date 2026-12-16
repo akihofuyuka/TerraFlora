@@ -5,7 +5,7 @@
 # TerraFlora
 
 **轻快、纯本地运行的《泰拉瑞亚》玩家工具箱**  
-改角色、查全图、净化世界、像素画直写存档，支持 **网页 / Windows / Android**。
+改角色、查全图、净化世界、像素画直写存档，支持 **网页 / Windows / macOS / Linux / Android**。
 
 [English](./README.md) | **简体中文**
 
@@ -24,7 +24,7 @@
 ## 特点
 
 - **纯本地离线** — 所有存档读写与图片计算都在设备本地完成，不上传服务器；网页版可离线使用（PWA）。
-- **网页 / Windows / Android** — 浏览器打开就能用，也提供桌面版与安卓原生版；安卓端支持 **Shizuku**，免 Root 直连读写 `Android/data` 存档。
+- **网页 / Windows / macOS / Linux / Android** — 浏览器打开就能用，也提供三端桌面版与安卓原生版；安卓端支持 **Shizuku**，免 Root 直连读写 `Android/data` 存档。
 - **中英文 & 路径自动识别** — 内置中英文界面与官方游戏译名，电脑与安卓端均可自动识别常见游戏目录。
 
 ---
@@ -61,9 +61,13 @@
 | 平台 | 角色（`.plr`）与地图（`.wld`）目录 |
 | :--- | :--- |
 | **Windows（Steam）** | `文档\My Games\Terraria\Players` 与 `Worlds`（或按 `Win + R` 输入 `shell:Personal`） |
+| **macOS（Steam）** | `~/Library/Application Support/Terraria/Players` 与 `Worlds`（访达按 `⌘⇧G` 前往） |
+| **Linux（Steam）** | `~/.local/share/Terraria/Players` 与 `Worlds` |
 | **Android（国际版）** | `Android/data/com.and.games505.TerrariaPaid/Players` 与 `Worlds` |
 | **Android（心动国服）** | `Android/data/com.xd.terraria/[数字ID]/Players` 与 `Worlds` |
 | **iOS / iPadOS** | `文件 App > 我的 iPhone / iPad > Terraria > Players` 与 `Worlds` |
+
+> **macOS 提示**：安装包未经苹果付费公证，首次打开若提示「无法验证开发者 / 已损坏」，在终端执行一次 `xattr -cr /Applications/TerraFlora.app` 即可正常使用。
 
 ---
 
@@ -78,7 +82,7 @@ npm run dev           # 启动网页开发服务器
 npm test              # 运行单元测试
 npm run i18n:check    # 校验多语言词条一致性
 npm run build         # 打包 Web 生产产物
-npm run desktop:build # 构建 Windows 桌面端 (Tauri)
+npm run desktop:build # 构建桌面端 (Tauri: Windows / macOS / Linux)
 npm run mobile:sync   # 构建并同步 Android 工程 (Capacitor)
 ```
 
