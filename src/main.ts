@@ -1,4 +1,5 @@
 /*! @license AGPL-3.0 | Author: akihofuyuka */
+import './polyfills';
 import { createApp } from 'vue';
 import './style.css';
 import App from './App.vue';
