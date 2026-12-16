@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Ban, Copy, Pin, PinOff, Plus, SlidersHorizontal, Star, X } from 'lucide-vue-next';
 import { showToast } from '@/store';
 import { copyText as copyClipboardText } from '@/platform/clipboard';
@@ -43,6 +44,8 @@ const emit = defineEmits<{
   (e: 'update:options', value: MatchOptions): void;
 }>();
 
+const { t } = useI18n();
+
 const normalizedHex = computed(() => parseHexColor(props.targetHex));
 
 const candidates = computed<MatchCandidate[]>(() => {
@@ -50,20 +53,29 @@ const candidates = computed<MatchCandidate[]>(() => {
   return props.matcher.matchCandidates(normalizedHex.value, props.options);
 });
 
-const tagLabels: Record<MaterialTag, string> = {
-  falling: '下落',
-  solid_top: '平台',
-  unsafe_wall: '不安全墙',
-  special: '特殊',
-};
+const tagLabels = computed<Record<MaterialTag, string>>(() => ({
+  falling: t('pixelart.common.tags.falling'),
+  solid_top: t('pixelart.common.tags.solid_top'),
+  unsafe_wall: t('pixelart.common.tags.unsafe_wall'),
+  special: t('pixelart.common.tags.special'),
+}));
+
+function displayPaintName(paintId: number, rawName: string): string {
+  return paintId === 0 ? t('pixelart.common.noPaint') : rawName;
+}
 
 async function copyText(text: string, label: string) {
   const ok = await copyClipboardText(text, 'TerraFlora');
-  showToast(ok ? `已复制${label}：${text}` : '复制失败，请手动选中复制');
+  showToast(
+    ok
+      ? t('pixelart.result.copiedToast', { label, text })
+      : t('pixelart.common.copyFailedManual')
+  );
 }
 
 function formatCandidateCopy(c: MatchCandidate): string {
-  return `${c.material.name} (物品ID ${c.material.itemId}-${c.paintName}-#${c.hex})`;
+  const paint = displayPaintName(c.paintId, c.paintName);
+  return `${c.material.name} (${t('pixelart.common.itemId', { id: c.material.itemId })}-${paint}-#${c.hex})`;
 }
 
 const customOverrideOpen = ref(false);
@@ -98,11 +110,17 @@ function togglePinCandidate(c: MatchCandidate) {
   if (isLockedCandidate(c)) {
     delete next[hex];
     emit('update:options', { ...props.options, colorOverrides: next });
-    showToast(`已取消 #${hex} 的固定映射`);
+    showToast(t('pixelart.result.toasts.unpinned', { hex }));
   } else {
     next[hex] = { materialKey: materialKey(c.material), paintId: c.paintId };
     emit('update:options', { ...props.options, colorOverrides: next });
-    showToast(`已锁定 #${hex} → ${c.material.name}（${c.paintName}）`);
+    showToast(
+      t('pixelart.result.toasts.pinned', {
+        hex,
+        name: c.material.name,
+        paint: displayPaintName(c.paintId, c.paintName),
+      })
+    );
   }
 }
 
@@ -112,7 +130,7 @@ function clearActiveOverride() {
   const next: ColorOverrideMap = { ...props.options.colorOverrides };
   delete next[hex];
   emit('update:options', { ...props.options, colorOverrides: next });
-  showToast(`已解除 #${hex} 的固定映射`);
+  showToast(t('pixelart.result.toasts.clearedOverride', { hex }));
 }
 
 function excludeCandidate(c: MatchCandidate) {
@@ -122,7 +140,11 @@ function excludeCandidate(c: MatchCandidate) {
     ...props.options,
     excludedMaterialKeys: next,
   });
-  showToast(added ? `已屏蔽 ${c.material.name}` : `已取消屏蔽 ${c.material.name}`);
+  showToast(
+    added
+      ? t('pixelart.result.toasts.excluded', { name: c.material.name })
+      : t('pixelart.result.toasts.unexcluded', { name: c.material.name })
+  );
 }
 
 function toggleIncludeCandidate(c: MatchCandidate) {
@@ -134,8 +156,8 @@ function toggleIncludeCandidate(c: MatchCandidate) {
   });
   showToast(
     added
-      ? `已将 ${c.material.name} 加入自选清单（共 ${next.length} 项）`
-      : `已将 ${c.material.name} 移出自选清单`
+      ? t('pixelart.result.toasts.addedToCustom', { name: c.material.name, count: next.length })
+      : t('pixelart.result.toasts.removedFromCustom', { name: c.material.name })
   );
 }
 </script>
@@ -158,8 +180,8 @@ function toggleIncludeCandidate(c: MatchCandidate) {
               <button
                 type="button"
                 class="font-mono text-sm font-bold text-[#4A3F3D] hover:text-[#739CBF] inline-flex items-center gap-1 cursor-pointer"
-                title="点击复制色号"
-                @click="copyText(`#${normalizedHex}`, '色号')"
+                :title="t('pixelart.result.copyHexTitle')"
+                @click="copyText(`#${normalizedHex}`, t('pixelart.result.copyHexLabel'))"
               >
                 <span>#{{ normalizedHex }}</span>
                 <Copy class="w-3 h-3 text-[#8E807C]" />
@@ -168,7 +190,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
                 v-if="transparentHint"
                 class="text-[10px] px-1.5 py-0.5 rounded bg-[#F9D6DB] text-[#4A3F3D] border border-[#E598A3] font-medium"
               >
-                透明格（按画布底色计算）
+                {{ t('pixelart.result.transparentBadge') }}
               </span>
             </div>
             <p v-if="detail" class="text-[11px] text-[#8E807C] mt-0.5 truncate">
@@ -181,14 +203,14 @@ function toggleIncludeCandidate(c: MatchCandidate) {
           <button
             type="button"
             class="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg bg-white border border-[#C4D6E5] text-[#2F658D] font-semibold hover:bg-[#EEF4F9] cursor-pointer transition-colors"
-            title="为该色号手动指定任意物品 + 固定油漆"
+            :title="t('pixelart.result.customOverrideTitle')"
             @click="customOverrideOpen = true"
           >
             <SlidersHorizontal class="w-3 h-3" />
-            <span>自定物品+漆</span>
+            <span>{{ t('pixelart.result.customOverrideButton') }}</span>
           </button>
           <span class="text-[11px] text-[#8E807C]">
-            Top {{ candidates.length }}
+            {{ t('pixelart.result.topCount', { count: candidates.length }) }}
           </span>
         </div>
       </div>
@@ -198,7 +220,13 @@ function toggleIncludeCandidate(c: MatchCandidate) {
         class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#EEF4F9] border border-[#C4D6E5] text-[11px] text-[#2F658D]"
       >
         <span class="font-semibold truncate">
-          已锁定：{{ activeOverrideCandidate.material.name }} · {{ activeOverrideCandidate.paintName }}（#{{ activeOverrideCandidate.hex }}）
+          {{
+            t('pixelart.result.lockedSummary', {
+              name: activeOverrideCandidate.material.name,
+              paint: displayPaintName(activeOverrideCandidate.paintId, activeOverrideCandidate.paintName),
+              hex: activeOverrideCandidate.hex,
+            })
+          }}
         </span>
         <button
           type="button"
@@ -206,7 +234,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
           @click="clearActiveOverride"
         >
           <PinOff class="w-3 h-3" />
-          <span>解除锁定</span>
+          <span>{{ t('pixelart.result.unlockButton') }}</span>
         </button>
       </div>
     </div>
@@ -226,7 +254,11 @@ function toggleIncludeCandidate(c: MatchCandidate) {
       v-if="!normalizedHex"
       class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl py-10 px-4 text-center text-xs text-[#8E807C]"
     >
-      请输入有效的 6 位十六进制色号（例如 <code class="px-1 py-0.5 bg-white rounded border border-[#EADFD9] font-mono">#4A90E2</code>）
+      <i18n-t keypath="pixelart.result.invalidHexPrompt" tag="span">
+        <template #example>
+          <code class="px-1 py-0.5 bg-white rounded border border-[#EADFD9] font-mono">#4A90E2</code>
+        </template>
+      </i18n-t>
     </div>
 
     <div
@@ -236,8 +268,8 @@ function toggleIncludeCandidate(c: MatchCandidate) {
       <span>
         {{
           (options.filterMode ?? 'exclude') === 'include' && includedSet.size === 0
-            ? '自选清单为空，请点击「管理清单」添加材料，或切回「全库」。'
-            : '当前筛选条件下无匹配结果，可尝试放开筛选条件或切换材料池。'
+            ? t('pixelart.result.emptyCustomList')
+            : t('pixelart.result.noMatches')
         }}
       </span>
       <button
@@ -246,7 +278,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
         class="text-[11px] px-2.5 py-1 rounded-lg bg-white border border-[#EADFD9] text-[#4A3F3D] font-semibold hover:bg-[#F9D6DB]/40 cursor-pointer"
         @click="emit('update:options', { ...options, filterMode: 'exclude' })"
       >
-        切回全库
+        {{ t('pixelart.common.switchBackToAll') }}
       </button>
     </div>
 
@@ -261,8 +293,8 @@ function toggleIncludeCandidate(c: MatchCandidate) {
         v-for="(c, idx) in candidates"
         :key="`${c.material.kind}-${c.material.id}-${c.paintId}-${c.hex}`"
         class="px-3 py-2 flex items-center gap-2.5 hover:bg-[#FFF7F2] transition-colors cursor-pointer group"
-        title="点击复制推荐材料信息"
-        @click="copyText(formatCandidateCopy(c), '材料信息')"
+        :title="t('pixelart.result.copyCandidateTitle')"
+        @click="copyText(formatCandidateCopy(c), t('pixelart.result.copyMaterialLabel'))"
       >
         <!-- 目标对比色块 -->
         <div
@@ -276,7 +308,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
           <span
             v-if="c.paintItemId"
             class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-white border border-[#EADFD9] flex items-center justify-center shadow-2xs"
-            :title="c.paintName"
+            :title="displayPaintName(c.paintId, c.paintName)"
           >
             <span :style="getItemSpriteStyle(c.paintItemId, 12)"></span>
           </span>
@@ -296,7 +328,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
                   : 'bg-[#F9D6DB]/60 text-[#4A3F3D] border-[#E598A3]/50'
               ]"
             >
-              {{ c.material.kind === 'tile' ? '方块' : '墙壁' }}
+              {{ c.material.kind === 'tile' ? t('pixelart.common.blockBadge') : t('pixelart.common.wallBadge') }}
             </span>
             <span
               v-for="tag in c.material.tags"
@@ -309,20 +341,20 @@ function toggleIncludeCandidate(c: MatchCandidate) {
               v-if="isLockedCandidate(c)"
               class="text-[10px] px-1.5 py-0 rounded font-semibold shrink-0 bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]"
             >
-              已锁定
+              {{ t('pixelart.result.lockedBadge') }}
             </span>
             <span
               v-else-if="idx === 0"
               class="text-[10px] px-1.5 py-0 rounded font-semibold shrink-0 bg-[#F9D6DB] text-[#4A3F3D] border border-[#E598A3]"
             >
-              最佳
+              {{ t('pixelart.result.bestBadge') }}
             </span>
           </div>
 
           <div class="text-[11px] font-mono text-[#5E504D] mt-0.5 flex items-center gap-x-2 flex-wrap">
-            <span>物品ID {{ c.material.itemId }}-{{ c.paintName }}-#{{ c.hex }}</span>
+            <span>{{ t('pixelart.common.itemId', { id: c.material.itemId }) }}-{{ displayPaintName(c.paintId, c.paintName) }}-#{{ c.hex }}</span>
             <span class="text-[10px] text-[#8E807C]">
-              {{ c.material.kind === 'tile' ? '方块' : '墙壁' }}ID {{ c.material.id }}
+              {{ c.material.kind === 'tile' ? t('pixelart.common.tileId', { id: c.material.id }) : t('pixelart.common.wallId', { id: c.material.id }) }}
             </span>
           </div>
         </div>
@@ -339,7 +371,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
               {{ (c.similarity * 100).toFixed(2) }}%
             </div>
             <div class="text-[10px] text-[#8E807C] opacity-0 group-hover:opacity-100 transition-opacity">
-              点击复制
+              {{ t('pixelart.result.clickToCopy') }}
             </div>
           </div>
 
@@ -351,7 +383,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
                 ? 'bg-[#EEF4F9] text-[#2F658D] hover:bg-rose-50 hover:text-rose-600'
                 : 'text-[#8E807C] hover:text-[#2F658D] hover:bg-[#EEF4F9]'
             ]"
-            :title="isLockedCandidate(c) ? '已锁定为该色号固定映射（点击取消）' : '锁定当前色号为此物品 + 固定漆'"
+            :title="isLockedCandidate(c) ? t('pixelart.result.unpinTitle') : t('pixelart.result.pinTitle')"
             @click.stop="togglePinCandidate(c)"
           >
             <Pin :class="['w-3.5 h-3.5', isLockedCandidate(c) ? 'fill-current' : '']" />
@@ -361,7 +393,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
             v-if="(options.filterMode ?? 'exclude') === 'include'"
             type="button"
             class="p-1.5 rounded-lg text-[#8E807C] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-            title="从自选清单移出"
+            :title="t('pixelart.result.removeFromCustomTitle')"
             @click.stop="toggleIncludeCandidate(c)"
           >
             <X class="w-3.5 h-3.5" />
@@ -376,7 +408,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
                   ? 'bg-[#739CBF]/15 text-[#739CBF] hover:bg-rose-50 hover:text-rose-600'
                   : 'text-[#8E807C] hover:text-[#2F658D] hover:bg-[#739CBF]/10'
               ]"
-              :title="includedSet.has(materialKey(c.material)) ? '已在自选清单（点击取消）' : '加入自选清单'"
+              :title="includedSet.has(materialKey(c.material)) ? t('pixelart.result.inCustomTitle') : t('pixelart.result.addToCustomTitle')"
               @click.stop="toggleIncludeCandidate(c)"
             >
               <Star
@@ -389,7 +421,7 @@ function toggleIncludeCandidate(c: MatchCandidate) {
             <button
               type="button"
               class="p-1.5 rounded-lg text-[#8E807C] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-              title="屏蔽此材料（下次匹配跳过）"
+              :title="t('pixelart.result.excludeTitle')"
               @click.stop="excludeCandidate(c)"
             >
               <Ban class="w-3.5 h-3.5" />

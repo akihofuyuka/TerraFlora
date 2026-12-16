@@ -9,6 +9,7 @@ import {
   shallowRef,
   watch,
 } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   Eye,
   EyeOff,
@@ -25,6 +26,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { showToast } from '@/store';
+import { getActiveLocale } from '@/i18n';
+import { activeGameOverlay, loadGameLocaleOverlay, localizeRawMaterials } from '@/i18n/gameData';
+import { formatNativeError } from '@/i18n/nativeErrors';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import {
   DEFAULT_TOP_N,
@@ -62,6 +66,8 @@ import PixelArtBatchPanel from './PixelArtBatchPanel.vue';
 type InputMode = 'color' | 'image';
 type CanvasBackdrop = 'paper' | 'charcoal';
 
+const { t } = useI18n();
+
 const canvasBackdrop = ref<CanvasBackdrop>('paper');
 
 const RECENT_COLORS_KEY = 'terraflora_pixelart_recent_colors';
@@ -71,6 +77,7 @@ const FILTER_MODE_KEY = 'terraflora_pixelart_filter_mode';
 const COLOR_OVERRIDES_KEY = 'terraflora_pixelart_color_overrides';
 
 /* ==================== 材料库加载 ==================== */
+const rawMaterialsData = shallowRef<RawMaterialsDatabase | null>(null);
 const repository = shallowRef<MaterialsRepository | null>(null);
 const matcher = computed(() =>
   repository.value ? markRaw(new PixelArtMatcher(repository.value)) : null
@@ -78,20 +85,37 @@ const matcher = computed(() =>
 const dataLoading = ref(true);
 const dataError = ref<string | null>(null);
 
+function rebuildLocalizedRepository() {
+  if (!rawMaterialsData.value) return;
+  const localized = localizeRawMaterials(rawMaterialsData.value, activeGameOverlay.value);
+  repository.value = markRaw(MaterialsRepository.fromRaw(localized));
+}
+
+watch(activeGameOverlay, () => {
+  rebuildLocalizedRepository();
+});
+
 async function loadMaterials() {
   dataLoading.value = true;
   dataError.value = null;
   try {
     const base = import.meta.env.BASE_URL || './';
     const prefix = base.endsWith('/') ? base : `${base}/`;
-    const res = await fetch(`${prefix}data/materials.json`);
+    const [res, overlay] = await Promise.all([
+      fetch(`${prefix}data/materials.json`),
+      activeGameOverlay.value ? Promise.resolve(activeGameOverlay.value) : loadGameLocaleOverlay(getActiveLocale()),
+    ]);
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
     const raw = (await res.json()) as RawMaterialsDatabase;
-    repository.value = markRaw(MaterialsRepository.fromRaw(raw));
+    rawMaterialsData.value = markRaw(raw);
+    if (overlay && !activeGameOverlay.value) {
+      activeGameOverlay.value = overlay;
+    }
+    rebuildLocalizedRepository();
   } catch (err: any) {
-    dataError.value = err?.message || '材料库加载失败';
+    dataError.value = formatNativeError(err, 'pixelart.view.loadFailed');
   } finally {
     dataLoading.value = false;
   }
@@ -220,7 +244,7 @@ function onNativeColorPick(e: Event) {
 function applyColorMatch() {
   const parsed = parseHexColor(colorInput.value);
   if (!parsed) {
-    colorError.value = '请输入 6 位十六进制色号，例如 #4A90E2';
+    colorError.value = t('pixelart.view.invalidHexHint');
     return;
   }
   colorError.value = null;
@@ -376,8 +400,8 @@ async function handleImageFile(file: Blob) {
     resultModalOpen.value = false;
     scaleModalOpen.value = true;
   } catch {
-    imageError.value = '这张图片无法读取或格式不受支持，请换一张 PNG / JPG / WebP 试试。';
-    showToast('图片读取失败');
+    imageError.value = t('pixelart.view.imageDecodeError');
+    showToast(t('pixelart.view.imageReadFailed'));
   } finally {
     imageLoading.value = false;
   }
@@ -401,7 +425,7 @@ function onScaleConfirm(payload: {
   const withinBatchLimit = nextPlan.columns * nextPlan.rows <= MAX_BATCH_CELLS;
   batchMode.value = withinBatchLimit;
   if (!withinBatchLimit) {
-    showToast(`超过 ${(MAX_BATCH_CELLS / 10000).toFixed(0)} 万格，当前仅支持缩放单点取色`);
+    showToast(t('pixelart.view.batchLimitToast', { max: MAX_BATCH_CELLS.toLocaleString() }));
   }
   picked.value = null;
   resultModalOpen.value = false;
@@ -961,7 +985,7 @@ onUnmounted(() => {
           @click="mode = 'image'"
         >
           <span :style="getItemSpriteStyle(149, 16)"></span>
-          <span>图片转像素画</span>
+          <span>{{ t('pixelart.view.modeImage') }}</span>
         </button>
 
         <button
@@ -975,7 +999,7 @@ onUnmounted(() => {
           @click="mode = 'color'"
         >
           <span :style="getItemSpriteStyle(1073, 16)"></span>
-          <span>单色查方块</span>
+          <span>{{ t('pixelart.view.modeColor') }}</span>
         </button>
       </nav>
     </div>
@@ -984,19 +1008,19 @@ onUnmounted(() => {
     <Card v-if="dataLoading" class="border-[#EADFD9]">
       <CardContent class="py-12 flex flex-col items-center justify-center gap-3 text-xs text-[#8E807C]">
         <div class="w-7 h-7 border-2 border-[#EADFD9] border-t-[#739CBF] rounded-full animate-spin"></div>
-        <span>正在加载泰拉方块与墙壁配色库…</span>
+        <span>{{ t('pixelart.view.loadingMaterials') }}</span>
       </CardContent>
     </Card>
 
     <Card v-else-if="dataError || !matcher" class="border-[#EADFD9]">
       <CardContent class="py-10 flex flex-col items-center justify-center gap-3 text-xs">
-        <p class="text-rose-700 font-semibold">材料库加载失败：{{ dataError }}</p>
+        <p class="text-rose-700 font-semibold">{{ t('pixelart.view.loadFailedWithError', { error: dataError }) }}</p>
         <Button
           size="sm"
           class="bg-[#739CBF] hover:bg-[#5f87a8] text-white text-xs h-8 px-4"
           @click="loadMaterials"
         >
-          重试加载
+          {{ t('pixelart.view.retryLoad') }}
         </Button>
       </CardContent>
     </Card>
@@ -1007,14 +1031,14 @@ onUnmounted(() => {
         <CardContent class="p-4 flex flex-col gap-3.5">
           <div class="flex items-center gap-2">
             <span :style="getItemSpriteStyle(1071, 18)"></span>
-            <h2 class="text-sm font-bold text-[#4A3F3D]">输入目标色号</h2>
+            <h2 class="text-sm font-bold text-[#4A3F3D]">{{ t('pixelart.view.targetColorHeading') }}</h2>
           </div>
 
           <div class="flex items-center gap-2">
             <label
               class="relative w-10 h-10 rounded-lg border-2 border-white ring-1 ring-[#EADFD9] shadow-xs shrink-0 cursor-pointer overflow-hidden"
               :style="{ backgroundColor: pickerColorValue }"
-              title="点击打开调色盘选色"
+              :title="t('pixelart.view.openColorPicker')"
             >
               <input
                 type="color"
@@ -1038,7 +1062,7 @@ onUnmounted(() => {
               class="h-10 px-3.5 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white shrink-0"
               @click="applyColorMatch"
             >
-              匹配
+              {{ t('pixelart.view.matchAction') }}
             </Button>
           </div>
 
@@ -1047,7 +1071,7 @@ onUnmounted(() => {
           </p>
 
           <div v-if="recentColors.length > 0" class="flex flex-col gap-1.5 pt-1 border-t border-[#EADFD9]/70">
-            <span class="text-[11px] font-semibold text-[#8E807C]">近期匹配</span>
+            <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('pixelart.view.recentColors') }}</span>
             <div class="flex items-center gap-1.5 flex-wrap">
               <button
                 v-for="hex in recentColors"
@@ -1063,7 +1087,7 @@ onUnmounted(() => {
           </div>
 
           <div class="flex flex-col gap-1.5 pt-1 border-t border-[#EADFD9]/70">
-            <span class="text-[11px] font-semibold text-[#8E807C]">示例色号</span>
+            <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('pixelart.view.sampleColors') }}</span>
             <div class="flex items-center gap-1.5 flex-wrap">
               <button
                 v-for="hex in colorPresets"
@@ -1125,10 +1149,10 @@ onUnmounted(() => {
               <div v-else class="w-5 h-5 border-2 border-[#EADFD9] border-t-[#739CBF] rounded-full animate-spin"></div>
             </div>
             <div class="text-sm font-bold text-[#739CBF]">
-              {{ imageLoading ? '正在解码图片…' : '点击、拖入图片或 Ctrl+V 粘贴' }}
+              {{ imageLoading ? t('pixelart.view.decodingImage') : t('pixelart.view.uploadPrompt') }}
             </div>
             <p class="text-xs text-[#8E807C]">
-              逐格取色 · 整图转施工图纸
+              {{ t('pixelart.view.uploadSubtitle') }}
             </p>
           </div>
 
@@ -1150,7 +1174,7 @@ onUnmounted(() => {
                 @click="scaleModalOpen = true"
               >
                 <SlidersHorizontal class="w-3.5 h-3.5 text-[#739CBF]" />
-                <span>{{ plan.columns }}×{{ plan.rows }} 图格</span>
+                <span>{{ t('pixelart.view.gridSizeButton', { cols: plan.columns, rows: plan.rows }) }}</span>
               </Button>
 
               <Button
@@ -1160,14 +1184,14 @@ onUnmounted(() => {
                 @click="triggerImagePicker"
               >
                 <ImagePlus class="w-3.5 h-3.5 text-[#739CBF]" />
-                <span>换一张</span>
+                <span>{{ t('pixelart.view.changeImage') }}</span>
               </Button>
 
               <span
                 v-if="!batchMode"
                 class="text-[11px] px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-700 font-medium"
               >
-                超 {{ (MAX_BATCH_CELLS / 10000).toFixed(0) }} 万格 · 仅单点取色
+                {{ t('pixelart.view.batchLimitBadge', { max: MAX_BATCH_CELLS.toLocaleString() }) }}
               </span>
             </div>
 
@@ -1184,7 +1208,7 @@ onUnmounted(() => {
             >
               <Eye v-if="showOverview" class="w-3.5 h-3.5" />
               <EyeOff v-else class="w-3.5 h-3.5" />
-              <span>缩略图</span>
+              <span>{{ t('pixelart.view.minimap') }}</span>
             </Button>
           </CardContent>
         </Card>
@@ -1235,7 +1259,7 @@ onUnmounted(() => {
                     ]"
                     @click="previewLayer = 'converted'"
                   >
-                    泰拉实景
+                    {{ t('pixelart.view.layerConverted') }}
                   </button>
                   <button
                     type="button"
@@ -1247,7 +1271,7 @@ onUnmounted(() => {
                     ]"
                     @click="previewLayer = 'original'"
                   >
-                    原图对比
+                    {{ t('pixelart.view.layerOriginal') }}
                   </button>
                 </div>
 
@@ -1256,18 +1280,18 @@ onUnmounted(() => {
                   <button
                     type="button"
                     class="px-2 py-1 rounded-lg hover:bg-[#F9D6DB]/45 transition-colors cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold"
-                    :title="canvasBackdrop === 'paper' ? '切到暖炭底色（方便看浅色像素）' : '切回米白纸底'"
+                    :title="canvasBackdrop === 'paper' ? t('pixelart.view.backdropToCharcoalTitle') : t('pixelart.view.backdropToPaperTitle')"
                     @click="canvasBackdrop = canvasBackdrop === 'paper' ? 'charcoal' : 'paper'"
                   >
                     <Moon v-if="canvasBackdrop === 'paper'" class="w-3.5 h-3.5 text-[#739CBF]" />
                     <Sun v-else class="w-3.5 h-3.5 text-[#E598A3]" />
-                    <span class="hidden sm:inline">{{ canvasBackdrop === 'paper' ? '纸底' : '暗底' }}</span>
+                    <span class="hidden sm:inline">{{ canvasBackdrop === 'paper' ? t('pixelart.view.backdropPaper') : t('pixelart.view.backdropCharcoal') }}</span>
                   </button>
                   <span class="w-px h-4 bg-[#EADFD9] mx-0.5"></span>
                   <button
                     type="button"
                     class="p-1.5 rounded-lg hover:bg-[#EFE7E2] transition-colors cursor-pointer"
-                    title="放大"
+                    :title="t('pixelart.view.zoomIn')"
                     @click="zoomBy(1.4)"
                   >
                     <ZoomIn class="w-3.5 h-3.5" />
@@ -1275,7 +1299,7 @@ onUnmounted(() => {
                   <button
                     type="button"
                     class="p-1.5 rounded-lg hover:bg-[#EFE7E2] transition-colors cursor-pointer"
-                    title="缩小"
+                    :title="t('pixelart.view.zoomOut')"
                     @click="zoomBy(1 / 1.4)"
                   >
                     <ZoomOut class="w-3.5 h-3.5" />
@@ -1283,7 +1307,7 @@ onUnmounted(() => {
                   <button
                     type="button"
                     class="p-1.5 rounded-lg hover:bg-[#EFE7E2] transition-colors cursor-pointer"
-                    title="适应屏幕"
+                    :title="t('pixelart.view.fitToView')"
                     @click="resetViewport"
                   >
                     <RotateCcw class="w-3.5 h-3.5" />
@@ -1357,7 +1381,7 @@ onUnmounted(() => {
                   v-if="matchOptions.colorOverrides?.[picked.hex]"
                   class="px-1.5 py-0.5 rounded bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5] text-[10px] font-semibold"
                 >
-                  已锁定映射
+                  {{ t('pixelart.view.overrideLockedBadge') }}
                 </span>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -1367,12 +1391,12 @@ onUnmounted(() => {
                   class="h-7 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-3"
                   @click="resultModalOpen = true"
                 >
-                  查看 Top 12 备选
+                  {{ t('pixelart.view.viewTopCandidates') }}
                 </Button>
                 <button
                   type="button"
                   class="p-1 rounded-lg text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2] cursor-pointer"
-                  title="取消选中"
+                  :title="t('pixelart.view.deselect')"
                   @click="picked = null"
                 >
                   <X class="w-3.5 h-3.5" />
@@ -1422,7 +1446,7 @@ onUnmounted(() => {
     <PixelArtResultModal
       v-if="matcher && picked"
       :open="resultModalOpen"
-      :title="`图格 列 ${picked.col} · 行 ${picked.row}`"
+      :title="t('pixelart.view.cellModalTitle', { col: picked.col, row: picked.row })"
       :target-hex="picked.hex"
       :transparent-hint="picked.transparent"
       :matcher="matcher"

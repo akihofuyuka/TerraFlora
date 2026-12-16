@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import AppModal from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,6 +36,8 @@ const emit = defineEmits<{
     payload: { mode: ScaleMode; sampleStyle: SampleStyle; columns: number; rows: number }
   ): void;
 }>();
+
+const { t } = useI18n();
 
 const mode = ref<ScaleMode>('keep_ratio');
 const sampleStyle = ref<SampleStyle>('smooth');
@@ -78,11 +81,11 @@ const resolvedTarget = computed(() => {
 
 const totalCells = computed(() => resolvedTarget.value[0] * resolvedTarget.value[1]);
 
-const scaleModes: Array<{ value: ScaleMode; label: string; desc: string }> = [
-  { value: 'keep_ratio', label: '按原比例', desc: '锁定宽高比' },
-  { value: 'fill', label: '填满裁切', desc: '居中裁切边缘' },
-  { value: 'manual', label: '自由拉伸', desc: '独立指定宽高' },
-];
+const scaleModes = computed<Array<{ value: ScaleMode; label: string; desc: string }>>(() => [
+  { value: 'keep_ratio', label: t('pixelart.scale.modes.keep_ratio.label'), desc: t('pixelart.scale.modes.keep_ratio.desc') },
+  { value: 'fill', label: t('pixelart.scale.modes.fill.label'), desc: t('pixelart.scale.modes.fill.desc') },
+  { value: 'manual', label: t('pixelart.scale.modes.manual.label'), desc: t('pixelart.scale.modes.manual.desc') },
+]);
 
 function selectMode(nextMode: ScaleMode) {
   mode.value = nextMode;
@@ -149,8 +152,8 @@ function handleConfirm() {
 <template>
   <AppModal
     :open="open"
-    title="图格尺寸设置"
-    :subtitle="`原图：${sourceWidth} × ${sourceHeight} px`"
+    :title="t('pixelart.scale.title')"
+    :subtitle="t('pixelart.scale.subtitle', { width: sourceWidth, height: sourceHeight })"
     max-width-class="max-w-md"
     body-class="p-3.5 overflow-y-auto overscroll-contain flex-1 flex flex-col gap-3"
     z-index-class="z-[70]"
@@ -163,7 +166,7 @@ function handleConfirm() {
     </template>
 
     <div class="flex flex-col gap-1.5">
-      <span class="text-xs font-semibold text-[#4A3F3D]">采样方式</span>
+      <span class="text-xs font-semibold text-[#4A3F3D]">{{ t('pixelart.scale.sampling') }}</span>
       <div class="grid grid-cols-2 gap-1.5">
         <button
           type="button"
@@ -175,8 +178,8 @@ function handleConfirm() {
           ]"
           @click="sampleStyle = 'smooth'"
         >
-          <div class="text-xs font-bold text-[#4A3F3D]">平滑缩放</div>
-          <div class="text-[10px] text-[#8E807C] mt-0.5">适合照片、插画与截图</div>
+          <div class="text-xs font-bold text-[#4A3F3D]">{{ t('pixelart.scale.sampleSmooth') }}</div>
+          <div class="text-[10px] text-[#8E807C] mt-0.5">{{ t('pixelart.scale.sampleSmoothDesc') }}</div>
         </button>
         <button
           type="button"
@@ -188,14 +191,14 @@ function handleConfirm() {
           ]"
           @click="sampleStyle = 'pixel_snap'"
         >
-          <div class="text-xs font-bold text-[#4A3F3D]">中心去噪取色</div>
-          <div class="text-[10px] text-[#8E807C] mt-0.5">避开细线与边缘模糊</div>
+          <div class="text-xs font-bold text-[#4A3F3D]">{{ t('pixelart.scale.samplePixelSnap') }}</div>
+          <div class="text-[10px] text-[#8E807C] mt-0.5">{{ t('pixelart.scale.samplePixelSnapDesc') }}</div>
         </button>
       </div>
     </div>
 
     <div class="flex flex-col gap-1.5">
-      <span class="text-xs font-semibold text-[#4A3F3D]">缩放模式</span>
+      <span class="text-xs font-semibold text-[#4A3F3D]">{{ t('pixelart.scale.scaleMode') }}</span>
       <div class="grid grid-cols-3 gap-1.5">
         <button
           v-for="item in scaleModes"
@@ -218,7 +221,7 @@ function handleConfirm() {
     <div class="grid grid-cols-2 gap-3">
       <div class="flex flex-col gap-1">
         <label class="text-[11px] font-semibold text-[#8E807C]">
-          宽度 (格，上限 {{ MAX_TILES_WIDTH }})
+          {{ t('pixelart.scale.widthLabel', { max: MAX_TILES_WIDTH }) }}
         </label>
         <Input
           :model-value="colsText"
@@ -230,7 +233,7 @@ function handleConfirm() {
       </div>
       <div class="flex flex-col gap-1">
         <label class="text-[11px] font-semibold text-[#8E807C]">
-          高度 (格，上限 {{ MAX_TILES_HEIGHT }})
+          {{ t('pixelart.scale.heightLabel', { max: MAX_TILES_HEIGHT }) }}
         </label>
         <Input
           :model-value="rowsText"
@@ -245,14 +248,14 @@ function handleConfirm() {
     <div class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-3 flex flex-col gap-2 text-xs">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <span class="text-[#2F658D] font-bold">
-          {{ resolvedTarget[0] }} × {{ resolvedTarget[1] }} 格（共 {{ totalCells.toLocaleString() }} 块）
+          {{ t('pixelart.scale.totalSummary', { cols: resolvedTarget[0], rows: resolvedTarget[1], total: totalCells.toLocaleString() }) }}
         </span>
         <span class="text-[11px] text-[#8E807C]">
-          大世界上限 {{ MAX_TILES_WIDTH }}×{{ MAX_TILES_HEIGHT }}
+          {{ t('pixelart.scale.largeWorldLimit', { maxW: MAX_TILES_WIDTH, maxH: MAX_TILES_HEIGHT }) }}
         </span>
       </div>
       <p v-if="totalCells > MAX_BATCH_CELLS" class="text-[11px] text-amber-700 font-medium">
-        当前超过 {{ (MAX_BATCH_CELLS / 10000).toFixed(0) }} 万格，仅支持缩放点格选色（全图批量转换需 ≤ {{ (MAX_BATCH_CELLS / 10000).toFixed(0) }} 万格）。
+        {{ t('pixelart.scale.batchLimitWarning', { max: MAX_BATCH_CELLS.toLocaleString() }) }}
       </p>
       <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
         <button
@@ -260,7 +263,7 @@ function handleConfirm() {
           class="text-[11px] px-2 py-1 rounded-lg bg-white border border-[#C4D6E5] text-[#2F658D] font-semibold hover:bg-[#EEF4F9] cursor-pointer"
           @click="applyOriginalPreset"
         >
-          原图 1:1
+          {{ t('pixelart.scale.originalPreset') }}
         </button>
         <button
           v-for="preset in [64, 128, 256, 512]"
@@ -269,7 +272,7 @@ function handleConfirm() {
           class="text-[11px] px-2 py-1 rounded-lg bg-white border border-[#EADFD9] text-[#4A3F3D] font-semibold hover:bg-[#F9D6DB]/40 cursor-pointer"
           @click="applyLongSidePreset(preset)"
         >
-          {{ preset }} 格
+          {{ t('pixelart.scale.sidePreset', { n: preset }) }}
         </button>
       </div>
     </div>
@@ -282,7 +285,7 @@ function handleConfirm() {
           class="h-8 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-3"
           @click="emit('close')"
         >
-          取消
+          {{ t('pixelart.common.cancel') }}
         </Button>
         <Button
           variant="default"
@@ -290,7 +293,7 @@ function handleConfirm() {
           class="h-8 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-4"
           @click="handleConfirm"
         >
-          确认生成
+          {{ t('pixelart.scale.confirm') }}
         </Button>
       </div>
     </template>
