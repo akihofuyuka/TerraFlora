@@ -2,6 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { pinyin } from 'pinyin-pro';
 
+export type WeaponDamageClass = 'melee' | 'ranged' | 'magic' | 'summon';
+
 interface RawItem {
   id: number;
   name: string;
@@ -9,6 +11,8 @@ interface RawItem {
   cat: string;
   stack: number;
   rarity: number;
+  dmg?: WeaponDamageClass;
+  sacrifice?: number;
 }
 
 interface RawPrefix {
@@ -29,6 +33,8 @@ export interface MinItem {
   cat: string;
   stack: number;
   rarity: number;
+  dmg?: WeaponDamageClass;
+  sacrifice?: number;
 }
 
 export interface MinBuff {
@@ -71,7 +77,9 @@ export function buildPinyinData() {
       pys,
       cat: it.cat,
       stack: it.stack,
-      rarity: it.rarity
+      rarity: it.rarity,
+      ...(it.dmg != null ? { dmg: it.dmg } : {}),
+      ...(it.sacrifice != null ? { sacrifice: it.sacrifice } : {}),
     };
   });
 

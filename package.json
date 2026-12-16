@@ -7,7 +7,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "build:guide": "vite build --config vite.guide.config.ts",
     "tauri": "tauri",
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
@@ -16,10 +15,12 @@
     "version": "node scripts/sync-version.mjs",
     "version:sync": "node scripts/sync-version.mjs",
     "test": "vitest run",
+    "i18n:check": "node scripts/i18n-check.mjs",
     "preview": "vite preview",
     "extract:build": "node scripts/extract/build-from-dump.mjs",
     "extract:dump": "echo \"用法: dotnet run --project tools/gamedump -- textures <游戏安装路径> dump\"",
-    "extract:materials": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/extract/dump-materials.ps1"
+    "extract:materials": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/extract/dump-materials.ps1",
+    "extract:locales": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/extract/dump-locales.ps1"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
@@ -47,6 +48,7 @@
     "tailwind-merge": "^3.7.1",
     "tailwindcss": "^3.4.19",
     "tailwindcss-animate": "^1.0.7",
-    "vue": "^3.5.46"
+    "vue": "^3.5.46",
+    "vue-i18n": "^11.5.2"
   }
 }
