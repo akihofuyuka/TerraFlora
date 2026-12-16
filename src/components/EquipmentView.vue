@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   store,
   getLoadoutArmor,
@@ -17,33 +18,41 @@ import { getItemSpriteStyle } from '@/utils/sprite';
 import CharacterAvatar from '@/components/CharacterAvatar.vue';
 import { Eye, EyeOff } from 'lucide-vue-next';
 
+const { t } = useI18n();
+
 type EquipmentTabKey = 0 | 1 | 2 | 'misc';
 
 // 顶部选项：配置 1~3 与 特殊装备
-const equipmentTabs: { id: EquipmentTabKey; label: string; itemId: number }[] = [
-  { id: 0, label: '配置 1', itemId: 2764 }, // 耀斑胸甲
-  { id: 1, label: '配置 2', itemId: 2758 }, // 星旋胸甲
-  { id: 2, label: '配置 3', itemId: 2761 }, // 星云胸甲
-  { id: 'misc', label: '特殊装备', itemId: 84 }, // 抓钩
-];
+const equipmentTabs = computed<{ id: EquipmentTabKey; label: string; itemId: number }[]>(() => [
+  { id: 0, label: t('player.equipment.loadoutN', { n: 1 }), itemId: 2764 }, // 耀斑胸甲
+  { id: 1, label: t('player.equipment.loadoutN', { n: 2 }), itemId: 2758 }, // 星旋胸甲
+  { id: 2, label: t('player.equipment.loadoutN', { n: 3 }), itemId: 2761 }, // 星云胸甲
+  { id: 'misc', label: t('player.equipment.miscGear'), itemId: 84 },        // 抓钩
+]);
 
 // 当前正在查看的标签
 const currentTab = ref<EquipmentTabKey>(store.loadoutTab ?? 0);
 
-const armorLabels = [
-  '头盔',
-  '胸甲',
-  '护腿',
-  '饰品 1',
-  '饰品 2',
-  '饰品 3',
-  '饰品 4',
-  '饰品 5',
-  '专家饰品',
-  '大师饰品',
-];
+const armorLabels = computed(() => [
+  t('player.equipment.armorHelmet'),
+  t('player.equipment.armorChest'),
+  t('player.equipment.armorLegs'),
+  t('player.equipment.armorAcc1'),
+  t('player.equipment.armorAcc2'),
+  t('player.equipment.armorAcc3'),
+  t('player.equipment.armorAcc4'),
+  t('player.equipment.armorAcc5'),
+  t('player.equipment.armorExpert'),
+  t('player.equipment.armorMaster'),
+]);
 
-const miscLabels = ['宠物', '照明宠物', '矿车', '坐骑', '钩爪'];
+const miscLabels = computed(() => [
+  t('player.equipment.miscPet'),
+  t('player.equipment.miscLightPet'),
+  t('player.equipment.miscMinecart'),
+  t('player.equipment.miscMount'),
+  t('player.equipment.miscHook'),
+]);
 
 // 当前配置 1~3 的有效索引 (0, 1, 2)
 const activeLoadoutNum = computed(() => {
@@ -75,14 +84,14 @@ function handleTabClick(tabKey: EquipmentTabKey) {
     if (gameActiveIdx !== tabKey) {
       setActiveLoadout(tabKey);
     } else {
-      showToast(`当前已在游戏中生效【配置 ${tabKey + 1}】`);
+      showToast(t('player.equipment.toastAlreadyActive', { n: tabKey + 1 }));
     }
   } else {
     // 首次点击未选中的配置：仅切换查看与编辑
     currentTab.value = tabKey;
     store.loadoutTab = tabKey;
     if (gameActiveIdx !== tabKey) {
-      showToast(`正在查看与编辑【配置 ${tabKey + 1}】，再次点击可设为当前生效`, 2200);
+      showToast(t('player.equipment.toastViewingLoadout', { n: tabKey + 1 }), 2200);
     }
   }
 }
@@ -93,38 +102,38 @@ function handleTabClick(tabKey: EquipmentTabKey) {
     <!-- 顶部横向切换栏（轻量化文字底线）：配置 1、配置 2、配置 3、特殊装备 -->
     <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_#EADFD9] overflow-x-auto overflow-y-hidden no-scrollbar">
       <button
-        v-for="t in equipmentTabs"
-        :key="t.id"
+        v-for="tab in equipmentTabs"
+        :key="tab.id"
         :class="[
           'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
-          currentTab === t.id
+          currentTab === tab.id
             ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
             : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40'
         ]"
-        @click="handleTabClick(t.id)"
+        @click="handleTabClick(tab.id)"
       >
         <span
           class="inline-block shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,0.12)]"
-          :style="getItemSpriteStyle(t.itemId, 16)"
+          :style="getItemSpriteStyle(tab.itemId, 16)"
         ></span>
-        <span>{{ t.label }}</span>
+        <span>{{ tab.label }}</span>
 
         <!-- 徽章与微提示 -->
-        <template v-if="typeof t.id === 'number'">
+        <template v-if="typeof tab.id === 'number'">
           <!-- 生效中标识 -->
           <span
-            v-if="(store.player?.currentLoadoutIndex ?? 0) === t.id"
+            v-if="(store.player?.currentLoadoutIndex ?? 0) === tab.id"
             class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0 rounded-md font-semibold bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]"
           >
             <span class="w-1.5 h-1.5 rounded-full bg-[#739CBF]"></span>
-            <span>生效中</span>
+            <span>{{ t('player.equipment.activeBadge') }}</span>
           </span>
           <!-- 首次点击选中后的二次点击提示 -->
           <span
-            v-else-if="currentTab === t.id"
+            v-else-if="currentTab === tab.id"
             class="text-[10px] px-1.5 py-0 rounded-md font-semibold bg-[#F9D6DB]/70 text-[#4A3F3D] border border-[#E598A3]/60"
           >
-            再点生效
+            {{ t('player.equipment.tapToActivate') }}
           </span>
         </template>
       </button>
@@ -145,7 +154,7 @@ function handleTabClick(tabKey: EquipmentTabKey) {
                 )"
             ></span>
             <span>
-              {{ currentTab === 'misc' ? '特殊装备' : `装备配置 ${activeLoadoutNum + 1}` }}
+              {{ currentTab === 'misc' ? t('player.equipment.miscGear') : t('player.equipment.loadoutTitle', { n: activeLoadoutNum + 1 }) }}
             </span>
           </div>
         </CardTitle>
@@ -162,12 +171,12 @@ function handleTabClick(tabKey: EquipmentTabKey) {
             <!-- 1. 常规装备与饰品槽位列表 (配置 1~3) -->
             <div v-if="currentTab !== 'misc'" class="flex flex-col">
               <!-- 表头 -->
-              <div class="grid grid-cols-[75px_1fr_1fr_28px_1fr] sm:grid-cols-[90px_50px_50px_28px_50px] gap-2 pb-1.5 border-b border-[#EADFD9] text-[11px] font-semibold text-[#8E807C] items-center">
-                <div>槽位名称</div>
-                <div class="text-center">穿戴</div>
-                <div class="text-center">社交时装</div>
-                <div class="text-center">显示</div>
-                <div class="text-center">染料</div>
+              <div class="grid grid-cols-[minmax(76px,1.25fr)_minmax(44px,1fr)_minmax(44px,1fr)_minmax(34px,auto)_minmax(44px,1fr)] sm:grid-cols-[100px_54px_54px_38px_54px] gap-1.5 sm:gap-2 pb-1.5 border-b border-[#EADFD9] text-[11px] font-semibold text-[#8E807C] items-center">
+                <div class="truncate whitespace-nowrap">{{ t('player.equipment.colSlot') }}</div>
+                <div class="text-center truncate whitespace-nowrap">{{ t('player.equipment.colEquip') }}</div>
+                <div class="text-center truncate whitespace-nowrap">{{ t('player.equipment.colVanity') }}</div>
+                <div class="text-center truncate whitespace-nowrap">{{ t('player.equipment.colShow') }}</div>
+                <div class="text-center truncate whitespace-nowrap">{{ t('player.equipment.colDye') }}</div>
               </div>
 
               <!-- 10 个主装备/饰品槽位行 -->
@@ -175,9 +184,9 @@ function handleTabClick(tabKey: EquipmentTabKey) {
                 <div
                   v-for="(label, i) in armorLabels"
                   :key="'equip-row-' + activeLoadoutNum + '-' + i"
-                  class="grid grid-cols-[75px_1fr_1fr_28px_1fr] sm:grid-cols-[90px_50px_50px_28px_50px] gap-2 items-center"
+                  class="grid grid-cols-[minmax(76px,1.25fr)_minmax(44px,1fr)_minmax(44px,1fr)_minmax(34px,auto)_minmax(44px,1fr)] sm:grid-cols-[100px_54px_54px_38px_54px] gap-1.5 sm:gap-2 items-center"
                 >
-                  <span class="text-xs font-medium text-[#4A3F3D] truncate">
+                  <span class="text-xs font-medium text-[#4A3F3D] truncate" :title="label">
                     {{ label }}
                   </span>
 
@@ -236,11 +245,11 @@ function handleTabClick(tabKey: EquipmentTabKey) {
             <!-- 2. 特殊装备槽位列表 (特殊装备选项) -->
             <div v-else class="flex flex-col">
               <!-- 表头 -->
-              <div class="grid grid-cols-[75px_1fr_28px_1fr] sm:grid-cols-[90px_50px_28px_50px] gap-2 pb-1.5 border-b border-[#EADFD9] text-[11px] font-semibold text-[#8E807C] items-center">
-                <div>槽位名称</div>
-                <div class="text-center">装备</div>
-                <div class="text-center">显示</div>
-                <div class="text-center">染料</div>
+              <div class="grid grid-cols-[minmax(84px,1.25fr)_minmax(48px,1fr)_minmax(36px,auto)_minmax(48px,1fr)] sm:grid-cols-[100px_54px_38px_54px] gap-1.5 sm:gap-2 pb-1.5 border-b border-[#EADFD9] text-[11px] font-semibold text-[#8E807C] items-center">
+                <div class="truncate whitespace-nowrap">{{ t('player.equipment.colSlot') }}</div>
+                <div class="text-center truncate whitespace-nowrap">{{ t('player.equipment.colGear') }}</div>
+                <div class="text-center truncate whitespace-nowrap">{{ t('player.equipment.colShow') }}</div>
+                <div class="text-center truncate whitespace-nowrap">{{ t('player.equipment.colDye') }}</div>
               </div>
 
               <!-- 5 个特殊装备槽位行 -->
@@ -248,9 +257,9 @@ function handleTabClick(tabKey: EquipmentTabKey) {
                 <div
                   v-for="(label, i) in miscLabels"
                   :key="'misc-row-' + i"
-                  class="grid grid-cols-[75px_1fr_28px_1fr] sm:grid-cols-[90px_50px_28px_50px] gap-2 items-center"
+                  class="grid grid-cols-[minmax(84px,1.25fr)_minmax(48px,1fr)_minmax(36px,auto)_minmax(48px,1fr)] sm:grid-cols-[100px_54px_38px_54px] gap-1.5 sm:gap-2 items-center"
                 >
-                  <span class="text-xs font-medium text-[#4A3F3D] truncate">
+                  <span class="text-xs font-medium text-[#4A3F3D] truncate" :title="label">
                     {{ label }}
                   </span>
 

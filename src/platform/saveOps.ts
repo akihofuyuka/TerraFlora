@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import {
   getStorageAdapter,
   type CopySaveToDirOptions,
@@ -21,7 +22,7 @@ export async function copySaveToDir(
 ): Promise<CopySaveToDirResult> {
   const adapter = getStorageAdapter();
   if (!adapter.copySaveToDir) {
-    throw new Error('当前环境不支持跨目录复制存档');
+    throw new Error(t('errors.save.crossDirCopyUnsupported'));
   }
   return adapter.copySaveToDir(entry, options);
 }

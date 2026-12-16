@@ -103,10 +103,16 @@ describe("wld 2D map preview renderer", () => {
 
     // Describer
     expect(describeMapCell(res.tileGrid[3 * width + 0], 3, height, 2, 3, miniPalette)).toEqual({
+      kind: "tile",
+      id: 12,
       name: "生命水晶",
-      depthLabel: "洞穴",
+      depthKey: "cavern",
     });
-    expect(describeMapCell(res.tileGrid[1 * width + 1], 1, height, 2, 3, miniPalette).name).toBe("背景墙 #1");
+    expect(describeMapCell(res.tileGrid[1 * width + 1], 1, height, 2, 3, miniPalette)).toEqual({
+      kind: "wall",
+      id: 1,
+      depthKey: "surface",
+    });
 
     const fastRes = renderWorldMap(w.toUint8Array(), tfi, width, height, 2, 3, miniPalette, {
       skipTileGrid: true,

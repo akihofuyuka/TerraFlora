@@ -625,7 +625,7 @@ export function stampPixelArtIntoTilesSection(
   }
 
   if (p !== len) {
-    throw new Error(`物块区流式解码越界 (${p} !== ${len})`);
+    throw new Error(`[TF_ERR:CORE_WLD_TILE_OOB|${p}|${len}]`);
   }
 
   const modified = cellsWritten > 0 || transparentCleared > 0;

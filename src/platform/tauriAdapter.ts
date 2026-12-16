@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import {
   atomicWriteWithBackup,
   formatBackupStamp,
@@ -113,8 +114,8 @@ function saveExtension(kind: SaveKind): string {
 
 function saveFilters(kind: SaveKind) {
   return kind === 'player'
-    ? [{ name: 'Terraria 角色存档', extensions: ['plr'] }]
-    : [{ name: 'Terraria 地图存档', extensions: ['wld'] }];
+    ? [{ name: t('common.dialog.filterPlayer'), extensions: ['plr'] }]
+    : [{ name: t('common.dialog.filterWorld'), extensions: ['wld'] }];
 }
 
 function ensureSaveExtension(path: string, kind: SaveKind): string {
@@ -230,9 +231,10 @@ export async function discoverDesktopSources(kind: SaveKind): Promise<SaveSource
   const sources: SaveSource[] = [
     {
       id: 'default',
-      label: '默认',
+      label: t('common.edition.defaultSource'),
       path: defaultDir,
       edition: 'relogic',
+      kindTag: 'default',
       isCustom: false,
     },
   ];
@@ -247,6 +249,7 @@ export async function discoverDesktopSources(kind: SaveKind): Promise<SaveSource
         label: item.label,
         path: item.path,
         edition: 'relogic',
+        kindTag: 'custom',
         isCustom: true,
       });
     } catch {
@@ -305,7 +308,11 @@ export const tauriAdapter: SaveStorageAdapter = {
 
   async pickSaveFolder() {
     const { open } = await tauriDialog();
-    const selected = await open({ directory: true, multiple: false, title: '选择存档文件夹' });
+    const selected = await open({
+      directory: true,
+      multiple: false,
+      title: t('common.dialog.pickSaveFolder'),
+    });
     if (typeof selected !== 'string') return null;
     await allowPath(selected, true);
     return selected;
@@ -323,7 +330,10 @@ export const tauriAdapter: SaveStorageAdapter = {
     const selected = await open({
       directory: false,
       multiple: false,
-      title: kind === 'player' ? '选择角色存档' : '选择地图存档',
+      title:
+        kind === 'player'
+          ? t('common.dialog.pickPlayerSave')
+          : t('common.dialog.pickWorldSave'),
       defaultPath,
       filters: saveFilters(kind),
     });
@@ -464,7 +474,10 @@ export const tauriAdapter: SaveStorageAdapter = {
     const defaultPath = defaultDir ? await join(defaultDir, safeName) : safeName;
 
     const selected = await save({
-      title: kind === 'player' ? '另存为角色存档' : '另存为地图存档',
+      title:
+        kind === 'player'
+          ? t('common.dialog.saveAsPlayer')
+          : t('common.dialog.saveAsWorld'),
       defaultPath,
       filters: saveFilters(kind),
     });
@@ -493,10 +506,10 @@ export const tauriAdapter: SaveStorageAdapter = {
       const exactFileClash = dirEntries.some((item) => item.name === newFileName);
       const ciFileClash = !caseOnly && dirEntries.some((item) => item.name.toLowerCase() === newFileName.toLowerCase());
       if (exactFileClash || ciFileClash) {
-        throw new Error(`已存在同名文件：${newFileName}`);
+        throw new Error(t('errors.save.fileExists', { name: newFileName }));
       }
     } else if (!caseOnly && (await exists(target))) {
-      throw new Error(`已存在同名文件：${newFileName}`);
+      throw new Error(t('errors.save.fileExists', { name: newFileName }));
     }
 
     let oldMapDir = '';
@@ -521,7 +534,7 @@ export const tauriAdapter: SaveStorageAdapter = {
           ? dirEntries.some((item) => item.name.toLowerCase() === validBase.toLowerCase())
           : await exists(newMapDir));
         if (exactDirClash || ciDirClash) {
-          throw new Error(`已存在同名小地图文件夹：${validBase}`);
+          throw new Error(t('errors.save.mapDirExists', { name: validBase }));
         }
       }
     }
@@ -535,7 +548,7 @@ export const tauriAdapter: SaveStorageAdapter = {
         )
       : { items: [], conflict: null };
     if (backupPlan.conflict) {
-      throw new Error(`已存在同名备份文件：${backupPlan.conflict}`);
+      throw new Error(t('errors.save.backupExists', { name: backupPlan.conflict }));
     }
 
     await rename(entry.path, target);
@@ -549,7 +562,12 @@ export const tauriAdapter: SaveStorageAdapter = {
           const origMsg = err instanceof Error ? err.message : String(err);
           const rbMsg = rollbackErr instanceof Error ? rollbackErr.message : String(rollbackErr);
           throw new Error(
-            `重命名小地图文件夹失败（${origMsg}），且回滚存档名失败（${rbMsg}）；存档已改为 ${newFileName}，小地图文件夹仍为 ${oldBase}`
+            t('errors.save.mapDirRenameRollbackFailed', {
+              origMsg,
+              rbMsg,
+              newName: newFileName,
+              oldBase,
+            })
           );
         }
         throw err;
@@ -588,7 +606,8 @@ export const tauriAdapter: SaveStorageAdapter = {
     const ext = extOf(entry.name);
     let target = '';
     for (let n = 1; ; n++) {
-      const suffix = n === 1 ? ' - 副本' : ` - 副本 (${n})`;
+      const suffix =
+        n === 1 ? t('common.copyModal.copySuffix') : t('common.copyModal.copySuffixNum', { n });
       const candidate = await join(dir, `${base}${suffix}${ext}`);
       if (!(await exists(candidate))) {
         target = candidate;
@@ -630,7 +649,7 @@ export const tauriAdapter: SaveStorageAdapter = {
           }
         }
         if (!foundUnique) {
-          throw new Error('同名文件过多，请先清理目录');
+          throw new Error(t('errors.save.tooManyDuplicates'));
         }
       }
 
@@ -715,14 +734,14 @@ export const tauriAdapter: SaveStorageAdapter = {
 function sanitizeMapSubDir(raw: string): string {
   const cleaned = raw.trim().replace(/[\\/]/g, '');
   if (!cleaned || cleaned === '.' || cleaned === '..') {
-    throw new Error('非法的角色小地图目录名');
+    throw new Error(t('errors.save.invalidMapDirName'));
   }
   return cleaned;
 }
 
 function sanitizeMapFileName(raw: string): string {
   const cleaned = raw.trim().replace(/[\\/]/g, '');
-  if (!cleaned) throw new Error('非法的小地图文件名');
+  if (!cleaned) throw new Error(t('errors.save.invalidMapFileName'));
   return cleaned.toLowerCase().endsWith('.map') ? cleaned : `${cleaned}.map`;
 }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   getCachedWorldMap,
   setCachedWorldMap,
@@ -17,12 +18,13 @@ import {
   ZoomOut,
 } from 'lucide-vue-next';
 import {
-  describeMapCell,
+  getDepthLayerKey,
   lookupMapCellAt,
   renderWorldMap,
   type WldMapPalette,
   type WldMapRenderResult,
 } from '@/core/wldMapRenderer';
+import { formatNativeError } from '@/i18n/nativeErrors';
 import {
   findRadarPresetById,
   scanWorldRadar,
@@ -39,7 +41,7 @@ import type {
 } from '@/core/wldMapWorker';
 import { ensureWorldMapPalette, markWorldModified, showToast, store } from '@/store';
 import { exportFile, formatExportToast } from '@/platform/exportFile';
-import { TOWN_NPC_META } from '@/data/worldStyles';
+import { getTownNpcMetaName } from '@/data/worldStyles';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import AppModal from '@/components/ui/AppModal.vue';
@@ -52,8 +54,9 @@ import {
   type MapPickTarget,
 } from '@/components/world/worldMapModal';
 
+const { t, locale } = useI18n();
+
 const props = defineProps<{
-  standalone?: boolean;
   compact?: boolean;
   embedded?: boolean;
   title?: string;
@@ -145,7 +148,7 @@ function stopWorker() {
   }
   workerHasSec1ForRev = null;
   for (const [, pending] of pendingWorkerRequests) {
-    pending.reject(new Error('Worker 已重置'));
+    pending.reject(new Error(t('world.map.error.workerReset')));
   }
   pendingWorkerRequests.clear();
 }
@@ -165,7 +168,7 @@ function getOrCreateWorker(): Worker {
     }
   };
   worker.onerror = (err) => {
-    const error = new Error(err?.message || 'Worker 异常');
+    const error = new Error(err?.message ? formatNativeError(err) : t('world.map.error.workerError'));
     for (const [, pending] of pendingWorkerRequests) {
       pending.reject(error);
     }
@@ -374,7 +377,7 @@ function drawViewport() {
       const sy = vy + ty * scale;
       if (sx < -40 || sy < -20 || sx > cssW + 40 || sy > cssH + 20) continue;
       const roleName =
-        TOWN_NPC_META[npc.spriteId]?.name ??
+        getTownNpcMetaName(npc.spriteId) ??
         store.worldMeta?.npcs[String(npc.spriteId)] ??
         `NPC#${npc.spriteId}`;
       drawMarkerPin(
@@ -415,12 +418,12 @@ function drawViewport() {
   if (showMarkers.value && p.value) {
     const spawnSx = vx + p.value.spawnX * scale;
     const spawnSy = vy + p.value.spawnY * scale;
-    drawMarkerPin(ctx, spawnSx, spawnSy, '#F43F5E', '#FFFFFF', 5, '出生点');
+    drawMarkerPin(ctx, spawnSx, spawnSy, '#F43F5E', '#FFFFFF', 5, t('world.map.spawnMarker'));
 
     if (p.value.dungeonX > 0 && p.value.dungeonY > 0) {
       const dunSx = vx + p.value.dungeonX * scale;
       const dunSy = vy + p.value.dungeonY * scale;
-      drawMarkerPin(ctx, dunSx, dunSy, '#A855F7', '#FFFFFF', 4.5, '地牢');
+      drawMarkerPin(ctx, dunSx, dunSy, '#A855F7', '#FFFFFF', 4.5, t('world.map.dungeonMarker'));
     }
   }
 
@@ -570,9 +573,13 @@ async function applyIncomingOpenDirectives() {
   if (props.initialRadarPreset) {
     const preset = findRadarPresetById(props.initialRadarPreset);
     if (preset) {
+      const presetLabel =
+        preset.id === 'shimmer' || preset.id === 'planteraBulb'
+          ? t(`world.radar.presets.${preset.id}`)
+          : t(`world.radar.specialShort.${preset.id}`);
       await executeRadarQuery({
         id: preset.id,
-        label: preset.label.replace(/（.*）$/, ''),
+        label: presetLabel,
         color: preset.color,
         bucketSize: preset.bucketSize,
         target: preset.target,
@@ -592,7 +599,7 @@ async function generatePreview() {
   const rev = store.worldTilesRevision;
   const pal = await ensureWorldMapPalette();
   if (!pal) {
-    renderError.value = '未能加载小地图配色表（map-palette.min.json）';
+    renderError.value = t('world.map.error.paletteLoadFailed');
     return;
   }
   palette.value = pal;
@@ -665,7 +672,7 @@ async function generatePreview() {
     off.width = rendered.width;
     off.height = rendered.height;
     const offCtx = off.getContext('2d');
-    if (!offCtx) throw new Error('浏览器不支持 Canvas 2D');
+    if (!offCtx) throw new Error(t('world.map.error.canvasUnsupported'));
     const imgData = new ImageData(
       rendered.pixels as Uint8ClampedArray<ArrayBuffer>,
       rendered.width,
@@ -713,7 +720,7 @@ async function generatePreview() {
       await applyIncomingOpenDirectives();
     }
   } catch (err: any) {
-    renderError.value = err?.message || '地图渲染失败';
+    renderError.value = formatNativeError(err, 'world.map.error.renderFailed');
   } finally {
     if (token === renderToken) {
       isRendering.value = false;
@@ -777,7 +784,11 @@ async function executeRadarQuery(query: ActiveRadarQuery) {
       scheduleDraw();
     }
   } catch (err: any) {
-    showToast(`雷达扫描失败：${err?.message || '未知错误'}`);
+    showToast(
+      t('world.map.toast.radarFailed', {
+        error: formatNativeError(err, 'world.select.toast.unknownError'),
+      })
+    );
   } finally {
     if (token === radarToken + 100000) {
       radarScanning.value = false;
@@ -801,7 +812,7 @@ function focusRadarCluster(index: number, cluster: RadarCluster) {
   focusedPoint.value = {
     x: cluster.x,
     y: cluster.y,
-    label: `${activeRadarQuery.value?.label || '目标'} #${index + 1}`,
+    label: `${activeRadarQuery.value?.label || t('world.map.targetFallback')} #${index + 1}`,
     color: activeRadarQuery.value?.color || '#22D3EE',
   };
   centerOnWorldPoint(cluster.x, cluster.y, 1.5);
@@ -830,9 +841,9 @@ function handlePickAtClient(clientX: number, clientY: number) {
     p.value.spawnY = wy;
     markWorldModified();
     showMarkers.value = true;
-    focusedPoint.value = { x: wx, y: wy, label: '新出生点', color: '#F43F5E' };
+    focusedPoint.value = { x: wx, y: wy, label: t('world.map.newSpawnMarker'), color: '#F43F5E' };
 
-    let solidHint = '';
+    let hasSolidAbove = false;
     const sec1 = sec1BytesRef.value;
     const offsets = colOffsetsRef.value;
     const skips = colSkipsRef.value;
@@ -848,10 +859,15 @@ function handlePickAtClient(clientX: number, clientY: number) {
         wy - 1
       );
       if (above?.hasTile && !above.actuated) {
-        solidHint = '（提示：该处上方存在实心物块，进图可能卡墙）';
+        hasSolidAbove = true;
       }
     }
-    showToast(`已将世界出生点设为 (${wx}, ${wy})${solidHint}`, solidHint ? 3800 : 2500);
+    showToast(
+      hasSolidAbove
+        ? t('world.map.toast.spawnSetSolidWarning', { x: wx, y: wy })
+        : t('world.map.toast.spawnSet', { x: wx, y: wy }),
+      hasSolidAbove ? 3800 : 2500
+    );
     pickMode.value = 'none';
     scheduleDraw();
   } else if (pickMode.value === 'dungeon') {
@@ -859,11 +875,45 @@ function handlePickAtClient(clientX: number, clientY: number) {
     p.value.dungeonY = wy;
     markWorldModified();
     showMarkers.value = true;
-    focusedPoint.value = { x: wx, y: wy, label: '新地牢点', color: '#A855F7' };
-    showToast(`已将地牢坐标设为 (${wx}, ${wy})`);
+    focusedPoint.value = { x: wx, y: wy, label: t('world.map.newDungeonMarker'), color: '#A855F7' };
+    showToast(t('world.map.toast.dungeonSet', { x: wx, y: wy }));
     pickMode.value = 'none';
     scheduleDraw();
   }
+}
+
+function localizeMapCell(
+  code: number,
+  y: number,
+  height: number,
+  surfaceLayer: number,
+  rockLayer: number,
+  pal: WldMapPalette
+): { name: string; depthLabel: string } {
+  const depthLabel = t(`world.map.depth.${getDepthLayerKey(y, height, surfaceLayer, rockLayer)}`);
+  if (code === 0) {
+    return { name: t('world.map.cell.air'), depthLabel };
+  }
+  if (code >= 1 && code < 2000) {
+    const tid = code - 1;
+    return {
+      name: pal.tn[String(tid)] || t('world.map.cell.tile', { id: tid }),
+      depthLabel,
+    };
+  }
+  if (code >= 2000 && code <= 2003) {
+    return {
+      name: t(`world.map.liquids.${code - 2000}`),
+      depthLabel,
+    };
+  }
+  if (code >= 3000) {
+    return {
+      name: t('world.map.cell.wall', { id: code - 3000 }),
+      depthLabel,
+    };
+  }
+  return { name: t('common.status.unknown'), depthLabel };
 }
 
 function updateHoverAtClient(clientX: number, clientY: number) {
@@ -892,7 +942,7 @@ function updateHoverAtClient(clientX: number, clientY: number) {
     wx,
     wy
   );
-  const desc = describeMapCell(
+  const desc = localizeMapCell(
     cell ? cell.cellCode : 0,
     wy,
     mapHeight.value,
@@ -908,8 +958,8 @@ function updateHoverAtClient(clientX: number, clientY: number) {
       const nx = npc.posX / 16;
       const ny = npc.posY / 16;
       if (Math.abs(nx - wx) <= hitRadius && Math.abs(ny - wy) <= hitRadius) {
-        const role = TOWN_NPC_META[npc.spriteId]?.name ?? `NPC#${npc.spriteId}`;
-        extra = npc.displayName ? `${role}（${npc.displayName}）` : role;
+        const role = getTownNpcMetaName(npc.spriteId) ?? `NPC#${npc.spriteId}`;
+        extra = npc.displayName ? `${role} (${npc.displayName})` : role;
         break;
       }
     }
@@ -1071,7 +1121,7 @@ async function exportMapPng() {
       }
     }
     if (!blob) {
-      showToast('地图全景图导出失败');
+      showToast(t('world.map.toast.pngFailed'));
       return;
     }
     const baseName = (w.worldName || w.fileName || 'world').replace(/\.wld$/i, '');
@@ -1082,7 +1132,7 @@ async function exportMapPng() {
       data: blob,
     });
     if (!res.cancelled) {
-      showToast(formatExportToast('地图全景图', res));
+      showToast(formatExportToast(t('world.map.pngExportLabel'), res));
     }
   } finally {
     isExportingPng.value = false;
@@ -1097,7 +1147,7 @@ watch(compactCanvasRef, (el) => {
   if (el && offscreenCanvas.value) paintCompactPreview();
 });
 
-watch([showMarkers, showNpcs, showRadarMask, dimRadarTerrain], () => {
+watch([showMarkers, showNpcs, showRadarMask, dimRadarTerrain, locale], () => {
   if (!props.compact) scheduleDraw();
 });
 
@@ -1150,10 +1200,10 @@ onUnmounted(() => {
   >
     <div class="flex flex-wrap items-center justify-between gap-2">
       <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5">
-        <GuideIcon :item-id="893" :size="14" :standalone="standalone">
+        <GuideIcon :item-id="893" :size="14">
           <Compass class="w-3.5 h-3.5 text-[#739CBF]" />
         </GuideIcon>
-        <span>世界地图预览</span>
+        <span>{{ t('world.map.compactTitle') }}</span>
         <span v-if="mapWidth > 0" class="text-[11px] font-mono font-normal text-[#8E807C]">
           ({{ mapWidth }} × {{ mapHeight }})
         </span>
@@ -1168,7 +1218,7 @@ onUnmounted(() => {
           @click="openInteractiveWorldMap()"
         >
           <Radar class="w-3.5 h-3.5 mr-1" />
-          雷达与选点
+          {{ t('world.map.radarAndPick') }}
         </Button>
         <Button
           variant="secondary"
@@ -1179,7 +1229,7 @@ onUnmounted(() => {
         >
           <Loader2 v-if="isExportingPng" class="w-3.5 h-3.5 mr-1 animate-spin text-[#739CBF]" />
           <Download v-else class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
-          {{ isExportingPng ? '导出中...' : '下载 PNG' }}
+          {{ isExportingPng ? t('world.map.exportingPng') : t('world.map.downloadPng') }}
         </Button>
         <Button
           variant="outline"
@@ -1188,14 +1238,14 @@ onUnmounted(() => {
           @click="showMapExportModal = true"
         >
           <MapIcon class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
-          玩家视野 .map
+          {{ t('world.map.playerMapBtn') }}
         </Button>
       </div>
     </div>
 
     <div
       class="group relative w-full rounded-lg overflow-hidden border border-[#EADFD9] bg-[#1E2430] min-h-[120px] flex items-center justify-center cursor-pointer"
-      title="点击打开交互地图、自定义物块雷达与选点"
+      :title="t('world.map.compactCanvasTitle')"
       @click="offscreenCanvas && !isRendering && openInteractiveWorldMap()"
     >
       <canvas
@@ -1208,14 +1258,14 @@ onUnmounted(() => {
         class="pointer-events-none absolute bottom-2 right-2 px-2 py-1 rounded-md bg-[#1E2430]/80 text-white/95 text-[11px] font-medium opacity-85 group-hover:opacity-100 transition-opacity flex items-center gap-1 shadow-sm"
       >
         <Radar class="w-3 h-3 text-[#38BDF8]" />
-        <span>点击进入交互雷达 / 设出生点</span>
+        <span>{{ t('world.map.compactOverlayHint') }}</span>
       </div>
       <div
         v-if="isRendering"
         class="absolute inset-0 bg-[#1E2430]/80 backdrop-blur-2xs flex flex-col items-center justify-center gap-1.5 text-white text-xs"
       >
         <Loader2 class="w-5 h-5 animate-spin text-[#739CBF]" />
-        <span>正在生成地图预览...</span>
+        <span>{{ t('world.map.generating') }}</span>
       </div>
       <div
         v-else-if="renderError"
@@ -1223,7 +1273,7 @@ onUnmounted(() => {
         @click.stop
       >
         <span>{{ renderError }}</span>
-        <Button variant="secondary" size="xs" @click="generatePreview">重试</Button>
+        <Button variant="secondary" size="xs" @click="generatePreview">{{ t('world.map.retry') }}</Button>
       </div>
     </div>
   </div>
@@ -1236,11 +1286,11 @@ onUnmounted(() => {
   >
     <div :class="embedded ? 'flex flex-wrap items-center justify-between gap-2' : 'p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2'">
       <div v-if="!embedded" class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-        <GuideIcon :item-id="props.title ? 3102 : 893" :size="14" :standalone="standalone">
+        <GuideIcon :item-id="props.title ? 3102 : 893" :size="14">
           <Radar v-if="props.title" class="w-3.5 h-3.5 text-[#739CBF]" />
           <Compass v-else class="w-3.5 h-3.5 text-[#739CBF]" />
         </GuideIcon>
-        <span>{{ props.title || '世界地图全景预览' }}</span>
+        <span>{{ props.title || t('world.map.fullTitle') }}</span>
         <span v-if="mapWidth > 0" class="text-[11px] font-mono font-normal text-[#8E807C]">
           ({{ mapWidth }} × {{ mapHeight }})
         </span>
@@ -1256,7 +1306,7 @@ onUnmounted(() => {
           ]"
           @click="showMarkers = !showMarkers"
         >
-          出生点/地牢
+          {{ t('world.map.markersBtn') }}
         </button>
         <button
           type="button"
@@ -1266,7 +1316,7 @@ onUnmounted(() => {
           ]"
           @click="showNpcs = !showNpcs"
         >
-          NPC
+          {{ t('world.map.npcsBtn') }}
         </button>
 
         <div class="h-4 w-px bg-[#EADFD9] mx-0.5 hidden sm:block"></div>
@@ -1282,7 +1332,7 @@ onUnmounted(() => {
           @click="togglePickMode('spawn')"
         >
           <MapPin class="w-3 h-3" />
-          <span>{{ pickMode === 'spawn' ? '取消设出生点' : '点选出生点' }}</span>
+          <span>{{ pickMode === 'spawn' ? t('world.map.cancelPickSpawn') : t('world.map.pickSpawn') }}</span>
         </button>
         <button
           type="button"
@@ -1295,7 +1345,7 @@ onUnmounted(() => {
           @click="togglePickMode('dungeon')"
         >
           <Crosshair class="w-3 h-3" />
-          <span>{{ pickMode === 'dungeon' ? '取消设地牢' : '点选地牢' }}</span>
+          <span>{{ pickMode === 'dungeon' ? t('world.map.cancelPickDungeon') : t('world.map.pickDungeon') }}</span>
         </button>
       </div>
 
@@ -1305,7 +1355,7 @@ onUnmounted(() => {
           variant="outline"
           size="xs"
           class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
-          title="缩小"
+          :title="t('world.map.zoomOut')"
           @click="zoomBy(0.75)"
         >
           <ZoomOut class="w-3.5 h-3.5" />
@@ -1314,17 +1364,17 @@ onUnmounted(() => {
           variant="outline"
           size="xs"
           class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] text-[11px]"
-          title="适应窗口"
+          :title="t('world.map.fitTitle')"
           @click="fitToView"
         >
           <Maximize2 class="w-3 h-3 mr-1" />
-          适应
+          {{ t('world.map.fit') }}
         </Button>
         <Button
           variant="outline"
           size="xs"
           class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
-          title="放大"
+          :title="t('world.map.zoomIn')"
           @click="zoomBy(1.33)"
         >
           <ZoomIn class="w-3.5 h-3.5" />
@@ -1338,7 +1388,7 @@ onUnmounted(() => {
         >
           <Loader2 v-if="isExportingPng" class="w-3.5 h-3.5 mr-1 animate-spin text-[#739CBF]" />
           <Download v-else class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
-          {{ isExportingPng ? '导出中...' : '导出 PNG' }}
+          {{ isExportingPng ? t('world.map.exportingPng') : t('world.map.exportPng') }}
         </Button>
         <Button
           variant="outline"
@@ -1347,18 +1397,18 @@ onUnmounted(() => {
           @click="showMapExportModal = true"
         >
           <MapIcon class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
-          导出 .map
+          {{ t('world.map.exportMap') }}
         </Button>
         <Button
           v-if="!embedded"
           variant="outline"
           size="xs"
           class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] text-[11px]"
-          title="在大弹窗中全屏查看"
+          :title="t('world.map.expandTitle')"
           @click="openInteractiveWorldMap()"
         >
           <Maximize2 class="w-3 h-3 mr-1 text-[#739CBF]" />
-          大窗
+          {{ t('world.map.expand') }}
         </Button>
       </div>
     </div>
@@ -1377,8 +1427,8 @@ onUnmounted(() => {
         <span class="font-semibold">
           {{
             pickMode === 'spawn'
-              ? '选点模式：轻点/单击地图任意位置即可设为世界出生点（可正常双指/滚轮缩放与拖拽平移）'
-              : '选点模式：轻点/单击地图任意位置即可设为地牢坐标（可正常缩放与拖拽平移）'
+              ? t('world.map.pickSpawnBanner')
+              : t('world.map.pickDungeonBanner')
           }}
         </span>
         <button
@@ -1386,7 +1436,7 @@ onUnmounted(() => {
           class="underline text-[11px] font-bold cursor-pointer shrink-0"
           @click="pickMode = 'none'"
         >
-          退出选点
+          {{ t('world.map.exitPick') }}
         </button>
       </div>
 
@@ -1401,7 +1451,7 @@ onUnmounted(() => {
         :rock-layer="p?.rockLayer ?? 0"
         :spawn-x="p?.spawnX ?? Math.floor(mapWidth / 2)"
         :spawn-y="p?.spawnY ?? Math.floor(mapHeight / 3)"
-        :standalone="standalone"
+       
         :scanning="radarScanning"
         :active-query="activeRadarQuery"
         :result="radarResult"
@@ -1441,7 +1491,7 @@ onUnmounted(() => {
           class="absolute inset-0 bg-[#1E2430]/80 backdrop-blur-2xs flex flex-col items-center justify-center gap-2 text-white text-xs"
         >
           <Loader2 class="w-6 h-6 animate-spin text-[#739CBF]" />
-          <span>正在解码并绘制世界地貌...</span>
+          <span>{{ t('world.map.rendering') }}</span>
         </div>
 
         <div
@@ -1449,7 +1499,7 @@ onUnmounted(() => {
           class="absolute inset-0 bg-[#1E2430]/90 flex flex-col items-center justify-center gap-2 text-[#F9D6DB] text-xs p-4 text-center"
         >
           <span>{{ renderError }}</span>
-          <Button variant="secondary" size="xs" @click="generatePreview">重试渲染</Button>
+          <Button variant="secondary" size="xs" @click="generatePreview">{{ t('world.map.retryRender') }}</Button>
         </div>
       </div>
 
@@ -1466,11 +1516,11 @@ onUnmounted(() => {
           </span>
         </div>
         <span v-else class="text-[#8E807C]">
-          拖拽平移 · 滚轮缩放 · 点击或悬停查看坐标
+          {{ t('world.map.statusHint') }}
         </span>
 
         <span v-if="renderMs > 0" class="font-mono text-[#8E807C] shrink-0">
-          缩放 {{ Math.round(view.scale * 100) }}% · 渲染 {{ renderMs }}ms
+          {{ t('world.map.statusZoomRender', { zoom: Math.round(view.scale * 100), ms: renderMs }) }}
         </span>
       </div>
     </div>
@@ -1478,10 +1528,10 @@ onUnmounted(() => {
 
   <AppModal
     :open="showMapExportModal"
-    title="导出视野 (.map)"
+    :title="t('world.mapExport.title')"
     max-width-class="max-w-xl"
     @close="showMapExportModal = false"
   >
-    <WorldMapExportPanel embedded :standalone="standalone" />
+    <WorldMapExportPanel embedded />
   </AppModal>
 </template>

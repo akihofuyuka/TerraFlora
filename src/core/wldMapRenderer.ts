@@ -59,7 +59,7 @@ export interface MapCellLookupResult {
   actuated: boolean;
 }
 
-export const LIQUID_NAMES = ["水", "岩浆", "蜂蜜", "微光"] as const;
+export const LIQUID_COUNT = 4;
 
 const IS_LITTLE_ENDIAN = new Uint8Array(new Uint32Array([0x04030201]).buffer)[0] === 0x01;
 const STRIP_COLS = 64;
@@ -201,24 +201,33 @@ export function buildRowBackgroundColors(
 /**
  * 获取深度所在层名
  */
-export function getDepthLayerLabel(
+export type DepthLayerKey = "space" | "surface" | "underground" | "cavern" | "underworld";
+
+export function getDepthLayerKey(
   y: number,
   height: number,
   surfaceLayer: number,
   rockLayer: number
-): string {
+): DepthLayerKey {
   const surf = surfaceLayer > 0 ? surfaceLayer : Math.round(height * 0.25);
   const rock = rockLayer > 0 ? rockLayer : Math.round(height * 0.35);
   const hellStart = Math.max(rock + 1, height - 200);
-  if (y < Math.round(surf * 0.35)) return "太空";
-  if (y < surf) return "地表";
-  if (y < rock) return "地下";
-  if (y < hellStart) return "洞穴";
-  return "地狱";
+  if (y < Math.round(surf * 0.35)) return "space";
+  if (y < surf) return "surface";
+  if (y < rock) return "underground";
+  if (y < hellStart) return "cavern";
+  return "underworld";
 }
 
+export type MapCellDescription =
+  | { kind: "air"; depthKey: DepthLayerKey }
+  | { kind: "tile"; id: number; name: string | null; depthKey: DepthLayerKey }
+  | { kind: "liquid"; id: number; depthKey: DepthLayerKey }
+  | { kind: "wall"; id: number; depthKey: DepthLayerKey }
+  | { kind: "unknown"; depthKey: DepthLayerKey };
+
 /**
- * 解码单个像素编码（tileGrid 或 lookupMapCellAt 产出）为中文名称与层高描述
+ * 解码单个像素编码（tileGrid 或 lookupMapCellAt 产出）为结构化类型与层高键名
  */
 export function describeMapCell(
   code: number,
@@ -227,31 +236,27 @@ export function describeMapCell(
   surfaceLayer: number,
   rockLayer: number,
   palette: WldMapPalette
-): { name: string; depthLabel: string } {
-  const depthLabel = getDepthLayerLabel(y, height, surfaceLayer, rockLayer);
+): MapCellDescription {
+  const depthKey = getDepthLayerKey(y, height, surfaceLayer, rockLayer);
   if (code === 0) {
-    return { name: "空气", depthLabel };
+    return { kind: "air", depthKey };
   }
   if (code >= 1 && code < 2000) {
-    const tid = code - 1;
+    const id = code - 1;
     return {
-      name: palette.tn[String(tid)] || `物块 #${tid}`,
-      depthLabel,
+      kind: "tile",
+      id,
+      name: palette.tn[String(id)] ?? null,
+      depthKey,
     };
   }
   if (code >= 2000 && code <= 2003) {
-    return {
-      name: LIQUID_NAMES[code - 2000] || "液体",
-      depthLabel,
-    };
+    return { kind: "liquid", id: code - 2000, depthKey };
   }
   if (code >= 3000) {
-    return {
-      name: `背景墙 #${code - 3000}`,
-      depthLabel,
-    };
+    return { kind: "wall", id: code - 3000, depthKey };
   }
-  return { name: "未知", depthLabel };
+  return { kind: "unknown", depthKey };
 }
 
 /**

@@ -60,8 +60,9 @@ import {
 
 export {
   WLD_TARGET_VERSIONS,
-  getWldVersionCompatHints,
+  getWldVersionCompatHintCodes,
   isWldConvertibleVersion,
+  type WldCompatHintCode,
   type WldConvertReport,
   type WldVersionItem,
 } from "./wldConvert";
@@ -308,6 +309,8 @@ export interface WldWorldProperties {
   unknownHeaderTail: Uint8Array;
 }
 
+export type WorldSizeKind = "small" | "medium" | "large" | "custom";
+
 export interface WldHeaderInfo {
   fileName: string;
   fileSize: number;
@@ -324,9 +327,8 @@ export interface WldHeaderInfo {
   worldId: number | null;
   maxTilesX: number | null;
   maxTilesY: number | null;
-  sizeLabel: string | null;
+  sizeKind: WorldSizeKind | null;
   gameMode: number | null;
-  gameModeLabel: string | null;
   isCrimson?: boolean;
   hardMode?: boolean;
   drunkWorld?: boolean;
@@ -339,12 +341,22 @@ export interface WldHeaderInfo {
   zenithWorld?: boolean;
 }
 
+export type WldEditDisabledCode =
+  | "unsupportedVersion"
+  | "invalidSections"
+  | "truncatedHeader"
+  | "invalidOffsets"
+  | "headerVerifyFailed"
+  | "incompatibleHeader"
+  | "invalidFooterOffset"
+  | "footerMismatch";
+
 export interface WldWorldData extends WldHeaderInfo {
   rawFlags: bigint;
   sectionPointers: number[];
   rawTileFrameImportant: Uint8Array;
   canEditProperties: boolean;
-  editDisabledReason: string | null;
+  editDisabledCode: WldEditDisabledCode | null;
   props: WldWorldProperties | null;
   canEditChests: boolean;
   chests: WldChestsSection | null;
@@ -362,118 +374,94 @@ export interface WldWorldData extends WldHeaderInfo {
 }
 
 export const WORLD_TIME_PRESETS = [
-  { id: "dawn", label: "黎明 04:30", dayTime: true, time: 0 },
-  { id: "noon", label: "正午 12:00", dayTime: true, time: 27000 },
-  { id: "dusk", label: "黄昏 19:30", dayTime: false, time: 0 },
-  { id: "midnight", label: "午夜 00:00", dayTime: false, time: 16200 },
+  { id: "dawn", dayTime: true, time: 0 },
+  { id: "noon", dayTime: true, time: 27000 },
+  { id: "dusk", dayTime: false, time: 0 },
+  { id: "midnight", dayTime: false, time: 16200 },
 ] as const;
 
-export const MOON_PHASE_LABELS = [
-  "满月",
-  "亏凸月",
-  "下弦月",
-  "残月",
-  "新月",
-  "蛾眉月",
-  "上弦月",
-  "盈凸月",
-] as const;
-
-export const MOON_STYLE_LABELS = [
-  "经典灰月",
-  "棕红月球",
-  "光环行星",
-  "蓝色大理石",
-  "白冰月球",
-  "绿气行星",
-  "粉色月球",
-  "橙色金星",
-  "三重紫月",
-] as const;
+export const MOON_PHASE_COUNT = 8;
+export const MOON_STYLE_COUNT = 9;
 
 export const ANGLER_QUEST_FISH = [
-  { questId: 0, itemId: 2450, name: "蝙蝠鱼" },
-  { questId: 1, itemId: 2451, name: "大黄蜂金枪鱼" },
-  { questId: 2, itemId: 2452, name: "猫鱼" },
-  { questId: 3, itemId: 2453, name: "云鱼" },
-  { questId: 4, itemId: 2454, name: "诅咒鱼" },
-  { questId: 5, itemId: 2455, name: "土鱼" },
-  { questId: 6, itemId: 2456, name: "雷管鱼" },
-  { questId: 7, itemId: 2457, name: "浮游噬鱼" },
-  { questId: 8, itemId: 2458, name: "坠落星鱼" },
-  { questId: 9, itemId: 2459, name: "克苏鲁鱼" },
-  { questId: 10, itemId: 2460, name: "骷髅王鱼" },
-  { questId: 11, itemId: 2461, name: "鸟妖鱼" },
-  { questId: 12, itemId: 2462, name: "饿鬼鱼" },
-  { questId: 13, itemId: 2463, name: "灵液鱼" },
-  { questId: 14, itemId: 2464, name: "珠宝鱼" },
-  { questId: 15, itemId: 2465, name: "幻象鱼" },
-  { questId: 16, itemId: 2466, name: "突变雪怪鱼" },
-  { questId: 17, itemId: 2467, name: "企鹅鱼" },
-  { questId: 18, itemId: 2468, name: "妖精鱼" },
-  { questId: 19, itemId: 2469, name: "蜘蛛鱼" },
-  { questId: 20, itemId: 2470, name: "苔原鳟鱼" },
-  { questId: 21, itemId: 2471, name: "独角兽鱼" },
-  { questId: 22, itemId: 2472, name: "向导巫毒鱼" },
-  { questId: 23, itemId: 2473, name: "飞龙尾" },
-  { questId: 24, itemId: 2474, name: "僵尸鱼" },
-  { questId: 25, itemId: 2475, name: "毒菌鱼" },
-  { questId: 26, itemId: 2476, name: "天使鱼" },
-  { questId: 27, itemId: 2477, name: "血腥战神" },
-  { questId: 28, itemId: 2478, name: "骷髅鱼" },
-  { questId: 29, itemId: 2479, name: "兔兔鱼" },
-  { questId: 30, itemId: 2480, name: "金枪鱼须船长" },
-  { questId: 31, itemId: 2481, name: "小丑鱼" },
-  { questId: 32, itemId: 2482, name: "恶魔地狱鱼" },
-  { questId: 33, itemId: 2483, name: "跳跳鱼" },
-  { questId: 34, itemId: 2484, name: "猪龙鱼" },
-  { questId: 35, itemId: 2485, name: "染病鞘鱼" },
-  { questId: 36, itemId: 2486, name: "泥鱼" },
-  { questId: 37, itemId: 2487, name: "史莱姆鱼" },
-  { questId: 38, itemId: 2488, name: "热带梭鱼" },
-  { questId: 39, itemId: 4393, name: "甲虫鱼" },
-  { questId: 40, itemId: 4394, name: "蝎子鱼" },
+  { questId: 0, itemId: 2450 },
+  { questId: 1, itemId: 2451 },
+  { questId: 2, itemId: 2452 },
+  { questId: 3, itemId: 2453 },
+  { questId: 4, itemId: 2454 },
+  { questId: 5, itemId: 2455 },
+  { questId: 6, itemId: 2456 },
+  { questId: 7, itemId: 2457 },
+  { questId: 8, itemId: 2458 },
+  { questId: 9, itemId: 2459 },
+  { questId: 10, itemId: 2460 },
+  { questId: 11, itemId: 2461 },
+  { questId: 12, itemId: 2462 },
+  { questId: 13, itemId: 2463 },
+  { questId: 14, itemId: 2464 },
+  { questId: 15, itemId: 2465 },
+  { questId: 16, itemId: 2466 },
+  { questId: 17, itemId: 2467 },
+  { questId: 18, itemId: 2468 },
+  { questId: 19, itemId: 2469 },
+  { questId: 20, itemId: 2470 },
+  { questId: 21, itemId: 2471 },
+  { questId: 22, itemId: 2472 },
+  { questId: 23, itemId: 2473 },
+  { questId: 24, itemId: 2474 },
+  { questId: 25, itemId: 2475 },
+  { questId: 26, itemId: 2476 },
+  { questId: 27, itemId: 2477 },
+  { questId: 28, itemId: 2478 },
+  { questId: 29, itemId: 2479 },
+  { questId: 30, itemId: 2480 },
+  { questId: 31, itemId: 2481 },
+  { questId: 32, itemId: 2482 },
+  { questId: 33, itemId: 2483 },
+  { questId: 34, itemId: 2484 },
+  { questId: 35, itemId: 2485 },
+  { questId: 36, itemId: 2486 },
+  { questId: 37, itemId: 2487 },
+  { questId: 38, itemId: 2488 },
+  { questId: 39, itemId: 4393 },
+  { questId: 40, itemId: 4394 },
 ] as const;
 
 export const INVASION_TYPE_OPTIONS = [
-  { val: 0, label: "无入侵", itemId: 0 },
-  { val: 1, label: "哥布林军队", itemId: 361 },
-  { val: 2, label: "雪人军团", itemId: 602 },
-  { val: 3, label: "海盗入侵", itemId: 1315 },
-  { val: 4, label: "火星暴乱", itemId: 3358 },
+  { val: 0, itemId: 0 },
+  { val: 1, itemId: 361 },
+  { val: 2, itemId: 602 },
+  { val: 3, itemId: 1315 },
+  { val: 4, itemId: 3358 },
 ] as const;
 
 export const PRE_HARDMODE_ORE_TIERS = [
   {
     key: "savedOreTiersCopper" as const,
-    label: "初级矿",
     options: [
-      { tileId: 7, label: "铜矿", itemId: 12 },
-      { tileId: 166, label: "锡矿", itemId: 699 },
+      { tileId: 7, itemId: 12 },
+      { tileId: 166, itemId: 699 },
     ],
   },
   {
     key: "savedOreTiersIron" as const,
-    label: "铁铅矿",
     options: [
-      { tileId: 6, label: "铁矿", itemId: 11 },
-      { tileId: 167, label: "铅矿", itemId: 700 },
+      { tileId: 6, itemId: 11 },
+      { tileId: 167, itemId: 700 },
     ],
   },
   {
     key: "savedOreTiersSilver" as const,
-    label: "银钨矿",
     options: [
-      { tileId: 9, label: "银矿", itemId: 14 },
-      { tileId: 168, label: "钨矿", itemId: 701 },
+      { tileId: 9, itemId: 14 },
+      { tileId: 168, itemId: 701 },
     ],
   },
   {
     key: "savedOreTiersGold" as const,
-    label: "金铂矿",
     options: [
-      { tileId: 8, label: "金矿", itemId: 13 },
-      { tileId: 169, label: "铂金矿", itemId: 702 },
+      { tileId: 8, itemId: 13 },
+      { tileId: 169, itemId: 702 },
     ],
   },
 ] as const;
@@ -481,29 +469,26 @@ export const PRE_HARDMODE_ORE_TIERS = [
 export const HARDMODE_ORE_TIERS = [
   {
     key: "savedOreTiersCobalt" as const,
-    label: "肉后一阶",
     options: [
-      { tileId: -1, label: "未生成", itemId: 0 },
-      { tileId: 107, label: "钴矿", itemId: 364 },
-      { tileId: 221, label: "钯金矿", itemId: 1104 },
+      { tileId: -1, itemId: 0 },
+      { tileId: 107, itemId: 364 },
+      { tileId: 221, itemId: 1104 },
     ],
   },
   {
     key: "savedOreTiersMythril" as const,
-    label: "肉后二阶",
     options: [
-      { tileId: -1, label: "未生成", itemId: 0 },
-      { tileId: 108, label: "秘银矿", itemId: 365 },
-      { tileId: 222, label: "山铜矿", itemId: 1105 },
+      { tileId: -1, itemId: 0 },
+      { tileId: 108, itemId: 365 },
+      { tileId: 222, itemId: 1105 },
     ],
   },
   {
     key: "savedOreTiersAdamantite" as const,
-    label: "肉后三阶",
     options: [
-      { tileId: -1, label: "未生成", itemId: 0 },
-      { tileId: 111, label: "精金矿", itemId: 366 },
-      { tileId: 223, label: "钛金矿", itemId: 1106 },
+      { tileId: -1, itemId: 0 },
+      { tileId: 111, itemId: 366 },
+      { tileId: 223, itemId: 1106 },
     ],
   },
 ] as const;
@@ -645,12 +630,15 @@ export function localInputToDotNetTimestamp(value: string, prevBinary: bigint = 
   return kindBits | (ticks & ((1n << 62n) - 1n));
 }
 
-function getWorldSizeLabel(maxTilesX: number | null, maxTilesY: number | null): string | null {
+export function getWorldSizeKind(
+  maxTilesX: number | null,
+  maxTilesY: number | null
+): WorldSizeKind | null {
   if (!maxTilesX || !maxTilesY || maxTilesX <= 0 || maxTilesY <= 0) return null;
-  if (maxTilesX === 4200 && maxTilesY === 1200) return "小世界";
-  if (maxTilesX === 6400 && maxTilesY === 1800) return "中世界";
-  if (maxTilesX === 8400 && maxTilesY === 2400) return "大世界";
-  return "自定义尺寸";
+  if (maxTilesX === 4200 && maxTilesY === 1200) return "small";
+  if (maxTilesX === 6400 && maxTilesY === 1800) return "medium";
+  if (maxTilesX === 8400 && maxTilesY === 2400) return "large";
+  return "custom";
 }
 
 export function formatFullWorldSeed(props: WldWorldProperties, version: number): string | null {
@@ -678,21 +666,6 @@ export function formatFullWorldSeed(props: WldWorldProperties, version: number):
     return `${sizeCode}.${diffCode}.${evilCode}.${mask}.${props.seed}`;
   }
   return `${sizeCode}.${diffCode}.${evilCode}.${props.seed}`;
-}
-
-export function getGameModeLabel(gameMode: number | null): string | null {
-  switch (gameMode) {
-    case 0:
-      return "经典模式";
-    case 1:
-      return "专家模式";
-    case 2:
-      return "大师模式";
-    case 3:
-      return "旅途模式";
-    default:
-      return null;
-  }
 }
 
 export function formatWorldClock(time: number, dayTime: boolean): string {
@@ -1693,7 +1666,7 @@ export function parseWldHeader(
   fileSize: number
 ): WldHeaderInfo {
   if (bytes.length < 16) {
-    throw new AppError("FILE_FORMAT", "文件过小，不是有效的 .wld 地图存档", {
+    throw new AppError("FILE_FORMAT", "[TF_ERR:CORE_WLD_TOO_SMALL]", {
       context: { fileName, fileSize, headerBytes: bytes.length },
     });
   }
@@ -1725,9 +1698,8 @@ export function parseWldHeader(
   }
 
   if (magicOffset < 0) {
-    throw new AppError("FILE_FORMAT", "未在文件头中检测到 relogic / xindong 签名", {
-      suggestion:
-        "请确认选择的是泰拉瑞亚 1.3+ 正式地图存档 (.wld)，而非加密角色存档 (.plr) 或旧版压缩文件。",
+    throw new AppError("FILE_FORMAT", "[TF_ERR:CORE_WLD_NO_MAGIC_TITLE]", {
+      suggestion: "[TF_ERR:CORE_WLD_NO_MAGIC_SUGGESTION]",
       context: { fileName, fileSize },
     });
   }
@@ -1737,8 +1709,8 @@ export function parseWldHeader(
   const fileType = magicOffset + 7 < bytes.length ? bytes[magicOffset + 7] : 0;
 
   if (fileType === 3) {
-    throw new AppError("FILE_FORMAT", "检测到这可能是角色存档 (.plr)", {
-      suggestion: "请切换到顶栏的「角色存档」工具打开 .plr 文件。",
+    throw new AppError("FILE_FORMAT", "[TF_ERR:CORE_WLD_IS_PLR_TITLE]", {
+      suggestion: "[TF_ERR:CORE_WLD_IS_PLR_SUGGESTION]",
       context: { fileName, fileSize, rawMagic, fileType },
     });
   }
@@ -1837,9 +1809,8 @@ export function parseWldHeader(
     worldId,
     maxTilesX,
     maxTilesY,
-    sizeLabel: getWorldSizeLabel(maxTilesX, maxTilesY),
+    sizeKind: getWorldSizeKind(maxTilesX, maxTilesY),
     gameMode,
-    gameModeLabel: getGameModeLabel(gameMode),
     ...worldFlags,
   };
 }
@@ -1855,13 +1826,13 @@ export async function parseWldFile(file: File | Blob, fileNameOverride?: string)
   let headBytes = new Uint8Array(await file.slice(0, initialEnd).arrayBuffer());
   const baseHeader = parseWldHeader(headBytes, fileName, fileSize);
 
-  const fallbackResult = (reason: string): WldWorldData => ({
+  const fallbackResult = (code: WldEditDisabledCode): WldWorldData => ({
     ...baseHeader,
     rawFlags: 0n,
     sectionPointers: [],
     rawTileFrameImportant: new Uint8Array(0),
     canEditProperties: false,
-    editDisabledReason: reason,
+    editDisabledCode: code,
     props: null,
     canEditChests: false,
     chests: null,
@@ -1879,16 +1850,16 @@ export async function parseWldFile(file: File | Blob, fileNameOverride?: string)
   });
 
   if (baseHeader.magicOffset !== 4 || baseHeader.version < 140 || baseHeader.fileType !== 2) {
-    return fallbackResult("仅支持 1.3.0.1+ 正式版属性编辑，已启用签名互转模式。");
+    return fallbackResult("unsupportedVersion");
   }
 
   if (baseHeader.sectionCount < 2 || baseHeader.sectionCount > 64) {
-    return fallbackResult("区块指针异常，已启用签名互转模式。");
+    return fallbackResult("invalidSections");
   }
 
   const pointerTableEnd = 26 + baseHeader.sectionCount * 4;
   if (headBytes.length < pointerTableEnd) {
-    return fallbackResult("文件头不完整，已启用签名互转模式。");
+    return fallbackResult("truncatedHeader");
   }
 
   const parseState = { stage: "pointers" };
@@ -1913,7 +1884,7 @@ async function parseWldSections(
   baseHeader: WldHeaderInfo,
   headBytes: Uint8Array,
   pointerTableEnd: number,
-  fallbackResult: (reason: string) => WldWorldData,
+  fallbackResult: (code: WldEditDisabledCode) => WldWorldData,
   parseState: { stage: string }
 ): Promise<WldWorldData> {
   const r = new BinaryReader(headBytes);
@@ -1937,7 +1908,7 @@ async function parseWldSections(
     lastPtr < sec1 ||
     lastPtr >= fileSize
   ) {
-    return fallbackResult("区块偏移无效，已启用签名互转模式。");
+    return fallbackResult("invalidOffsets");
   }
 
   // 若 HeaderFlags 区段超过 64KB，按需补全读取到 sec1
@@ -1954,10 +1925,10 @@ async function parseWldSections(
     props = parseHeaderFlagsSection(headerFlagsBytes, baseHeader.version);
     const reserialized = serializeHeaderFlagsSection(props, baseHeader.version);
     if (!bytesEqual(reserialized, headerFlagsBytes)) {
-      return fallbackResult("属性区段校验未通过，已启用签名互转模式。");
+      return fallbackResult("headerVerifyFailed");
     }
   } catch {
-    return fallbackResult("属性区段格式暂不兼容，已启用签名互转模式。");
+    return fallbackResult("incompatibleHeader");
   }
 
   // 按需读取 Section 2 (Chests) + Section 3 (Signs) + Section 4 (NPCs)，跳过庞大的 Section 1 物块区
@@ -2034,7 +2005,7 @@ async function parseWldSections(
       ? sectionPointers[9]
       : lastPtr;
   if (tailStart < sec1 || tailStart >= fileSize) {
-    return fallbackResult("尾部校验区偏移异常，已启用签名互转模式。");
+    return fallbackResult("invalidFooterOffset");
   }
 
   parseState.stage = "tailSections";
@@ -2091,7 +2062,7 @@ async function parseWldSections(
   }
 
   if (!footerVerified) {
-    return fallbackResult("尾部校验未匹配，已启用签名互转模式。");
+    return fallbackResult("footerMismatch");
   }
 
   return {
@@ -2105,13 +2076,12 @@ async function parseWldSections(
     worldId: props.worldId,
     maxTilesX: props.maxTilesX,
     maxTilesY: props.maxTilesY,
-    sizeLabel: getWorldSizeLabel(props.maxTilesX, props.maxTilesY),
+    sizeKind: getWorldSizeKind(props.maxTilesX, props.maxTilesY),
     gameMode: props.gameMode,
-    gameModeLabel: getGameModeLabel(props.gameMode),
     sectionPointers,
     rawTileFrameImportant,
     canEditProperties: true,
-    editDisabledReason: null,
+    editDisabledCode: null,
     props,
     canEditChests,
     chests,
@@ -2226,11 +2196,11 @@ export function buildEditedWldBlob(
   // 导出前回读一致性校验
   try {
     if (newSectionHeaderBytes.length !== newPtrs[0]) {
-      throw new Error("SectionHeader 长度与 sectionPointers[0] 不一致");
+      throw new Error("SectionHeader length mismatch with sectionPointers[0]");
     }
     const verifiedProps = parseHeaderFlagsSection(newHeaderBytes, worldData.version);
     if (verifiedProps.worldName !== safeWorldName || verifiedProps.worldId !== safeWorldId) {
-      throw new Error("HeaderFlags 回读名称或世界 ID 不一致");
+      throw new Error("HeaderFlags round-trip name or worldId mismatch");
     }
     if (newChestsBytes) parseChestsSection(newChestsBytes, worldData.version);
     if (newSignsBytes) parseSignsSection(newSignsBytes);
@@ -2239,16 +2209,16 @@ export function buildEditedWldBlob(
     if (newCpBytes) {
       const verifiedCp = parseCreativePowersSection(newCpBytes);
       if (!verifiedCp.ok) {
-        throw new Error("CreativePowers 回读校验失败");
+        throw new Error("CreativePowers round-trip verification failed");
       }
     }
     const fr = new BinaryReader(newFooterBytes);
     if (!fr.readBoolean() || fr.readString() !== safeWorldName || fr.readInt32() !== safeWorldId) {
-      throw new Error("Footer 回读校验失败");
+      throw new Error("Footer round-trip verification failed");
     }
   } catch (err) {
-    throw new AppError("EXPORT_VERIFY", "导出前地图一致性校验未通过", {
-      suggestion: "为防止生成损坏的地图存档，本次导出已拦截。请检查输入的名称或数值。",
+    throw new AppError("EXPORT_VERIFY", "[TF_ERR:CORE_WLD_VERIFY_TITLE]", {
+      suggestion: "[TF_ERR:CORE_WLD_VERIFY_SUGGESTION]",
       context: {
         fileName: worldData.fileName,
         version: worldData.version,
@@ -2328,8 +2298,8 @@ export async function buildConvertedWldBlob(
     !isWldConvertibleVersion(worldData.version) ||
     !isWldConvertibleVersion(effectiveVersion)
   ) {
-    throw new AppError("FILE_FORMAT", "当前地图版本暂不支持跨版本转换", {
-      suggestion: `目前地图版本转换支持 ${WLD_CONVERT_MIN_GAME_VERSION} (v${WLD_CONVERT_MIN_VERSION}) 至 ${WLD_CONVERT_MAX_GAME_VERSION} (v${WLD_CONVERT_MAX_VERSION}) 之间互转。`,
+    throw new AppError("FILE_FORMAT", "[TF_ERR:CORE_WLD_CONVERT_RANGE_TITLE]", {
+      suggestion: `[TF_ERR:CORE_WLD_CONVERT_RANGE_SUGGESTION|${WLD_CONVERT_MIN_GAME_VERSION}|${WLD_CONVERT_MIN_VERSION}|${WLD_CONVERT_MAX_GAME_VERSION}|${WLD_CONVERT_MAX_VERSION}]`,
       context: {
         sourceVersion: worldData.version,
         targetVersion: effectiveVersion,
@@ -2504,11 +2474,11 @@ export async function buildConvertedWldBlob(
   // 目标版本导出前回读校验
   try {
     if (newSectionHeaderBytes.length !== newPtrs[0]) {
-      throw new Error("SectionHeader 长度与 sectionPointers[0] 不一致");
+      throw new Error("SectionHeader length mismatch with sectionPointers[0]");
     }
     const verifiedProps = parseHeaderFlagsSection(newHeaderBytes, effectiveVersion);
     if (verifiedProps.worldName !== safeWorldName || verifiedProps.worldId !== safeWorldId) {
-      throw new Error("HeaderFlags 回读名称或世界 ID 不一致");
+      throw new Error("HeaderFlags round-trip name or worldId mismatch");
     }
     if (newChestsBytes) parseChestsSection(newChestsBytes, effectiveVersion);
     if (newSignsBytes) parseSignsSection(newSignsBytes);
@@ -2518,16 +2488,16 @@ export async function buildConvertedWldBlob(
     if (newCpBytes) {
       const verifiedCp = parseCreativePowersSection(newCpBytes);
       if (!verifiedCp.ok) {
-        throw new Error("CreativePowers 回读校验失败");
+        throw new Error("CreativePowers round-trip verification failed");
       }
     }
     const fr = new BinaryReader(newFooterBytes);
     if (!fr.readBoolean() || fr.readString() !== safeWorldName || fr.readInt32() !== safeWorldId) {
-      throw new Error("Footer 回读校验失败");
+      throw new Error("Footer round-trip verification failed");
     }
   } catch (err) {
-    throw new AppError("EXPORT_VERIFY", "跨版本导出前地图一致性校验未通过", {
-      suggestion: "为防止生成损坏的地图存档，本次导出已拦截。",
+    throw new AppError("EXPORT_VERIFY", "[TF_ERR:CORE_WLD_CONVERT_VERIFY_TITLE]", {
+      suggestion: "[TF_ERR:CORE_WLD_CONVERT_VERIFY_SUGGESTION]",
       context: {
         fileName: worldData.fileName,
         sourceVersion: worldData.version,

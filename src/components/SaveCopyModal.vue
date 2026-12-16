@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   Check,
   Copy,
@@ -27,6 +28,7 @@ import {
   parseWldHeader,
 } from '@/core/wld';
 import {
+  formatSaveSourceLabel,
   getStorageAdapter,
   listPlayerMapFiles,
   listSavesIn,
@@ -60,6 +62,7 @@ const emit = defineEmits<{
   (e: 'copied'): void;
 }>();
 
+const { t } = useI18n();
 const selectedSourceId = ref('');
 const targetFileName = ref('');
 const editingName = ref(false);
@@ -101,8 +104,9 @@ function ensureSaveExt(rawName: string, kind: SaveKind): string {
 function formatSourceCaption(src: SaveSource): string {
   if (src.id.startsWith('cn:')) {
     const accountId = src.id.slice(3);
-    if (!src.label.includes(accountId) && accountId !== 'saf') {
-      return `账号 ${accountId}`;
+    const label = formatSaveSourceLabel(src, targetSources.value);
+    if (!label.includes(accountId) && accountId !== 'saf') {
+      return t('common.edition.accountCaption', { accountId });
     }
     return '';
   }
@@ -134,7 +138,7 @@ const targetSources = computed<SaveSource[]>(() => {
   if (origin && !list.some((s) => normalizeDir(s.path) === normalizeDir(origin))) {
     list.unshift({
       id: '__current__',
-      label: '当前目录',
+      label: t('common.copyModal.currentDir'),
       path: origin,
       edition: props.sourceEdition === 'xindong' ? 'xindong' : 'relogic',
       isCustom: true,
@@ -201,20 +205,20 @@ const conversionInfo = computed<{
     return {
       needed: true,
       targetEdition,
-      note: `自动转换为国服格式并调整至当前版本 (${label})`,
+      note: t('common.copyModal.convertXdVersion', { version: label }),
     };
   }
   if (targetEdition === 'xindong') {
     return {
       needed: true,
       targetEdition,
-      note: '自动转换发行版签名（国际服 → 国服）',
+      note: t('common.copyModal.convertToXd'),
     };
   }
   return {
     needed: true,
     targetEdition,
-    note: '自动转换发行版签名（国服 → 国际服）',
+    note: t('common.copyModal.convertToGlobal'),
   };
 });
 
@@ -225,13 +229,13 @@ function suggestDefaultFileName(dest: SaveSource | null, existing: Set<string>):
   }
   const { base, ext } = splitName(props.entry.name);
   for (let n = 1; n <= 999; n++) {
-    const suffix = n === 1 ? ' - 副本' : ` - 副本 (${n})`;
+    const suffix = n === 1 ? t('common.copyModal.copySuffix') : t('common.copyModal.copySuffixNum', { n });
     const candidate = `${base}${suffix}${ext}`;
     if (!existing.has(candidate.toLowerCase())) {
       return candidate;
     }
   }
-  return `${base} - 副本${ext}`;
+  return `${base}${t('common.copyModal.copySuffix')}${ext}`;
 }
 
 async function refreshTargetDirState(dest: SaveSource | null) {
@@ -325,7 +329,7 @@ async function onConfirmCopy() {
   const dest = selectedSource.value;
   if (!entry || !dest || copying.value) return;
   if (!canCopyToDir.value) {
-    actionError.value = '当前运行环境不支持跨目录复制存档';
+    actionError.value = t('common.copyModal.unsupportedEnv');
     return;
   }
 
@@ -362,9 +366,7 @@ async function onConfirmCopy() {
             });
             const parsed = await parseWldFile(file);
             if (!parsed.canEditProperties || !isWldConvertibleVersion(parsed.version)) {
-              throw new Error(
-                '该地图处于兼容模式，无法自动转换版本；如需保留原格式复制，请取消勾选自动转换'
-              );
+              throw new Error(t('common.copyModal.compatModeConvertError'));
             }
             const { blob } = await buildConvertedWldBlob(
               file,
@@ -452,18 +454,22 @@ async function onConfirmCopy() {
     emit('close');
 
     const mapParts: string[] = [];
-    if (copiedMaps > 0) mapParts.push(`附带 ${copiedMaps} 个小地图`);
-    if (skippedMaps > 0) mapParts.push(`跳过 ${skippedMaps} 个同名小地图`);
-    if (failedMaps > 0) mapParts.push(`${failedMaps} 个小地图复制失败`);
-    const mapNote = mapParts.length > 0 ? `（${mapParts.join('，')}）` : '';
-    const backupNote = res.backupPath ? '（旧档已备份）' : '';
+    if (copiedMaps > 0) mapParts.push(t('common.copyModal.copiedMapsNote', { count: copiedMaps }));
+    if (skippedMaps > 0) mapParts.push(t('common.copyModal.skippedMapsNote', { count: skippedMaps }));
+    if (failedMaps > 0) mapParts.push(t('common.copyModal.failedMapsNote', { count: failedMaps }));
+    const mapNote = mapParts.length > 0 ? ` (${mapParts.join(', ')})` : '';
+    const backupNote = res.backupPath ? t('common.incoming.oldBackupNote') : '';
     showToast(
-      `已复制 ${res.name} 到「${dest.label}」${mapNote}${backupNote}`,
-      failedMaps > 0 ? 4500 : 3600,
-      failedMaps > 0 ? 'error' : 'info'
+      t('common.copyModal.copiedToast', {
+        name: res.name,
+        target: formatSaveSourceLabel(dest, targetSources.value),
+        mapNote,
+        backupNote,
+      }),
+      failedMaps > 0 ? 4500 : 3600
     );
   } catch (err: unknown) {
-    actionError.value = err instanceof Error && err.message ? err.message : '复制失败，请确认目标目录权限';
+    actionError.value = err instanceof Error && err.message ? err.message : t('common.copyModal.copyFailed');
   } finally {
     copying.value = false;
   }
@@ -474,7 +480,7 @@ async function onConfirmCopy() {
   <AppModal
     :open="open"
     variant="dialog"
-    :title="kind === 'world' ? '复制地图存档到…' : '复制角色存档到…'"
+    :title="kind === 'world' ? t('common.copyModal.titleWorld') : t('common.copyModal.titlePlayer')"
     max-width-class="max-w-md"
     body-class="p-4 flex flex-col gap-3.5 text-xs overflow-y-auto"
     z-index-class="z-[130]"
@@ -494,7 +500,7 @@ async function onConfirmCopy() {
             @click="editingName = !editingName"
           >
             <Pencil class="w-3 h-3" />
-            <span>{{ editingName ? '收起' : '改名' }}</span>
+            <span>{{ editingName ? t('common.actions.collapse') : t('common.actions.rename') }}</span>
           </button>
         </div>
 
@@ -509,13 +515,13 @@ async function onConfirmCopy() {
 
       <!-- 目标目录选择 -->
       <div class="flex flex-col gap-1.5">
-        <span class="font-semibold text-[#4A3F3D]">选择目标目录</span>
+        <span class="font-semibold text-[#4A3F3D]">{{ t('common.copyModal.selectTargetDir') }}</span>
 
         <div
           v-if="targetSources.length === 0"
           class="rounded-xl border border-[#EADFD9] bg-[#FAF4F0] px-3 py-2.5 text-[11px] text-[#7C6D69]"
         >
-          未找到可用的存档目录，请先在列表页添加或授权目录。
+          {{ t('common.copyModal.noTargetDir') }}
         </div>
 
         <div v-else class="flex flex-col gap-1.5 max-h-52 overflow-y-auto pr-0.5">
@@ -540,12 +546,12 @@ async function onConfirmCopy() {
               />
               <div class="min-w-0 flex flex-col">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="font-semibold truncate text-[#4A3F3D]">{{ src.label }}</span>
+                  <span class="font-semibold truncate text-[#4A3F3D]">{{ formatSaveSourceLabel(src, targetSources) }}</span>
                   <span
                     v-if="isOriginSource(src)"
                     class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-[#EFE7E2] text-[#6E5D59]"
                   >
-                    当前目录
+                    {{ t('common.copyModal.currentDir') }}
                   </span>
                 </div>
                 <span v-if="formatSourceCaption(src)" class="text-[10px] text-[#8E807C] truncate">
@@ -567,7 +573,7 @@ async function onConfirmCopy() {
         class="rounded-xl border border-[#EADFD9] bg-[#FAF4F0] px-3 py-2 flex items-center justify-between gap-2 flex-wrap"
       >
         <span class="text-[11px] text-[#B97B23] font-medium">
-          {{ isSelfOverwrite ? '与原存档同名，将自动编号保存副本' : '目标目录已有同名文件' }}
+          {{ isSelfOverwrite ? t('common.copyModal.selfOverwriteHint') : t('common.copyModal.conflictHint') }}
         </span>
         <div
           v-if="!isSelfOverwrite"
@@ -583,7 +589,7 @@ async function onConfirmCopy() {
             ]"
             @click="conflictMode = 'auto-rename'"
           >
-            自动编号
+            {{ t('common.incoming.autoRename') }}
           </button>
           <button
             type="button"
@@ -595,7 +601,7 @@ async function onConfirmCopy() {
             ]"
             @click="conflictMode = 'overwrite'"
           >
-            覆盖并备份
+            {{ t('common.incoming.overwriteWithBackup') }}
           </button>
         </div>
       </div>
@@ -624,7 +630,7 @@ async function onConfirmCopy() {
           class="accent-[#4C789E] cursor-pointer"
         />
         <MapIcon class="w-3.5 h-3.5 text-[#739CBF] shrink-0" />
-        <span>同时复制小地图视野（{{ mapFiles.length }} 个 .map 文件）</span>
+        <span>{{ t('common.copyModal.includeMapFolder', { count: mapFiles.length }) }}</span>
       </label>
 
       <!-- 错误提示 -->
@@ -645,7 +651,7 @@ async function onConfirmCopy() {
           class="text-xs text-[#7C6D69]"
           @click="onClose"
         >
-          取消
+          {{ t('common.actions.cancel') }}
         </Button>
         <Button
           size="sm"
@@ -655,7 +661,7 @@ async function onConfirmCopy() {
         >
           <Loader2 v-if="copying" class="w-3.5 h-3.5 animate-spin mr-1" />
           <Copy v-else class="w-3.5 h-3.5 mr-1" />
-          {{ copying ? '复制中...' : '确认复制' }}
+          {{ copying ? t('common.copyModal.copying') : t('common.copyModal.confirmCopy') }}
         </Button>
       </div>
     </template>

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { getActiveLocale } from '@/i18n';
 import { FolderOpen, FolderSearch, Loader2, Plus, Search, ShieldCheck, X } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,8 +51,16 @@ import {
   showInFolder,
 } from '@/platform/saveOps';
 
+const { t } = useI18n();
+
 type SortMode = 'favorite' | 'recent' | 'name';
 type TaggedPlayerSummary = PlayerLibrarySummary & { sourceId?: string; sourceLabel?: string };
+
+const sortOptions = computed(() => [
+  { id: 'favorite' as const, label: t('player.select.sortFavorite') },
+  { id: 'recent' as const, label: t('player.select.sortRecent') },
+  { id: 'name' as const, label: t('player.select.sortName') },
+]);
 
 const cachedScreen = getPlayerScreenSnapshot();
 const summaries = ref<TaggedPlayerSummary[]>(cachedScreen?.summaries ?? []);
@@ -146,18 +156,19 @@ const visible = computed(() => {
     );
   });
   const fav = favorites.value;
+  const sortLocale = getActiveLocale();
   if (sortMode.value === 'favorite') {
     list = list.slice().sort((a, b) => {
       const fa = a.item.primary && fav.has(a.item.primary.path) ? 1 : 0;
       const fb = b.item.primary && fav.has(b.item.primary.path) ? 1 : 0;
       if (fa !== fb) return fb - fa;
       if (a.item.isOrphan !== b.item.isOrphan) return a.item.isOrphan ? 1 : -1;
-      return b.modifiedMs - a.modifiedMs || displayOf(a).localeCompare(displayOf(b), 'zh');
+      return b.modifiedMs - a.modifiedMs || displayOf(a).localeCompare(displayOf(b), sortLocale);
     });
   } else if (sortMode.value === 'recent') {
     list = list.slice().sort((a, b) => b.modifiedMs - a.modifiedMs);
   } else {
-    list = list.slice().sort((a, b) => displayOf(a).localeCompare(displayOf(b), 'zh'));
+    list = list.slice().sort((a, b) => displayOf(a).localeCompare(displayOf(b), sortLocale));
   }
   return list;
 });
@@ -223,7 +234,7 @@ async function load(options: { silent?: boolean; force?: boolean } = {}) {
     favorites.value = readFavorites('player');
   } catch (err: any) {
     if (!silent) {
-      error.value = err?.message || '读取存档目录失败';
+      error.value = err?.message || t('player.select.loadDirFailed');
       summaries.value = [];
     }
   } finally {
@@ -237,16 +248,16 @@ async function authorizeViaShizuku() {
   try {
     const granted = await authorizeAndroidShizuku();
     if (!granted) {
-      showToast('未获得 Shizuku 授权');
+      showToast(t('player.select.shizukuDenied'));
       return;
     }
     lastSignature = '';
     await load({ force: true });
     if (sources.value.length === 0) {
-      showToast('未检测到主流服存档，可点击“添加目录”手动添加');
+      showToast(t('player.select.shizukuNoSaves'));
     }
   } catch (err: any) {
-    showToast(err?.message || 'Shizuku 授权失败');
+    showToast(err?.message || t('player.select.shizukuFailed'));
   } finally {
     isPickingNative = false;
   }
@@ -266,7 +277,7 @@ async function authorizeBuiltInSaf(editionKey: 'global' | 'cn') {
     lastSignature = '';
     await load({ force: true });
   } catch (err: any) {
-    showToast(`授权失败：${err?.message || '未知错误'}`);
+    showToast(t('player.select.authFailed', { error: err?.message || t('player.common.unknownError') }));
   } finally {
     isPickingNative = false;
   }
@@ -288,7 +299,7 @@ async function addCustomFolder() {
     if (!path) return;
     await selectCustomFolderPath(path);
   } catch (err: any) {
-    showToast(`添加目录失败：${err?.message || '未知错误'}`);
+    showToast(t('player.select.addFolderFailed', { error: err?.message || t('player.common.unknownError') }));
   } finally {
     isPickingNative = false;
   }
@@ -316,7 +327,7 @@ async function openPlayer(s: PlayerLibrarySummary) {
     if (!latest) return;
     await openBackupCopy(latest);
   } catch (err: any) {
-    showToast(`载入失败：${err?.message || '未知错误'}`);
+    showToast(t('player.select.loadFailed', { error: err?.message || t('player.common.unknownError') }));
   }
 }
 
@@ -324,9 +335,9 @@ async function openBackupCopy(backup: SaveBackupEntry) {
   try {
     const file = await readPathAsFile(backup.path, backup.name, backup.modifiedMs);
     await loadPlrFile(file, { sourcePath: null });
-    showToast('已打开备份副本（保存时将提示选择位置，不会覆盖原备份）', 3200);
+    showToast(t('player.select.openedBackupCopy'), 3200);
   } catch (err: any) {
-    showToast(`读取备份失败：${err?.message || '未知错误'}`);
+    showToast(t('player.select.readBackupFailed', { error: err?.message || t('player.common.unknownError') }));
   }
 }
 
@@ -345,7 +356,7 @@ async function triggerFile() {
         await loadPlrFile(picked.file, { sourcePath: picked.sourcePath });
       }
     } catch (err: any) {
-      showToast(`打开文件失败：${err?.message || '未知错误'}`);
+      showToast(t('player.nav.openFailed', { error: err?.message || t('player.common.unknownError') }));
     } finally {
       isPickingNative = false;
     }
@@ -373,7 +384,7 @@ function openMapFolder() {
     : undefined;
   const parentDir = matchedSrc?.path || parentDirFromSavePath(target.previewPath);
   if (!parentDir) {
-    showToast('无法定位该角色的小地图目录', 2800, 'error');
+    showToast(t('player.select.mapDirNotFound'), 2800, 'error');
     return;
   }
   mapModal.value = {
@@ -409,7 +420,7 @@ async function confirmRename() {
     renameFavorite(target.item.primary.path, newPath, 'player');
     await load({ force: true });
   } catch (err: any) {
-    showToast(`重命名失败：${err?.message || '未知错误'}`);
+    showToast(t('player.select.renameFailed', { error: err?.message || t('player.common.unknownError') }));
   }
 }
 
@@ -427,12 +438,12 @@ async function onShare() {
   const fileName = target.item.primary?.name ?? target.previewName;
   if (!path) return;
   try {
-    const shared = await shareSaveFile(path, fileName, `分享角色存档 ${displayOf(target)}`);
+    const shared = await shareSaveFile(path, fileName, t('player.select.shareTitle', { name: displayOf(target) }));
     if (!shared) {
-      showToast('当前环境不支持系统分享');
+      showToast(t('player.select.shareUnsupported'));
     }
   } catch (err: any) {
-    showToast(`分享失败：${err?.message || '未知错误'}`);
+    showToast(t('player.select.shareFailed', { error: err?.message || t('player.common.unknownError') }));
   }
 }
 
@@ -441,10 +452,10 @@ async function onBackup() {
   if (!target?.item.primary) return;
   try {
     await backupSave(target.item.primary);
-    showToast('已创建快照备份 (.terraflora.plr.bak)');
+    showToast(t('player.select.backupCreated'));
     await load({ force: true });
   } catch (err: any) {
-    showToast(`备份失败：${err?.message || '未知错误'}`);
+    showToast(t('player.select.backupFailed', { error: err?.message || t('player.common.unknownError') }));
   }
 }
 
@@ -453,10 +464,14 @@ async function onQuickRestore(target: PlayerLibrarySummary | null) {
   if (!latest) return;
   try {
     const res = await restoreBackup(latest);
-    showToast(`已恢复为主存档：${target?.item.ownerBase ?? latest.ownerBase}${res.backupPath ? '（已备份原文件）' : ''}`, 3000);
+    const name = target?.item.ownerBase ?? latest.ownerBase;
+    showToast(
+      res.backupPath ? t('player.select.restoredWithBackup', { name }) : t('player.select.restored', { name }),
+      3000
+    );
     await load({ force: true });
   } catch (err: any) {
-    showToast(`恢复失败：${err?.message || '未知错误'}`);
+    showToast(t('player.select.restoreFailed', { error: err?.message || t('player.common.unknownError') }));
   }
 }
 
@@ -466,7 +481,7 @@ async function onReveal() {
   try {
     await showInFolder(target.previewPath);
   } catch (err: any) {
-    showToast(`打开位置失败：${err?.message || '未知错误'}`);
+    showToast(t('player.select.revealFailed', { error: err?.message || t('player.common.unknownError') }));
   }
 }
 
@@ -490,7 +505,7 @@ async function confirmDelete() {
     }
     await load({ force: true });
   } catch (err: any) {
-    showToast(`删除失败：${err?.message || '未知错误'}`);
+    showToast(t('player.select.deleteFailed', { error: err?.message || t('player.common.unknownError') }));
   }
 }
 
@@ -530,7 +545,7 @@ onUnmounted(() => {
         :source-counts="sourceCounts"
         :loading="loading"
         :refreshing="refreshing"
-        refresh-title="刷新角色列表"
+        :refresh-title="t('player.select.refreshTitle')"
         @select="activeSourceId = $event"
         @add="addCustomFolder"
         @remove="removeCustomFolder"
@@ -544,14 +559,14 @@ onUnmounted(() => {
           <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#B0A6A2] pointer-events-none" />
           <Input
             v-model="search"
-            placeholder="搜索角色名或文件名"
+            :placeholder="t('player.select.searchPlaceholder')"
             class="h-8 pl-8 pr-7 text-xs bg-[#FFF7F2]/70 border-[#EADFD9] text-[#4A3F3D] focus-visible:ring-[#739CBF]"
           />
           <button
             v-if="search"
             type="button"
             class="absolute right-2 top-1/2 -translate-y-1/2 text-[#B0A6A2] hover:text-[#4A3F3D] cursor-pointer"
-            title="清空搜索"
+            :title="t('player.select.clearSearch')"
             @click="search = ''"
           >
             <X class="w-3.5 h-3.5" />
@@ -560,11 +575,7 @@ onUnmounted(() => {
 
         <div class="inline-flex items-center bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5 text-xs mr-auto">
           <button
-            v-for="opt in [
-              { id: 'favorite', label: '收藏优先' },
-              { id: 'recent', label: '最近修改' },
-              { id: 'name', label: '名称' },
-            ] as const"
+            v-for="opt in sortOptions"
             :key="opt.id"
             type="button"
             :class="[
@@ -585,14 +596,14 @@ onUnmounted(() => {
           @click="onCreateNewPlayer"
         >
           <Plus class="w-3.5 h-3.5" />
-          <span>新建角色</span>
+          <span>{{ t('player.select.newPlayer') }}</span>
         </Button>
       </div>
     </div>
 
     <div v-if="loading" class="py-16 flex items-center justify-center gap-2 text-xs text-[#8E807C]">
       <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
-      <span>正在读取角色...</span>
+      <span>{{ t('player.select.loading') }}</span>
     </div>
 
     <div v-else-if="error" class="py-16 text-center text-xs text-[#B84A5A]">{{ error }}</div>
@@ -605,15 +616,15 @@ onUnmounted(() => {
         <ShieldCheck class="w-5 h-5" />
       </div>
       <div class="space-y-1 max-w-md">
-        <div class="text-sm font-semibold text-[#4A3F3D]">授权角色存档目录</div>
+        <div class="text-sm font-semibold text-[#4A3F3D]">{{ t('player.select.authTitle') }}</div>
         <p class="text-xs text-[#8E807C] leading-relaxed">
-          使用 Shizuku 自动读取国际服与国服角色，也可手动授权目录或打开单文件。
+          {{ t('player.select.authDesc') }}
         </p>
       </div>
       <div class="flex flex-col items-center gap-2 pt-1 w-full max-w-xs">
         <Button size="sm" class="w-full bg-[#739CBF] hover:bg-[#5f87a8] text-white gap-1.5" @click="authorizeViaShizuku">
           <ShieldCheck class="w-4 h-4" />
-          <span>Shizuku 授权</span>
+          <span>{{ t('player.select.authShizuku') }}</span>
         </Button>
         <div class="grid grid-cols-2 gap-2 w-full">
           <Button
@@ -622,7 +633,7 @@ onUnmounted(() => {
             class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
             @click="authorizeBuiltInSaf('global')"
           >
-            授权国际服
+            {{ t('player.select.authGlobal') }}
           </Button>
           <Button
             variant="outline"
@@ -630,7 +641,7 @@ onUnmounted(() => {
             class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
             @click="authorizeBuiltInSaf('cn')"
           >
-            授权国服
+            {{ t('player.select.authCn') }}
           </Button>
         </div>
         <div class="grid grid-cols-2 gap-2 w-full">
@@ -641,7 +652,7 @@ onUnmounted(() => {
             @click="addCustomFolder"
           >
             <FolderSearch class="w-3.5 h-3.5" />
-            <span>添加目录</span>
+            <span>{{ t('player.select.addFolder') }}</span>
           </Button>
           <Button
             variant="outline"
@@ -650,7 +661,7 @@ onUnmounted(() => {
             @click="triggerFile"
           >
             <FolderOpen class="w-3.5 h-3.5" />
-            <span>打开单文件</span>
+            <span>{{ t('player.select.openFile') }}</span>
           </Button>
         </div>
       </div>
@@ -659,12 +670,12 @@ onUnmounted(() => {
         class="text-xs text-[#739CBF] hover:text-[#5f87a8] hover:underline cursor-pointer pt-0.5"
         @click="onCreateNewPlayer"
       >
-        或从零新建角色
+        {{ t('player.select.orCreateNew') }}
       </button>
     </div>
 
     <div v-else-if="visible.length === 0" class="py-16 text-center text-xs text-[#8E807C]">
-      {{ search ? '没有匹配的角色' : '该目录下没有角色存档或备份' }}
+      {{ search ? t('player.select.emptySearch') : t('player.select.emptyFolder') }}
     </div>
 
     <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-2 sm:gap-2.5 pb-4">
@@ -737,32 +748,32 @@ onUnmounted(() => {
       @deleted="load({ force: true })"
     />
 
-    <AppModal :open="renameOpen" title="重命名角色存档及 .map 文件夹" max-width-class="max-w-sm" @close="renameOpen = false">
+    <AppModal :open="renameOpen" :title="t('player.select.renameTitle')" max-width-class="max-w-sm" @close="renameOpen = false">
       <div class="p-4 flex flex-col gap-3 text-xs">
         <p class="text-[11px] text-[#8E807C] leading-relaxed">
-          将同步重命名 <code class="font-mono text-[#4A3F3D]">.plr</code> 存档文件与同名小地图文件夹（不会修改游戏内角色名）。
+          {{ t('player.select.renameHintBefore') }}<code class="font-mono text-[#4A3F3D]">.plr</code>{{ t('player.select.renameHintAfter') }}
         </p>
-        <Input v-model="renameValue" placeholder="输入新的存档文件名" class="h-9 md:h-8 bg-white border-[#EADFD9] text-[#4A3F3D]" @keyup.enter="confirmRename" />
+        <Input v-model="renameValue" :placeholder="t('player.select.renamePlaceholder')" class="h-9 md:h-8 bg-white border-[#EADFD9] text-[#4A3F3D]" @keyup.enter="confirmRename" />
         <div class="flex justify-end gap-2">
-          <Button variant="outline" size="xs" class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]" @click="renameOpen = false">取消</Button>
-          <Button size="xs" class="h-8 md:h-7 bg-[#739CBF] hover:bg-[#5f87a8] text-white" @click="confirmRename">确定</Button>
+          <Button variant="outline" size="xs" class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]" @click="renameOpen = false">{{ t('player.common.cancel') }}</Button>
+          <Button size="xs" class="h-8 md:h-7 bg-[#739CBF] hover:bg-[#5f87a8] text-white" @click="confirmRename">{{ t('player.common.confirm') }}</Button>
         </div>
       </div>
     </AppModal>
 
-    <AppModal :open="deleteOpen" :title="deleteTarget?.item.isOrphan ? '删除孤本备份' : '删除角色'" max-width-class="max-w-sm" @close="deleteOpen = false">
+    <AppModal :open="deleteOpen" :title="deleteTarget?.item.isOrphan ? t('player.select.deleteOrphanTitle') : t('player.select.deletePlayerTitle')" max-width-class="max-w-sm" @close="deleteOpen = false">
       <div class="p-4 flex flex-col gap-3 text-xs">
         <p class="text-[#4A3F3D]">
           <template v-if="deleteTarget?.item.isOrphan">
-            确定删除 <b>{{ deleteTarget.item.ownerBase }}</b> 的全部 {{ deleteTarget.item.backups.length }} 份孤本备份吗？此操作不可撤销。
+            {{ t('player.select.deleteOrphanConfirm', { name: deleteTarget.item.ownerBase, count: deleteTarget.item.backups.length }) }}
           </template>
           <template v-else>
-            确定删除 <b>{{ deleteTarget?.previewName }}</b> 吗？此操作不可撤销。
+            {{ t('player.select.deletePlayerConfirm', { name: deleteTarget?.previewName ?? '' }) }}
           </template>
         </p>
         <div class="flex justify-end gap-2">
-          <Button variant="outline" size="xs" class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]" @click="deleteOpen = false">取消</Button>
-          <Button size="xs" class="h-8 md:h-7 bg-[#C0392B] hover:bg-[#a5321f] text-white" @click="confirmDelete">删除</Button>
+          <Button variant="outline" size="xs" class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]" @click="deleteOpen = false">{{ t('player.common.cancel') }}</Button>
+          <Button size="xs" class="h-8 md:h-7 bg-[#C0392B] hover:bg-[#a5321f] text-white" @click="confirmDelete">{{ t('player.common.delete') }}</Button>
         </div>
       </div>
     </AppModal>

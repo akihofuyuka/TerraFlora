@@ -91,7 +91,7 @@ self.onmessage = (e: MessageEvent<WldMapWorkerRequest>) => {
       const sec1 = msg.sec1Bytes ?? (cachedWidth === msg.width && cachedHeight === msg.height ? cachedSec1 : null);
       const tfi = msg.tfiRaw ?? cachedTfi;
       if (!sec1 || !tfi) {
-        throw new Error("Worker 尚未缓存世界物块数据");
+        throw new Error("[TF_ERR:CORE_WORKER_NO_CACHE]");
       }
       if (msg.sec1Bytes && msg.tfiRaw) {
         cachedSec1 = msg.sec1Bytes;
@@ -180,7 +180,7 @@ self.onmessage = (e: MessageEvent<WldMapWorkerRequest>) => {
     (self as unknown as Worker).postMessage({
       type: "error",
       token: msg.token,
-      message: err?.message || "Worker 执行失败",
+      message: err?.message || "[TF_ERR:CORE_WORKER_FAILED]",
     } satisfies WldMapWorkerErrorResponse);
   }
 };

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Crosshair, Eye, EyeOff, Loader2, Radar, Search, X } from 'lucide-vue-next';
 import {
-  getDepthLayerLabel,
-  LIQUID_NAMES,
+  getDepthLayerKey,
+  LIQUID_COUNT,
   type WldMapPalette,
 } from '@/core/wldMapRenderer';
 import {
@@ -26,6 +27,8 @@ export interface ActiveRadarQuery {
   target: RadarTargetSpec;
 }
 
+const { t, locale } = useI18n();
+
 const props = defineProps<{
   palette: WldMapPalette | null;
   tileCounts: Uint32Array | null;
@@ -36,7 +39,6 @@ const props = defineProps<{
   rockLayer: number;
   spawnX: number;
   spawnY: number;
-  standalone?: boolean;
   scanning: boolean;
   activeQuery: ActiveRadarQuery | null;
   result: WldRadarScanResult | null;
@@ -62,27 +64,34 @@ function rgbToCss(rgb: number): string {
   return `#${rgb.toString(16).padStart(6, '0')}`;
 }
 
+const radarPresets = computed(() =>
+  RADAR_PRESETS.map((preset) => ({
+    ...preset,
+    label: t(`world.radar.presets.${preset.id}`),
+  }))
+);
+
 function getPresetCount(preset: RadarPresetDef): number | null {
   const tc = props.tileCounts;
   const lc = props.liquidCounts;
   if (!tc || !lc) return null;
-  const t = preset.target;
-  if (t.kind === 'liquid') {
-    return lc[t.liquidIndex] ?? 0;
+  const spec = preset.target;
+  if (spec.kind === 'liquid') {
+    return lc[spec.liquidIndex] ?? 0;
   }
-  if (t.kind === 'tile') {
+  if (spec.kind === 'tile') {
     // 带 frameMatcher（如附魔剑冢）无法直接从 tileCounts 精确得知，返回 null 让用户点击扫描
-    if (t.frameMatcher) return null;
+    if (spec.frameMatcher) return null;
     let sum = 0;
-    for (const id of t.tileIds) {
+    for (const id of spec.tileIds) {
       if (id < tc.length) sum += tc[id];
     }
     return sum;
   }
-  if (t.kind === 'infection') {
+  if (spec.kind === 'infection') {
     let sum = 0;
     for (const [id, rule] of INFECTED_TILE_RULES.entries()) {
-      if (t.biome === rule.biome || (t.biome === 'allEvil' && (rule.biome === 'corruption' || rule.biome === 'crimson'))) {
+      if (spec.biome === rule.biome || (spec.biome === 'allEvil' && (rule.biome === 'corruption' || rule.biome === 'crimson'))) {
         if (id < tc.length) sum += tc[id];
       }
     }
@@ -114,13 +123,13 @@ const allCandidates = computed<SearchCandidate[]>(() => {
     const cnt = getPresetCount(sp);
     list.push({
       key: `special-${sp.id}`,
-      label: sp.label,
-      subLabel: sp.id === 'swordShrine' ? 'Tile #187 / #706' : '群落集合',
+      label: t(`world.radar.special.${sp.id}`),
+      subLabel: sp.id === 'swordShrine' ? 'Tile #187 / #706' : t('world.radar.biomeGroupSub'),
       count: cnt ?? 1,
       color: sp.color,
       query: {
         id: sp.id,
-        label: sp.label.replace(/（.*）$/, ''),
+        label: t(`world.radar.specialShort.${sp.id}`),
         color: sp.color,
         bucketSize: sp.bucketSize,
         target: sp.target,
@@ -129,18 +138,19 @@ const allCandidates = computed<SearchCandidate[]>(() => {
   }
 
   // 1. 四种液体
-  for (let i = 0; i < LIQUID_NAMES.length; i++) {
+  for (let i = 0; i < LIQUID_COUNT; i++) {
     const count = lc ? (lc[i] ?? 0) : 0;
     const color = i === 3 ? '#E879F9' : rgbToCss(pal.l[i]);
+    const liqName = t(`world.map.liquids.${i}`);
     list.push({
       key: `liq-${i}`,
-      label: `${LIQUID_NAMES[i]}（液体）`,
+      label: t('world.radar.liquidLabel', { name: liqName }),
       subLabel: `liquid #${i}`,
       count,
       color,
       query: {
         id: `custom-liq-${i}`,
-        label: LIQUID_NAMES[i],
+        label: liqName,
         color,
         bucketSize: 24,
         target: { kind: 'liquid', liquidIndex: i as 0 | 1 | 2 | 3 },
@@ -154,7 +164,7 @@ const allCandidates = computed<SearchCandidate[]>(() => {
     const name = pal.tn[String(id)];
     const count = tc && id < tc.length ? tc[id] : 0;
     if (!name && count === 0) continue;
-    const displayName = name || `物块 #${id}`;
+    const displayName = name || t('world.radar.tileFallback', { id });
     const color = rgbToCss(id < pal.t.length ? pal.t[id] : 0) || '#38BDF8';
     list.push({
       key: `tile-${id}`,
@@ -178,15 +188,16 @@ const allCandidates = computed<SearchCandidate[]>(() => {
       const count = wc[wid];
       if (count <= 0) continue;
       const color = rgbToCss(wid < pal.w.length ? pal.w[wid] : 0);
+      const wallLabel = t('world.radar.wallFallback', { id: wid });
       list.push({
         key: `wall-${wid}`,
-        label: `背景墙 #${wid}`,
+        label: wallLabel,
         subLabel: `Wall #${wid}`,
         count,
         color,
         query: {
           id: `custom-wall-${wid}`,
-          label: `背景墙 #${wid}`,
+          label: wallLabel,
           color: '#FBBF24',
           bucketSize: 24,
           target: { kind: 'wall', wallIds: [wid] },
@@ -261,19 +272,21 @@ function handleSearchEnter() {
   }
 }
 
+const compactNumberFormatter = computed(
+  () => new Intl.NumberFormat(locale.value, { notation: 'compact', maximumFractionDigits: 1 })
+);
+
 function formatCompactCount(n: number): string {
-  if (n >= 10000) return `${(n / 10000).toFixed(1)}w`;
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return String(n);
+  return compactNumberFormatter.value.format(n);
 }
 
 function formatDistanceFromSpawn(c: RadarCluster): string {
   const d = Math.round(Math.hypot(c.x - props.spawnX, c.y - props.spawnY));
-  return `${d}格`;
+  return t('world.radar.distanceTiles', { distance: d });
 }
 
 function getClusterDepth(c: RadarCluster): string {
-  return getDepthLayerLabel(c.y, props.worldHeight, props.surfaceLayer, props.rockLayer);
+  return t(`world.map.depth.${getDepthLayerKey(c.y, props.worldHeight, props.surfaceLayer, props.rockLayer)}`);
 }
 
 function handleBlur() {
@@ -290,7 +303,7 @@ function handleBlur() {
     <div class="flex flex-wrap items-center gap-1.5">
       <div class="flex items-center gap-1.5 text-xs font-bold text-[#4A3F3D] shrink-0 mr-0.5">
         <Radar class="w-3.5 h-3.5 text-[#739CBF]" />
-        <span>物块雷达</span>
+        <span>{{ t('world.radar.title') }}</span>
       </div>
 
       <div class="relative flex-1 min-w-[200px]">
@@ -298,7 +311,7 @@ function handleBlur() {
         <input
           v-model="searchText"
           type="text"
-          placeholder="搜索物块 / 液体 / 墙体（如 生命果、叶绿、附魔剑冢）"
+          :placeholder="t('world.radar.searchPlaceholder')"
           class="w-full h-7 pl-8 pr-7 text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] placeholder:text-[#8E807C]/80 outline-none focus:border-[#739CBF]"
           @focus="dropdownOpen = true"
           @blur="handleBlur"
@@ -308,7 +321,7 @@ function handleBlur() {
           v-if="searchText"
           type="button"
           class="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer"
-          title="清空搜索"
+          :title="t('world.radar.clearSearch')"
           @mousedown.prevent="searchText = ''"
         >
           <X class="w-3.5 h-3.5" />
@@ -320,7 +333,7 @@ function handleBlur() {
           class="absolute left-0 right-0 top-[calc(100%+4px)] z-40 rounded-xl bg-white border border-[#EADFD9] shadow-xl overflow-hidden"
         >
           <div class="px-2.5 py-1.5 bg-[#FFF7F2] border-b border-[#EADFD9] flex items-center justify-between gap-2 text-[11px] text-[#8E807C]">
-            <span>选择目标立即扫描（{{ filteredCandidates.length }} 项）</span>
+            <span>{{ t('world.radar.dropdownHint', { count: filteredCandidates.length }) }}</span>
             <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[#4A3F3D]">
               <input
                 v-model="onlyExisting"
@@ -328,12 +341,12 @@ function handleBlur() {
                 class="rounded border-[#EADFD9] accent-[#739CBF]"
                 @mousedown.prevent="onlyExisting = !onlyExisting"
               />
-              <span>仅看本图存在</span>
+              <span>{{ t('world.radar.onlyExisting') }}</span>
             </label>
           </div>
           <div class="max-h-[220px] overflow-y-auto divide-y divide-[#EADFD9]/40">
             <div v-if="filteredCandidates.length === 0" class="px-3 py-4 text-center text-xs text-[#8E807C]">
-              未找到匹配物块，可尝试取消“仅看本图存在”或输入 TileID
+              {{ t('world.radar.emptySearch') }}
             </div>
             <button
               v-for="item in filteredCandidates"
@@ -358,7 +371,7 @@ function handleBlur() {
                     : 'bg-[#F5F0EC] text-[#8E807C]',
                 ]"
               >
-                {{ item.key === 'special-swordShrine' ? '精确扫描' : item.count > 0 ? `${item.count.toLocaleString()} 格` : '0' }}
+                {{ item.key === 'special-swordShrine' ? t('world.radar.exactScan') : item.count > 0 ? t('world.radar.tileCount', { count: item.count.toLocaleString() }) : '0' }}
               </span>
             </button>
           </div>
@@ -367,7 +380,7 @@ function handleBlur() {
 
       <!-- 精简快捷按钮：微光湖 / 世纪之花球茎 -->
       <button
-        v-for="preset in RADAR_PRESETS"
+        v-for="preset in radarPresets"
         :key="preset.id"
         type="button"
         :class="[
@@ -380,7 +393,7 @@ function handleBlur() {
         ]"
         @click="triggerPreset(preset)"
       >
-        <GuideIcon :item-id="preset.itemId" :size="13" :standalone="standalone">
+        <GuideIcon :item-id="preset.itemId" :size="13">
           <span class="w-2 h-2 rounded-full shrink-0" :style="{ backgroundColor: preset.color }"></span>
         </GuideIcon>
         <span>{{ preset.label }}</span>
@@ -400,7 +413,7 @@ function handleBlur() {
         @click="emit('clear')"
       >
         <X class="w-3 h-3 mr-0.5" />
-        清除
+        {{ t('world.radar.clearBtn') }}
       </Button>
     </div>
 
@@ -418,14 +431,13 @@ function handleBlur() {
             :style="{ backgroundColor: activeQuery.color }"
           ></span>
           <span class="font-bold text-[#4A3F3D] truncate">{{ activeQuery.label }}</span>
-          <span v-if="scanning" class="text-[#8E807C]">正在流式扫描全图...</span>
+          <span v-if="scanning" class="text-[#8E807C]">{{ t('world.radar.scanning') }}</span>
           <template v-else-if="result">
             <span class="font-mono text-[#2F658D] font-semibold">
-              命中 {{ result.totalMatches.toLocaleString() }} 格
+              {{ t('world.radar.matchedTiles', { count: result.totalMatches.toLocaleString() }) }}
             </span>
             <span class="text-[#8E807C]">
-              · {{ result.clusters.length }}{{ result.clustersTruncated ? '+' : '' }} 处点位
-              · {{ result.scanMs }}ms
+              {{ t('world.radar.clustersSummary', { count: result.clusters.length, plus: result.clustersTruncated ? '+' : '', ms: result.scanMs }) }}
             </span>
           </template>
         </div>
@@ -443,7 +455,7 @@ function handleBlur() {
           >
             <Eye v-if="showMask" class="w-3 h-3" />
             <EyeOff v-else class="w-3 h-3" />
-            <span>高亮层</span>
+            <span>{{ t('world.radar.highlightLayer') }}</span>
           </button>
           <button
             type="button"
@@ -455,7 +467,7 @@ function handleBlur() {
             ]"
             @click="emit('update:dimTerrain', !dimTerrain)"
           >
-            <span>压暗底图</span>
+            <span>{{ t('world.radar.dimTerrain') }}</span>
           </button>
         </div>
       </div>
@@ -486,7 +498,7 @@ function handleBlur() {
           v-if="result.clusters.length > 60 || result.clustersTruncated"
           class="text-[10px] text-[#8E807C] whitespace-nowrap px-1 shrink-0"
         >
-          仅展示距出生点最近的 {{ Math.min(60, result.clusters.length) }} 处，全景分布请看高亮层
+          {{ t('world.radar.truncatedHint', { count: Math.min(60, result.clusters.length) }) }}
         </span>
       </div>
 
@@ -494,7 +506,7 @@ function handleBlur() {
         v-else-if="!scanning && result && result.totalMatches === 0"
         class="text-[11px] text-[#8E807C] px-1"
       >
-        当前世界未扫描到「{{ activeQuery.label }}」。
+        {{ t('world.radar.noResults', { label: activeQuery.label }) }}
       </div>
     </div>
   </div>

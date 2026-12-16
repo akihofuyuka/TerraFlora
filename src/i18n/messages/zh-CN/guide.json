@@ -1,0 +1,436 @@
+{
+  "copy": {
+    "title": "复制",
+    "copied": "已复制: {text}",
+    "failed": "复制失败，请长按手动选择",
+    "failedShort": "复制失败，请手动选中复制"
+  },
+  "quick": {
+    "tabs": {
+      "pc": "电脑",
+      "extras": "MOD / 材质包",
+      "android": "安卓",
+      "ios": "苹果",
+      "all": "全部"
+    },
+    "faq": "排查",
+    "saveLabel": "存档",
+    "patchLabel": "补丁",
+    "copy": "复制",
+    "pcPaths": {
+      "windows": {
+        "display": "文档 \\ My Games \\ Terraria",
+        "shortcut": "资源管理器进「文档 → My Games → Terraria」，或 Win + R 粘贴下方命令"
+      },
+      "macos": {
+        "shortcut": "访达按 ⌘⇧G，需先显示隐藏文件"
+      },
+      "linux": {
+        "shortcut": "文件管理器按 Ctrl + L，需先显示隐藏文件"
+      }
+    },
+    "entries": {
+      "pcWin": {
+        "title": "Windows · Steam",
+        "savePath": "文档 \\ My Games \\ Terraria",
+        "copyLabel": "复制 Win+R",
+        "tip": "进「文档」或 Win + R 粘贴 shell:Personal"
+      },
+      "pcMac": {
+        "title": "macOS · Steam",
+        "tip": "访达按 ⌘⇧G 前往"
+      },
+      "pcLinux": {
+        "title": "Linux · Steam",
+        "tip": "文件管理器按 Ctrl + L"
+      },
+      "extrasMods": {
+        "title": "tModLoader · MOD",
+        "primaryLabel": "本地",
+        "savePath": "文档 \\ My Games \\ Terraria \\ tModLoader \\ Mods",
+        "secondaryLabel": "工坊",
+        "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "copyLabel": "复制ID",
+        "tip": ".tmod 放本地，Steam 订阅在工坊 1281930"
+      },
+      "extrasResourcepacks": {
+        "title": "材质包 / 资源包",
+        "primaryLabel": "本地",
+        "savePath": "文档 \\ My Games \\ Terraria \\ ResourcePacks",
+        "secondaryLabel": "工坊",
+        "patchPath": "<Steam>\\steamapps\\workshop\\content\\105600",
+        "copyLabel": "复制ID",
+        "tip": "手动 zip/文件夹放本地，订阅在工坊 105600"
+      },
+      "androidXd": {
+        "title": "安卓 · 心动版",
+        "savePath": "Android/data/com.xd.terraria/[数字ID]",
+        "copyLabel": "复制包名",
+        "tip": "云存档需先下载到本地"
+      },
+      "androidGlobal": {
+        "title": "安卓 · 国际版",
+        "copyLabel": "复制包名",
+        "tip": "安卓 11+ 网页版需先复制到 Download"
+      },
+      "iosXd": {
+        "title": "iOS · 心动版",
+        "savePath": "文件 App / 我的 iPhone / 泰拉瑞亚 / [数字ID]",
+        "tip": "勿放 OldSaves；云存档先下载到本地"
+      },
+      "iosGlobal": {
+        "title": "iOS · 国际版",
+        "savePath": "文件 App / 我的 iPhone / Terraria",
+        "tip": "勿放 OldSaves"
+      }
+    },
+    "faqItems": {
+      "xdId": {
+        "title": "找不到一串数字的心动 ID 文件夹？（或国际版没有数字文件夹？）",
+        "body": "• 心动版：必须先打开游戏登录账号，在存档列表把云存档「下载到本地」（或新建本地角色/地图），才会生成数字 ID 文件夹。\n• 国际版：本身没有数字 ID 文件夹，进入游戏目录后直接就是 Players 和 Worlds。"
+      },
+      "notShowing": {
+        "title": "放了存档但进游戏看不到？",
+        "body": "检查三点：① 没有误放进 OldSaves；② .wld 必须放 Worlds，.plr 必须放 Players；③ 确保游戏退回主页面后再重新点进角色/世界列表。若是从国服/国际服跨端导入地图，需先在「地图存档」中互转签名。"
+      },
+      "pcUsbEmpty": {
+        "title": "数据线连上电脑，Android/data 里是空的？",
+        "body": "安卓 11 起系统屏蔽了电脑对 Android/data 的访问，这是正常现象。先把文件复制到手机 Download 文件夹，再用手机上的 MT 管理器移进游戏目录；进不去 data 则在「分步向导」里按指引通过 Shizuku 授权。"
+      },
+      "iosCable": {
+        "title": "iPhone 连电脑后，访达 / iTunes 里没有泰拉瑞亚？",
+        "body": "先解锁手机并在弹窗里点「信任」；macOS 在访达选设备后切到「文件」标签，Windows 安装 iTunes 或「Apple 设备」App 并打开「文件共享」。"
+      },
+      "patchCrash": {
+        "title": "覆盖补丁后打开游戏闪退 / 黑屏？",
+        "body": "通常是补丁版本号与当前游戏版本号不一致（游戏更新后继续沿用了旧补丁）。请核对补丁适配的版本，或重新安装游戏恢复原文件。"
+      },
+      "fileExt": {
+        "title": "如何通过文件后缀区分存档？",
+        "body": "• .wld = 地图存档（放 Worlds）\n• .plr = 角色存档（放 Players）\n• .bak / .bak2 = 自动备份（删掉 .bak 后缀即可当正式存档）\n• global-metadata.dat = 游戏底层补丁（仅安卓可用）"
+      }
+    }
+  },
+  "detected": {
+    "desktopTitle": "本机目录",
+    "androidTitle": "手机目录 (Shizuku)",
+    "androidNeedShizukuTitle": "手机目录",
+    "androidNeedShizukuDesc": "授权 Shizuku 后可自动定位并打开",
+    "authorizeShizuku": "授权 Shizuku",
+    "shizukuGranted": "Shizuku 授权成功，正在刷新...",
+    "shizukuFailed": "Shizuku 授权失败",
+    "refresh": "刷新",
+    "openFolder": "打开",
+    "browseHere": "浏览",
+    "openExternal": "打开方式",
+    "openExternalTitle": "选择文件管理器打开方式",
+    "openedExternalSystem": "已调起系统打开方式（路径已复制）",
+    "openExternalFallback": "未找到可用外部文件管理器，已复制路径",
+    "openFailed": "打开失败: {detail}",
+    "sourceGlobal": "国际服",
+    "sourceXd": "国服",
+    "sourceXdAccount": "国服 {accountId}",
+    "labels": {
+      "saves_root": "存档根目录",
+      "players": "角色 (Players)",
+      "worlds": "地图 (Worlds)",
+      "resource_packs_local": "材质包 · 本地",
+      "resource_packs_steam": "材质包 · Steam 工坊",
+      "mods_local": "tModLoader MOD · 本地",
+      "mods_steam": "tModLoader MOD · Steam 工坊",
+      "game_install": "游戏安装目录",
+      "android_saves": "存档目录",
+      "android_patch": "补丁目录"
+    }
+  },
+  "editions": {
+    "xd": "心动版",
+    "global": "国际版"
+  },
+  "steps": {
+    "start": "平台",
+    "select_os": "系统",
+    "select_goal": "目的",
+    "pc_goal": "目的",
+    "pc_final": "最终步骤",
+    "android_prep": "准备工作",
+    "android_check_perm": "权限检测",
+    "shizuku_guide": "Shizuku 授权",
+    "android_final": "最终步骤",
+    "ios_final": "苹果步骤"
+  },
+  "crumbs": {
+    "pcSteam": "电脑Steam版",
+    "mobileXd": "手机心动版",
+    "mobileGlobal": "手机国际版",
+    "android": "安卓/鸿蒙",
+    "ios": "苹果iOS",
+    "goalSave": "导存档",
+    "goalPatch": "装补丁",
+    "goalEditor": "修改器",
+    "goalMod": "装MOD",
+    "goalResourcepack": "材质包"
+  },
+  "wizard": {
+    "stepWizard": "分步向导",
+    "quickPaths": "路径速查",
+    "faq": "常见排查",
+    "resetToast": "已重置向导",
+    "pcGoalResourcePack": "安装材质包 / 资源包（Resource Packs）",
+    "pcGoalResourcePackDesc": "本地 ResourcePacks 目录与 Steam 创意工坊双路径",
+    "pcGoalModDesc": "tModLoader 订阅与本地 / Steam 创意工坊双路径",
+    "pcFinalResourcePackBadge": "最终步骤 · 电脑材质包路径",
+    "pcFinalResourcePackTitle": "材质包有两个存放路径（游戏本地 + Steam 创意工坊）",
+    "pcDualPathTitle": "两个常见路径说明",
+    "pcDualPathLocal": "1. 游戏自维护本地目录（手动放 zip 或解压文件夹，游戏内「创意工坊 → 使用资源包 / 管理模组」直接读取）",
+    "pcDualPathSteam": "2. Steam 创意工坊目录（在 Steam 创意工坊点击订阅后由 Steam 自动下载维护，按数字 ID 分目录存放）",
+    "actions": {
+      "back": "上一步",
+      "copyGuide": "复制文字教程",
+      "restart": "重选",
+      "shareBarHint": "需要发给好友或群友看？",
+      "faqTitle": "常见排查",
+      "openWorldTool": "前往地图存档 →",
+      "worldMismatchHint": "国服 / 国际服地图不互通？可用「地图存档」转换签名。",
+      "openEditor": "打开角色编辑器"
+    },
+    "start": {
+      "title": "你用的是哪个版本的泰拉瑞亚？",
+      "mobileXdTitle": "手机心动版",
+      "mobileXdDesc": "安卓 / 苹果手机上的国服心动版",
+      "mobileGlobalTitle": "手机国际版",
+      "mobileGlobalDesc": "Google Play / App Store 国际版",
+      "pcTitle": "电脑 Steam 版",
+      "pcDesc": "Windows / macOS / Linux Steam 版"
+    },
+    "os": {
+      "title": "你的手机是什么系统？",
+      "androidTitle": "安卓 / 鸿蒙手机",
+      "androidDesc": "小米、华为/荣耀、OPPO、vivo、三星等",
+      "iosTitle": "苹果（iOS / iPadOS）",
+      "iosDesc": "iPhone 或 iPad"
+    },
+    "goal": {
+      "mobileBadge": "{edition} · 第 3 步",
+      "pcBadge": "电脑 Steam 版 · 第 2 步",
+      "title": "你想进行哪项操作？",
+      "saveTitle": "导入 / 导出人物或地图存档",
+      "mobileSaveDesc": "全物品存档、建筑地图",
+      "pcSaveDesc": "放进或取出存档文件",
+      "editorTitle": "使用存档编辑器修改物品 / 属性",
+      "editorDescAndroid": "用本站修改 .plr 或手机端编辑器",
+      "editorDescIos": "浏览器直接修改人物存档",
+      "pcEditorDesc": "修改人物 (.plr) 或地图 (.wld)",
+      "patchTitle": "安装第一分型等游戏补丁",
+      "patchAndroidOnly": "仅安卓支持",
+      "patchDescAndroid": "替换游戏底层文件",
+      "patchDescIos": "当前系统不支持，点击查看替代方案",
+      "pcModTitle": "安装 MOD（tModLoader）"
+    },
+    "pcFinal": {
+      "winRLabel": "Win + R：",
+      "editorBadge": "最终步骤 · 电脑存档编辑器",
+      "editorTitle": "修改人物与地图存档",
+      "editorPathIntro": "先确保游戏处于{mainMenu}再打开目录（人物在 {players}，地图在 {worlds}）：",
+      "mainMenuText": "主页面",
+      "method1Title": "方法一：本站 TerraFlora / Terrasavr（改人物）",
+      "method1Step1": "1. 切换到「{charEditor}」载入 {players} 目录下的 {plr}。",
+      "charEditorText": "角色存档",
+      "method1Step2": "2. 修改后点 {exportBtn}，覆盖回原目录后在游戏主页面点进列表即可。",
+      "exportBtnText": "导出 .plr",
+      "method2Title": "方法二：桌面版 TEdit（改地图）",
+      "method2Desc": "下载运行 TEdit，打开 Worlds 中的 .wld 编辑地形与箱子后保存。",
+      "backupTitle": "修改前先备份",
+      "backupDesc": "修改前复制一份原 .plr 或 .wld 到其他文件夹留底。",
+      "modBadge": "最终步骤 · 电脑安装 MOD",
+      "modTitle": "用 tModLoader 启动游戏并启用 MOD",
+      "modStep1": "在 Steam 商店搜索并安装免费的 tModLoader（需拥有原版泰拉瑞亚）。",
+      "modStep2": "在创意工坊点 {subscribe} 想要的 MOD，等待下载完成。",
+      "subscribeText": "订阅",
+      "modStep3": "从游戏库启动 {tml}，在 {manageMods} 中启用并点 {reloadMods}。",
+      "manageModsText": "MOD 管理",
+      "reloadModsText": "重新加载",
+      "modTipTitle": "联机与版本提示",
+      "modTipDesc": "联机需双方启用相同 MOD 列表；更新后若闪退先检查 MOD 与游戏版本是否匹配。",
+      "resourcePackDesc": "放进本地目录或 Steam 订阅完成后，在游戏主页面点「创意工坊 → 使用资源包」，将对应材质包点亮并调整上下优先级即可生效。",
+      "saveBadge": "最终步骤 · 电脑导入/导出存档",
+      "saveTitle": "把存档放进对应的角色/地图目录",
+      "savePathIntro": "操作前确保游戏退回{mainMenu}，再打开对应系统目录：",
+      "worldFolderTitle": "地图文件夹",
+      "playerFolderTitle": "人物文件夹",
+      "folderPrefix": "目录：",
+      "worldHint": "放 .wld 地图文件",
+      "playerHint": "放 .plr 人物文件",
+      "tagIn": "导",
+      "tagOut": "出",
+      "importLabel": "导入：",
+      "importDesc": ".wld 放进 Worlds，.plr 放进 Players，在游戏主页面点进列表即可看到。",
+      "exportLabel": "导出：",
+      "exportDesc": "直接从目录内复制 .wld 或 .plr 分享或备份。",
+      "cloudTitle": "Steam 云存档与 .bak 备份",
+      "cloudDesc": "开启 Steam 云存档时替换文件可能被覆盖，可先关闭云存档再替换；带 .bak / .bak2 后缀删掉后缀可作正式存档。",
+      "xdWorldMismatchHint": "手机心动版地图显示不了？可用「地图存档」转换签名。"
+    },
+    "androidPrep": {
+      "badge": "{edition} · 准备工作",
+      "titleEditor": "准备文件管理器与修改方式",
+      "titleSave": "下载存档并装好文件管理器",
+      "titlePatch": "下载补丁并装好文件管理器",
+      "step1": "装一个能进 {dataDir} 的文件管理器。推荐 {mt}（{mtLink}）或 {za}，装好后先打开一次并允许存储权限。",
+      "mtName": "MT 管理器",
+      "mtLinkText": "官网下载",
+      "zaName": "ZArchiver",
+      "step2Editor": "若只改人物（{plr}），可直接使用本站「角色存档」；若改地图或用手机端编辑器 App，请先安装并打开确认可运行。",
+      "step2Patch": "把补丁下载到手机（通常在 Download），在 MT 管理器一侧窗口定位到该文件。",
+      "step2Save": "把要导入的存档下载到手机并在 MT 一侧定位到它；仅导出自己的存档可跳过此步。",
+      "dualPaneTitle": "双窗口口诀",
+      "dualPaneDesc": "MT 管理器左右两个窗口独立浏览：一侧留着下载文件，另一侧进入游戏 {dataDir} 目录。下一步先检测权限。",
+      "permTipTitle": "权限与备份提示",
+      "permTipDesc": "安卓 11+ 默认限制访问 Android/data，下一步先检测权限；修改前建议先复制备份原 .plr / .wld。",
+      "nextBtn": "已准备好，检测 data 权限"
+    },
+    "androidPerm": {
+      "badge": "安卓/鸿蒙 · 权限检测",
+      "title": "检查 Android/data 访问权限",
+      "desc": "在 MT 管理器{otherPane}进入：{android} → {data}",
+      "otherPaneText": "另一侧窗口",
+      "folderNoteTitle": "注意目录名",
+      "folderNoteDesc": "若同时看到 {dotAndroid} 和 {android}，务必点没有小数点的 {plainAndroid}。",
+      "question": "点进 data 后显示哪种情况？",
+      "okTitle": "能看到里面的一堆应用文件夹",
+      "okDesc": "可直接跳过授权进入下一步",
+      "deniedTitle": "提示“没有权限”或显示为空",
+      "deniedDesc": "按 Shizuku 流程解锁权限"
+    },
+    "shizuku": {
+      "badge": "安卓/鸿蒙 · 解锁 data 权限",
+      "title": "用 Shizuku 打开 Android/data",
+      "wirelessDesc": "安卓 11+ 免电脑可通过「无线调试」配对启动 Shizuku：",
+      "guideBtn": "无线调试启动教程 →",
+      "guideUrl": "https://shizuku.rikka.app/zh-hans/guide/setup/#%E9%80%9A%E8%BF%87%E6%97%A0%E7%BA%BF%E8%B0%83%E8%AF%95%E5%90%AF%E5%8A%A8",
+      "downloadBtn": "下载 Shizuku",
+      "downloadUrl": "https://shizuku.rikka.app/zh-hans/download/",
+      "step1": "按官方教程配对启动 Shizuku，主页显示 {status}。",
+      "statusText": "已启动",
+      "step2": "打开「已授权应用」，勾选 {mt}（或 ZArchiver）；若有装存档编辑器 App 也一并打开。",
+      "mtName": "MT 管理器",
+      "step3": "{forceClose}，再进 {android} → {data} 即可看到目录。",
+      "forceCloseText": "彻底划掉文件管理器后台重开",
+      "nextBtn": "已能打开 data，进入下一步"
+    },
+    "androidFinal": {
+      "patchBadge": "最终步骤 · {edition}安装补丁",
+      "patchTitle": "替换游戏底层补丁文件",
+      "patchOpenData": "在 MT 管理器进入 data 的那一侧继续打开：",
+      "patchNoIdHint": "补丁目录不包含数字 ID 文件夹，两版本均在包名下的 files / il2cpp / Metadata。",
+      "patchStep1": "进入 {metadata} 找到原版同名文件（通常是 {dat}），建议先长按复制留一份备份。",
+      "patchStep2": "在另一侧（Download）长按补丁文件选择{copyMove}到 Metadata，弹窗选择{replace}，重启游戏生效。",
+      "copyMoveText": "复制 / 移动",
+      "replaceText": "替换",
+      "crashTitle": "防闪退提示",
+      "crashDesc": "若替换后打开游戏闪退，说明补丁版本与当前游戏版本号不匹配。",
+      "editorBadge": "最终步骤 · {edition}存档编辑器",
+      "editorTitle": "修改人物或地图存档",
+      "gamePathLabel": "游戏存档路径：",
+      "xdSubdirDesc": "再点进 {xdId}，里面就是 {worlds} 和 {players}。",
+      "xdIdLabel": "一串数字的心动ID",
+      "globalSubdirDesc": "进去后直接可见 {worlds} 和 {players}。",
+      "method1Title": "方法一：用本站 TerraFlora 改人物（推荐）",
+      "method1Step1": "1. 用 MT 把要改的 {plr} 复制到 {download}（安卓 11+ 浏览器无法直读 data 目录）。",
+      "method1Step2": "2. 在本站导入编辑后点「导出 {plr}」，再用 MT 覆盖回 {playerDir}，回到游戏主页面点进列表即可。",
+      "method2Title": "方法二：手机端存档编辑器 App",
+      "method2Desc": "打开编辑器 App（若提示 Shizuku 授权点允许），按上方路径打开 .plr 或 .wld 保存后，在游戏主页面点进列表生效。",
+      "saveBadge": "最终步骤 · {edition}导入/导出存档",
+      "saveTitle": "将存档放入对应的角色/地图目录",
+      "openDataHint": "在 MT 管理器进入 data 的那一侧窗口操作：",
+      "step1Pkg": "1. 进入游戏包名：",
+      "step2Xd": "2. 点进 {xdId} 的心动账号 ID 文件夹（有多个则代表登过多个账号）。",
+      "xdIdShort": "一串纯数字",
+      "step2Global": "2. 国际版没有数字 ID 文件夹，进去直接可见 {worlds} 和 {players}。",
+      "worldFolderTitle": "地图文件夹",
+      "playerFolderTitle": "人物文件夹",
+      "folderPrefix": "目录：",
+      "worldHint": "放 .wld 地图文件",
+      "playerHint": "放 .plr 人物文件",
+      "importDesc": "将下载的存档复制/移动到 {worldDir} 或 {playerDir}，回到游戏主页面点进列表即可。",
+      "exportDesc": "长按文件夹内的 .wld 或 .plr 点击「分享」即可发送或备份。",
+      "cloudBackupTitleXd": "心动云存档与 .bak 备份",
+      "cloudBackupTitleGlobal": ".bak 备份恢复",
+      "xdCloudRule": "① 心动云存档须先在游戏内{downloadLocal}才会出现在数字目录；",
+      "downloadLocalText": "下载到本地",
+      "bakRule": "带 {bakExt} 后缀删掉后缀可作正式存档。"
+    },
+    "iosFinal": {
+      "patchBadge": "苹果 iOS 端 · 功能限制说明",
+      "patchTitle": "苹果端不支持安装底层补丁",
+      "patchDesc": "因 iOS 应用沙盒限制，无法访问游戏内部 il2cpp/Metadata 目录，不能安装修改游戏底层代码的补丁（无需下载 MT 管理器）。",
+      "altTitle": "可用替代方案：",
+      "altStep1": "1. {title}：苹果端完全支持直接导入 {wld} 地图和 {plr} 人物。",
+      "altStep1Title": "导入全物品存档",
+      "altStep2": "2. {title}：在 Safari 打开本站可直接向人物背包添加装备材料。",
+      "altStep2Title": "使用网页角色编辑器",
+      "btnSaveGuide": "查看导存档步骤",
+      "btnEditorGuide": "看修改器教程",
+      "editorBadge": "苹果 {edition} · 存档编辑器",
+      "editorTitle": "免越狱修改人物物品与属性",
+      "method1Title": "方法一：本站 TerraFlora / Terrasavr",
+      "recommendedBadge": "推荐 · 免安装",
+      "method1Step1": "1. 用 Safari 打开本站，点击导入并选择 {path} 下的 {plr}。",
+      "method1Step2": "2. 编辑后点导出下载，将新 {plr} 存回原目录覆盖，回到游戏主页面点进列表即可。",
+      "xdPlayersPath": "我的 iPhone / 泰拉瑞亚 / [心动ID] / Players",
+      "globalPlayersPath": "我的 iPhone / Terraria / Players",
+      "method2Title": "方法二：App Store 编辑器",
+      "method2Desc": "App Store 搜索 TR Save Editor 等工具选择游戏文件夹编辑，但功能不如网页版完整。",
+      "backupTitle": "修改前先备份",
+      "backupDesc": "编辑前务必在“文件”App 里长按原 .plr 复制一份留底。",
+      "saveBadge": "苹果 {edition} · 导入与导出存档",
+      "saveTitle": "通过苹果“文件”App 管理存档",
+      "tabImport": "文件 App 导入",
+      "tabExport": "导出分享",
+      "tabCable": "电脑数据线",
+      "importStep1": "1. 下载存档（地图 {wld}，人物 {plr}），点分享选择 {saveFiles}。",
+      "saveFilesText": "存储到“文件”",
+      "importStep2Xd": "2. 进入：{browse} → {onMyIphone} → {appName} → {xdId}。",
+      "importStep2Global": "2. 进入：{browse} → {onMyIphone} → {appName}（国际版无数字 ID 文件夹）。",
+      "browseText": "浏览",
+      "onMyIphoneText": "我的 iPhone",
+      "xdAppNameText": "泰拉瑞亚",
+      "xdIdText": "一串数字的心动ID",
+      "importStep3": "3. 地图放 {worlds}，人物放 {players}，存储后回到游戏主页面点进列表即可。",
+      "exportDesc": "打开“文件”App，进入相同路径下的 {worlds} 或 {players}，长按要导出的 {wld} / {plr} 点击「共享」即可发送或备份。",
+      "cableStep1": "1. 数据线连电脑并在手机上点{trust}。",
+      "trustText": "信任此电脑",
+      "cableStep2": "2. macOS 在访达选中设备切到「文件」；Windows 打开 iTunes /「Apple 设备」→ 文件共享。",
+      "cableStep3": "3. 选 {terraria}{xdSuffix}，把 {wld} 拖进 {worlds}、{plr} 拖进 {players} 替换，回到游戏主页面点进列表即可。",
+      "cableXdSuffix": "，进入数字心动 ID 文件夹",
+      "noticeTitle": "苹果端提醒",
+      "xdCloudRule": "① 心动版云存档须先上游戏{downloadLocal}才会显示；",
+      "downloadLocalText": "下载到本地",
+      "oldSavesRule": "切勿放入 {oldSaves} 文件夹，否则无法读取。"
+    }
+  },
+  "summary": {
+    "copiedToast": "已复制当前路线文字教程，可直接发群或粘贴给 AI 提问",
+    "pcMod": "【电脑 Steam 版 泰拉瑞亚安装 MOD 教程】\n1. Steam 商店搜索并安装免费的 tModLoader。\n2. 创意工坊订阅需要的 MOD，等待下载完成。\n3. MOD 有两个常见存放路径：\n   - 游戏自维护本地目录：文档 / My Games / Terraria / tModLoader / Mods（可手动放 .tmod）\n   - Steam 创意工坊目录：<Steam目录>/steamapps/workshop/content/1281930\n4. 从游戏库启动 tModLoader（不要启动原版），在 MOD 管理里启用并重新加载。",
+    "pcResourcepack": "【电脑版 泰拉瑞亚材质包 / 资源包路径教程】\n1. 游戏自维护本地目录（手动放 zip 或解压文件夹）：\n   Windows：文档 / My Games / Terraria / ResourcePacks\n   macOS：~/Library/Application Support/Terraria/ResourcePacks\n   Linux：~/.local/share/Terraria/ResourcePacks\n2. Steam 创意工坊目录（订阅后自动下载）：\n   <Steam目录>/steamapps/workshop/content/105600\n3. 进游戏点「创意工坊 → 使用资源包」启用即可。",
+    "pcEditor": "【电脑 Steam 版 泰拉瑞亚修改存档教程】\n1. 存档目录：文档 / My Games / Terraria，人物在 Players，地图在 Worlds。\n2. 改人物：用本站 TerraFlora（或 Terrasavr）加载 Players 里的 .plr，改完导出覆盖回原文件。\n3. 改地图：用桌面版 TEdit 打开 .wld 编辑后保存，回到游戏主页面点进列表即可（改前先备份原文件）。",
+    "pcSave": "【电脑 Steam 版 泰拉瑞亚导入/导出存档教程】\n1. 先退回游戏主页面，按系统打开存档目录：Windows 打开「文档 → My Games → Terraria」（Win + R 输入 shell:Personal 可直达真实文档目录）；macOS 按 ⌘⇧G 前往 ~/Library/Application Support/Terraria；Linux 按 Ctrl+L 输入 ~/.local/share/Terraria。\n2. 地图(.wld)放进 Worlds，人物(.plr)放进 Players，在游戏主页面点进列表即可看到。\n3. 导出时直接从这两个文件夹复制文件发给好友；带 .bak 的是自动备份，删掉后缀可当正式存档。若开了 Steam 云存档导致替换失效，可先关闭云存档。",
+    "iosDirXd": "浏览 -> 我的 iPhone -> 泰拉瑞亚 -> 一串数字的心动ID",
+    "iosDirGlobal": "浏览 -> 我的 iPhone -> Terraria",
+    "iosPlayersXd": "我的 iPhone / 泰拉瑞亚 / 一串数字的心动ID / Players",
+    "iosPlayersGlobal": "我的 iPhone / Terraria / Players",
+    "iosPatch": "【苹果(iOS) {edition} 泰拉瑞亚说明】\n苹果系统采用应用沙盒机制，无法访问 il2cpp/Metadata 等安装包内部目录，不支持底层补丁。\n替代方案：① 直接导入全物品地图/人物存档（.wld / .plr）；② 用 Safari 打开本站 TerraFlora 或 Terrasavr 修改角色背包。",
+    "iosEditor": "【苹果(iOS) {edition} 泰拉瑞亚修改存档教程】\n1. 用 Safari 打开本站 TerraFlora 或网页版 Terrasavr（免费免安装）。\n2. 选择加载 .plr 人物文件：{playersPath}。\n3. 改完导出下载，覆盖回 Players，回到游戏主页面点进列表即可（改前先复制备份）。",
+    "iosSave": "【苹果(iOS) {edition} 泰拉瑞亚存档教程】\n1. 把存档下载到手机(.wld 地图 / .plr 人物) -> 分享 -> 存储到“文件”。\n2. 路径：{dirText}（切勿放进 OldSaves）。\n3. 地图放 Worlds，人物放 Players，回到游戏主页面点进列表即可。\n（存档在电脑上：数据线连 iPhone，访达或 iTunes -> 文件共享 -> 选泰拉瑞亚，直接拖进 Worlds / Players）",
+    "androidSubPathXd": "一串数字的心动ID -> Worlds 或 Players",
+    "androidSubPathGlobal": "Worlds 或 Players",
+    "androidIdLayerXd": " -> 一串数字的心动ID",
+    "androidPatch": "【安卓/鸿蒙 {edition} 泰拉瑞亚安装补丁教程】\n1. 装文件管理器：首选 MT 管理器（官网 mt2.cn），ZArchiver 也行；把补丁文件下载到手机。\n2. 打开 MT 进 Android -> data -> {pkg} -> files -> il2cpp -> Metadata；data 打不开说明没权限，按官方文档装好 Shizuku 并授权 MT（shizuku.rikka.app）。\n3. 把补丁复制/移动过去，选择“替换”原文件。",
+    "androidEditor": "【安卓/鸿蒙 {edition} 泰拉瑞亚存档编辑器教程】\n1. 装 MT 管理器（官网 mt2.cn）和存档编辑器（也可用本站 TerraFlora 在浏览器改人物）；安卓 11+ 需装好 Shizuku 并授权（shizuku.rikka.app）。\n2. 存档路径：Android -> data -> {pkg} -> {subPath}。\n3. 改完保存后回到游戏主页面点进列表即可生效（改前先备份原存档）。",
+    "androidSave": "【安卓/鸿蒙 {edition} 泰拉瑞亚存档教程】\n1. 装文件管理器：首选 MT 管理器（官网 mt2.cn）或 ZArchiver；把存档下载到手机。\n2. 打开 MT 进 Android -> data -> {pkg}{idLayer}，里面就是 {worldDir} 和 {playerDir}；data 打不开需先用 Shizuku 授权（shizuku.rikka.app）。\n3. 地图(.wld) 放进 {worldDir}，人物(.plr) 放进 {playerDir}；带 .bak 的删掉后缀可当正式存档，回到游戏主页面点进列表即可。"
+  },
+  "allGuide": {
+    "copiedToast": "已复制完整文字教程，可直接发群或粘贴给 AI 提问",
+    "text": "【泰拉瑞亚全平台存档与补丁图文速查教程】\n\n## 通用规则\n- 目录规范：无论电脑、手机、心动版还是国际版，地图(.wld)一律放进 Worlds，人物(.plr)一律放进 Players。\n- 备份恢复：带 .bak / .bak2 的为自动备份，删掉 .bak 后缀即可当正式存档使用。\n- 刷新生效：导入或覆盖存档前，确保游戏处于主页面（勿停在角色/世界列表里），完成后从主页面点进列表即可刷新，无需划掉后台或退出游戏。\n- 双服互通：国服(xindong)与国际服(relogic)地图签名不通用，可用 TerraFlora「地图存档」互转。\n\n## 电脑 Steam 版\n- Windows：文档 → My Games → Terraria（Win + R 输入 shell:Personal 直达真实文档目录）\n- macOS：~/Library/Application Support/Terraria（访达按 ⌘⇧G 前往）\n- Linux：~/.local/share/Terraria（文件管理器按 Ctrl + L 输入）\n- MOD 路径（tModLoader）：本地 → Terraria/tModLoader/Mods ｜ Steam 工坊 → <Steam目录>/steamapps/workshop/content/1281930\n- 材质包路径：本地 → Terraria/ResourcePacks ｜ Steam 工坊 → <Steam目录>/steamapps/workshop/content/105600\n- 若替换后被还原，先关闭游戏属性里的 Steam 云存档；MOD 需安装并启动 Steam 免费工具 tModLoader。\n\n## 安卓 / 鸿蒙\n- 心动版存档：Android/data/com.xd.terraria/[数字账号ID]（内含 Worlds / Players；须先上游戏把云存档下载到本地才会生成数字文件夹）\n- 国际版存档：Android/data/com.and.games505.TerrariaPaid（无数字 ID 文件夹，进去直接是 Worlds / Players）\n- 底层补丁（global-metadata.dat）：Android/data/<对应包名>/files/il2cpp/Metadata（两版本均不含数字 ID，替换后需重启游戏）\n- 安卓 11+ 无权访问 Android/data：安装 MT 管理器（mt2.cn）并用 Shizuku（shizuku.rikka.app）授权；用浏览器工具编辑存档时先复制到手机 Download 文件夹。\n\n## 苹果 iOS / iPadOS\n- 心动版：文件 App -> 我的 iPhone -> 泰拉瑞亚 -> [数字账号ID] -> Worlds / Players\n- 国际版：文件 App -> 我的 iPhone -> Terraria -> Worlds / Players\n- 切勿放进 OldSaves 文件夹；受系统沙盒限制，iOS 不支持替换底层补丁（可直接导入全物品存档或用网页版修改人物）。\n- 电脑传文件：数据线连电脑后通过访达(macOS)或 iTunes / Apple 设备(Windows) 的「文件共享」拖入。"
+  }
+}

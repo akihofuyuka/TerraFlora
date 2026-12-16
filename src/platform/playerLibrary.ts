@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import { decryptPlr } from '@/core/crypto';
 import { parsePlr, type PlayerData } from '@/core/plr';
 import { readSaveBytesBatch, type SaveLibraryItem, type SaveSource } from './saveStorage';
@@ -127,10 +128,11 @@ export async function loadPlayerLibrarySummaries(
   return out.filter(Boolean);
 }
 
-const DIFFICULTY_LABELS = ['经典', '中核', '硬核', '旅途'];
+const DIFFICULTY_KEYS = ['classic', 'mediumcore', 'hardcore', 'journey'] as const;
 
 export function difficultyLabel(difficulty: number): string {
-  return DIFFICULTY_LABELS[difficulty] ?? '未知';
+  const key = DIFFICULTY_KEYS[difficulty];
+  return t(key ? `player.difficulty.${key}` : 'player.difficulty.unknown');
 }
 
 export function formatPlayTime(ticks: bigint): string {

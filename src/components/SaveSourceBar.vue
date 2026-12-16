@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { FolderOpen, Plus, RefreshCw, X } from 'lucide-vue-next';
+import { formatSaveSourceLabel } from '@/platform/saveStorage';
 import type { SaveSource } from '@/platform/types';
+
+const { t } = useI18n();
 
 defineProps<{
   sources: SaveSource[];
@@ -35,7 +39,7 @@ const emit = defineEmits<{
         ]"
         @click="emit('select', 'all')"
       >
-        <span>全部 ({{ totalCount }})</span>
+        <span>{{ t('common.status.all') }} ({{ totalCount }})</span>
       </button>
 
       <div
@@ -55,12 +59,12 @@ const emit = defineEmits<{
           :class="src.isCustom ? 'pr-1' : ''"
           @click="emit('select', sources.length === 1 ? 'all' : src.id)"
         >
-          {{ src.label }} ({{ sourceCounts.get(src.id) ?? 0 }})
+          {{ formatSaveSourceLabel(src, sources) }} ({{ sourceCounts.get(src.id) ?? 0 }})
         </button>
         <button
           v-if="src.isCustom"
           type="button"
-          title="移除目录"
+          :title="t('common.sourceBar.removeFolder')"
           class="pr-2 pl-0.5 py-1 opacity-75 hover:opacity-100 cursor-pointer"
           @click.stop="emit('remove', src.id)"
         >
@@ -74,14 +78,14 @@ const emit = defineEmits<{
         @click="emit('add')"
       >
         <Plus class="w-3 h-3" />
-        <span>添加目录</span>
+        <span>{{ t('common.sourceBar.addFolder') }}</span>
       </button>
     </div>
 
     <div class="flex items-center gap-1 shrink-0">
       <button
         type="button"
-        title="打开单文件"
+        :title="t('common.sourceBar.openSingleFile')"
         class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
         @click="emit('pick-file')"
       >
@@ -90,7 +94,7 @@ const emit = defineEmits<{
       <button
         type="button"
         class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer disabled:opacity-50"
-        :title="refreshTitle || '刷新存档列表'"
+        :title="refreshTitle || t('common.sourceBar.refreshList')"
         :disabled="loading || refreshing"
         @click="emit('refresh')"
       >

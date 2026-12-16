@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted } from "vue";
+import { useI18n } from "vue-i18n";
 import type { ItemData } from "../core/plr";
 import {
   store,
@@ -20,6 +21,7 @@ const props = defineProps<{
   loadoutIdx?: number;
 }>();
 
+const { t } = useI18n();
 const displaySize = props.size || 34;
 
 const isSelected = computed(() => {
@@ -128,11 +130,11 @@ let touchMovedFar = false;
 function onTouchStart(e: TouchEvent) {
   lastTouchTime = Date.now();
   if (e.touches.length !== 1) return;
-  const t = e.touches[0];
-  touchStartX = t.clientX;
-  touchStartY = t.clientY;
-  currentTouchX = t.clientX;
-  currentTouchY = t.clientY;
+  const touch = e.touches[0];
+  touchStartX = touch.clientX;
+  touchStartY = touch.clientY;
+  currentTouchX = touch.clientX;
+  currentTouchY = touch.clientY;
   isTouchDragging = false;
   touchMovedFar = false;
 
@@ -164,9 +166,9 @@ function onTouchStart(e: TouchEvent) {
 
 function onWindowTouchMove(e: TouchEvent) {
   if (e.touches.length < 1) return;
-  const t = e.touches[0];
-  currentTouchX = t.clientX;
-  currentTouchY = t.clientY;
+  const touch = e.touches[0];
+  currentTouchX = touch.clientX;
+  currentTouchY = touch.clientY;
 
   const dist = Math.hypot(currentTouchX - touchStartX, currentTouchY - touchStartY);
 
@@ -199,8 +201,8 @@ function onWindowTouchEnd(e: TouchEvent) {
 
   if (isTouchDragging) {
     if (e.cancelable) e.preventDefault();
-    const t = e.changedTouches[0] || { clientX: currentTouchX, clientY: currentTouchY };
-    endDrag(t.clientX, t.clientY);
+    const touch = e.changedTouches[0] || { clientX: currentTouchX, clientY: currentTouchY };
+    endDrag(touch.clientX, touch.clientY);
     isTouchDragging = false;
   } else if (!touchMovedFar) {
     // 阻止手机浏览器在打开弹窗后补发合成 click 误点到下方物品库
@@ -259,7 +261,7 @@ onUnmounted(() => {
     ]"
     @mousedown="onMouseDown"
     @touchstart="onTouchStart"
-    :title="itemMeta ? `${prefixMeta ? prefixMeta.name + ' ' : ''}${itemMeta.name} (x${item.stack})` : label || '空'"
+    :title="itemMeta ? `${prefixMeta ? prefixMeta.name + ' ' : ''}${itemMeta.name} (x${item.stack})` : label || t('player.slot.empty')"
   >
     <!-- 空格子标签 -->
     <span
@@ -288,7 +290,7 @@ onUnmounted(() => {
     <div
       v-if="item.favorited"
       class="absolute top-0.5 left-0.5 pointer-events-none select-none text-amber-400 drop-shadow-[0_1px_1px_rgba(0,0,0,0.4)]"
-      title="已标记收藏"
+      :title="t('player.slot.favorited')"
     >
       <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor">
         <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />

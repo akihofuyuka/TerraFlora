@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { ChevronDown, Copy, Globe, RefreshCw, Search, Shield, Sparkles, Star } from 'lucide-vue-next';
 import WorldMapPreviewPanel from './WorldMapPreviewPanel.vue';
 import {
@@ -20,8 +21,8 @@ import {
   formatFullWorldSeed,
   formatWorldUuid,
   generateRandomWorldUuid,
-  getGameModeLabel,
-  getWldVersionCompatHints,
+  getWldVersionCompatHintCodes,
+  getWorldSizeKind,
   isWldConvertibleVersion,
   localInputToDotNetTimestamp,
   parseWorldUuid,
@@ -35,12 +36,16 @@ import AppModal from '@/components/ui/AppModal.vue';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
 import { copyText as copyClipboardText } from '@/platform/clipboard';
 
-defineProps<{
-  standalone?: boolean;
-}>();
+const { t } = useI18n();
 
 const worldData = computed(() => store.worldData);
 const p = computed(() => store.worldData?.props ?? null);
+const worldSizeText = computed(() => {
+  const w = worldData.value;
+  if (!w) return '-';
+  const kind = w.sizeKind ?? (w.maxTilesX && w.maxTilesY ? getWorldSizeKind(w.maxTilesX, w.maxTilesY) : null);
+  return kind ? t(`world.size.${kind}`) : '-';
+});
 const versionInfo = computed(() =>
   worldData.value && worldData.value.version > 0 ? findVersionInfo(worldData.value.version) : null
 );
@@ -52,12 +57,12 @@ const canConvertVersion = computed(() =>
 );
 const versionCompatHints = computed(() =>
   worldData.value
-    ? getWldVersionCompatHints(
+    ? getWldVersionCompatHintCodes(
         worldData.value.version,
         store.worldTargetVersion,
         worldData.value.edition,
         store.worldTargetEdition
-      )
+      ).map((code) => t(`world.basic.compatHints.${code}`))
     : []
 );
 const versionPanelOpen = ref(false);
@@ -69,10 +74,10 @@ const activeSubTab = ref<'info' | 'seeds'>('info');
 const allSeedsModalOpen = ref(false);
 const secretSeedSearch = ref('');
 
-const subTabs = [
-  { id: 'info' as const, label: '基础与版本', itemId: 4766 },
-  { id: 'seeds' as const, label: '世界种子', itemId: 4956 },
-];
+const subTabs = computed(() => [
+  { id: 'info' as const, label: t('world.basic.subTabs.info'), itemId: 4766 },
+  { id: 'seeds' as const, label: t('world.basic.subTabs.seeds'), itemId: 4956 },
+]);
 
 watch(
   () => worldData.value?.canEditProperties,
@@ -114,7 +119,7 @@ function randomizeGuid() {
   guidInputText.value = formatWorldUuid(p.value.uuid);
   guidInvalid.value = false;
   markWorldModified();
-  showToast('已生成新的随机世界 GUID');
+  showToast(t('world.basic.toastGuidRandomized'));
 }
 
 // 创建时间 / 最后游玩时间双向绑定
@@ -148,38 +153,56 @@ function setTimestampNow(field: 'creationTime' | 'lastPlayed') {
   markWorldModified();
 }
 
-const gameModeOptions = [
-  { val: 0, label: '经典', minVersion: 0 },
-  { val: 1, label: '专家', minVersion: 112 },
-  { val: 2, label: '大师', minVersion: 208 },
-  { val: 3, label: '旅途', minVersion: 209 },
-] as const;
+const gameModeOptions = computed(() => [
+  { val: 0, label: t('world.mode.classicShort'), minVersion: 0 },
+  { val: 1, label: t('world.mode.expertShort'), minVersion: 112 },
+  { val: 2, label: t('world.mode.masterShort'), minVersion: 208 },
+  { val: 3, label: t('world.mode.journeyShort'), minVersion: 209 },
+]);
 
-const specialWorldSeeds = [
-  { key: 'drunkWorld' as const, label: '醉酒世界', code: '05162020', minVersion: 222, minGameVersion: '1.4.0+', itemId: 678 },
-  { key: 'getGoodWorld' as const, label: '找死...', code: 'for the worthy', minVersion: 227, minGameVersion: '1.4.0.3+', itemId: 43 },
-  { key: 'tenthAnniversaryWorld' as const, label: '十周年庆典', code: 'celebrationmk10', minVersion: 238, minGameVersion: '1.4.2.3+', itemId: 3732 },
-  { key: 'dontStarveWorld' as const, label: '永恒领域', code: 'the constant', minVersion: 239, minGameVersion: '1.4.3+', itemId: 5120 },
-  { key: 'notTheBeesWorld' as const, label: '蜜蜂世界', code: 'not the bees', minVersion: 241, minGameVersion: '1.4.3+', itemId: 1128 },
-  { key: 'remixWorld' as const, label: '颠倒世界', code: "don't dig up", minVersion: 249, minGameVersion: '1.4.4+', itemId: 1131 },
-  { key: 'noTrapsWorld' as const, label: '无陷阱', code: 'no traps', minVersion: 266, minGameVersion: '1.4.4+', itemId: 5776 },
-  { key: 'zenithWorld' as const, label: '天顶世界', code: 'get fixed boi', minVersion: 267, minGameVersion: '1.4.4+', itemId: 4956 },
-  { key: 'skyblockWorld' as const, label: '空岛世界', code: 'skyblock', minVersion: 302, minGameVersion: '1.4.5+', itemId: 751 },
-] as const;
+type SpecialSeedKey =
+  | 'drunkWorld'
+  | 'getGoodWorld'
+  | 'tenthAnniversaryWorld'
+  | 'dontStarveWorld'
+  | 'notTheBeesWorld'
+  | 'remixWorld'
+  | 'noTrapsWorld'
+  | 'zenithWorld'
+  | 'skyblockWorld';
 
-const secretWorldSeeds = [
-  { key: 'forceHalloweenForever' as const, label: '无尽万圣', code: 'hocus pocus', minVersion: 287, minGameVersion: '1.4.5+', itemId: 1844 },
-  { key: 'forceXMasForever' as const, label: '无尽圣诞', code: 'jingle all the way', minVersion: 287, minGameVersion: '1.4.5+', itemId: 1958 },
-  { key: 'vampireSeed' as const, label: '吸血鬼症', code: 'what a horrible night to have a curse', minVersion: 288, minGameVersion: '1.4.5+', itemId: 1801 },
-  { key: 'infectedSeed' as const, label: '世界被感染', code: 'purify this', minVersion: 296, minGameVersion: '1.4.5+', itemId: 59 },
-  { key: 'teamBasedSpawnsSeed' as const, label: '团队生成点', code: 'royale with cheese', minVersion: 297, minGameVersion: '1.4.5+', itemId: 224 },
-  { key: 'dualDungeonsSeed' as const, label: '对偶地牢', code: 'double daring dangers', minVersion: 304, minGameVersion: '1.4.5+', itemId: 1307 },
-  { key: 'moreLightningSeed' as const, label: 'More lightning', code: 'electric boogaloo', minVersion: 323, minGameVersion: '1.4.5.7+', itemId: 765 },
-  { key: 'noLightningSeed' as const, label: 'No lightning', code: 'calm before the storm', minVersion: 323, minGameVersion: '1.4.5.7+', itemId: 751 },
-  { key: 'noSpidersSeed' as const, label: '无蜘蛛窝', code: 'arachnophobia', minVersion: 328, minGameVersion: '1.4.6+', itemId: 4766 },
-] as const;
+const specialWorldSeeds = computed<ReadonlyArray<{
+  key: SpecialSeedKey;
+  label: string;
+  code: string;
+  minVersion: number;
+  minGameVersion: string;
+  itemId: number;
+}>>(() => [
+  { key: 'drunkWorld', label: t('world.basic.special.drunkWorld'), code: '05162020', minVersion: 222, minGameVersion: '1.4.0+', itemId: 678 },
+  { key: 'getGoodWorld', label: t('world.basic.special.getGoodWorld'), code: 'for the worthy', minVersion: 227, minGameVersion: '1.4.0.3+', itemId: 43 },
+  { key: 'tenthAnniversaryWorld', label: t('world.basic.special.tenthAnniversaryWorld'), code: 'celebrationmk10', minVersion: 238, minGameVersion: '1.4.2.3+', itemId: 3732 },
+  { key: 'dontStarveWorld', label: t('world.basic.special.dontStarveWorld'), code: 'the constant', minVersion: 239, minGameVersion: '1.4.3+', itemId: 5120 },
+  { key: 'notTheBeesWorld', label: t('world.basic.special.notTheBeesWorld'), code: 'not the bees', minVersion: 241, minGameVersion: '1.4.3+', itemId: 1128 },
+  { key: 'remixWorld', label: t('world.basic.special.remixWorld'), code: "don't dig up", minVersion: 249, minGameVersion: '1.4.4+', itemId: 1131 },
+  { key: 'noTrapsWorld', label: t('world.basic.special.noTrapsWorld'), code: 'no traps', minVersion: 266, minGameVersion: '1.4.4+', itemId: 5776 },
+  { key: 'zenithWorld', label: t('world.basic.special.zenithWorld'), code: 'get fixed boi', minVersion: 267, minGameVersion: '1.4.4+', itemId: 4956 },
+  { key: 'skyblockWorld', label: t('world.basic.special.skyblockWorld'), code: 'skyblock', minVersion: 302, minGameVersion: '1.4.5+', itemId: 751 },
+]);
 
-function toggleSpecialSeed(key: (typeof specialWorldSeeds)[number]['key'], val: boolean) {
+const secretWorldSeeds = computed(() => [
+  { key: 'forceHalloweenForever' as const, label: t('world.basic.secret.forceHalloweenForever'), code: 'hocus pocus', minVersion: 287, minGameVersion: '1.4.5+', itemId: 1844 },
+  { key: 'forceXMasForever' as const, label: t('world.basic.secret.forceXMasForever'), code: 'jingle all the way', minVersion: 287, minGameVersion: '1.4.5+', itemId: 1958 },
+  { key: 'vampireSeed' as const, label: t('world.basic.secret.vampireSeed'), code: 'what a horrible night to have a curse', minVersion: 288, minGameVersion: '1.4.5+', itemId: 1801 },
+  { key: 'infectedSeed' as const, label: t('world.basic.secret.infectedSeed'), code: 'purify this', minVersion: 296, minGameVersion: '1.4.5+', itemId: 59 },
+  { key: 'teamBasedSpawnsSeed' as const, label: t('world.basic.secret.teamBasedSpawnsSeed'), code: 'royale with cheese', minVersion: 297, minGameVersion: '1.4.5+', itemId: 224 },
+  { key: 'dualDungeonsSeed' as const, label: t('world.basic.secret.dualDungeonsSeed'), code: 'double daring dangers', minVersion: 304, minGameVersion: '1.4.5+', itemId: 1307 },
+  { key: 'moreLightningSeed' as const, label: t('world.basic.secret.moreLightningSeed'), code: 'electric boogaloo', minVersion: 323, minGameVersion: '1.4.5.7+', itemId: 765 },
+  { key: 'noLightningSeed' as const, label: t('world.basic.secret.noLightningSeed'), code: 'calm before the storm', minVersion: 323, minGameVersion: '1.4.5.7+', itemId: 751 },
+  { key: 'noSpidersSeed' as const, label: t('world.basic.secret.noSpidersSeed'), code: 'arachnophobia', minVersion: 328, minGameVersion: '1.4.6+', itemId: 4766 },
+]);
+
+function toggleSpecialSeed(key: SpecialSeedKey, val: boolean) {
   if (!p.value) return;
   p.value[key] = val;
   if (key === 'zenithWorld' && val) {
@@ -213,17 +236,29 @@ function toggleRainsForAYear(val: boolean) {
 
 const filteredSecretCatalog = computed(() => {
   const q = secretSeedSearch.value.trim().toLowerCase();
-  if (!q) return SECRET_SEED_CATALOG;
-  return SECRET_SEED_CATALOG.map((cat) => ({
-    ...cat,
-    items: cat.items.filter(
-      (item) =>
-        item.label.toLowerCase().includes(q) ||
-        item.code.toLowerCase().includes(q) ||
-        item.desc.toLowerCase().includes(q) ||
-        item.id.toLowerCase().includes(q)
-    ),
-  })).filter((cat) => cat.items.length > 0);
+  const localized = SECRET_SEED_CATALOG.map((cat) => ({
+    id: cat.id,
+    title: t(cat.titleKey),
+    summary: t(cat.summaryKey),
+    items: cat.items.map((item) => ({
+      ...item,
+      label: t(item.labelKey),
+      desc: t(item.descKey),
+    })),
+  }));
+  if (!q) return localized;
+  return localized
+    .map((cat) => ({
+      ...cat,
+      items: cat.items.filter(
+        (item) =>
+          item.label.toLowerCase().includes(q) ||
+          item.code.toLowerCase().includes(q) ||
+          item.desc.toLowerCase().includes(q) ||
+          item.id.toLowerCase().includes(q)
+      ),
+    }))
+    .filter((cat) => cat.items.length > 0);
 });
 
 function updateWorldName(val: string | number) {
@@ -258,7 +293,6 @@ function setGameMode(modeVal: number) {
   if (worldData.value.version < 208 && worldData.value.version >= 112 && modeVal > 1) return;
   p.value.gameMode = modeVal;
   worldData.value.gameMode = modeVal;
-  worldData.value.gameModeLabel = getGameModeLabel(modeVal);
   markWorldModified();
 }
 
@@ -273,7 +307,7 @@ function isModeDisabled(minVersion: number, val: number): boolean {
 async function copyText(text: string, label: string) {
   if (!text || text === '-') return;
   const ok = await copyClipboardText(text, 'TerraFlora');
-  showToast(ok ? `已复制${label}：${text}` : '复制失败，请手动选中复制');
+  showToast(ok ? t('world.basic.toastCopied', { label, text }) : t('world.basic.toastCopyFailed'));
 }
 </script>
 
@@ -295,7 +329,7 @@ async function copyText(text: string, label: string) {
         ]"
         @click="activeSubTab = tab.id"
       >
-        <GuideIcon :item-id="tab.itemId" :size="15" :standalone="standalone">
+        <GuideIcon :item-id="tab.itemId" :size="15">
           <Globe v-if="tab.id === 'info'" class="w-3.5 h-3.5 text-[#739CBF]" />
           <Sparkles v-else class="w-3.5 h-3.5 text-[#E598A3]" />
         </GuideIcon>
@@ -307,10 +341,10 @@ async function copyText(text: string, label: string) {
       <CardHeader class="p-3 pb-2">
         <div class="flex items-center justify-between gap-2">
           <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-            <GuideIcon :item-id="4766" :size="14" :standalone="standalone">
+            <GuideIcon :item-id="4766" :size="14">
               <Globe class="w-3.5 h-3.5 text-[#739CBF]" />
             </GuideIcon>
-            <span>基础信息与版本签名</span>
+            <span>{{ t('world.basic.cardTitle') }}</span>
           </CardTitle>
           <span class="text-[11px] font-mono text-[#8E807C] truncate">
             {{ worldData.fileName }} · {{ formatFileSize(worldData.fileSize) }}
@@ -323,7 +357,7 @@ async function copyText(text: string, label: string) {
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-semibold text-[#4A3F3D]">世界名称</label>
+              <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.worldName') }}</label>
               <Input
                 v-if="worldData.canEditProperties && p"
                 :model-value="p.worldName"
@@ -340,7 +374,7 @@ async function copyText(text: string, label: string) {
             </div>
 
             <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-semibold text-[#4A3F3D]">世界难度</label>
+              <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.gameMode') }}</label>
               <div class="grid grid-cols-4 gap-1.5">
                 <button
                   v-for="mode in gameModeOptions"
@@ -348,7 +382,7 @@ async function copyText(text: string, label: string) {
                   type="button"
                   :disabled="isModeDisabled(mode.minVersion, mode.val)"
                   :class="[
-                    'h-8 rounded-lg text-xs border text-center transition-all select-none',
+                    'h-8 px-1 rounded-lg text-[11px] sm:text-xs border text-center transition-all select-none truncate',
                     (p ? p.gameMode : worldData.gameMode) === mode.val
                       ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
                       : isModeDisabled(mode.minVersion, mode.val)
@@ -365,7 +399,7 @@ async function copyText(text: string, label: string) {
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-semibold text-[#4A3F3D]">世界 ID</label>
+              <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.worldId') }}</label>
               <Input
                 v-if="worldData.canEditProperties && p"
                 :model-value="p.worldId"
@@ -382,7 +416,7 @@ async function copyText(text: string, label: string) {
             </div>
 
             <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-semibold text-[#4A3F3D]">世界种子</label>
+              <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.seed') }}</label>
               <div v-if="worldData.canEditProperties && p && worldData.version >= 179" class="relative flex items-center">
                 <Input
                   :model-value="p.seed"
@@ -393,8 +427,8 @@ async function copyText(text: string, label: string) {
                 <button
                   type="button"
                   class="absolute right-1.5 p-1 rounded hover:bg-[#EFE7E2] text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer transition-colors"
-                  title="复制世界种子"
-                  @click="copyText(p.seed, '世界种子')"
+                  :title="t('world.basic.copySeedTitle')"
+                  @click="copyText(p.seed, t('world.basic.seed'))"
                 >
                   <Copy class="w-3.5 h-3.5" />
                 </button>
@@ -403,8 +437,8 @@ async function copyText(text: string, label: string) {
                 v-else-if="worldData.seed"
                 type="button"
                 class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2]/50 text-xs font-mono text-[#4A3F3D] flex items-center justify-between gap-1.5 cursor-pointer transition-colors text-left"
-                title="点击复制种子"
-                @click="copyText(worldData.seed!, '世界种子')"
+                :title="t('world.basic.clickCopySeedTitle')"
+                @click="copyText(worldData.seed!, t('world.basic.seed'))"
               >
                 <span class="truncate">{{ worldData.seed }}</span>
                 <Copy class="w-3 h-3 shrink-0 text-[#8E807C]" />
@@ -419,19 +453,19 @@ async function copyText(text: string, label: string) {
                 v-if="fullShareSeed"
                 type="button"
                 class="inline-flex items-center justify-between gap-1.5 px-2 py-1 rounded-md bg-white/90 hover:bg-white border border-[#EADFD9] text-[10px] font-mono text-[#8E807C] hover:text-[#2F658D] cursor-pointer transition-colors"
-                title="点击复制完整分享种子（含大小/难度/邪恶/特殊掩码）"
-                @click="copyText(fullShareSeed, '完整分享种子')"
+                :title="t('world.basic.fullSeedTitle')"
+                @click="copyText(fullShareSeed, t('world.basic.fullSeedLabel'))"
               >
-                <span class="truncate">完整：{{ fullShareSeed }}</span>
+                <span class="truncate">{{ t('world.basic.fullSeed', { seed: fullShareSeed }) }}</span>
                 <Copy class="w-3 h-3 shrink-0" />
               </button>
             </div>
           </div>
 
           <div v-if="!worldData.canEditProperties || !p" class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[#4A3F3D]">地图尺寸</label>
+            <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.worldSize') }}</label>
             <div class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white text-xs flex items-center justify-between gap-1.5">
-              <span class="font-semibold text-[#4A3F3D]">{{ worldData.sizeLabel || '-' }}</span>
+              <span class="font-semibold text-[#4A3F3D]">{{ worldSizeText }}</span>
               <span v-if="worldData.maxTilesX && worldData.maxTilesY" class="font-mono text-[11px] text-[#8E807C]">
                 {{ worldData.maxTilesX }} × {{ worldData.maxTilesY }}
               </span>
@@ -442,10 +476,10 @@ async function copyText(text: string, label: string) {
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5">
-              <GuideIcon :item-id="5011" :size="14" :standalone="standalone">
+              <GuideIcon :item-id="5011" :size="14">
                 <Globe class="w-3.5 h-3.5 text-[#739CBF]" />
               </GuideIcon>
-              <span>存档版本与服务器签名</span>
+              <span>{{ t('world.basic.versionSectionTitle') }}</span>
             </span>
 
             <button
@@ -454,7 +488,7 @@ async function copyText(text: string, label: string) {
               class="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#EADFD9] text-[11px] font-semibold text-[#4A3F3D] hover:bg-[#EFE7E2] transition-colors cursor-pointer"
               @click="versionPanelOpen = !versionPanelOpen"
             >
-              <span>切换目标版本</span>
+              <span>{{ t('world.basic.toggleTargetVersion') }}</span>
               <ChevronDown
                 :class="['w-3.5 h-3.5 text-[#8E807C] transition-transform', versionPanelOpen ? 'rotate-180' : '']"
               />
@@ -474,8 +508,8 @@ async function copyText(text: string, label: string) {
               ]"
               @click="setWorldTargetEdition(ed.id)"
             >
-              <span class="font-bold truncate text-xs">{{ ed.label }}</span>
-              <span class="text-[11px] opacity-80 truncate">{{ ed.desc }}</span>
+              <span class="font-bold truncate text-xs">{{ t(`world.basic.editions.${ed.id}.label`) }}</span>
+              <span class="text-[11px] opacity-80 truncate">{{ t(`world.basic.editions.${ed.id}.desc`) }}</span>
             </button>
           </div>
 
@@ -483,7 +517,7 @@ async function copyText(text: string, label: string) {
           <div class="flex flex-col gap-1 px-2.5 py-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
             <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-xs font-bold text-[#8E807C]">当前目标协议:</span>
+                <span class="text-xs font-bold text-[#8E807C]">{{ t('world.basic.targetProtocol') }}</span>
                 <span class="px-2 h-6.5 inline-flex items-center justify-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D]">
                   v{{ store.worldTargetVersion }}
                 </span>
@@ -493,7 +527,7 @@ async function copyText(text: string, label: string) {
                   Terraria {{ targetVersionInfo ? targetVersionInfo.gameVersion : `v${store.worldTargetVersion}` }}
                 </span>
                 <span class="text-[11px] text-[#8E807C] truncate hidden sm:inline">
-                  (原档 {{ versionInfo ? versionInfo.gameVersion : `v${worldData.version}` }})
+                  {{ t('world.basic.originalVersion', { version: versionInfo ? versionInfo.gameVersion : `v${worldData.version}` }) }}
                 </span>
                 <button
                   v-if="canConvertVersion && store.worldTargetEdition === 'relogic' && store.worldTargetVersion !== worldData.version"
@@ -501,15 +535,15 @@ async function copyText(text: string, label: string) {
                   class="px-1.5 py-0.5 rounded-md border border-[#EADFD9] bg-[#FFF7F2] hover:bg-[#EFE7E2] text-[11px] font-semibold text-[#4A3F3D] cursor-pointer transition-colors shrink-0"
                   @click="setWorldTargetVersion(worldData.version)"
                 >
-                  恢复原版
+                  {{ t('world.basic.restoreOriginalVersion') }}
                 </button>
               </div>
             </div>
             <p v-if="!canConvertVersion" class="text-[11px] text-[#8E807C]">
-              仅支持 {{ WLD_CONVERT_MIN_GAME_VERSION }} ~ {{ WLD_CONVERT_MAX_GAME_VERSION }} 互转，当前版本将原样导出。
+              {{ t('world.basic.convertRangeHint', { min: WLD_CONVERT_MIN_GAME_VERSION, max: WLD_CONVERT_MAX_GAME_VERSION }) }}
             </p>
             <p v-else-if="store.worldTargetEdition === 'xindong'" class="text-[11px] text-[#8E807C]">
-              国服有强制更新，目标版本已自动锁定为国服当前版本（支持高版本国际服降级转入）。
+              {{ t('world.basic.xindongLockedHint') }}
             </p>
           </div>
 
@@ -549,7 +583,7 @@ async function copyText(text: string, label: string) {
         <WorldMapPreviewPanel
           v-if="worldData.canEditProperties && p"
           compact
-          :standalone="standalone"
+         
         />
 
         <div
@@ -558,7 +592,7 @@ async function copyText(text: string, label: string) {
         >
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-semibold text-[#4A3F3D]">世界邪恶地形</label>
+              <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.evilType') }}</label>
               <div class="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
@@ -570,8 +604,8 @@ async function copyText(text: string, label: string) {
                   ]"
                   @click="p.isCrimson = false; markWorldModified()"
                 >
-                  <GuideIcon :item-id="59" :size="14" :standalone="standalone" />
-                  <span>腐化之地</span>
+                  <GuideIcon :item-id="59" :size="14" />
+                  <span>{{ t('world.basic.corruptionBiome') }}</span>
                 </button>
                 <button
                   type="button"
@@ -583,16 +617,16 @@ async function copyText(text: string, label: string) {
                   ]"
                   @click="p.isCrimson = true; markWorldModified()"
                 >
-                  <GuideIcon :item-id="2171" :size="14" :standalone="standalone" />
-                  <span>猩红之地</span>
+                  <GuideIcon :item-id="2171" :size="14" />
+                  <span>{{ t('world.basic.crimsonBiome') }}</span>
                 </button>
               </div>
             </div>
 
             <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-semibold text-[#4A3F3D]">地图尺寸</label>
+              <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.worldSize') }}</label>
               <div class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white text-xs flex items-center justify-between gap-1.5">
-                <span class="font-semibold text-[#4A3F3D]">{{ worldData.sizeLabel || '-' }}</span>
+                <span class="font-semibold text-[#4A3F3D]">{{ worldSizeText }}</span>
                 <span v-if="worldData.maxTilesX && worldData.maxTilesY" class="font-mono text-[11px] text-[#8E807C]">
                   {{ worldData.maxTilesX }} × {{ worldData.maxTilesY }}
                 </span>
@@ -603,10 +637,10 @@ async function copyText(text: string, label: string) {
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div class="flex items-center justify-between p-2.5 rounded-lg bg-white border border-[#EADFD9] text-xs">
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
-                <GuideIcon :item-id="267" :size="14" :standalone="standalone">
+                <GuideIcon :item-id="267" :size="14">
                   <Shield class="w-3.5 h-3.5 text-[#B84A5A]" />
                 </GuideIcon>
-                <span class="truncate">困难模式 (肉山后)</span>
+                <span class="truncate">{{ t('world.basic.hardModeLabel') }}</span>
               </span>
               <Switch
                 :checked="p.hardMode"
@@ -616,10 +650,10 @@ async function copyText(text: string, label: string) {
 
             <div class="flex items-center justify-between p-2.5 rounded-lg bg-white border border-[#EADFD9] text-xs">
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
-                <GuideIcon :item-id="184" :size="14" :standalone="standalone">
+                <GuideIcon :item-id="184" :size="14">
                   <Star class="w-3.5 h-3.5 text-[#739CBF]" />
                 </GuideIcon>
-                <span class="truncate">收藏世界</span>
+                <span class="truncate">{{ t('world.basic.favoriteWorld') }}</span>
               </span>
               <Switch
                 :checked="worldData.isFavorite"
@@ -632,13 +666,13 @@ async function copyText(text: string, label: string) {
                 'flex items-center justify-between p-2.5 rounded-lg bg-white border border-[#EADFD9] text-xs',
                 worldData.version < 257 ? 'opacity-60' : '',
               ]"
-              title="首次击败月亮领主后自动勾选"
+              :title="t('world.basic.afterPartyOfDoomTitle')"
             >
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
-                <GuideIcon :item-id="3732" :size="14" :standalone="standalone">
+                <GuideIcon :item-id="3732" :size="14">
                   <Sparkles class="w-3.5 h-3.5 text-[#E598A3]" />
                 </GuideIcon>
-                <span class="truncate">通关字幕已播放</span>
+                <span class="truncate">{{ t('world.basic.afterPartyOfDoom') }}</span>
               </span>
               <Switch
                 :checked="p.afterPartyOfDoom"
@@ -651,13 +685,13 @@ async function copyText(text: string, label: string) {
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 text-xs">
             <div v-if="worldData.version >= 141" class="flex flex-col gap-1">
               <div class="flex items-center justify-between">
-                <label class="text-[11px] font-semibold text-[#8E807C]">创建时间</label>
+                <label class="text-[11px] font-semibold text-[#8E807C]">{{ t('world.basic.creationTime') }}</label>
                 <button
                   type="button"
                   class="text-[11px] text-[#739CBF] hover:underline cursor-pointer"
                   @click="setTimestampNow('creationTime')"
                 >
-                  设为当前
+                  {{ t('world.basic.setNow') }}
                 </button>
               </div>
               <input
@@ -669,13 +703,13 @@ async function copyText(text: string, label: string) {
 
             <div v-if="worldData.version >= 284" class="flex flex-col gap-1">
               <div class="flex items-center justify-between">
-                <label class="text-[11px] font-semibold text-[#8E807C]">最后游玩时间</label>
+                <label class="text-[11px] font-semibold text-[#8E807C]">{{ t('world.basic.lastPlayed') }}</label>
                 <button
                   type="button"
                   class="text-[11px] text-[#739CBF] hover:underline cursor-pointer"
                   @click="setTimestampNow('lastPlayed')"
                 >
-                  设为当前
+                  {{ t('world.basic.setNow') }}
                 </button>
               </div>
               <input
@@ -689,8 +723,8 @@ async function copyText(text: string, label: string) {
           <div v-if="worldData.version >= 181" class="flex flex-col gap-1">
             <div class="flex items-center justify-between">
               <label class="text-[11px] font-semibold text-[#8E807C]">
-                世界 GUID
-                <span v-if="guidInvalid" class="text-[#B84A5A] ml-1">格式应为 8-4-4-4-12 十六进制</span>
+                {{ t('world.basic.worldGuid') }}
+                <span v-if="guidInvalid" class="text-[#B84A5A] ml-1">{{ t('world.basic.guidInvalidHint') }}</span>
               </label>
               <div class="flex items-center gap-2">
                 <button
@@ -699,15 +733,15 @@ async function copyText(text: string, label: string) {
                   @click="randomizeGuid"
                 >
                   <RefreshCw class="w-3 h-3" />
-                  <span>随机生成</span>
+                  <span>{{ t('world.basic.randomize') }}</span>
                 </button>
                 <button
                   type="button"
                   class="inline-flex items-center gap-1 text-[11px] text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer"
-                  @click="copyText(guidInputText, '世界 GUID')"
+                  @click="copyText(guidInputText, t('world.basic.worldGuid'))"
                 >
                   <Copy class="w-3 h-3" />
-                  <span>复制</span>
+                  <span>{{ t('world.basic.copy') }}</span>
                 </button>
               </div>
             </div>
@@ -729,10 +763,10 @@ async function copyText(text: string, label: string) {
     <Card v-else class="bg-white border-[#EADFD9] shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <GuideIcon :item-id="4956" :size="14" :standalone="standalone">
+          <GuideIcon :item-id="4956" :size="14">
             <Sparkles class="w-3.5 h-3.5 text-[#E598A3]" />
           </GuideIcon>
-          <span>特殊与秘密世界种子开关</span>
+          <span>{{ t('world.basic.seedsCardTitle') }}</span>
         </CardTitle>
 
         <Button
@@ -741,7 +775,7 @@ async function copyText(text: string, label: string) {
           class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#2F658D] hover:bg-[#EEF4F9]"
           @click="allSeedsModalOpen = true"
         >
-          全部 37 个秘密种子图鉴
+          {{ t('world.basic.allSeedsBtn') }}
         </Button>
       </CardHeader>
 
@@ -749,26 +783,26 @@ async function copyText(text: string, label: string) {
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5">
-              <GuideIcon :item-id="4766" :size="14" :standalone="standalone">
+              <GuideIcon :item-id="4766" :size="14">
                 <Sparkles class="w-3.5 h-3.5 text-[#E598A3]" />
               </GuideIcon>
-              <span>特殊世界种子</span>
+              <span>{{ t('world.basic.specialSeedsTitle') }}</span>
             </span>
-            <span class="text-[11px] text-[#8E807C]">仅改规则标记，不重新生成地形</span>
+            <span class="text-[11px] text-[#8E807C]">{{ t('world.basic.specialSeedsHint') }}</span>
           </div>
 
           <div class="flex flex-col gap-1.5">
             <div
               v-for="seed in specialWorldSeeds"
               :key="seed.key"
-              :title="`${seed.label} (${seed.code}) · 需游戏版本 ${seed.minGameVersion} (内部协议 v${seed.minVersion}+)`"
+              :title="t('world.basic.seedTooltip', { label: seed.label, code: seed.code, minGameVersion: seed.minGameVersion, minVersion: seed.minVersion })"
               :class="[
                 'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-2',
                 worldData.version < seed.minVersion ? 'opacity-60' : '',
               ]"
             >
               <div class="flex items-center gap-1.5 min-w-0">
-                <GuideIcon :item-id="seed.itemId" :size="15" :standalone="standalone" />
+                <GuideIcon :item-id="seed.itemId" :size="15" />
                 <div class="flex flex-col min-w-0">
                   <span class="font-semibold text-[#4A3F3D] leading-tight">{{ seed.label }}</span>
                   <span class="text-[10px] font-mono text-[#8E807C] truncate">{{ seed.code }}</span>
@@ -776,7 +810,7 @@ async function copyText(text: string, label: string) {
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span v-if="worldData.version < seed.minVersion" class="text-[10px] font-mono text-[#8E807C]">
-                  需 {{ seed.minGameVersion }}
+                  {{ t('world.basic.requiresVersion', { version: seed.minGameVersion }) }}
                 </span>
                 <Switch
                   :checked="p[seed.key]"
@@ -791,23 +825,23 @@ async function copyText(text: string, label: string) {
         <div class="p-3 rounded-xl bg-[#F9D6DB]/20 border border-[#E598A3]/40 flex flex-col gap-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5">
-              <GuideIcon :item-id="4956" :size="14" :standalone="standalone">
+              <GuideIcon :item-id="4956" :size="14">
                 <Sparkles class="w-3.5 h-3.5 text-[#E598A3]" />
               </GuideIcon>
-              <span>秘密世界种子 (1.4.5+)</span>
+              <span>{{ t('world.basic.secretSeedsTitle') }}</span>
             </span>
-            <span class="text-[11px] text-[#8E807C]">可保存至存档的运行时效果</span>
+            <span class="text-[11px] text-[#8E807C]">{{ t('world.basic.secretSeedsHint') }}</span>
           </div>
 
           <div class="flex flex-col gap-1.5">
             <div
               class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-2"
-              title="雨下整年 (bring a towel) · 对应永久下雨状态"
+              :title="t('world.basic.rainsForAYearTitle')"
             >
               <div class="flex items-center gap-1.5 min-w-0">
-                <GuideIcon :item-id="765" :size="15" :standalone="standalone" />
+                <GuideIcon :item-id="765" :size="15" />
                 <div class="flex flex-col min-w-0">
-                  <span class="font-semibold text-[#4A3F3D] leading-tight">雨下整年</span>
+                  <span class="font-semibold text-[#4A3F3D] leading-tight">{{ t('world.basic.rainsForAYearLabel') }}</span>
                   <span class="text-[10px] font-mono text-[#8E807C] truncate">bring a towel</span>
                 </div>
               </div>
@@ -820,7 +854,7 @@ async function copyText(text: string, label: string) {
             <div
               v-for="seed in secretWorldSeeds"
               :key="seed.key"
-              :title="`${seed.label} (${seed.code}) · 需游戏版本 ${seed.minGameVersion} (内部协议 v${seed.minVersion}+)`"
+              :title="t('world.basic.seedTooltip', { label: seed.label, code: seed.code, minGameVersion: seed.minGameVersion, minVersion: seed.minVersion })"
               :class="[
                 'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-2',
                 worldData.version < seed.minVersion ? 'opacity-60' : '',
@@ -828,10 +862,10 @@ async function copyText(text: string, label: string) {
             >
               <div class="flex items-center gap-1.5 min-w-0">
                 <span v-if="seed.key === 'dualDungeonsSeed'" class="inline-flex items-center -space-x-1.5 shrink-0">
-                  <GuideIcon :item-id="1307" :size="14" :standalone="standalone" />
-                  <GuideIcon :item-id="1307" :size="14" :standalone="standalone" class="scale-x-[-1]" />
+                  <GuideIcon :item-id="1307" :size="14" />
+                  <GuideIcon :item-id="1307" :size="14" class="scale-x-[-1]" />
                 </span>
-                <GuideIcon v-else :item-id="seed.itemId" :size="15" :standalone="standalone" />
+                <GuideIcon v-else :item-id="seed.itemId" :size="15" />
                 <div class="flex flex-col min-w-0">
                   <span class="font-semibold text-[#4A3F3D] leading-tight">{{ seed.label }}</span>
                   <span class="text-[10px] font-mono text-[#8E807C] truncate">{{ seed.code }}</span>
@@ -839,7 +873,7 @@ async function copyText(text: string, label: string) {
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
                 <span v-if="worldData.version < seed.minVersion" class="text-[10px] font-mono text-[#8E807C]">
-                  需 {{ seed.minGameVersion }}
+                  {{ t('world.basic.requiresVersion', { version: seed.minGameVersion }) }}
                 </span>
                 <Switch
                   :checked="p[seed.key]"
@@ -855,14 +889,14 @@ async function copyText(text: string, label: string) {
 
     <AppModal
       :open="allSeedsModalOpen"
-      title="全部 37 个秘密世界种子图鉴 (1.4.5+)"
-      subtitle="输入种子不区分大小写、空格与符号；标记「可存档切换」项可直接在本页修改"
+      :title="t('world.basic.allSeedsModalTitle')"
+      :subtitle="t('world.basic.allSeedsModalSubtitle')"
       max-width-class="max-w-2xl"
       body-class="p-3 overflow-y-auto overscroll-contain flex flex-col gap-3"
       @close="allSeedsModalOpen = false; secretSeedSearch = ''"
     >
       <template #icon>
-        <GuideIcon :item-id="4956" :size="16" :standalone="standalone">
+        <GuideIcon :item-id="4956" :size="16">
           <Sparkles class="w-4 h-4 text-[#E598A3]" />
         </GuideIcon>
       </template>
@@ -872,7 +906,7 @@ async function copyText(text: string, label: string) {
         <Input
           v-model="secretSeedSearch"
           type="text"
-          placeholder="搜索种子名称、英文短语或效果描述..."
+          :placeholder="t('world.basic.allSeedsSearchPlaceholder')"
           class="h-8 pl-8 text-xs bg-[#FFF7F2] border-[#EADFD9] text-[#4A3F3D]"
         />
       </div>
@@ -898,17 +932,17 @@ async function copyText(text: string, label: string) {
             <div class="flex items-center justify-between gap-1.5 text-xs">
               <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
                 <span v-if="item.id === 'dualDungeons'" class="inline-flex items-center -space-x-1.5 shrink-0">
-                  <GuideIcon :item-id="1307" :size="13" :standalone="standalone" />
-                  <GuideIcon :item-id="1307" :size="13" :standalone="standalone" class="scale-x-[-1]" />
+                  <GuideIcon :item-id="1307" :size="13" />
+                  <GuideIcon :item-id="1307" :size="13" class="scale-x-[-1]" />
                 </span>
-                <GuideIcon v-else :item-id="item.itemId" :size="14" :standalone="standalone" />
+                <GuideIcon v-else :item-id="item.itemId" :size="14" />
                 <span class="truncate">{{ item.label }}</span>
               </span>
               <span
                 v-if="item.editableInSave"
                 class="px-1.5 py-0.5 rounded bg-[#EEF4F9] border border-[#C4D6E5] text-[10px] font-semibold text-[#2F658D] shrink-0"
               >
-                可存档切换
+                {{ t('world.basic.editableBadge') }}
               </span>
               <Copy v-else class="w-3 h-3 text-[#8E807C] shrink-0" />
             </div>

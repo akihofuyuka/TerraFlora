@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   ArrowLeftRight,
   Check,
@@ -32,8 +33,6 @@ import {
 } from '@/platform/saveStorage';
 import {
   MAP_TARGET_VERSIONS,
-  XINDONG_CURRENT_VERSION,
-  buildWorldMapFile,
   clampSupportedMapVersion,
   convertMapFile,
   decodeMapPreview,
@@ -58,6 +57,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
+
+const { t } = useI18n();
 
 interface ManagedMapRow extends PlayerMapFileEntry {
   header: MapFileHeader | null;
@@ -133,8 +134,8 @@ const mismatchedRows = computed(() => {
 });
 
 const modalTitle = computed(() => {
-  const label = props.playerName?.trim() || props.playerBase || '角色';
-  return `${label} · 小地图视野管理`;
+  const label = props.playerName?.trim() || props.playerBase || t('player.mapManager.defaultPlayer');
+  return t('player.mapManager.modalTitle', { name: label });
 });
 
 const filteredRows = computed(() => {
@@ -142,7 +143,12 @@ const filteredRows = computed(() => {
   if (!q) return rows.value;
   return rows.value.filter((r) => {
     const worldName = r.header?.worldName?.toLowerCase() ?? '';
-    const ed = r.header?.edition === 'xindong' ? '国服' : r.header?.edition === 'relogic' ? '国际服' : '';
+    const ed =
+      r.header?.edition === 'xindong'
+        ? `国服 cn xd xindong ${t('player.mapManager.editionCn').toLowerCase()}`
+        : r.header?.edition === 'relogic'
+          ? `国际服 global relogic ${t('player.mapManager.editionGlobal').toLowerCase()}`
+          : '';
     return (
       worldName.includes(q) ||
       ed.includes(q) ||
@@ -165,21 +171,21 @@ function nearestMapTargetVersion(version: number): number {
 }
 
 function formatDate(ms: number): string {
-  if (!ms) return '未知时间';
+  if (!ms) return t('player.mapManager.unknownTime');
   const d = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function editionLabel(header: MapFileHeader | null): { text: string; cls: string } {
-  if (!header) return { text: '未识别', cls: 'bg-[#F5EFEA] text-[#8E807C] border-[#EADFD9]' };
+  if (!header) return { text: t('player.mapManager.editionUnrecognized'), cls: 'bg-[#F5EFEA] text-[#8E807C] border-[#EADFD9]' };
   if (header.edition === 'xindong') {
-    return { text: '国服', cls: 'bg-[#FFF3E0] text-[#B45309] border-[#FCD34D]/60' };
+    return { text: t('player.mapManager.editionCn'), cls: 'bg-[#FFF3E0] text-[#B45309] border-[#FCD34D]/60' };
   }
   if (header.edition === 'relogic') {
-    return { text: '国际服', cls: 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]' };
+    return { text: t('player.mapManager.editionGlobal'), cls: 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]' };
   }
-  return { text: '未知', cls: 'bg-[#F5EFEA] text-[#8E807C] border-[#EADFD9]' };
+  return { text: t('player.common.unknown'), cls: 'bg-[#F5EFEA] text-[#8E807C] border-[#EADFD9]' };
 }
 
 function toggleSelect(path: string) {
@@ -259,7 +265,7 @@ async function loadList() {
           item.parseError = undefined;
         } catch (err: any) {
           item.header = null;
-          item.parseError = err?.message || '头部解析失败';
+          item.parseError = err?.message || t('player.mapManager.parseHeaderFailed');
         }
         cacheMapHeader(item.path, {
           size: item.size,
@@ -271,7 +277,7 @@ async function loadList() {
       rows.value = [...list];
     }
   } catch (err: any) {
-    showToast(err?.message || '读取角色小地图目录失败', 3500, 'error');
+    showToast(err?.message || t('player.mapManager.loadFailed'), 3500, 'error');
   } finally {
     loading.value = false;
   }
@@ -306,7 +312,7 @@ async function openPreview(row: ManagedMapRow) {
       }
     }
   } catch (err: any) {
-    previewError.value = err?.message || '小地图解码失败';
+    previewError.value = err?.message || t('player.mapManager.decodeFailed');
   } finally {
     previewLoading.value = false;
   }
@@ -336,12 +342,15 @@ async function handleToggleEdition(row: ManagedMapRow) {
     mapHeaderCache.delete(row.path);
     rows.value = [...rows.value];
     showToast(
-      `已将 ${row.header.worldName || row.name} 转换为${target === 'xindong' ? '国服' : '国际服'}`,
+      t('player.mapManager.toastConvertedEdition', {
+        name: row.header.worldName || row.name,
+        edition: target === 'xindong' ? t('player.mapManager.editionCn') : t('player.mapManager.editionGlobal'),
+      }),
       2600,
       'success'
     );
   } catch (err: any) {
-    showToast(err?.message || '切换失败', 3500, 'error');
+    showToast(err?.message || t('player.mapManager.toggleEditionFailed'), 3500, 'error');
   } finally {
     busyPath.value = null;
   }
@@ -363,12 +372,15 @@ async function handleConvertVersion(row: ManagedMapRow, targetVersion: number) {
     mapHeaderCache.delete(row.path);
     rows.value = [...rows.value];
     showToast(
-      `已将 ${row.header.worldName || row.name} 转为 ${formatMapGameVersion(row.header.version, row.header.edition)}`,
+      t('player.mapManager.toastConvertedVersion', {
+        name: row.header.worldName || row.name,
+        version: formatMapGameVersion(row.header.version, row.header.edition) || t('common.status.unknown'),
+      }),
       2600,
       'success'
     );
   } catch (err: any) {
-    showToast(err?.message || '版本转换失败', 3500, 'error');
+    showToast(err?.message || t('player.mapManager.convertVersionFailed'), 3500, 'error');
   } finally {
     busyPath.value = null;
   }
@@ -402,7 +414,10 @@ async function handleSyncToPlayer() {
     }
     rows.value = [...rows.value];
     showToast(
-      `已同步 ${ok} 个小地图到角色版本 (${formatMapGameVersion(syncVersion, te ?? 'relogic')})`,
+      t('player.mapManager.toastSynced', {
+        count: ok,
+        version: formatMapGameVersion(syncVersion, te ?? 'relogic') || t('common.status.unknown'),
+      }),
       2800,
       ok > 0 ? 'success' : 'error'
     );
@@ -426,9 +441,9 @@ async function handleDeleteRow(row: ManagedMapRow) {
     selectedPaths.value = nextSel;
     if (previewTarget.value?.path === row.path) closePreview();
     confirmDeletePath.value = null;
-    showToast(`已删除 ${row.name}`, 2400, 'success');
+    showToast(t('player.mapManager.toastDeleted', { name: row.name }), 2400, 'success');
   } catch (err: any) {
-    showToast(err?.message || '删除失败', 3500, 'error');
+    showToast(err?.message || t('player.mapManager.deleteFailed'), 3500, 'error');
   } finally {
     busyPath.value = null;
   }
@@ -458,7 +473,7 @@ async function handleBatchDelete() {
     confirmBatchDelete.value = false;
     closePreview();
     await loadList();
-    showToast(`已批量删除 ${ok} 个小地图文件`, 2600, ok > 0 ? 'success' : 'error');
+    showToast(t('player.mapManager.toastBatchDeleted', { count: ok }), 2600, ok > 0 ? 'success' : 'error');
   } finally {
     loading.value = false;
   }
@@ -482,11 +497,11 @@ async function importMapBytesList(entries: { name: string; bytes: Uint8Array }[]
     }
     await loadList();
     if (imported > 0 && rejected.length === 0) {
-      showToast(`已导入 ${imported} 个 .map 文件到 ${props.playerBase}/`, 3000, 'success');
+      showToast(t('player.mapManager.toastImportedAll', { count: imported, folder: props.playerBase }), 3000, 'success');
     } else if (imported > 0) {
-      showToast(`成功 ${imported} 个，跳过 ${rejected.length} 个无效文件`, 3500, 'warning');
+      showToast(t('player.mapManager.toastImportedPartial', { ok: imported, skipped: rejected.length }), 3500, 'warning');
     } else {
-      showToast(`导入失败：所选文件不是有效的泰拉瑞亚 .map`, 3500, 'error');
+      showToast(t('player.mapManager.toastImportInvalid'), 3500, 'error');
     }
   } finally {
     importing.value = false;
@@ -507,7 +522,7 @@ async function triggerImportPicker() {
       }
       await importMapBytesList(picked.files);
     } catch (err: any) {
-      showToast(`导入 .map 失败：${err?.message || '未知错误'}`, 3500, 'error');
+      showToast(t('player.mapManager.toastImportFailed', { error: err?.message || t('player.common.unknownError') }), 3500, 'error');
     }
     return;
   }
@@ -539,7 +554,7 @@ async function handleRevealFolder() {
   try {
     await revealPlayerMapFolder(props.parentDir, props.playerBase);
   } catch (err: any) {
-    showToast(err?.message || '无法打开文件夹', 3000, 'error');
+    showToast(err?.message || t('player.mapManager.revealFolderFailed'), 3000, 'error');
   }
 }
 
@@ -547,7 +562,7 @@ async function handleRevealRow(row: ManagedMapRow) {
   try {
     await getStorageAdapter().showInFolder?.(row.path);
   } catch (err: any) {
-    showToast(err?.message || '无法在文件夹中显示', 3000, 'error');
+    showToast(err?.message || t('player.mapManager.revealFileFailed'), 3000, 'error');
   }
 }
 
@@ -597,7 +612,7 @@ watch(
           >
             <Loader2 v-if="importing" class="w-3.5 h-3.5 mr-1 animate-spin" />
             <FolderPlus v-else class="w-3.5 h-3.5 mr-1" />
-            导入 .map
+            {{ t('player.mapManager.importBtn') }}
           </Button>
           <Button
             v-if="canRevealFolder && parentDir && playerBase"
@@ -607,7 +622,7 @@ watch(
             @click="handleRevealFolder"
           >
             <FolderOpen class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
-            打开文件夹
+            {{ t('player.mapManager.openFolderBtn') }}
           </Button>
           <Button
             v-if="mismatchedRows.length > 0 && targetPlayerVersion"
@@ -619,21 +634,21 @@ watch(
           >
             <Loader2 v-if="syncingPlayer" class="w-3.5 h-3.5 mr-1 animate-spin" />
             <ArrowLeftRight v-else class="w-3.5 h-3.5 mr-1" />
-            一键匹配角色版本 ({{ formatMapGameVersion(targetPlayerVersion, targetPlayerEdition ?? 'relogic') }} · {{ mismatchedRows.length }})
+            {{ t('player.mapManager.syncToPlayerBtn', { version: formatMapGameVersion(targetPlayerVersion, targetPlayerEdition ?? 'relogic') || t('common.status.unknown'), count: mismatchedRows.length }) }}
           </Button>
           <Button
             size="xs"
             variant="outline"
             class="h-7 px-2 border-[#EADFD9]"
             :disabled="loading"
-            title="刷新目录"
+            :title="t('player.mapManager.refreshTitle')"
             @click="loadList"
           >
             <RefreshCw :class="['w-3.5 h-3.5', loading ? 'animate-spin' : '']" />
           </Button>
         </div>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <Button
             v-if="filteredRows.length > 0"
             size="xs"
@@ -641,7 +656,7 @@ watch(
             class="h-7 px-2 border-[#EADFD9] text-[11px]"
             @click="selectAllFiltered"
           >
-            全选
+            {{ t('player.mapManager.selectAll') }}
           </Button>
           <Button
             v-if="selectedPaths.size > 0"
@@ -650,7 +665,7 @@ watch(
             class="h-7 px-2 border-[#EADFD9] text-[11px]"
             @click="clearSelection"
           >
-            取消 ({{ selectedPaths.size }})
+            {{ t('player.mapManager.clearSelection', { count: selectedPaths.size }) }}
           </Button>
           <Button
             v-if="selectedPaths.size > 0"
@@ -665,7 +680,7 @@ watch(
             @click="handleBatchDelete"
           >
             <Trash2 class="w-3.5 h-3.5 mr-1" />
-            {{ confirmBatchDelete ? `确认删除 ${selectedPaths.size} 项` : `删除选中 (${selectedPaths.size})` }}
+            {{ confirmBatchDelete ? t('player.mapManager.confirmBatchDelete', { count: selectedPaths.size }) : t('player.mapManager.deleteSelected', { count: selectedPaths.size }) }}
           </Button>
         </div>
       </div>
@@ -675,7 +690,7 @@ watch(
         <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2" />
         <Input
           v-model="searchQuery"
-          placeholder="搜索世界名、国服/国际服..."
+          :placeholder="t('player.mapManager.searchPlaceholder')"
           class="h-8 pl-8 text-xs bg-white border-[#EADFD9]"
         />
       </div>
@@ -692,7 +707,7 @@ watch(
               {{ previewTarget.header?.worldName || previewTarget.name }}
             </span>
             <span v-if="previewResult" class="text-[11px] text-[#B7C6D6] shrink-0">
-              已探索 {{ exploredPercentLabel }}
+              {{ t('player.mapManager.exploredPercent', { percent: exploredPercentLabel }) }}
             </span>
           </div>
           <button
@@ -707,7 +722,7 @@ watch(
         <div class="relative min-h-[140px] max-h-[300px] rounded-lg overflow-hidden bg-[#10131C] flex items-center justify-center">
           <div v-if="previewLoading" class="flex items-center gap-2 text-xs text-[#B7C6D6] py-8">
             <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
-            <span>正在解码并绘制已探索视野...</span>
+            <span>{{ t('player.mapManager.decoding') }}</span>
           </div>
           <div v-else-if="previewError" class="text-xs text-[#F9D6DB] py-8 px-4 text-center">
             {{ previewError }}
@@ -726,21 +741,21 @@ watch(
         class="py-10 flex items-center justify-center gap-2 text-[#8E807C]"
       >
         <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
-        <span>正在读取角色小地图目录...</span>
+        <span>{{ t('player.mapManager.loadingList') }}</span>
       </div>
 
       <div
         v-else-if="rows.length === 0"
         class="py-8 px-4 text-center rounded-xl border border-dashed border-[#EADFD9] bg-[#FFF7F2] text-[#8E807C]"
       >
-        暂无 .map 文件
+        {{ t('player.mapManager.emptyFolder') }}
       </div>
 
       <div
         v-else-if="filteredRows.length === 0"
         class="py-8 text-center text-[#8E807C] rounded-xl border border-[#EADFD9] bg-[#FFF7F2]"
       >
-        没有匹配该关键词的 `.map` 文件。
+        {{ t('player.mapManager.emptySearch') }}
       </div>
 
       <div v-else class="flex flex-col gap-1.5 max-h-[48vh] overflow-y-auto pr-0.5">
@@ -783,7 +798,7 @@ watch(
                     v-if="row.header"
                     class="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-[#FFF7F2] text-[#6E5D59] border border-[#EADFD9]"
                   >
-                    {{ formatMapGameVersion(row.header.version, row.header.edition) }}
+                    {{ formatMapGameVersion(row.header.version, row.header.edition) || t('common.status.unknown') }}
                   </span>
                 </div>
 
@@ -801,11 +816,11 @@ watch(
                 variant="outline"
                 class="h-7 px-2 border-[#EADFD9] text-[#2F658D] hover:bg-[#EEF4F9]"
                 :disabled="busyPath === row.path || Boolean(row.parseError)"
-                title="预览小地图"
+                :title="t('player.mapManager.previewTitle')"
                 @click="openPreview(row)"
               >
                 <Eye class="w-3.5 h-3.5 mr-1" />
-                预览
+                {{ t('player.mapManager.previewBtn') }}
               </Button>
               <Button
                 v-if="row.header && (row.header.edition === 'relogic' || row.header.edition === 'xindong')"
@@ -813,12 +828,12 @@ watch(
                 variant="outline"
                 class="h-7 px-2 border-[#EADFD9] text-[#4A3F3D]"
                 :disabled="busyPath === row.path || syncingPlayer"
-                :title="row.header.edition === 'xindong' ? '切换为国际服' : '切换为国服'"
+                :title="row.header.edition === 'xindong' ? t('player.mapManager.switchToGlobalTitle') : t('player.mapManager.switchToCnTitle')"
                 @click="handleToggleEdition(row)"
               >
                 <Loader2 v-if="busyPath === row.path" class="w-3.5 h-3.5 mr-1 animate-spin" />
                 <ArrowLeftRight v-else class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
-                {{ row.header.edition === 'xindong' ? '转国际服' : '转国服' }}
+                {{ row.header.edition === 'xindong' ? t('player.mapManager.toGlobalBtn') : t('player.mapManager.toCnBtn') }}
               </Button>
               <Button
                 v-if="row.header && row.header.edition !== 'xindong'"
@@ -831,10 +846,10 @@ watch(
                     : 'border-[#EADFD9] text-[#4A3F3D]',
                 ]"
                 :disabled="busyPath === row.path || syncingPlayer"
-                title="转换小地图游戏版本"
+                :title="t('player.mapManager.convertVersionTitle')"
                 @click="versionEditPath = versionEditPath === row.path ? null : row.path"
               >
-                <span>换版本</span>
+                <span>{{ t('player.mapManager.versionBtn') }}</span>
                 <ChevronDown :class="['w-3 h-3 ml-0.5 transition-transform', versionEditPath === row.path ? 'rotate-180' : '']" />
               </Button>
               <Button
@@ -843,7 +858,7 @@ watch(
                 variant="outline"
                 class="h-7 px-2 border-[#EADFD9] text-[#4A3F3D]"
                 :disabled="busyPath === row.path"
-                title="在文件夹中显示"
+                :title="t('player.mapManager.revealRowTitle')"
                 @click="handleRevealRow(row)"
               >
                 <FolderOpen class="w-3.5 h-3.5 text-[#739CBF]" />
@@ -861,7 +876,7 @@ watch(
                 @click="handleDeleteRow(row)"
               >
                 <Trash2 v-if="confirmDeletePath !== row.path" class="w-3.5 h-3.5" />
-                <span v-else class="text-[11px] font-semibold">确认删</span>
+                <span v-else class="text-[11px] font-semibold">{{ t('player.mapManager.confirmDeleteShort') }}</span>
               </Button>
             </div>
           </div>
@@ -870,7 +885,7 @@ watch(
             v-if="row.header && row.header.edition !== 'xindong' && versionEditPath === row.path"
             class="border-t border-[#EADFD9]/60 pt-2 pl-6 flex flex-wrap items-center gap-1.5"
           >
-            <span class="text-[11px] text-[#8E807C] mr-0.5">目标版本：</span>
+            <span class="text-[11px] text-[#8E807C] mr-0.5">{{ t('player.mapManager.targetVersionLabel') }}</span>
             <button
               v-for="v in MAP_TARGET_VERSIONS"
               :key="v.version"

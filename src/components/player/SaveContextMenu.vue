@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import AppModal from '@/components/ui/AppModal.vue';
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -44,7 +47,7 @@ onUnmounted(() => {
   window.removeEventListener('resize', checkMobile);
 });
 
-const MENU_WIDTH = 196;
+const MENU_WIDTH = 228;
 const MENU_HEIGHT = 304;
 
 const pos = computed(() => {
@@ -77,40 +80,40 @@ function act(action: MenuAction) {
     v-if="isMobile"
     :open="open"
     variant="sheet"
-    :title="title || '存档操作'"
+    :title="title || t('player.contextMenu.defaultTitle')"
     max-width-class="max-w-md"
     body-class="p-2 flex flex-col gap-1 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
     z-index-class="z-[120]"
     @close="emit('close')"
   >
     <template v-if="isOrphan">
-      <button type="button" class="sheet-row text-[#2F658D]" @click="act('restore')">恢复为主存档</button>
+      <button type="button" class="sheet-row text-[#2F658D]" @click="act('restore')">{{ t('player.contextMenu.restorePrimary') }}</button>
       <button v-if="backupCount > 0" type="button" class="sheet-row" @click="act('backups')">
-        查看所有备份 ({{ backupCount }})
+        {{ t('player.contextMenu.viewAllBackups', { count: backupCount }) }}
       </button>
-      <button v-if="showInFolder" type="button" class="sheet-row" @click="act('reveal')">在文件夹中显示</button>
-      <button v-if="shareFile" type="button" class="sheet-row" @click="act('share')">分享</button>
+      <button v-if="showInFolder" type="button" class="sheet-row" @click="act('reveal')">{{ t('player.contextMenu.revealInFolder') }}</button>
+      <button v-if="shareFile" type="button" class="sheet-row" @click="act('share')">{{ t('player.contextMenu.share') }}</button>
       <div class="my-1 h-px bg-[#EADFD9]" />
       <button type="button" class="sheet-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">
-        删除孤本备份
+        {{ t('player.contextMenu.deleteOrphan') }}
       </button>
     </template>
     <template v-else>
       <button type="button" class="sheet-row" @click="act('rename')">
-        {{ mapFolder ? '重命名角色存档及 .map 文件夹' : '重命名' }}
+        {{ mapFolder ? t('player.contextMenu.renameWithMap') : t('player.contextMenu.rename') }}
       </button>
-      <button type="button" class="sheet-row" @click="act('copy')">复制到…</button>
-      <button v-if="shareFile" type="button" class="sheet-row" @click="act('share')">分享</button>
-      <button type="button" class="sheet-row" @click="act('backup')">创建快照备份</button>
+      <button type="button" class="sheet-row" @click="act('copy')">{{ t('player.contextMenu.copyTo') }}</button>
+      <button v-if="shareFile" type="button" class="sheet-row" @click="act('share')">{{ t('player.contextMenu.share') }}</button>
+      <button type="button" class="sheet-row" @click="act('backup')">{{ t('player.contextMenu.createBackup') }}</button>
       <button v-if="backupCount > 0" type="button" class="sheet-row text-[#2F658D]" @click="act('backups')">
-        查看与恢复备份 ({{ backupCount }})
+        {{ t('player.contextMenu.manageBackups', { count: backupCount }) }}
       </button>
       <button v-if="mapFolder" type="button" class="sheet-row text-[#2F658D]" @click="act('map-folder')">
-        小地图视野 (.map)
+        {{ t('player.contextMenu.mapFolder') }}
       </button>
-      <button v-if="showInFolder" type="button" class="sheet-row" @click="act('reveal')">在文件夹中显示</button>
+      <button v-if="showInFolder" type="button" class="sheet-row" @click="act('reveal')">{{ t('player.contextMenu.revealInFolder') }}</button>
       <div class="my-1 h-px bg-[#EADFD9]" />
-      <button type="button" class="sheet-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">删除</button>
+      <button type="button" class="sheet-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">{{ t('player.common.delete') }}</button>
     </template>
   </AppModal>
 
@@ -122,38 +125,38 @@ function act(action: MenuAction) {
       @contextmenu.prevent="emit('close')"
     >
       <div
-        class="absolute w-48 rounded-xl border border-[#EADFD9] bg-white shadow-lg py-1 text-xs"
+        class="absolute w-56 rounded-xl border border-[#EADFD9] bg-white shadow-lg py-1 text-xs"
         :style="{ left: `${pos.x}px`, top: `${pos.y}px` }"
         @click.stop
       >
         <template v-if="isOrphan">
-          <button type="button" class="menu-row text-[#2F658D]" @click="act('restore')">恢复为主存档</button>
+          <button type="button" class="menu-row text-[#2F658D]" @click="act('restore')">{{ t('player.contextMenu.restorePrimary') }}</button>
           <button v-if="backupCount > 0" type="button" class="menu-row" @click="act('backups')">
-            查看所有备份 ({{ backupCount }})
+            {{ t('player.contextMenu.viewAllBackups', { count: backupCount }) }}
           </button>
-          <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">在文件夹中显示</button>
-          <button v-if="shareFile" type="button" class="menu-row" @click="act('share')">分享</button>
+          <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">{{ t('player.contextMenu.revealInFolder') }}</button>
+          <button v-if="shareFile" type="button" class="menu-row" @click="act('share')">{{ t('player.contextMenu.share') }}</button>
           <div class="my-1 h-px bg-[#EADFD9]" />
           <button type="button" class="menu-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">
-            删除孤本备份
+            {{ t('player.contextMenu.deleteOrphan') }}
           </button>
         </template>
         <template v-else>
           <button type="button" class="menu-row" @click="act('rename')">
-            {{ mapFolder ? '重命名存档及 .map 文件夹' : '重命名' }}
+            {{ mapFolder ? t('player.contextMenu.renameWithMapShort') : t('player.contextMenu.rename') }}
           </button>
-          <button type="button" class="menu-row" @click="act('copy')">复制到…</button>
-          <button v-if="shareFile" type="button" class="menu-row" @click="act('share')">分享</button>
-          <button type="button" class="menu-row" @click="act('backup')">创建快照备份</button>
+          <button type="button" class="menu-row" @click="act('copy')">{{ t('player.contextMenu.copyTo') }}</button>
+          <button v-if="shareFile" type="button" class="menu-row" @click="act('share')">{{ t('player.contextMenu.share') }}</button>
+          <button type="button" class="menu-row" @click="act('backup')">{{ t('player.contextMenu.createBackup') }}</button>
           <button v-if="backupCount > 0" type="button" class="menu-row text-[#2F658D]" @click="act('backups')">
-            查看与恢复备份 ({{ backupCount }})
+            {{ t('player.contextMenu.manageBackups', { count: backupCount }) }}
           </button>
           <button v-if="mapFolder" type="button" class="menu-row text-[#2F658D]" @click="act('map-folder')">
-            小地图视野 (.map)
+            {{ t('player.contextMenu.mapFolder') }}
           </button>
-          <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">在文件夹中显示</button>
+          <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">{{ t('player.contextMenu.revealInFolder') }}</button>
           <div class="my-1 h-px bg-[#EADFD9]" />
-          <button type="button" class="menu-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">删除</button>
+          <button type="button" class="menu-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">{{ t('player.common.delete') }}</button>
         </template>
       </div>
     </div>

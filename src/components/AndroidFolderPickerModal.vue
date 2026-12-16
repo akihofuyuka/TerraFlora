@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   ArrowUp,
   Check,
@@ -46,11 +47,13 @@ const emit = defineEmits<{
   (e: 'fallbackSaf'): void;
 }>();
 
-const QUICK_PATHS = [
+const { t } = useI18n();
+
+const QUICK_PATHS = computed(() => [
   { label: 'Android/data', path: '/storage/emulated/0/Android/data' },
-  { label: '内部存储', path: '/storage/emulated/0' },
+  { label: t('common.edition.internalStorage'), path: '/storage/emulated/0' },
   { label: 'Download', path: '/storage/emulated/0/Download' },
-];
+]);
 
 type ShizukuPickerState = 'checking' | 'not_installed' | 'not_running' | 'not_granted' | 'ready';
 
@@ -67,13 +70,15 @@ const shizukuState = ref<ShizukuPickerState>('checking');
 const isFileMode = computed(() => props.mode === 'file' || props.mode === 'files');
 const modalTitle = computed(() => {
   if (props.title) return props.title;
-  if (props.mode === 'folder') return '选择存档目录（Shizuku）';
+  if (props.mode === 'folder') return t('common.shizukuPicker.titleFolder');
   if (props.mode === 'files') {
-    return props.kind === 'map' ? '导入小地图文件（Shizuku）' : '批量选择文件（Shizuku）';
+    return props.kind === 'map'
+      ? t('common.shizukuPicker.titleFilesMap')
+      : t('common.shizukuPicker.titleFiles');
   }
-  if (props.kind === 'world') return '打开地图文件（Shizuku）';
-  if (props.kind === 'map') return '选择小地图文件（Shizuku）';
-  return '打开角色文件（Shizuku）';
+  if (props.kind === 'world') return t('common.shizukuPicker.titleFileWorld');
+  if (props.kind === 'map') return t('common.shizukuPicker.titleFileMap');
+  return t('common.shizukuPicker.titleFilePlayer');
 });
 
 const canGoUp = computed(
@@ -134,7 +139,7 @@ async function browse(targetPath: string) {
     await fetchDir(targetPath, seq);
   } catch (err: any) {
     if (seq !== loadSeq) return;
-    error.value = err?.message || '读取目录失败';
+    error.value = err?.message || t('common.shizukuPicker.readDirFailed');
   } finally {
     if (seq === loadSeq) {
       loading.value = false;
@@ -187,7 +192,7 @@ async function prepareAndBrowse(targetPath: string, promptPermission = true) {
     if (shizukuState.value === 'checking') {
       shizukuState.value = 'not_running';
     }
-    error.value = err?.message || '读取目录失败';
+    error.value = err?.message || t('common.shizukuPicker.readDirFailed');
   } finally {
     if (seq === loadSeq) {
       loading.value = false;
@@ -304,7 +309,7 @@ watch(
         @click="goUp"
       >
         <ArrowUp class="w-3 h-3" />
-        <span>上级</span>
+        <span>{{ t('common.shizukuPicker.upDir') }}</span>
       </button>
       <span class="font-mono text-[#4A3F3D] truncate flex-1 select-text" :title="currentPath">
         {{ currentPath }}
@@ -312,7 +317,7 @@ watch(
       <button
         type="button"
         class="p-1 rounded text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer shrink-0"
-        title="刷新当前目录"
+        :title="t('common.shizukuPicker.refreshDir')"
         :disabled="loading"
         @click="openPath(currentPath)"
       >
@@ -325,7 +330,12 @@ watch(
       v-if="mode === 'folder' && shizukuState === 'ready' && saveCount > 0"
       class="px-2.5 py-1.5 rounded-lg bg-[#EEF4F9] border border-[#C4D6E5] text-[11px] text-[#2F658D] font-medium"
     >
-      当前目录检测到 {{ saveCount }} 个{{ kind === 'world' ? '地图 (.wld)' : '角色 (.plr)' }} 存档，可直接点右下角「选择此目录」
+      {{
+        t('common.shizukuPicker.detectedSaves', {
+          count: saveCount,
+          kind: kind === 'world' ? t('common.shizukuPicker.kindWorld') : t('common.shizukuPicker.kindPlayer'),
+        })
+      }}
     </div>
 
     <!-- 多选提示栏（批量导入模式） -->
@@ -334,7 +344,12 @@ watch(
       class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#EEF4F9] border border-[#C4D6E5] text-[11px] text-[#2F658D]"
     >
       <span class="font-medium">
-        当前目录 {{ filteredFiles.length }} 个可选文件 · 已选 {{ selectedFileList.length }} 个
+        {{
+          t('common.shizukuPicker.multiSelectSummary', {
+            total: filteredFiles.length,
+            selected: selectedFileList.length,
+          })
+        }}
       </span>
       <button
         v-if="filteredFiles.length > 0"
@@ -342,14 +357,14 @@ watch(
         class="px-2 py-0.5 rounded border border-[#C4D6E5] bg-white text-[#2F658D] font-semibold hover:bg-[#FFF7F2] cursor-pointer shrink-0"
         @click="toggleSelectAllInDir"
       >
-        {{ allFilteredFilesSelected ? '取消全选' : '全选本目录' }}
+        {{ allFilteredFilesSelected ? t('common.shizukuPicker.deselectAll') : t('common.shizukuPicker.selectAllInDir') }}
       </button>
     </div>
 
     <!-- 过滤 -->
     <Input
       v-model="filterQuery"
-      :placeholder="isFileMode ? '筛选文件夹或文件（如 Players、.plr、.wld、.map）...' : '筛选子目录（如 terraria、Players、Worlds）...'"
+      :placeholder="isFileMode ? t('common.shizukuPicker.filterFilesPlaceholder') : t('common.shizukuPicker.filterDirsPlaceholder')"
       class="h-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
     />
 
@@ -357,7 +372,7 @@ watch(
     <div class="border border-[#EADFD9] rounded-xl bg-white flex-1 min-h-[180px] max-h-[42dvh] overflow-y-auto overscroll-contain divide-y divide-[#EADFD9]/60">
       <div v-if="loading" class="h-36 flex items-center justify-center gap-2 text-xs text-[#8E807C]">
         <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
-        <span>正在读取目录...</span>
+        <span>{{ t('common.shizukuPicker.readingDir') }}</span>
       </div>
 
       <div
@@ -371,19 +386,19 @@ watch(
           <div class="text-xs font-bold text-[#4A3F3D]">
             {{
               shizukuState === 'not_installed'
-                ? '未检测到 Shizuku'
+                ? t('common.shizukuPicker.notInstalledTitle')
                 : shizukuState === 'not_running'
-                  ? 'Shizuku 服务未启动'
-                  : '尚未授予 Shizuku 权限'
+                  ? t('common.shizukuPicker.notRunningTitle')
+                  : t('common.shizukuPicker.notGrantedTitle')
             }}
           </div>
           <p class="text-[11px] text-[#8E807C] leading-relaxed">
             {{
               shizukuState === 'not_installed'
-                ? '浏览 Android/data 等受限存档目录需要先安装并启动 Shizuku；若选择普通目录，可改用系统选择器。'
+                ? t('common.shizukuPicker.notInstalledDesc')
                 : shizukuState === 'not_running'
-                  ? '请先在 Shizuku App 中启动服务，再点击「重试 Shizuku」；也可点击下方「系统选择器」。'
-                  : '点击「授权 Shizuku」后即可直接浏览 Android/data 与内部存储中的全部目录。'
+                  ? t('common.shizukuPicker.notRunningDesc')
+                  : t('common.shizukuPicker.notGrantedDesc')
             }}
           </p>
         </div>
@@ -396,10 +411,10 @@ watch(
           >
             {{
               shizukuState === 'not_granted'
-                ? '授权 Shizuku'
+                ? t('common.shizukuPicker.authorizeShizuku')
                 : shizukuState === 'not_running'
-                  ? '重试 Shizuku'
-                  : '重新检测'
+                  ? t('common.shizukuPicker.retryShizuku')
+                  : t('common.shizukuPicker.recheck')
             }}
           </Button>
           <Button
@@ -408,22 +423,22 @@ watch(
             class="h-7.5 px-3 text-xs border-[#EADFD9] bg-white text-[#4A3F3D]"
             @click="emit('fallbackSaf')"
           >
-            系统选择器
+            {{ t('common.shizukuPicker.systemPicker') }}
           </Button>
         </div>
       </div>
 
       <div v-else-if="error" class="h-36 flex flex-col items-center justify-center gap-2 p-4 text-center text-xs text-[#B84A5A]">
         <span>{{ error }}</span>
-        <Button variant="outline" size="xs" class="border-[#EADFD9]" @click="prepareAndBrowse(currentPath, true)">重试</Button>
+        <Button variant="outline" size="xs" class="border-[#EADFD9]" @click="prepareAndBrowse(currentPath, true)">{{ t('common.actions.retry') }}</Button>
       </div>
 
       <div v-else-if="filteredDirs.length === 0 && filteredFiles.length === 0" class="h-28 flex items-center justify-center text-xs text-[#8E807C] px-4 text-center">
         <template v-if="isFileMode">
-          {{ dirs.length === 0 && files.length === 0 ? '该目录下没有子文件夹或匹配文件' : '没有匹配的文件夹或文件' }}
+          {{ dirs.length === 0 && files.length === 0 ? t('common.shizukuPicker.emptyDirWithFiles') : t('common.shizukuPicker.noMatchedFiles') }}
         </template>
         <template v-else>
-          {{ dirs.length === 0 ? '该目录下没有子文件夹' : '没有匹配的子目录' }}
+          {{ dirs.length === 0 ? t('common.shizukuPicker.emptyDir') : t('common.shizukuPicker.noMatchedDirs') }}
         </template>
       </div>
 
@@ -487,7 +502,7 @@ watch(
           class="h-8 text-xs border-[#EADFD9] bg-white text-[#8E807C] hover:text-[#4A3F3D] px-2.5"
           @click="emit('fallbackSaf')"
         >
-          系统选择器
+          {{ t('common.shizukuPicker.systemPicker') }}
         </Button>
 
         <div class="flex items-center gap-2">
@@ -497,7 +512,7 @@ watch(
             class="h-8 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] px-3"
             @click="emit('close')"
           >
-            取消
+            {{ t('common.actions.cancel') }}
           </Button>
           <Button
             v-if="mode === 'folder'"
@@ -507,7 +522,7 @@ watch(
             :disabled="loading || shizukuState !== 'ready' || Boolean(error)"
             @click="emit('select', currentPath)"
           >
-            选择此目录
+            {{ t('common.shizukuPicker.chooseThisDir') }}
           </Button>
           <Button
             v-else-if="mode === 'files'"
@@ -517,13 +532,13 @@ watch(
             :disabled="loading || shizukuState !== 'ready' || selectedFileList.length === 0"
             @click="confirmSelectedFiles"
           >
-            导入所选 ({{ selectedFileList.length }})
+            {{ t('common.shizukuPicker.importSelected', { count: selectedFileList.length }) }}
           </Button>
           <span
             v-else
             class="text-[11px] text-[#8E807C] px-1"
           >
-            点选文件即可打开
+            {{ t('common.shizukuPicker.tapFileToOpen') }}
           </span>
         </div>
       </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Map as MapIcon } from 'lucide-vue-next';
 import { store, showToast, handleSlotClick, deselectSlot, togglePlayerFavorite } from '@/store';
 import { unpackTempSlots } from '@/core/plr';
@@ -10,6 +11,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { getItemSpriteStyle } from '@/utils/sprite';
+
+const { t } = useI18n();
 
 const tempOpen = ref(false);
 const refundsOpen = ref(false);
@@ -28,21 +31,21 @@ const v = computed(() => store.targetVersion);
 const versionCompatHints = computed(() => {
   if (store.targetEdition === 'xindong') return [];
   const hints: string[] = [];
-  if (v.value < 310) hints.push('NPC 对话记录 (需 1.4.5+)');
-  if (v.value < 300) hints.push('跨箱合成待退还 (需 1.4.5+)');
-  if (v.value < 254) hints.push('PvE/PvP 死亡次数 (需 1.4.4+)');
-  if (v.value < 253) hints.push('矿车升级包 (需 1.4.4+)');
-  if (v.value < 230) hints.push('建筑辅助第12项·群落火把 (需 1.4.0.5+)');
-  if (v.value < 229) hints.push('火把神状态 (需 1.4.0.4+)');
-  if (v.value < 214) hints.push('界面临时占用格 (需 1.4.0+)');
-  if (v.value < 206) hints.push('高尔夫积分 (需 1.4.0+)');
-  if (v.value < 200) hints.push('死亡读秒 (需 1.4.0+)');
-  if (v.value < 181) hints.push('酒馆老板任务状态 (需 1.3.4+)');
-  if (v.value < 164) hints.push('建筑辅助开关 (需 1.3.2+)');
-  if (v.value < 138) hints.push('游玩时长 (需 1.3.0.1+)');
-  if (v.value < 128) hints.push('税收官钱币 (需 1.3.0.1+)');
-  if (v.value < 115) hints.push('信息饰品开关 (需 1.3.0.1+)');
-  if (v.value < 98) hints.push('渔夫任务次数 (需 1.2.4+)');
+  if (v.value < 310) hints.push(t('player.archive.hintDialogues'));
+  if (v.value < 300) hints.push(t('player.archive.hintRefunds'));
+  if (v.value < 254) hints.push(t('player.archive.hintDeaths'));
+  if (v.value < 253) hints.push(t('player.archive.hintSuperCart'));
+  if (v.value < 230) hints.push(t('player.archive.hintBiomeTorch'));
+  if (v.value < 229) hints.push(t('player.archive.hintTorchGod'));
+  if (v.value < 214) hints.push(t('player.archive.hintTempSlots'));
+  if (v.value < 206) hints.push(t('player.archive.hintGolf'));
+  if (v.value < 200) hints.push(t('player.archive.hintRespawn'));
+  if (v.value < 181) hints.push(t('player.archive.hintBartender'));
+  if (v.value < 164) hints.push(t('player.archive.hintBuilderAcc'));
+  if (v.value < 138) hints.push(t('player.archive.hintPlayTime'));
+  if (v.value < 128) hints.push(t('player.archive.hintTaxMoney'));
+  if (v.value < 115) hints.push(t('player.archive.hintHideInfo'));
+  if (v.value < 98) hints.push(t('player.archive.hintAngler'));
   return hints;
 });
 
@@ -157,7 +160,7 @@ function revivePlayer() {
   p.value.dead = false;
   p.value.respawnTimer = 0;
   store.isModified = true;
-  showToast('已解除死亡倒计时状态');
+  showToast(t('player.archive.toastRevived'));
 }
 
 function markModified() {
@@ -174,17 +177,22 @@ function removeSpawn(idx: number) {
   if (!p.value) return;
   p.value.spawns.splice(idx, 1);
   store.isModified = true;
-  showToast('已移除该世界出生点');
+  showToast(t('player.archive.toastSpawnRemoved'));
 }
 
 function clearSpawns() {
   if (!p.value) return;
   p.value.spawns = [];
   store.isModified = true;
-  showToast('已清空所有世界出生点记录');
+  showToast(t('player.archive.toastSpawnsCleared'));
 }
 
-const tempSlotLabels = ['鼠标抓取', '旅途研究', '向导查询', '哥布林重铸'];
+const tempSlotLabels = computed(() => [
+  t('player.archive.tempCursor'),
+  t('player.archive.tempResearch'),
+  t('player.archive.tempGuide'),
+  t('player.archive.tempReforge'),
+]);
 
 const unpackedTempSlots = computed(() =>
   p.value ? unpackTempSlots(p.value.tempBitmask, p.value.tempItems) : []
@@ -227,7 +235,7 @@ function clearTempItems() {
   p.value.tempBitmask = 0;
   p.value.tempItems = [];
   store.isModified = true;
-  showToast('已清空界面临时占用物');
+  showToast(t('player.archive.toastTempCleared'));
 }
 
 function clearRefunds() {
@@ -237,14 +245,14 @@ function clearRefunds() {
   }
   p.value.refunds = [];
   store.isModified = true;
-  showToast('已清空跨箱合成待退还记录');
+  showToast(t('player.archive.toastRefundsCleared'));
 }
 
 function clearDialogues() {
   if (!p.value) return;
   p.value.dialogues = [];
   store.isModified = true;
-  showToast('已清空 NPC 对话记录');
+  showToast(t('player.archive.toastDialoguesCleared'));
 }
 
 interface PdaAccessoryItem {
@@ -260,48 +268,48 @@ interface PdaGroup {
   items: PdaAccessoryItem[];
 }
 
-const pdaGroups: PdaGroup[] = [
+const pdaGroups = computed<PdaGroup[]>(() => [
   {
     id: 'gps',
-    title: 'GPS',
+    title: t('player.archive.pdaGps'),
     itemId: 395,
     items: [
-      { index: 0, label: '怀表', itemId: 17 },
-      { index: 4, label: '深度计', itemId: 18 },
-      { index: 3, label: '罗盘', itemId: 393 },
+      { index: 0, label: t('player.archive.pdaWatch'), itemId: 17 },
+      { index: 4, label: t('player.archive.pdaDepthMeter'), itemId: 18 },
+      { index: 3, label: t('player.archive.pdaCompass'), itemId: 393 },
     ],
   },
   {
     id: 'fish',
-    title: '渔民袖珍宝典',
+    title: t('player.archive.pdaFishFinder'),
     itemId: 3036,
     items: [
-      { index: 1, label: '天气收音机', itemId: 3037 },
-      { index: 7, label: '六分仪', itemId: 3096 },
-      { index: 2, label: '渔民指南', itemId: 3120 },
+      { index: 1, label: t('player.archive.pdaWeatherRadio'), itemId: 3037 },
+      { index: 7, label: t('player.archive.pdaSextant'), itemId: 3096 },
+      { index: 2, label: t('player.archive.pdaFishGuide'), itemId: 3120 },
     ],
   },
   {
     id: 'goblin',
-    title: '哥布林数据仪',
+    title: t('player.archive.pdaGoblinTech'),
     itemId: 3121,
     items: [
-      { index: 9, label: '秒表', itemId: 3099 },
-      { index: 12, label: '每秒伤害计数器', itemId: 3119 },
-      { index: 10, label: '金属探测器', itemId: 3102 },
+      { index: 9, label: t('player.archive.pdaStopwatch'), itemId: 3099 },
+      { index: 12, label: t('player.archive.pdaDpsMeter'), itemId: 3119 },
+      { index: 10, label: t('player.archive.pdaMetalDetector'), itemId: 3102 },
     ],
   },
   {
     id: 'rek',
-    title: 'R.E.K. 3000',
+    title: t('player.archive.pdaRek'),
     itemId: 3122,
     items: [
-      { index: 5, label: '雷达', itemId: 3084 },
-      { index: 11, label: '生命体分析机', itemId: 3118 },
-      { index: 6, label: '杀怪计数器', itemId: 3095 },
+      { index: 5, label: t('player.archive.pdaRadar'), itemId: 3084 },
+      { index: 11, label: t('player.archive.pdaLifeform'), itemId: 3118 },
+      { index: 6, label: t('player.archive.pdaTallyCounter'), itemId: 3095 },
     ],
   },
-];
+]);
 
 function toggleInfoDisplay(index: number) {
   if (!p.value) return;
@@ -313,40 +321,40 @@ function showAllInfoDisplays() {
   if (!p.value) return;
   p.value.hideInfo = p.value.hideInfo.map(() => false);
   store.isModified = true;
-  showToast('已设为全部显示信息饰品');
+  showToast(t('player.archive.toastInfoShowAll'));
 }
 
 function hideAllInfoDisplays() {
   if (!p.value) return;
   p.value.hideInfo = p.value.hideInfo.map(() => true);
   store.isModified = true;
-  showToast('已设为全部隐藏信息饰品');
+  showToast(t('player.archive.toastInfoHideAll'));
 }
 
-const builderAccToggleDefs: { index: number; label: string; itemId: number; tip: string }[] = [
-  { index: 0, label: '标尺线', itemId: 486, tip: '显示光标测量虚线' },
-  { index: 1, label: '网格标尺', itemId: 2799, tip: '显示屏幕对齐网格' },
-  { index: 2, label: '自动致动器', itemId: 3624, tip: '放置物块时自动安置致动器' },
-  { index: 3, label: '自动涂漆器', itemId: 2216, tip: '放置物块/墙时自动上漆' },
-  { index: 8, label: '强制显线', itemId: 3611, tip: '未手持电工工具时依然显示电路' },
-  { index: 10, label: '方块替换', itemId: 2214, tip: '直接用新方块替换已有物块' },
-  { index: 11, label: '群落火把', itemId: 5043, tip: '放置普通火把时自动按当前群落替换' },
-];
+const builderAccToggleDefs = computed<{ index: number; label: string; itemId: number; tip: string }[]>(() => [
+  { index: 0, label: t('player.archive.builderRuler'), itemId: 486, tip: t('player.archive.builderRulerTip') },
+  { index: 1, label: t('player.archive.builderGrid'), itemId: 2799, tip: t('player.archive.builderGridTip') },
+  { index: 2, label: t('player.archive.builderPresserator'), itemId: 3624, tip: t('player.archive.builderPresseratorTip') },
+  { index: 3, label: t('player.archive.builderSprayer'), itemId: 2216, tip: t('player.archive.builderSprayerTip') },
+  { index: 8, label: t('player.archive.builderForceWire'), itemId: 3611, tip: t('player.archive.builderForceWireTip') },
+  { index: 10, label: t('player.archive.builderBlockSwap'), itemId: 2214, tip: t('player.archive.builderBlockSwapTip') },
+  { index: 11, label: t('player.archive.builderBiomeTorch'), itemId: 5043, tip: t('player.archive.builderBiomeTorchTip') },
+]);
 
-const builderAccTierDefs: { index: number; label: string; itemId: number }[] = [
-  { index: 4, label: '红电线', itemId: 509 },
-  { index: 5, label: '绿电线', itemId: 851 },
-  { index: 6, label: '蓝电线', itemId: 850 },
-  { index: 7, label: '黄电线', itemId: 3612 },
-  { index: 9, label: '致动器', itemId: 849 },
-];
+const builderAccTierDefs = computed<{ index: number; label: string; itemId: number }[]>(() => [
+  { index: 4, label: t('player.archive.wireRed'), itemId: 509 },
+  { index: 5, label: t('player.archive.wireGreen'), itemId: 851 },
+  { index: 6, label: t('player.archive.wireBlue'), itemId: 850 },
+  { index: 7, label: t('player.archive.wireYellow'), itemId: 3612 },
+  { index: 9, label: t('player.archive.wireActuator'), itemId: 849 },
+]);
 
-const wireTierOptions = [
-  { value: 0, label: '明亮' },
-  { value: 1, label: '正常' },
-  { value: 2, label: '淡化' },
-  { value: 3, label: '隐藏' },
-];
+const wireTierOptions = computed(() => [
+  { value: 0, label: t('player.archive.wireBright') },
+  { value: 1, label: t('player.archive.wireNormal') },
+  { value: 2, label: t('player.archive.wireFaded') },
+  { value: 3, label: t('player.archive.wireHidden') },
+]);
 
 function setBuilderAccValue(index: number, val: number) {
   if (!p.value) return;
@@ -393,7 +401,7 @@ function getWireTierIconClass(tier: number): string {
 }
 
 function getWireTierLabel(tier: number): string {
-  return wireTierOptions.find(opt => opt.value === tier)?.label ?? '正常';
+  return wireTierOptions.value.find(opt => opt.value === tier)?.label ?? t('player.archive.wireNormal');
 }
 
 function resetBuilderAcc() {
@@ -401,7 +409,7 @@ function resetBuilderAcc() {
   p.value.builderAcc = [1, ...Array(11).fill(0)];
   p.value.usingBiomeTorches = true;
   store.isModified = true;
-  showToast('已恢复建筑辅助开关默认值');
+  showToast(t('player.archive.toastBuilderReset'));
 }
 </script>
 
@@ -412,7 +420,7 @@ function resetBuilderAcc() {
       v-if="versionCompatHints.length > 0"
       class="px-3 py-2 rounded-xl bg-[#F9D6DB]/35 border border-[#E598A3]/60 text-[11px] text-[#4A3F3D] leading-relaxed"
     >
-      <strong>当前目标协议 v{{ v }} 兼容说明：</strong>以下字段在旧版存档格式中不存在，导出时会自动跳过写入：{{ versionCompatHints.join('、') }}。
+      <strong>{{ t('player.archive.compatLead', { version: v }) }}</strong>{{ t('player.archive.compatBody', { fields: versionCompatHints.join(t('player.archive.listSep')) }) }}
     </div>
 
     <!-- 1. 游玩统计 -->
@@ -420,7 +428,7 @@ function resetBuilderAcc() {
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(3036, 14)"></span>
-          <span>游玩统计</span>
+          <span>{{ t('player.archive.playStatsTitle') }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3 pt-0 text-xs">
@@ -431,7 +439,7 @@ function resetBuilderAcc() {
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 whitespace-nowrap">
                 <span class="shrink-0" :style="getItemSpriteStyle(17, 14)"></span>
-                <span>累计游玩时长</span>
+                <span>{{ t('player.archive.playTime') }}</span>
               </span>
               <Button
                 variant="outline"
@@ -439,7 +447,7 @@ function resetBuilderAcc() {
                 class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] shrink-0"
                 @click="updatePlayTime(0, 0)"
               >
-                清零
+                {{ t('player.archive.zeroOut') }}
               </Button>
             </div>
             <div class="flex items-center gap-1.5 whitespace-nowrap">
@@ -449,7 +457,7 @@ function resetBuilderAcc() {
                 min="0"
                 class="w-14 h-7 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
               />
-              <span class="text-[#8E807C] shrink-0">小时</span>
+              <span class="text-[#8E807C] shrink-0">{{ t('player.archive.hours') }}</span>
               <input
                 v-model.number="playMinutes"
                 type="number"
@@ -457,7 +465,7 @@ function resetBuilderAcc() {
                 max="59"
                 class="w-12 h-7 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
               />
-              <span class="text-[#8E807C] shrink-0">分钟</span>
+              <span class="text-[#8E807C] shrink-0">{{ t('player.archive.minutes') }}</span>
             </div>
           </div>
 
@@ -466,7 +474,7 @@ function resetBuilderAcc() {
             <div class="flex flex-wrap items-center justify-between gap-1.5">
               <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 whitespace-nowrap">
                 <span class="shrink-0" :style="getItemSpriteStyle(3120, 14)"></span>
-                <span>渔夫任务次数</span>
+                <span>{{ t('player.archive.anglerQuests') }}</span>
               </span>
               <div class="flex items-center gap-1 shrink-0">
                 <Button
@@ -475,7 +483,7 @@ function resetBuilderAcc() {
                   class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
                   @click="p.anglerQuestsFinished = 30; store.isModified = true"
                 >
-                  30 (金钓竿)
+                  {{ t('player.archive.angler30') }}
                 </Button>
                 <Button
                   variant="outline"
@@ -483,7 +491,7 @@ function resetBuilderAcc() {
                   class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
                   @click="p.anglerQuestsFinished = 200; store.isModified = true"
                 >
-                  200 (全成就)
+                  {{ t('player.archive.angler200') }}
                 </Button>
               </div>
             </div>
@@ -501,7 +509,7 @@ function resetBuilderAcc() {
             <div class="flex flex-wrap items-center justify-between gap-1.5">
               <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 whitespace-nowrap">
                 <span class="shrink-0" :style="getItemSpriteStyle(73, 14)"></span>
-                <span>税收官待领钱币</span>
+                <span>{{ t('player.archive.taxMoney') }}</span>
               </span>
               <div class="flex items-center gap-1 shrink-0">
                 <Button
@@ -510,7 +518,7 @@ function resetBuilderAcc() {
                   class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
                   @click="p.taxMoney = 250000; store.isModified = true"
                 >
-                  25金上限
+                  {{ t('player.archive.taxCap') }}
                 </Button>
                 <Button
                   variant="outline"
@@ -518,7 +526,7 @@ function resetBuilderAcc() {
                   class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
                   @click="p.taxMoney = 0; store.isModified = true"
                 >
-                  清零
+                  {{ t('player.archive.zeroOut') }}
                 </Button>
               </div>
             </div>
@@ -530,7 +538,7 @@ function resetBuilderAcc() {
                   min="0"
                   class="w-12 h-7 px-1 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
                 />
-                <span class="shrink-0" :style="getItemSpriteStyle(73, 13)" title="金"></span>
+                <span class="shrink-0" :style="getItemSpriteStyle(73, 13)" :title="t('player.archive.coinGold')"></span>
               </div>
               <div class="flex items-center gap-1">
                 <input
@@ -540,7 +548,7 @@ function resetBuilderAcc() {
                   max="99"
                   class="w-10 h-7 px-1 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
                 />
-                <span class="shrink-0" :style="getItemSpriteStyle(72, 13)" title="银"></span>
+                <span class="shrink-0" :style="getItemSpriteStyle(72, 13)" :title="t('player.archive.coinSilver')"></span>
               </div>
               <div class="flex items-center gap-1">
                 <input
@@ -550,17 +558,17 @@ function resetBuilderAcc() {
                   max="99"
                   class="w-10 h-7 px-1 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
                 />
-                <span class="shrink-0" :style="getItemSpriteStyle(71, 13)" title="铜"></span>
+                <span class="shrink-0" :style="getItemSpriteStyle(71, 13)" :title="t('player.archive.coinCopper')"></span>
               </div>
             </div>
           </div>
 
           <!-- 高尔夫积分 -->
           <div class="col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
-            <div class="flex items-center justify-between gap-1">
+            <div class="flex flex-wrap items-center justify-between gap-1">
               <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 whitespace-nowrap">
                 <span class="shrink-0" :style="getItemSpriteStyle(4039, 14)"></span>
-                <span>高尔夫积分</span>
+                <span>{{ t('player.archive.golfScore') }}</span>
               </span>
               <Button
                 variant="outline"
@@ -568,7 +576,7 @@ function resetBuilderAcc() {
                 class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] shrink-0"
                 @click="p.golferScore = 2000; store.isModified = true"
               >
-                2000 满档
+                {{ t('player.archive.golfMax') }}
               </Button>
             </div>
             <input
@@ -585,7 +593,7 @@ function resetBuilderAcc() {
             <div class="flex flex-wrap items-center justify-between gap-1">
               <span class="text-[11px] font-semibold text-[#4A3F3D] flex items-center gap-1 whitespace-nowrap">
                 <span class="shrink-0" :style="getItemSpriteStyle(3817, 13)"></span>
-                <span>酒馆老板引导</span>
+                <span>{{ t('player.archive.bartenderQuest') }}</span>
               </span>
               <Button
                 variant="outline"
@@ -594,7 +602,7 @@ function resetBuilderAcc() {
                 class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
                 @click="bartenderStatus = 0"
               >
-                重置(0)
+                {{ t('player.archive.resetZero') }}
               </Button>
             </div>
             <div class="flex items-center gap-1.5 min-w-0">
@@ -606,7 +614,7 @@ function resetBuilderAcc() {
                 class="w-12 h-7 px-1 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none shrink-0"
               />
               <span class="text-[10px] text-[#8E807C] truncate">
-                {{ bartenderStatus === 0 ? '未领10奖章' : `阶段 ${bartenderStatus}` }}
+                {{ bartenderStatus === 0 ? t('player.archive.bartenderUnclaimed') : t('player.archive.bartenderStage', { stage: bartenderStatus }) }}
               </span>
             </div>
           </div>
@@ -614,7 +622,7 @@ function resetBuilderAcc() {
           <!-- PvE 死亡次数 -->
           <div class="col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-semibold text-[#8E807C] whitespace-nowrap">PvE 死亡次数</span>
+              <span class="text-[11px] font-semibold text-[#8E807C] whitespace-nowrap">{{ t('player.archive.pveDeaths') }}</span>
               <Button
                 variant="outline"
                 size="xs"
@@ -622,7 +630,7 @@ function resetBuilderAcc() {
                 class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
                 @click="safePveDeaths = 0"
               >
-                清零
+                {{ t('player.archive.zeroOut') }}
               </Button>
             </div>
             <input
@@ -636,7 +644,7 @@ function resetBuilderAcc() {
           <!-- PvP 死亡次数 -->
           <div class="col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-semibold text-[#8E807C] whitespace-nowrap">PvP 死亡次数</span>
+              <span class="text-[11px] font-semibold text-[#8E807C] whitespace-nowrap">{{ t('player.archive.pvpDeaths') }}</span>
               <Button
                 variant="outline"
                 size="xs"
@@ -644,7 +652,7 @@ function resetBuilderAcc() {
                 class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
                 @click="safePvpDeaths = 0"
               >
-                清零
+                {{ t('player.archive.zeroOut') }}
               </Button>
             </div>
             <input
@@ -663,7 +671,7 @@ function resetBuilderAcc() {
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(5289, 14)"></span>
-          <span>杂项状态</span>
+          <span>{{ t('player.archive.miscStatusTitle') }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col divide-y divide-[#EADFD9]/60 text-xs">
@@ -671,9 +679,9 @@ function resetBuilderAcc() {
           <div class="flex flex-col min-w-0">
             <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
               <span :style="getItemSpriteStyle(75, 14)"></span>
-              <span>选人界面标星收藏</span>
+              <span>{{ t('player.archive.favoriteTitle') }}</span>
             </span>
-            <span class="text-[10px] text-[#8E807C] truncate">开启后角色会在选人列表置顶收藏</span>
+            <span class="text-[10px] text-[#8E807C] truncate">{{ t('player.archive.favoriteDesc') }}</span>
           </div>
           <Switch class="shrink-0" :checked="(p.isFavorite ?? 0n) !== 0n" @update:checked="togglePlayerFavorite" />
         </div>
@@ -682,16 +690,16 @@ function resetBuilderAcc() {
           <div class="flex flex-col min-w-0">
             <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
               <span :style="getItemSpriteStyle(5289, 14)"></span>
-              <span>矿车升级包</span>
+              <span>{{ t('player.archive.superCartTitle') }}</span>
             </span>
             <span class="text-[10px] text-[#8E807C] truncate">
-              <template v-if="superCartUnlocked">已永久解锁，与装备栏开关同步</template>
+              <template v-if="superCartUnlocked">{{ t('player.archive.superCartUnlocked') }}</template>
               <template v-else>
-                尚未永久解锁（前往<button
+                {{ t('player.archive.superCartLockedPrefix') }}<button
                   type="button"
                   class="text-[#739CBF] hover:underline font-medium mx-0.5 cursor-pointer"
                   @click="store.characterSubTab = 'permanent'"
-                >「永久能力」</button>开启）
+                >{{ t('player.archive.superCartLockedLink') }}</button>{{ t('player.archive.superCartLockedSuffix') }}
               </template>
             </span>
           </div>
@@ -705,9 +713,9 @@ function resetBuilderAcc() {
           ]"
         >
           <div class="flex flex-col min-w-0">
-            <span class="font-medium text-[#4A3F3D]">重生倒计时</span>
+            <span class="font-medium text-[#4A3F3D]">{{ t('player.archive.respawnTitle') }}</span>
             <span class="text-[10px] text-[#8E807C]">
-              {{ p.dead ? `剩余 ${respawnSeconds} 秒 (${p.respawnTimer} tick)` : '当前存活' }}
+              {{ p.dead ? t('player.archive.respawnRemaining', { sec: respawnSeconds, ticks: p.respawnTimer }) : t('player.archive.respawnAlive') }}
             </span>
           </div>
           <div class="flex items-center gap-2 shrink-0">
@@ -718,16 +726,16 @@ function resetBuilderAcc() {
                 min="0"
                 max="1000"
                 class="w-14 h-6 text-center font-mono font-bold text-xs rounded border border-rose-200 bg-white text-[#4A3F3D] outline-none"
-                title="剩余复活秒数 (0~1000)"
+                :title="t('player.archive.respawnInputTitle')"
               />
-              <span class="text-[11px] text-[#8E807C]">秒</span>
+              <span class="text-[11px] text-[#8E807C]">{{ t('player.archive.secUnit') }}</span>
               <Button
                 variant="destructive"
                 size="xs"
                 class="h-6 text-[10px] px-2"
                 @click="revivePlayer"
               >
-                复活
+                {{ t('player.archive.reviveBtn') }}
               </Button>
             </template>
             <Switch class="shrink-0" :checked="p.dead" @update:checked="toggleDeadState" />
@@ -741,14 +749,14 @@ function resetBuilderAcc() {
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(3123, 14)"></span>
-          <span>信息饰品</span>
+          <span>{{ t('player.archive.infoAccTitle') }}</span>
         </CardTitle>
         <div class="flex items-center gap-1.5 shrink-0">
           <Button variant="outline" size="xs" class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]" @click="showAllInfoDisplays">
-            全部显示
+            {{ t('player.archive.showAll') }}
           </Button>
           <Button variant="outline" size="xs" class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]" @click="hideAllInfoDisplays">
-            全部隐藏
+            {{ t('player.archive.hideAll') }}
           </Button>
         </div>
       </CardHeader>
@@ -773,7 +781,7 @@ function resetBuilderAcc() {
                   ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
                   : 'bg-[#EFE7E2]/70 text-[#8E807C] border-[#EADFD9] opacity-80 hover:opacity-100'
               ]"
-              :title="`${item.label}：${!p.hideInfo[item.index] ? '显示中（点击隐藏）' : '已隐藏（点击显示）'}`"
+              :title="!p.hideInfo[item.index] ? t('player.archive.infoShownTip', { label: item.label }) : t('player.archive.infoHiddenTip', { label: item.label })"
               @click="toggleInfoDisplay(item.index)"
             >
               <span
@@ -792,10 +800,10 @@ function resetBuilderAcc() {
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(3611, 14)"></span>
-          <span>建筑与电线</span>
+          <span>{{ t('player.archive.builderTitle') }}</span>
         </CardTitle>
         <Button variant="outline" size="xs" class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]" @click="resetBuilderAcc">
-          恢复默认
+          {{ t('player.archive.restoreDefault') }}
         </Button>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col gap-2.5 text-xs">
@@ -804,7 +812,7 @@ function resetBuilderAcc() {
             v-for="b in builderAccToggleDefs"
             :key="b.index"
             type="button"
-            :title="`${b.label} (${b.tip}) - 当前${(p.builderAcc[b.index] ?? 0) === 0 ? '已开启' : '已关闭'}`"
+            :title="(p.builderAcc[b.index] ?? 0) === 0 ? t('player.archive.builderToggleTipOn', { label: b.label, tip: b.tip }) : t('player.archive.builderToggleTipOff', { label: b.label, tip: b.tip })"
             :class="[
               'flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-medium border transition-all cursor-pointer select-none',
               (p.builderAcc[b.index] ?? 0) === 0
@@ -826,7 +834,7 @@ function resetBuilderAcc() {
             v-for="b in builderAccTierDefs"
             :key="b.index"
             type="button"
-            :title="`${b.label}：${getWireTierLabel(p.builderAcc[b.index] ?? 1)}（点击切换：明亮 → 正常 → 淡化 → 隐藏）`"
+            :title="t('player.archive.wireCycleTip', { label: b.label, tier: getWireTierLabel(p.builderAcc[b.index] ?? 1) })"
             :class="[
               'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-all cursor-pointer select-none whitespace-nowrap',
               getWireTierClass(p.builderAcc[b.index] ?? 1)
@@ -854,7 +862,7 @@ function resetBuilderAcc() {
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between gap-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(224, 14)"></span>
-          <span>出生点 ({{ p.spawns.length }})</span>
+          <span>{{ t('player.archive.spawnsTitle', { count: p.spawns.length }) }}</span>
         </CardTitle>
         <div class="flex items-center gap-1.5 shrink-0">
           <Button
@@ -863,7 +871,7 @@ function resetBuilderAcc() {
             class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
             @click="addSpawn"
           >
-            + 新增
+            {{ t('player.archive.addSpawn') }}
           </Button>
           <Button
             variant="outline"
@@ -872,13 +880,13 @@ function resetBuilderAcc() {
             class="h-5 text-[10px] px-2 btn-danger-soft disabled:opacity-45 disabled:cursor-not-allowed"
             @click="clearSpawns"
           >
-            清空全部
+            {{ t('player.archive.clearAll') }}
           </Button>
         </div>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col gap-2 text-xs">
         <div v-if="p.spawns.length === 0" class="text-[11px] text-[#8E807C] py-1.5 px-2.5 rounded-lg bg-[#FFF7F2]/60">
-          暂无出生点记录。
+          {{ t('player.archive.spawnsEmpty') }}
         </div>
         <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto">
           <div
@@ -890,14 +898,14 @@ function resetBuilderAcc() {
               <input
                 v-model="sp.sname"
                 type="text"
-                placeholder="世界名称"
+                :placeholder="t('player.archive.worldNamePlaceholder')"
                 class="flex-1 min-w-0 h-6 px-2 text-xs font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
                 @input="markModified"
               />
               <button
                 type="button"
                 class="p-1 rounded text-[#8E807C] hover:text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0 transition-colors"
-                title="删除该出生点"
+                :title="t('player.archive.removeSpawnTitle')"
                 @click="removeSpawn(idx)"
               >
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -944,7 +952,7 @@ function resetBuilderAcc() {
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(3099, 14)"></span>
-          <span>底层暂存与记录编辑</span>
+          <span>{{ t('player.archive.lowLevelTitle') }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col divide-y divide-[#EADFD9]/60 text-xs">
@@ -952,8 +960,8 @@ function resetBuilderAcc() {
         <div class="py-2 first:pt-0.5 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] text-[#4A3F3D] whitespace-nowrap">
-              界面临时占用: <strong>{{ p.tempItems.length }}</strong>/4
-              <span class="text-[10px] text-[#8E807C] ml-1 hidden sm:inline">(鼠标 / 研究 / 向导 / 重铸)</span>
+              {{ t('player.archive.tempSlotsLabel') }} <strong>{{ p.tempItems.length }}</strong>/4
+              <span class="text-[10px] text-[#8E807C] ml-1 hidden sm:inline">{{ t('player.archive.tempSlotsHint') }}</span>
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
               <Button
@@ -962,7 +970,7 @@ function resetBuilderAcc() {
                 class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
                 @click="tempOpen = !tempOpen"
               >
-                {{ tempOpen ? '收起' : '编辑' }}
+                {{ tempOpen ? t('player.common.collapse') : t('player.common.edit') }}
               </Button>
               <Button
                 variant="outline"
@@ -971,12 +979,12 @@ function resetBuilderAcc() {
                 class="h-5 text-[10px] px-1.5 btn-danger-soft disabled:opacity-45 disabled:cursor-not-allowed"
                 @click="clearTempItems"
               >
-                清空
+                {{ t('player.common.clear') }}
               </Button>
             </div>
           </div>
           <div v-if="tempOpen" class="flex flex-col gap-2 pt-1">
-            <span class="text-[10px] text-[#8E807C]">点击格子后可从右侧物品库编辑或拖拽互换</span>
+            <span class="text-[10px] text-[#8E807C]">{{ t('player.archive.tempSlotsGuide') }}</span>
             <div class="grid grid-cols-4 gap-2 max-w-xs" data-slot="radix-petal-frame">
               <div
                 v-for="(slot, idx) in unpackedTempSlots"
@@ -999,7 +1007,7 @@ function resetBuilderAcc() {
         <div class="py-2 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] text-[#4A3F3D] whitespace-nowrap">
-              跨箱合成待退还: <strong>{{ p.refunds.length }}</strong>
+              {{ t('player.archive.refundsLabel') }} <strong>{{ p.refunds.length }}</strong>
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
               <Button
@@ -1008,7 +1016,7 @@ function resetBuilderAcc() {
                 class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
                 @click="refundsOpen = !refundsOpen"
               >
-                {{ refundsOpen ? '收起' : '编辑' }}
+                {{ refundsOpen ? t('player.common.collapse') : t('player.common.edit') }}
               </Button>
               <Button
                 variant="outline"
@@ -1017,24 +1025,24 @@ function resetBuilderAcc() {
                 class="h-5 text-[10px] px-1.5 btn-danger-soft disabled:opacity-45 disabled:cursor-not-allowed"
                 @click="clearRefunds"
               >
-                清空
+                {{ t('player.common.clear') }}
               </Button>
             </div>
           </div>
           <div v-if="refundsOpen" class="flex flex-col gap-2 pt-1">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] text-[#8E807C]">点击格子后从右侧物品库选物 (1.4.5+)</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] text-[#8E807C]">{{ t('player.archive.refundsGuide') }}</span>
               <Button
                 variant="outline"
                 size="xs"
                 class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] shrink-0"
                 @click="addRefundSlot"
               >
-                + 添加槽位
+                {{ t('player.archive.addRefundSlot') }}
               </Button>
             </div>
             <div v-if="p.refunds.length === 0" class="text-[10px] text-[#8E807C] px-2 py-1 rounded bg-[#FFF7F2]/60">
-              暂无待退还物品。
+              {{ t('player.archive.refundsEmpty') }}
             </div>
             <div v-else class="flex flex-wrap gap-2" data-slot="radix-petal-frame">
               <div
@@ -1051,7 +1059,7 @@ function resetBuilderAcc() {
                 <button
                   type="button"
                   class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-white border border-[#EADFD9] text-[#8E807C] hover:text-rose-600 hover:border-rose-300 flex items-center justify-center shadow-2xs cursor-pointer z-20"
-                  title="移除该槽位"
+                  :title="t('player.archive.removeRefundTitle')"
                   @click.stop="removeRefundItem(idx)"
                 >
                   <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -1067,7 +1075,7 @@ function resetBuilderAcc() {
         <div class="py-2 last:pb-0.5 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] text-[#4A3F3D] whitespace-nowrap">
-              NPC 首次对话记录: <strong>{{ p.dialogues.length }}</strong>
+              {{ t('player.archive.dialoguesLabel') }} <strong>{{ p.dialogues.length }}</strong>
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
               <Button
@@ -1076,7 +1084,7 @@ function resetBuilderAcc() {
                 class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
                 @click="dialoguesOpen = !dialoguesOpen"
               >
-                {{ dialoguesOpen ? '收起' : '编辑' }}
+                {{ dialoguesOpen ? t('player.common.collapse') : t('player.common.edit') }}
               </Button>
               <Button
                 variant="outline"
@@ -1085,24 +1093,24 @@ function resetBuilderAcc() {
                 class="h-5 text-[10px] px-1.5 btn-danger-soft disabled:opacity-45 disabled:cursor-not-allowed"
                 @click="clearDialogues"
               >
-                重置
+                {{ t('player.common.reset') }}
               </Button>
             </div>
           </div>
           <div v-if="dialoguesOpen" class="flex flex-col gap-1.5 pt-1">
-            <div class="flex items-center justify-between">
-              <span class="text-[10px] text-[#8E807C]">支持 1.4.5+ (v310+) 协议导出</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] text-[#8E807C]">{{ t('player.archive.dialoguesGuide') }}</span>
               <Button
                 variant="outline"
                 size="xs"
-                class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] shrink-0"
                 @click="addDialogue"
               >
-                + 添加键名
+                {{ t('player.archive.addDialogueKey') }}
               </Button>
             </div>
             <div v-if="p.dialogues.length === 0" class="text-[10px] text-[#8E807C] px-2 py-1 rounded bg-[#FFF7F2]/60">
-              暂无对话记录。
+              {{ t('player.archive.dialoguesEmpty') }}
             </div>
             <div
               v-for="(_, idx) in p.dialogues"
@@ -1112,14 +1120,14 @@ function resetBuilderAcc() {
               <input
                 v-model="p.dialogues[idx]"
                 type="text"
-                placeholder="如 GuideSpecialText.xxx"
+                :placeholder="t('player.archive.dialoguePlaceholder')"
                 class="flex-1 min-w-0 h-6.5 px-2 text-[11px] font-mono rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
                 @input="markModified"
               />
               <button
                 type="button"
                 class="p-1 rounded text-[#8E807C] hover:text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0"
-                title="删除该记录"
+                :title="t('player.archive.removeDialogueTitle')"
                 @click="removeDialogue(idx)"
               >
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1136,7 +1144,7 @@ function resetBuilderAcc() {
       <CardContent class="p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <MapIcon class="w-3.5 h-3.5 text-[#739CBF]" />
-          <span>小地图视野</span>
+          <span>{{ t('player.archive.minimapTitle') }}</span>
         </div>
         <Button
           size="xs"
@@ -1144,7 +1152,7 @@ function resetBuilderAcc() {
           class="h-7 px-2.5 bg-[#EEF4F9] hover:bg-[#DFEBF5] text-[#2F658D] border border-[#C4D6E5] font-semibold shrink-0"
           @click="mapManagerOpen = true"
         >
-          管理 (.map)
+          {{ t('player.archive.manageMapBtn') }}
         </Button>
       </CardContent>
     </Card>

@@ -73,7 +73,21 @@ const pwaPlugin = VitePWA({
   },
   workbox: {
     maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-    globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,json}']
+    globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,json}'],
+    globIgnores: ['data/locales/**'],
+    runtimeCaching: [
+      {
+        urlPattern: /\/data\/locales\/.*\.json$/i,
+        handler: 'CacheFirst',
+        options: {
+          cacheName: 'terraflora-game-locales',
+          expiration: {
+            maxEntries: 32,
+            maxAgeSeconds: 30 * 24 * 60 * 60,
+          },
+        },
+      },
+    ],
   }
 });
 

@@ -1,4 +1,6 @@
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+import { t } from '@/i18n';
+import { translateNativeErrorMessage } from '@/i18n/nativeErrors';
 import { formatBackupStamp, validateSaveBaseName } from './atomicWrite';
 import {
   openAndroidShizukuBrowser,
@@ -178,18 +180,58 @@ interface SaveStoragePlugin {
     expectedSha256?: string;
   }): Promise<{ status: 'installing' | 'need_install_permission'; sha256: string }>;
   installDownloadedUpdate(): Promise<{ status: 'installing' | 'need_install_permission' }>;
+  openFolderExternal(options: {
+    path: string;
+    chooserTitle?: string;
+  }): Promise<{ opened: boolean; method: 'chooser' | 'tree' | 'none' }>;
   addListener(
     eventName: 'updateDownloadProgress',
     listenerFunc: (event: { phase: string; downloaded: number; total: number; percent: number }) => void
   ): Promise<PluginListenerHandle>;
 }
 
-const SaveStorage = registerPlugin<SaveStoragePlugin>('SaveStorage');
+const rawSaveStorage = registerPlugin<SaveStoragePlugin>('SaveStorage');
+
+const SaveStorage: SaveStoragePlugin = new Proxy(rawSaveStorage, {
+  get(target, prop, receiver) {
+    const val = Reflect.get(target, prop, receiver);
+    if (typeof val !== 'function') return val;
+    return (...args: unknown[]) => {
+      const result = (val as (...a: unknown[]) => unknown).apply(target, args);
+      if (result && typeof (result as Promise<unknown>).then === 'function') {
+        return (result as Promise<unknown>).catch((err: unknown) => {
+          if (err instanceof Error) {
+            const translated = translateNativeErrorMessage(err.message);
+            if (translated !== err.message) {
+              throw new Error(translated, { cause: err });
+            }
+            throw err;
+          }
+          if (typeof err === 'string') {
+            throw new Error(translateNativeErrorMessage(err));
+          }
+          throw err;
+        });
+      }
+      return result;
+    };
+  },
+});
+
+export async function openAndroidFolderExternal(
+  path: string,
+  chooserTitle?: string
+): Promise<{ opened: boolean; method: 'chooser' | 'tree' | 'none' }> {
+  return SaveStorage.openFolderExternal({ path, chooserTitle });
+}
 
 export async function consumePendingIncoming(): Promise<ConsumePendingIncomingResult> {
   const res = await SaveStorage.consumePendingIncoming();
   if (!res.hasPending || !res.id) {
-    return { hasPending: false, error: res.error };
+    return {
+      hasPending: false,
+      error: res.error ? translateNativeErrorMessage(res.error) : undefined,
+    };
   }
   return {
     hasPending: true,
@@ -399,7 +441,7 @@ function inferKindFromName(name: string | null): SaveKind | null {
 function requireTreeUri(entry: { path: string; kind: SaveKind }): string {
   const { treeUri } = resolveTreeContext(entry.path, entry.kind);
   if (!treeUri) {
-    throw new Error('缺少存档目录授权');
+    throw new Error(t('errors.save.missingDirAuth'));
   }
   return treeUri;
 }
@@ -431,7 +473,7 @@ export function addCustomSource(kind: SaveKind, path: string): SaveSource {
   }
 
   const parts = splitSaveDir(path);
-  let label = parts.name || '自定义目录';
+  let label = parts.name || t('common.dialog.customDir');
   if ((label === 'Players' || label === 'Worlds') && parts.prefix) {
     const parent = parts.prefix.replace(/[\\/]+$/, '').split(/[\\/]/).pop();
     if (parent) label = `${parent}/${label}`;
@@ -501,10 +543,10 @@ export async function listAndroidShizukuDir(
 export async function authorizeAndroidShizuku(): Promise<boolean> {
   const status = await SaveStorage.getShizukuStatus();
   if (!status.installed) {
-    throw new Error('未检测到 Shizuku，请先安装并启动服务');
+    throw new Error(t('errors.save.shizukuNotInstalled'));
   }
   if (!status.running) {
-    throw new Error('Shizuku 服务未启动');
+    throw new Error(t('errors.native.SHIZUKU_NOT_RUNNING'));
   }
   if (status.granted) return true;
   const { granted } = await SaveStorage.requestShizukuPermission();
@@ -585,7 +627,14 @@ export async function discoverAndroidSources(kind: SaveKind): Promise<DiscoverAn
   if (globalSaf && !sources.some((s) => s.id === 'global')) {
     const check = await SaveStorage.checkFolderAccess({ uri: globalSaf }).catch(() => ({ accessible: false }));
     if (check.accessible) {
-      sources.push({ id: 'global', label: '国际服', path: globalSaf, edition: 'relogic', isCustom: false });
+      sources.push({
+        id: 'global',
+        label: t('common.edition.relogic'),
+        path: globalSaf,
+        edition: 'relogic',
+        kindTag: 'global',
+        isCustom: false,
+      });
     } else {
       clearBuiltInSafSource(kind, 'global');
     }
@@ -595,7 +644,14 @@ export async function discoverAndroidSources(kind: SaveKind): Promise<DiscoverAn
   if (cnSaf && !sources.some((s) => s.edition === 'xindong')) {
     const check = await SaveStorage.checkFolderAccess({ uri: cnSaf }).catch(() => ({ accessible: false }));
     if (check.accessible) {
-      sources.push({ id: 'cn:saf', label: '国服', path: cnSaf, edition: 'xindong', isCustom: false });
+      sources.push({
+        id: 'cn:saf',
+        label: t('common.edition.xindong'),
+        path: cnSaf,
+        edition: 'xindong',
+        kindTag: 'cn',
+        isCustom: false,
+      });
     } else {
       clearBuiltInSafSource(kind, 'cn');
     }
@@ -608,7 +664,14 @@ export async function discoverAndroidSources(kind: SaveKind): Promise<DiscoverAn
       transientOffline: false,
     }));
     if (check.accessible) {
-      sources.push({ id: item.id, label: item.label, path: item.path, edition: 'relogic', isCustom: true });
+      sources.push({
+        id: item.id,
+        label: item.label,
+        path: item.path,
+        edition: 'relogic',
+        kindTag: 'custom',
+        isCustom: true,
+      });
     }
   }
 
@@ -827,7 +890,7 @@ export const androidAdapter: SaveStorageAdapter = {
         (item) => item.name.toLowerCase() === newName.toLowerCase() && item.path !== entry.path
       );
       if (clash) {
-        throw new Error(`已存在同名文件：${newName}`);
+        throw new Error(t('errors.save.fileExists', { name: newName }));
       }
     }
 
@@ -840,7 +903,7 @@ export const androidAdapter: SaveStorageAdapter = {
         )
       : { items: [], conflict: null };
     if (backupPlan.conflict) {
-      throw new Error(`已存在同名备份文件：${backupPlan.conflict}`);
+      throw new Error(t('errors.save.backupExists', { name: backupPlan.conflict }));
     }
     const siblingByName = new Map(siblingEntries.map((item) => [item.name, item]));
 
@@ -853,7 +916,7 @@ export const androidAdapter: SaveStorageAdapter = {
         checkOnly: true,
       });
       if (mapCheck.existed && mapCheck.conflict) {
-        throw new Error(`已存在同名小地图文件夹：${validBase}`);
+        throw new Error(t('errors.save.mapDirExists', { name: validBase }));
       }
       shouldRenameMapDir = mapCheck.existed;
     }
@@ -867,7 +930,7 @@ export const androidAdapter: SaveStorageAdapter = {
           newName: validBase,
         });
         if (!mapRes.renamed) {
-          throw new Error('小地图文件夹状态已变化，未能完成同步重命名');
+          throw new Error(t('errors.save.mapDirStateChanged'));
         }
       } catch (err) {
         try {
@@ -876,7 +939,12 @@ export const androidAdapter: SaveStorageAdapter = {
           const origMsg = err instanceof Error ? err.message : String(err);
           const rbMsg = rollbackErr instanceof Error ? rollbackErr.message : String(rollbackErr);
           throw new Error(
-            `重命名小地图文件夹失败（${origMsg}），且回滚存档名失败（${rbMsg}）；存档已改为 ${newName}，小地图文件夹仍为 ${oldBase}`
+            t('errors.save.mapDirRenameRollbackFailed', {
+              origMsg,
+              rbMsg,
+              newName,
+              oldBase,
+            })
           );
         }
         throw err;
@@ -935,7 +1003,8 @@ export const androidAdapter: SaveStorageAdapter = {
     const ext = extOf(entry.name);
     let targetName = '';
     for (let n = 1; ; n++) {
-      const suffix = n === 1 ? ' - 副本' : ` - 副本 (${n})`;
+      const suffix =
+        n === 1 ? t('common.copyModal.copySuffix') : t('common.copyModal.copySuffixNum', { n });
       const candidate = `${base}${suffix}${ext}`;
       if (!existingNames.has(candidate.toLowerCase())) {
         targetName = candidate;
@@ -1041,7 +1110,7 @@ export const androidAdapter: SaveStorageAdapter = {
 function sanitizeAndroidMapSegment(raw: string): string {
   const cleaned = raw.trim().replace(/[\\/]/g, '');
   if (!cleaned || cleaned === '.' || cleaned === '..') {
-    throw new Error('非法的角色小地图目录名');
+    throw new Error(t('errors.save.invalidMapDirName'));
   }
   return cleaned;
 }

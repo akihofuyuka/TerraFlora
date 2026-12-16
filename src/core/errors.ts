@@ -29,32 +29,80 @@ export class AppError extends Error {
   }
 }
 
+export interface ErrorDefaults {
+  unknownError: string;
+  operationFailed: string;
+  defaultSuggestion: string;
+  reportHeader?: string;
+  reportVersion?: string;
+  reportTime?: string;
+  reportCode?: string;
+  reportTitle?: string;
+  reportDetail?: string;
+  reportContext?: string;
+  reportEnv?: string;
+  reportStack?: string;
+}
+
+let errorMessageTranslator: ((raw: string) => string) | null = null;
+let errorDefaultsProvider: (() => ErrorDefaults) | null = null;
+
+/** 注册外部错误消息翻译器（由 i18n 层注入，保持 core/ 零 Vue 依赖） */
+export function registerErrorMessageTranslator(fn: (raw: string) => string): void {
+  errorMessageTranslator = fn;
+}
+
+/** 注册默认错误标题与建议文案提供器（由 i18n 层注入） */
+export function registerErrorDefaultsProvider(fn: () => ErrorDefaults): void {
+  errorDefaultsProvider = fn;
+}
+
+function translateToken(raw: string): string {
+  return errorMessageTranslator ? errorMessageTranslator(raw) : raw;
+}
+
 export function toAppError(
   err: unknown,
   fallback: { code?: ErrorCode; title?: string; suggestion?: string; context?: Record<string, unknown> } = {}
 ): AppError {
   if (err instanceof AppError) {
-    if (fallback.context && Object.keys(fallback.context).length > 0) {
-      return new AppError(
-        err.code,
-        err.title,
-        {
-          suggestion: err.suggestion ?? fallback.suggestion,
-          context: { ...fallback.context, ...err.context },
-          cause: err,
-        },
-        err.message
-      );
+    const title = translateToken(err.title);
+    const rawSuggestion = err.suggestion ?? fallback.suggestion;
+    const suggestion = rawSuggestion !== undefined ? translateToken(rawSuggestion) : undefined;
+    const message = translateToken(err.message);
+    const hasExtraContext = Boolean(fallback.context && Object.keys(fallback.context).length > 0);
+    if (
+      !hasExtraContext &&
+      title === err.title &&
+      suggestion === err.suggestion &&
+      message === err.message
+    ) {
+      return err;
     }
-    return err;
+    return new AppError(
+      err.code,
+      title,
+      {
+        suggestion,
+        context: hasExtraContext ? { ...fallback.context, ...err.context } : err.context,
+        cause: err.cause ?? err,
+      },
+      message
+    );
   }
 
-  const rawMessage = err instanceof Error ? err.message : String(err ?? '未知错误');
+  const defaults = errorDefaultsProvider?.();
+  const rawText = err instanceof Error ? err.message : String(err ?? defaults?.unknownError ?? 'Unknown error');
+  const rawMessage = translateToken(rawText);
   return new AppError(
     fallback.code ?? 'UNEXPECTED',
-    fallback.title ?? '操作过程中发生异常',
+    translateToken(fallback.title ?? defaults?.operationFailed ?? 'Operation failed'),
     {
-      suggestion: fallback.suggestion ?? '可复制下方诊断信息反馈，或刷新页面后重试。',
+      suggestion: translateToken(
+        fallback.suggestion ??
+          defaults?.defaultSuggestion ??
+          'Copy the diagnostic details below for feedback, or refresh and try again.'
+      ),
       context: fallback.context,
       cause: err,
     },
@@ -63,25 +111,26 @@ export function toAppError(
 }
 
 export function formatDiagnosticReport(err: AppError, extra: Record<string, unknown> = {}): string {
+  const defaults = errorDefaultsProvider?.();
   const ctx = { ...err.context, ...extra };
   const appVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
   const lines = [
-    `[TerraFlora 诊断报告]`,
-    `版本: ${appVersion}`,
-    `时间: ${new Date().toISOString()}`,
-    `错误码: ${err.code}`,
-    `标题: ${err.title}`,
-    `详情: ${err.message}`,
+    defaults?.reportHeader ?? '[TerraFlora Diagnostic Report]',
+    `${defaults?.reportVersion ?? 'Version'}: ${appVersion}`,
+    `${defaults?.reportTime ?? 'Time'}: ${new Date().toISOString()}`,
+    `${defaults?.reportCode ?? 'Code'}: ${err.code}`,
+    `${defaults?.reportTitle ?? 'Title'}: ${err.title}`,
+    `${defaults?.reportDetail ?? 'Detail'}: ${err.message}`,
   ];
   if (Object.keys(ctx).length > 0) {
-    lines.push(`上下文: ${JSON.stringify(ctx)}`);
+    lines.push(`${defaults?.reportContext ?? 'Context'}: ${JSON.stringify(ctx)}`);
   }
   if (typeof navigator !== 'undefined') {
-    lines.push(`环境: ${navigator.userAgent}`);
+    lines.push(`${defaults?.reportEnv ?? 'Environment'}: ${navigator.userAgent}`);
   }
   const stack = err.stack || (err.cause instanceof Error ? err.cause.stack : undefined);
   if (stack) {
-    lines.push(`堆栈:\n${stack}`);
+    lines.push(`${defaults?.reportStack ?? 'Stack'}:\n${stack}`);
   }
   return lines.join('\n');
 }

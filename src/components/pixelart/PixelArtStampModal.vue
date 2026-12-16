@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   AlertTriangle,
   Download,
@@ -15,10 +16,11 @@ import {
   ZoomOut,
 } from 'lucide-vue-next';
 import {
-  getDepthLayerLabel,
+  getDepthLayerKey,
   renderWorldMap,
   type WldMapRenderResult,
 } from '@/core/wldMapRenderer';
+import { formatNativeError } from '@/i18n/nativeErrors';
 import { getWldVersionLimits } from '@/core/wldConvert';
 import type { BatchConvertResult } from '@/core/pixelArt';
 import {
@@ -62,6 +64,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
+
+const { t } = useI18n();
 
 const adapter = getStorageAdapter();
 const nativeLibrary = hasNativeLibrary();
@@ -161,13 +165,19 @@ function autoFindEmptySpot(options: { notify?: boolean; fallbackToSpawn?: boolea
     clampOrigin(found.x, found.y);
     centerOnStamp();
     if (options.notify) {
-      const layer = getDepthLayerLabel(
-        found.y + Math.floor(artRows.value / 2),
-        worldHeight.value,
-        p.surfaceLayer,
-        p.rockLayer
+      const layer = t(
+        `pixelart.stamp.depth.${getDepthLayerKey(
+          found.y + Math.floor(artRows.value / 2),
+          worldHeight.value,
+          p.surfaceLayer,
+          p.rockLayer
+        )}`
       );
-      showToast(`已找到空地 (${found.x}, ${found.y})${layer ? ` · ${layer}` : ''}`);
+      showToast(
+        layer
+          ? t('pixelart.stamp.toasts.emptySpotFoundWithLayer', { x: found.x, y: found.y, layer })
+          : t('pixelart.stamp.toasts.emptySpotFound', { x: found.x, y: found.y })
+      );
     }
     return;
   }
@@ -180,7 +190,10 @@ function autoFindEmptySpot(options: { notify?: boolean; fallbackToSpawn?: boolea
   }
   emptySpotNotFound.value = true;
   if (options.notify) {
-    showToast(`未找到可完整容纳 ${artCols.value} × ${artRows.value} 的空地，请手动点击地图选点`, 3200);
+    showToast(
+      t('pixelart.stamp.toasts.emptySpotNotFound', { cols: artCols.value, rows: artRows.value }),
+      3200
+    );
   }
 }
 
@@ -220,7 +233,7 @@ const centerDepthLabel = computed(() => {
   const p = worldProps.value;
   if (!p || worldHeight.value <= 0) return '';
   const cy = originY.value + Math.floor(artRows.value / 2);
-  return getDepthLayerLabel(cy, worldHeight.value, p.surfaceLayer, p.rockLayer);
+  return t(`pixelart.stamp.depth.${getDepthLayerKey(cy, worldHeight.value, p.surfaceLayer, p.rockLayer)}`);
 });
 
 const hasPixelArtUndo = computed(() => store.worldTileUndo?.kind === 'pixelart');
@@ -460,7 +473,7 @@ async function ensureMapPreview(recenter = false) {
   const rev = store.worldTilesRevision;
   const pal = await ensureWorldMapPalette();
   if (!pal) {
-    renderError.value = '未能加载小地图配色表';
+    renderError.value = t('pixelart.stamp.errors.paletteFailed');
     return;
   }
 
@@ -516,7 +529,7 @@ async function ensureMapPreview(recenter = false) {
     off.width = rendered.width;
     off.height = rendered.height;
     const offCtx = off.getContext('2d');
-    if (!offCtx) throw new Error('浏览器不支持 Canvas 2D');
+    if (!offCtx) throw new Error(t('pixelart.stamp.errors.noCanvas2d'));
     offCtx.putImageData(
       new ImageData(
         rendered.pixels as Uint8ClampedArray<ArrayBuffer>,
@@ -556,7 +569,7 @@ async function ensureMapPreview(recenter = false) {
       scheduleDraw();
     }
   } catch (err: any) {
-    renderError.value = err?.message || '地图底图加载失败';
+    renderError.value = formatNativeError(err, 'pixelart.stamp.errors.renderFailed');
   } finally {
     if (token === renderToken) {
       isRendering.value = false;
@@ -705,7 +718,7 @@ async function performStamp() {
     );
 
     if (!res.modified) {
-      showToast('没有可写入的有效像素格（请检查是否全为透明或超出地图版本上限）');
+      showToast(t('pixelart.stamp.toasts.noValidCells'));
       return;
     }
 
@@ -727,10 +740,20 @@ async function performStamp() {
         const filtered = filterContainersAfterStamp(curChests, curSigns, ov);
         if (w.chests) w.chests.chests = filtered.chests;
         w.signs = filtered.signs;
-        const parts: string[] = [];
-        if (filtered.removedChests > 0) parts.push(`${filtered.removedChests} 个箱子`);
-        if (filtered.removedSigns > 0) parts.push(`${filtered.removedSigns} 个标牌`);
-        if (parts.length > 0) removedNote = `，并清理覆盖区 ${parts.join('、')}`;
+        if (filtered.removedChests > 0 && filtered.removedSigns > 0) {
+          removedNote = t('pixelart.stamp.toasts.removedBoth', {
+            chests: filtered.removedChests,
+            signs: filtered.removedSigns,
+          });
+        } else if (filtered.removedChests > 0) {
+          removedNote = t('pixelart.stamp.toasts.removedChests', {
+            chests: filtered.removedChests,
+          });
+        } else if (filtered.removedSigns > 0) {
+          removedNote = t('pixelart.stamp.toasts.removedSigns', {
+            signs: filtered.removedSigns,
+          });
+        }
       }
     }
 
@@ -746,13 +769,28 @@ async function performStamp() {
     });
 
     justStamped.value = true;
-    const skipNote = res.skippedOutOfVersion > 0 ? `（跳过 ${res.skippedOutOfVersion} 格超版本材料）` : '';
+    const skipNote =
+      res.skippedOutOfVersion > 0
+        ? t('pixelart.stamp.toasts.skippedOutOfVersion', { count: res.skippedOutOfVersion })
+        : '';
     showToast(
-      `已将 ${res.cellsWritten.toLocaleString()} 格像素画写入 (${originX.value}, ${originY.value})${removedNote}${skipNote} · ${res.stampMs}ms`,
+      t('pixelart.stamp.toasts.stampSuccess', {
+        count: res.cellsWritten.toLocaleString(),
+        x: originX.value,
+        y: originY.value,
+        removedNote,
+        skipNote,
+        ms: res.stampMs,
+      }),
       3600
     );
   } catch (err: any) {
-    showToast(`写入地图失败：${err?.message || '未知错误'}`, 3500);
+    showToast(
+      t('pixelart.stamp.toasts.stampFailed', {
+        reason: formatNativeError(err, 'pixelart.common.unknownError'),
+      }),
+      3500
+    );
   } finally {
     stamping.value = false;
   }
@@ -762,7 +800,7 @@ function handleUndoStamp() {
   const snap = undoWorldTileEdit();
   if (snap) {
     justStamped.value = false;
-    showToast(`已撤销上次写入（还原 ${snap.count.toLocaleString()} 格）`);
+    showToast(t('pixelart.stamp.toasts.undoSuccess', { count: snap.count.toLocaleString() }));
   }
 }
 
@@ -774,7 +812,11 @@ async function pickWldDirectly() {
         await loadWldFile(picked.file, { sourcePath: picked.sourcePath });
       }
     } catch (err: any) {
-      showToast(`打开地图失败：${err?.message || '未知错误'}`);
+      showToast(
+        t('pixelart.stamp.toasts.openWorldFailed', {
+          reason: formatNativeError(err, 'pixelart.common.unknownError'),
+        })
+      );
     }
     return;
   }
@@ -843,8 +885,20 @@ onUnmounted(() => {
 <template>
   <AppModal
     :open="open"
-    title="像素画写入地图 (.wld)"
-    :subtitle="canStampWorld && worldData ? `目标世界：${worldData.worldName || worldData.fileName} (${worldWidth} × ${worldHeight}) · 画作 ${artCols} × ${artRows}` : `画作尺寸：${artCols} × ${artRows} 图格（共 ${result.filledCells.toLocaleString()} 格）`"
+    :title="t('pixelart.stamp.title')"
+    :subtitle="canStampWorld && worldData
+      ? t('pixelart.stamp.subtitleLoaded', {
+          name: worldData.worldName || worldData.fileName,
+          worldW: worldWidth,
+          worldH: worldHeight,
+          artW: artCols,
+          artH: artRows,
+        })
+      : t('pixelart.stamp.subtitleEmpty', {
+          artW: artCols,
+          artH: artRows,
+          cells: result.filledCells.toLocaleString(),
+        })"
     max-width-class="max-w-5xl"
     panel-class="max-h-[94dvh]"
     body-class="p-3 overflow-y-auto overscroll-contain flex-1 min-h-0"
@@ -866,13 +920,15 @@ onUnmounted(() => {
       <Globe class="w-9 h-9 text-[#739CBF]" />
       <div class="flex flex-col gap-1">
         <p class="text-sm font-bold text-[#4A3F3D]">
-          {{ worldFile ? '当前打开的地图不支持物块写入' : '请先加载目标地图 (.wld)' }}
+          {{ worldFile ? t('pixelart.stamp.unsupportedTitle') : t('pixelart.stamp.noWorldTitle') }}
         </p>
         <p class="text-xs text-[#8E807C] max-w-md">
           {{
             worldFile
-              ? (worldData?.editDisabledReason || '请切换为 1.4.4.9 ~ 1.4.6.2 或心动国服可编辑世界。')
-              : '载入地图后，可以直接在全图上点击落点位置，一键将像素画方块、背景墙与油漆写入存档。'
+              ? (worldData?.editDisabledCode
+                  ? t(`world.view.editDisabled.${worldData.editDisabledCode}`)
+                  : t('pixelart.stamp.unsupportedDefaultDesc'))
+              : t('pixelart.stamp.noWorldDesc')
           }}
         </p>
       </div>
@@ -885,7 +941,7 @@ onUnmounted(() => {
           @click="goToWorldTab"
         >
           <FolderOpen class="w-3.5 h-3.5" />
-          <span>前往本地地图列表选择</span>
+          <span>{{ t('pixelart.stamp.chooseFromLocal') }}</span>
         </Button>
         <Button
           :variant="nativeLibrary ? 'outline' : 'default'"
@@ -899,7 +955,7 @@ onUnmounted(() => {
           @click="pickWldDirectly"
         >
           <Globe class="w-3.5 h-3.5" />
-          <span>直接选择 .wld 文件</span>
+          <span>{{ t('pixelart.stamp.pickWldFile') }}</span>
         </Button>
       </div>
     </div>
@@ -912,7 +968,14 @@ onUnmounted(() => {
       >
         <AlertTriangle class="w-4 h-4 shrink-0" />
         <span>
-          当前像素画尺寸（{{ artCols }} × {{ artRows }}）超出目标地图尺寸（{{ worldWidth }} × {{ worldHeight }}），请先调小像素画目标尺寸再写入。
+          {{
+            t('pixelart.stamp.exceedsWorldSize', {
+              artW: artCols,
+              artH: artRows,
+              worldW: worldWidth,
+              worldH: worldHeight,
+            })
+          }}
         </span>
       </div>
 
@@ -923,13 +986,13 @@ onUnmounted(() => {
       >
         <AlertTriangle class="w-3.5 h-3.5 shrink-0" />
         <span>
-          未在当前地图中找到可完整容纳 {{ artCols }} × {{ artRows }} 的空地，请手动点击地图选择落点。
+          {{ t('pixelart.stamp.noEmptySpotBanner', { artW: artCols, artH: artRows }) }}
         </span>
       </div>
 
       <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="font-bold text-[#4A3F3D]">左上角坐标</span>
+          <span class="font-bold text-[#4A3F3D]">{{ t('pixelart.stamp.topLeftCoords') }}</span>
           <div class="flex items-center gap-1">
             <span class="text-[11px] text-[#8E807C] font-mono">X</span>
             <input
@@ -963,7 +1026,7 @@ onUnmounted(() => {
             @click="autoFindEmptySpot({ notify: true })"
           >
             <Search class="w-3 h-3 text-[#739CBF]" />
-            <span>自动寻找空地</span>
+            <span>{{ t('pixelart.stamp.findEmptySpot') }}</span>
           </button>
 
           <div class="h-4 w-px bg-[#EADFD9] mx-0.5 hidden sm:block"></div>
@@ -972,7 +1035,7 @@ onUnmounted(() => {
             variant="outline"
             size="xs"
             class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
-            title="缩小"
+            :title="t('pixelart.stamp.zoomOut')"
             @click="zoomBy(0.75)"
           >
             <ZoomOut class="w-3.5 h-3.5" />
@@ -981,17 +1044,17 @@ onUnmounted(() => {
             variant="outline"
             size="xs"
             class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] text-[11px]"
-            title="全图适应"
+            :title="t('pixelart.stamp.fitWorldTitle')"
             @click="fitToView"
           >
             <Maximize2 class="w-3 h-3 mr-1" />
-            全图
+            {{ t('pixelart.stamp.fitWorld') }}
           </Button>
           <Button
             variant="outline"
             size="xs"
             class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
-            title="放大"
+            :title="t('pixelart.stamp.zoomIn')"
             @click="zoomBy(1.33)"
           >
             <ZoomIn class="w-3.5 h-3.5" />
@@ -1018,7 +1081,7 @@ onUnmounted(() => {
         />
 
         <div class="pointer-events-none absolute bottom-2 left-2 px-2 py-1 rounded-md bg-[#1E2430]/82 text-white/90 text-[11px]">
-          点击选落点 · 拖拽平移 · 滚轮/双指缩放
+          {{ t('pixelart.stamp.canvasHint') }}
         </div>
 
         <div
@@ -1026,7 +1089,7 @@ onUnmounted(() => {
           class="absolute inset-0 bg-[#1E2430]/80 backdrop-blur-2xs flex flex-col items-center justify-center gap-2 text-white text-xs"
         >
           <Loader2 class="w-6 h-6 animate-spin text-[#739CBF]" />
-          <span>正在加载地图底图...</span>
+          <span>{{ t('pixelart.stamp.renderingMap') }}</span>
         </div>
 
         <div
@@ -1034,7 +1097,7 @@ onUnmounted(() => {
           class="absolute inset-0 bg-[#1E2430]/90 flex flex-col items-center justify-center gap-2 text-[#F9D6DB] text-xs p-4 text-center"
         >
           <span>{{ renderError }}</span>
-          <Button variant="secondary" size="xs" @click="ensureMapPreview(true)">重试</Button>
+          <Button variant="secondary" size="xs" @click="ensureMapPreview(true)">{{ t('pixelart.common.retry') }}</Button>
         </div>
       </div>
 
@@ -1043,23 +1106,23 @@ onUnmounted(() => {
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[#4A3F3D]">
           <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input v-model="clearWallsAndLiquids" type="checkbox" class="rounded accent-[#739CBF]" />
-            <span>清空覆盖区墙体与液体</span>
+            <span>{{ t('pixelart.stamp.clearWallsAndLiquids') }}</span>
           </label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input v-model="clearTransparent" type="checkbox" class="rounded accent-[#739CBF]" />
-            <span>透明格挖空</span>
+            <span>{{ t('pixelart.stamp.clearTransparent') }}</span>
           </label>
           <label
             v-if="supportsFullbright"
             class="inline-flex items-center gap-1.5 cursor-pointer select-none"
-            title="附带夜明涂料，夜晚全亮可见（1.4.4+）"
+            :title="t('pixelart.stamp.fullbrightTitle')"
           >
             <input v-model="fullbright" type="checkbox" class="rounded accent-[#739CBF]" />
-            <span>附带夜明涂料</span>
+            <span>{{ t('pixelart.stamp.fullbright') }}</span>
           </label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input v-model="removeContainers" type="checkbox" class="rounded accent-[#739CBF]" />
-            <span>清理覆盖区箱子/标牌</span>
+            <span>{{ t('pixelart.stamp.removeContainers') }}</span>
           </label>
         </div>
 
@@ -1077,19 +1140,24 @@ onUnmounted(() => {
             v-if="overlapReport.chestIndices.length > 0 || overlapReport.signIndices.length > 0"
             class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-300/80 text-amber-800 font-medium"
           >
-            覆盖区包含 {{ overlapReport.chestIndices.length }} 个箱子、{{ overlapReport.signIndices.length }} 个标牌（写入将直接覆写清除）
+            {{
+              t('pixelart.stamp.overlapContainers', {
+                chests: overlapReport.chestIndices.length,
+                signs: overlapReport.signIndices.length,
+              })
+            }}
           </span>
           <span
             v-if="overlapReport.touchesWorldEdgeBorder"
             class="px-2 py-0.5 rounded-md bg-[#F9D6DB]/45 border border-[#E598A3]/70 text-[#B84A5A] font-medium"
           >
-            贴近地图 42 格边缘不可见区，建议往内挪一点
+            {{ t('pixelart.stamp.touchesBorder') }}
           </span>
           <span
             v-if="overlapReport.outOfVersionCells > 0"
             class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-300/80 text-amber-800 font-medium"
           >
-            有 {{ overlapReport.outOfVersionCells }} 格超出当前地图版本物块上限，写入时将自动跳过
+            {{ t('pixelart.stamp.outOfVersionCells', { count: overlapReport.outOfVersionCells }) }}
           </span>
         </div>
       </div>
@@ -1107,7 +1175,7 @@ onUnmounted(() => {
             @click="handleUndoStamp"
           >
             <RotateCcw class="w-3.5 h-3.5" />
-            <span>撤销上次写入</span>
+            <span>{{ t('pixelart.stamp.undoStamp') }}</span>
           </Button>
           <Button
             variant="outline"
@@ -1116,7 +1184,7 @@ onUnmounted(() => {
             @click="pickWldDirectly"
           >
             <Globe class="w-3.5 h-3.5 text-[#739CBF]" />
-            <span>换一张地图</span>
+            <span>{{ t('pixelart.stamp.switchWorld') }}</span>
           </Button>
         </div>
 
@@ -1131,7 +1199,7 @@ onUnmounted(() => {
           >
             <Save v-if="nativeWriteBack && store.worldSourcePath" class="w-3.5 h-3.5" />
             <Download v-else class="w-3.5 h-3.5" />
-            <span>{{ nativeWriteBack && store.worldSourcePath ? '保存写回 .wld' : '导出 .wld' }}</span>
+            <span>{{ nativeWriteBack && store.worldSourcePath ? t('pixelart.stamp.saveWld') : t('pixelart.stamp.exportWld') }}</span>
           </Button>
           <Button
             variant="default"
@@ -1142,7 +1210,7 @@ onUnmounted(() => {
           >
             <Loader2 v-if="stamping" class="w-3.5 h-3.5 animate-spin" />
             <Stamp v-else class="w-3.5 h-3.5" />
-            <span>{{ stamping ? '写入中...' : '确认写入此处' }}</span>
+            <span>{{ stamping ? t('pixelart.stamp.stamping') : t('pixelart.stamp.confirmStamp') }}</span>
           </Button>
         </div>
       </div>

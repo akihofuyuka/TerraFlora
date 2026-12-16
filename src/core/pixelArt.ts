@@ -62,8 +62,6 @@ export type ScaleMode = 'keep_ratio' | 'fill' | 'manual';
 
 export interface BuiltinFilterPreset {
   id: string;
-  label: string;
-  desc: string;
   keys: string[];
 }
 
@@ -87,8 +85,6 @@ export const GEMSPARK_WALL_KEYS: string[] = [
 export const BUILTIN_FILTER_PRESETS: BuiltinFilterPreset[] = [
   {
     id: 'gemspark_walls_all',
-    label: '晶莹宝石墙全套',
-    desc: '亮色 + 黯淡 14 种晶莹宝石墙，纯色平滑无杂纹',
     keys: GEMSPARK_WALL_KEYS,
   },
 ];
@@ -328,8 +324,8 @@ export class MaterialsRepository {
   }
 
   paintNameOf(paintId: number): string {
-    if (paintId === 0) return '无漆';
-    return this.paintNames.get(paintId) ?? `漆 ${paintId}`;
+    if (paintId === 0) return '';
+    return this.paintNames.get(paintId) ?? `#${paintId}`;
   }
 
   static fromRaw(raw: RawMaterialsDatabase): MaterialsRepository {
@@ -436,7 +432,7 @@ export function exportMaterialFilterPreset(
   return {
     format: 'terraflora-material-filter',
     version: 1,
-    name: name.trim() || (filterMode === 'include' ? '自选材料列表' : '屏蔽材料列表'),
+    name: name.trim() || (filterMode === 'include' ? 'Custom Material Filter' : 'Blocked Material Filter'),
     filterMode,
     keys: normalized,
     items,
@@ -455,7 +451,7 @@ export function parseMaterialFilterPreset(
 } {
   const trimmed = rawText.trim();
   if (!trimmed) {
-    throw new Error('导入内容为空');
+    throw new Error('[TF_ERR:CORE_PA_EMPTY_IMPORT]');
   }
 
   let parsedName: string | undefined;
@@ -481,10 +477,10 @@ export function parseMaterialFilterPreset(
           it && typeof it === 'object' ? (it as Record<string, unknown>).key : null
         );
       } else {
-        throw new Error('JSON 中缺少 keys 字段');
+        throw new Error('[TF_ERR:CORE_PA_MISSING_KEYS]');
       }
     } else {
-      throw new Error('无效的 JSON 格式');
+      throw new Error('[TF_ERR:CORE_PA_INVALID_JSON]');
     }
   } else {
     rawKeys = trimmed
@@ -595,7 +591,7 @@ export function normalizeColorOverrides(
 export function exportColorOverridesPreset(
   repository: MaterialsRepository,
   overrides: ColorOverrideMap,
-  name = '色号自定义映射'
+  name = 'Custom Color Mapping'
 ): ColorOverridesPreset {
   const normalized = normalizeColorOverrides(overrides, repository);
   const items: NonNullable<ColorOverridesPreset['items']> = [];
@@ -616,7 +612,7 @@ export function exportColorOverridesPreset(
   return {
     format: 'terraflora-color-overrides',
     version: 1,
-    name: name.trim() || '色号自定义映射',
+    name: name.trim() || 'Custom Color Mapping',
     overrides: normalized,
     items,
     exportedAt: new Date().toISOString(),
@@ -633,7 +629,7 @@ export function parseColorOverridesPreset(
 } {
   const trimmed = rawText.trim();
   if (!trimmed) {
-    throw new Error('导入内容为空');
+    throw new Error('[TF_ERR:CORE_PA_EMPTY_IMPORT]');
   }
 
   let parsedName: string | undefined;
@@ -643,7 +639,7 @@ export function parseColorOverridesPreset(
   if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
     const parsed = JSON.parse(trimmed) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-      throw new Error('无效的 JSON 映射格式');
+      throw new Error('[TF_ERR:CORE_PA_INVALID_MAP_JSON]');
     }
     const obj = parsed as Record<string, unknown>;
     if (typeof obj.name === 'string' && obj.name.trim()) {
@@ -1471,14 +1467,14 @@ export async function loadSampledImageCanvas(file: Blob): Promise<HTMLCanvasElem
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
       el.onload = () => resolve(el);
-      el.onerror = () => reject(new Error('无法解码图片文件'));
+      el.onerror = () => reject(new Error('[TF_ERR:CORE_PA_IMAGE_DECODE]'));
       el.src = url;
     });
 
     const srcW = img.naturalWidth || img.width;
     const srcH = img.naturalHeight || img.height;
     if (srcW <= 0 || srcH <= 0) {
-      throw new Error('图片尺寸无效');
+      throw new Error('[TF_ERR:CORE_PA_IMAGE_DIM]');
     }
 
     let sample = 1;
@@ -1492,7 +1488,7 @@ export async function loadSampledImageCanvas(file: Blob): Promise<HTMLCanvasElem
     canvas.width = dstW;
     canvas.height = dstH;
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('浏览器不支持 2D Canvas');
+    if (!ctx) throw new Error('[TF_ERR:CORE_PA_NO_CANVAS]');
     ctx.imageSmoothingEnabled = sample > 1;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, dstW, dstH);
@@ -1699,7 +1695,7 @@ export async function exportBlueprintPng(previewCanvas: HTMLCanvasElement): Prom
   return await new Promise<Blob>((resolve, reject) => {
     out.toBlob((blob) => {
       if (blob) resolve(blob);
-      else reject(new Error('生成图纸失败'));
+      else reject(new Error('[TF_ERR:CORE_PA_BLUEPRINT_FAILED]'));
     }, 'image/png');
   });
 }

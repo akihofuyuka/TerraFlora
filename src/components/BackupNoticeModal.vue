@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { store, closeBackupNotice } from '@/store';
 import AboutContent from '@/components/AboutContent.vue';
 import AppModal from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
 
+const { t } = useI18n();
 const appVersion = __APP_VERSION__;
 const dontShowAgain = ref(true);
 
@@ -27,7 +29,7 @@ function handleConfirm() {
           <img src="/logo.png" alt="TerraFlora Logo" class="w-6 h-6 object-contain" />
         </div>
         <div class="flex items-center gap-2 min-w-0">
-          <h3 class="text-sm font-bold text-[#4A3F3D] truncate">关于与使用须知</h3>
+          <h3 class="text-sm font-bold text-[#4A3F3D] truncate">{{ t('common.backupNotice.title') }}</h3>
           <span class="text-[11px] font-mono text-[#8E807C] px-1.5 py-0.2 rounded bg-white border border-[#EADFD9] shrink-0">
             v{{ appVersion }}
           </span>
@@ -45,7 +47,7 @@ function handleConfirm() {
             v-model="dontShowAgain"
             class="rounded border-[#EADFD9] text-[#739CBF] focus:ring-[#739CBF] h-3.5 w-3.5 cursor-pointer"
           />
-          <span>不再提示</span>
+          <span>{{ t('common.actions.dontShowAgain') }}</span>
         </label>
 
         <Button
@@ -54,7 +56,7 @@ function handleConfirm() {
           class="text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-xs h-8 px-4"
           @click="handleConfirm"
         >
-          我知道了
+          {{ t('common.actions.gotIt') }}
         </Button>
       </div>
     </template>

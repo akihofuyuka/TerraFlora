@@ -43,6 +43,14 @@ if (Test-Path $itemsJsonPath) {
     $maxId = ((Get-Content $itemsJsonPath -Raw | ConvertFrom-Json) | Measure-Object).Count
 }
 $itemType = $asm.GetType("Terraria.Item")
+$sacCatalogType = $asm.GetType("Terraria.GameContent.Creative.CreativeItemSacrificesCatalog")
+$sacCatalog = $sacCatalogType.GetField("Instance").GetValue($null)
+$sacCatalog.Initialize()
+$sacDict = $sacCatalog.SacrificeCountNeededByItemId
+$sacMap = @{}
+foreach ($k in $sacDict.Keys) {
+    $sacMap[[int]$k] = [int]$sacDict[$k]
+}
 
 $out = New-Object System.Collections.Generic.List[object]
 for ($id = 1; $id -le $maxId; $id++) {
@@ -57,12 +65,27 @@ for ($id = 1; $id -le $maxId; $id++) {
     elseif ($item.createTile -ge 0 -or $item.createWall -ge 0) { $cat = "block" }
     elseif ($item.consumable) { $cat = "consumable" }
 
-    $out.Add([pscustomobject]@{
+    $cls = $null
+    if ($item.damage -gt 0) {
+        if ($item.ranged) { $cls = "ranged" }
+        elseif ($item.magic) { $cls = "magic" }
+        elseif ($item.summon) { $cls = "summon" }
+        elseif ($item.melee) { $cls = "melee" }
+    }
+
+    $row = [ordered]@{
         id = $id
         cat = $cat
         stack = [int]$item.maxStack
         rare = [int]$item.rare
-    })
+    }
+    if ($cls) {
+        $row["dmg"] = $cls
+    }
+    if ($sacMap.ContainsKey($id)) {
+        $row["sacrifice"] = $sacMap[$id]
+    }
+    $out.Add([pscustomobject]$row)
 }
 
 $outDir = Split-Path -Parent $OutFile

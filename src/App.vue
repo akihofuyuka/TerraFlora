@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { defineAsyncComponent, onMounted, onUnmounted, ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Capacitor } from '@capacitor/core';
 import {
   store,
@@ -50,6 +51,7 @@ import AppModal, { closeTopModal } from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
 import { getItemSpriteStyle } from '@/utils/sprite';
 
+const { t } = useI18n();
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const isMobile = ref(false);
 const desktop = hasNativeLibrary();
@@ -121,7 +123,7 @@ function onAndroidBack() {
     return;
   }
   lastBackAt = now;
-  showToast('再按一次返回键退出应用', 2000);
+  showToast(t('common.app.pressBackAgainToExit'), 2000);
 }
 
 const isDesktopNative = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -134,7 +136,7 @@ function onDesktopExternalLinkClick(e: MouseEvent) {
   e.preventDefault();
   void import('@tauri-apps/api/core')
     .then(({ invoke }) => invoke('open_external_url', { url: href }))
-    .catch((err: any) => showToast(err?.message || '无法打开外部链接'));
+    .catch((err: any) => showToast(err?.message || t('common.app.openExternalFailed')));
 }
 
 onMounted(() => {
@@ -280,12 +282,12 @@ function onFileSelected(e: Event) {
             @click="triggerUpload"
           >
             <div :style="getItemSpriteStyle(48, 32)"></div>
-            <span class="text-xs font-bold text-[#739CBF]">点击或拖入 .plr 存档</span>
+            <span class="text-xs font-bold text-[#739CBF]">{{ t('common.app.dropOrClickPlr') }}</span>
           </div>
 
           <div class="flex items-center gap-2 my-0.5">
             <div class="h-px bg-[#EADFD9] flex-1"></div>
-            <span class="text-[11px] text-[#8E807C]">或</span>
+            <span class="text-[11px] text-[#8E807C]">{{ t('common.app.or') }}</span>
             <div class="h-px bg-[#EADFD9] flex-1"></div>
           </div>
 
@@ -295,7 +297,7 @@ function onFileSelected(e: Event) {
             @click="createNewPlayer('Player', 'relogic')"
           >
             <span :style="getItemSpriteStyle(3507, 16)"></span>
-            <span>从零创建新角色</span>
+            <span>{{ t('common.app.createNewPlayer') }}</span>
           </Button>
 
           <WebSavePathHint kind="Players" @open-guide="setActiveTool('guide')" />
@@ -346,7 +348,7 @@ function onFileSelected(e: Event) {
       class="fixed inset-0 bg-[#FFF7F2]/75 backdrop-blur-xs z-50 flex flex-col items-center justify-center gap-3 text-xs font-semibold text-[#4A3F3D]"
     >
       <div class="w-8 h-8 border-3 border-[#EADFD9] border-t-[#739CBF] rounded-full animate-spin"></div>
-      <span>正在处理存档...</span>
+      <span>{{ t('common.app.processingSave') }}</span>
     </div>
 
     <!-- 首次访问/手动调起的备份与安全须知弹窗 -->
@@ -368,7 +370,7 @@ function onFileSelected(e: Event) {
 
     <AppModal
       :open="Boolean(store.unsavedConfirm)"
-      title="未保存修改"
+      :title="t('common.app.unsavedTitle')"
       max-width-class="max-w-sm"
       z-index-class="z-[85]"
       @close="cancelUnsavedLeave"
@@ -382,14 +384,14 @@ function onFileSelected(e: Event) {
             class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]"
             @click="cancelUnsavedLeave"
           >
-            继续编辑
+            {{ t('common.app.continueEditing') }}
           </Button>
           <Button
             size="xs"
             class="h-8 md:h-7 bg-[#B84A5A] hover:bg-[#9f3b4a] text-white font-semibold"
             @click="confirmUnsavedLeave"
           >
-            放弃并返回
+            {{ t('common.app.discardAndBack') }}
           </Button>
         </div>
       </div>

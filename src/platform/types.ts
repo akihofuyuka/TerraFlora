@@ -5,12 +5,16 @@ export type { BackupSource, SaveBackupEntry, SaveLibraryItem };
 export type SaveKind = 'player' | 'world';
 export type PlatformKind = 'web' | 'tauri' | 'android';
 
+export type SaveSourceKindTag = 'global' | 'cn' | 'default' | 'custom';
+
 export interface SaveSource {
   id: string;
   label: string;
   path: string;
   edition: 'relogic' | 'xindong';
   isCustom: boolean;
+  kindTag?: SaveSourceKindTag;
+  accountId?: string;
 }
 
 export interface SaveEntry {
