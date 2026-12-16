@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { Copy } from 'lucide-vue-next';
 import { showToast } from '@/store';
 import { copyToClipboard } from './guideData';
@@ -8,12 +9,14 @@ const props = defineProps<{
   toastPrefix?: string;
 }>();
 
+const { t } = useI18n();
+
 async function handleCopy() {
   const ok = await copyToClipboard(props.text);
   if (ok) {
-    showToast(`${props.toastPrefix ?? '已复制'}: ${props.text}`);
+    showToast(props.toastPrefix ? `${props.toastPrefix}: ${props.text}` : t('guide.copy.copied', { text: props.text }));
   } else {
-    showToast(props.toastPrefix === 'Copied' ? 'Copy failed, please copy manually' : '复制失败，请长按手动选择');
+    showToast(t('guide.copy.failed'));
   }
 }
 </script>
@@ -22,7 +25,7 @@ async function handleCopy() {
   <button
     type="button"
     class="inline-flex items-center gap-1 px-1.5 py-0.5 my-0.5 rounded-md bg-white border border-[#C4D6E5] text-[#2F658D] hover:bg-[#EEF4F9] font-mono text-[11.5px] font-semibold align-baseline transition-all active:scale-95 cursor-pointer select-text"
-    :title="toastPrefix === 'Copied' ? 'Copy' : '复制'"
+    :title="t('guide.copy.title')"
     @click="handleCopy"
   >
     <span>{{ text }}</span>

@@ -6,22 +6,18 @@ const props = withDefaults(
   defineProps<{
     itemId: number;
     size?: number;
-    standalone?: boolean;
   }>(),
   {
     size: 20,
-    standalone: false,
   }
 );
 
-const spriteStyle = computed(() =>
-  props.standalone ? null : getItemSpriteStyle(props.itemId, props.size)
-);
+const spriteStyle = computed(() => getItemSpriteStyle(props.itemId, props.size));
 </script>
 
 <template>
   <span
-    v-if="!standalone && spriteStyle"
+    v-if="spriteStyle"
     class="inline-block shrink-0"
     :style="spriteStyle"
   ></span>

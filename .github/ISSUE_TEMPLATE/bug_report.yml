@@ -10,7 +10,6 @@ body:
         - Web 网页版
         - Windows 桌面端
         - Android 客户端
-        - 单文件离线版 (terraria-guide.html)
     validations:
       required: true
 
