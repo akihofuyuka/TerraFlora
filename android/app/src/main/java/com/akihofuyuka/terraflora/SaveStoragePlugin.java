@@ -195,13 +195,13 @@ public class SaveStoragePlugin extends Plugin {
 
     private IShizukuFileService requireShizukuService() throws Exception {
         if (!isShizukuRunning()) {
-            throw new IllegalStateException("Shizuku 服务未启动，请先在 Shizuku App 中启动服务");
+            throw new IllegalStateException("[TF_ERR:SHIZUKU_NOT_RUNNING]");
         }
         if (Shizuku.isPreV11()) {
-            throw new IllegalStateException("当前 Shizuku 版本过低，请升级到 v11 及以上版本");
+            throw new IllegalStateException("[TF_ERR:SHIZUKU_PRE_V11]");
         }
         if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
-            throw new IllegalStateException("尚未授予 Shizuku 权限，请点击“Shizuku 授权”");
+            throw new IllegalStateException("[TF_ERR:SHIZUKU_NOT_GRANTED]");
         }
         synchronized (shizukuLock) {
             IShizukuFileService existing = shizukuService;
@@ -221,7 +221,7 @@ public class SaveStoragePlugin extends Plugin {
             boolean ok = latch.await(6, TimeUnit.SECONDS);
             bindLatch = null;
             if (!ok || shizukuService == null) {
-                throw new IllegalStateException("连接 Shizuku 文件服务超时，请确认 Shizuku 仍在运行");
+                throw new IllegalStateException("[TF_ERR:SHIZUKU_TIMEOUT]");
             }
             return shizukuService;
         }
@@ -247,11 +247,11 @@ public class SaveStoragePlugin extends Plugin {
     @PluginMethod
     public void requestShizukuPermission(PluginCall call) {
         if (!isShizukuRunning()) {
-            call.reject("Shizuku 服务未启动，请先打开 Shizuku App 启动服务");
+            call.reject("[TF_ERR:SHIZUKU_NOT_RUNNING]");
             return;
         }
         if (Shizuku.isPreV11()) {
-            call.reject("当前 Shizuku 版本过低，请升级到 v11 及以上版本");
+            call.reject("[TF_ERR:SHIZUKU_PRE_V11]");
             return;
         }
         if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
@@ -264,7 +264,7 @@ public class SaveStoragePlugin extends Plugin {
             Shizuku.requestPermission(code);
         } catch (Throwable e) {
             pendingShizukuPermCalls.remove(code);
-            call.reject("发起 Shizuku 授权失败: " + e.getMessage());
+            call.reject("[TF_ERR:SHIZUKU_AUTH_FAILED] " + e.getMessage());
         }
     }
 
@@ -288,6 +288,7 @@ public class SaveStoragePlugin extends Plugin {
                             .put("label", "国际服")
                             .put("path", globalPath)
                             .put("edition", "relogic")
+                            .put("kindTag", "global")
                             .put("isCustom", false)
                     );
                 }
@@ -310,6 +311,8 @@ public class SaveStoragePlugin extends Plugin {
                             .put("label", multi ? "国服 · " + accountId : "国服")
                             .put("path", CN_BASE + "/" + accountId + "/" + subDir)
                             .put("edition", "xindong")
+                            .put("kindTag", "cn")
+                            .put("accountId", accountId)
                             .put("isCustom", false)
                     );
                 }
@@ -355,7 +358,7 @@ public class SaveStoragePlugin extends Plugin {
         try {
             IShizukuFileService svc = requireShizukuService();
             if (!svc.isDirectory(dirPath)) {
-                call.reject("目录不存在或无权访问");
+                call.reject("[TF_ERR:DIR_NOT_ACCESSIBLE]");
                 return;
             }
 
@@ -446,7 +449,7 @@ public class SaveStoragePlugin extends Plugin {
                     .put("saveCount", saveCount)
             );
         } catch (Exception e) {
-            call.reject("读取 Shizuku 目录失败: " + e.getMessage(), e);
+            call.reject("[TF_ERR:SHIZUKU_READ_DIR_FAILED] " + e.getMessage(), e);
         }
     }
 
@@ -526,7 +529,7 @@ public class SaveStoragePlugin extends Plugin {
         if (rawSubDir != null && !rawSubDir.trim().isEmpty()) {
             subDir = sanitizeSingleSegment(rawSubDir);
             if (subDir.isEmpty()) {
-                call.reject("非法的子目录名");
+                call.reject("[TF_ERR:INVALID_SUBDIR_NAME]");
                 return;
             }
         }
@@ -546,7 +549,7 @@ public class SaveStoragePlugin extends Plugin {
                             return;
                         }
                     }
-                    call.reject("目录不存在或无法读取: " + uriStr);
+                    call.reject("[TF_ERR:DIR_NOT_READABLE|" + uriStr + "]");
                     return;
                 }
                 String base = trimmed;
@@ -570,14 +573,14 @@ public class SaveStoragePlugin extends Plugin {
                 }
                 call.resolve(new JSObject().put("entries", entries));
             } catch (Exception e) {
-                call.reject("通过 Shizuku 读取目录失败: " + e.getMessage(), e);
+                call.reject("[TF_ERR:SHIZUKU_READ_DIR_FAILED] " + e.getMessage(), e);
             }
             return;
         }
         try {
             DocumentFile tree = DocumentFile.fromTreeUri(getContext(), Uri.parse(uriStr));
             if (tree == null || !tree.exists() || !tree.canRead()) {
-                call.reject("无权访问已选文件夹，请重新授权");
+                call.reject("[TF_ERR:DIR_ACCESS_REVOKED]");
                 return;
             }
             DocumentFile targetDir = tree;
@@ -603,7 +606,7 @@ public class SaveStoragePlugin extends Plugin {
             }
             call.resolve(new JSObject().put("entries", entries));
         } catch (Exception e) {
-            call.reject("读取目录失败: " + e.getMessage(), e);
+            call.reject("[TF_ERR:DIR_READ_FAILED] " + e.getMessage(), e);
         }
     }
 
@@ -611,7 +614,7 @@ public class SaveStoragePlugin extends Plugin {
     public void readSaveBytes(PluginCall call) {
         String uriStr = call.getString("uri");
         if (uriStr == null || uriStr.isEmpty()) {
-            call.reject("缺少文件 URI");
+            call.reject("[TF_ERR:MISSING_FILE_URI]");
             return;
         }
         Integer maxBytes = call.getInt("maxBytes", 0);
@@ -622,7 +625,7 @@ public class SaveStoragePlugin extends Plugin {
                 : readUriBytes(Uri.parse(uriStr), limit);
             call.resolve(new JSObject().put("base64", Base64.encodeToString(data, Base64.NO_WRAP)));
         } catch (Exception e) {
-            call.reject("读取文件失败: " + e.getMessage(), e);
+            call.reject("[TF_ERR:READ_FILE_FAILED] " + e.getMessage(), e);
         }
     }
 
@@ -632,7 +635,7 @@ public class SaveStoragePlugin extends Plugin {
         String b64 = call.getString("base64");
         boolean backup = Boolean.TRUE.equals(call.getBoolean("backup", true));
         if (uriStr == null || uriStr.isEmpty() || b64 == null) {
-            call.reject("缺少写入参数");
+            call.reject("[TF_ERR:MISSING_WRITE_PARAMS]");
             return;
         }
         try {
@@ -647,7 +650,7 @@ public class SaveStoragePlugin extends Plugin {
             writeUriBytes(Uri.parse(uriStr), bytes);
             call.resolve(new JSObject().put("path", uriStr));
         } catch (Exception e) {
-            call.reject("写入文件失败: " + e.getMessage(), e);
+            call.reject("[TF_ERR:WRITE_FILE_FAILED] " + e.getMessage(), e);
         }
     }
 
@@ -666,14 +669,14 @@ public class SaveStoragePlugin extends Plugin {
         String rawSubDir = call.getString("subDir");
         String b64 = call.getString("base64");
         if (treeUriStr == null || treeUriStr.isEmpty() || fileName == null || fileName.isEmpty() || b64 == null) {
-            call.reject("缺少目录写入参数");
+            call.reject("[TF_ERR:MISSING_DIR_WRITE_PARAMS]");
             return;
         }
         String subDir = "";
         if (rawSubDir != null && !rawSubDir.trim().isEmpty()) {
             subDir = sanitizeSingleSegment(rawSubDir);
             if (subDir.isEmpty()) {
-                call.reject("非法的子目录名");
+                call.reject("[TF_ERR:INVALID_SUBDIR_NAME]");
                 return;
             }
         }
@@ -691,7 +694,7 @@ public class SaveStoragePlugin extends Plugin {
             }
             DocumentFile tree = DocumentFile.fromTreeUri(getContext(), Uri.parse(treeUriStr));
             if (tree == null || !tree.exists() || !tree.canWrite()) {
-                call.reject("当前目录没有写入权限");
+                call.reject("[TF_ERR:DIR_NO_WRITE_PERMISSION]");
                 return;
             }
             DocumentFile targetDir = tree;
@@ -701,7 +704,7 @@ public class SaveStoragePlugin extends Plugin {
                     sub = tree.createDirectory(subDir);
                 }
                 if (sub == null || !sub.isDirectory() || !sub.canWrite()) {
-                    call.reject("无法在目录内创建子目录: " + subDir);
+                    call.reject("[TF_ERR:CREATE_SUBDIR_FAILED|" + subDir + "]");
                     return;
                 }
                 targetDir = sub;
@@ -711,7 +714,7 @@ public class SaveStoragePlugin extends Plugin {
                 target = targetDir.createFile("application/octet-stream", fileName);
             }
             if (target == null) {
-                call.reject("无法在目录内创建文件: " + fileName);
+                call.reject("[TF_ERR:CREATE_FILE_FAILED|" + fileName + "]");
                 return;
             }
             writeUriBytes(target.getUri(), bytes);
@@ -721,7 +724,7 @@ public class SaveStoragePlugin extends Plugin {
                     .put("name", target.getName() != null ? target.getName() : fileName)
             );
         } catch (Exception e) {
-            call.reject("写入目录文件失败: " + e.getMessage(), e);
+            call.reject("[TF_ERR:WRITE_DIR_FILE_FAILED] " + e.getMessage(), e);
         }
     }
 
@@ -730,7 +733,7 @@ public class SaveStoragePlugin extends Plugin {
         String uriStr = call.getString("uri");
         String newName = call.getString("newName");
         if (uriStr == null || uriStr.isEmpty() || newName == null || newName.isEmpty()) {
-            call.reject("缺少重命名参数");
+            call.reject("[TF_ERR:MISSING_RENAME_PARAMS]");
             return;
         }
         try {
@@ -740,7 +743,7 @@ public class SaveStoragePlugin extends Plugin {
                 String newPath = parent + "/" + newName;
                 IShizukuFileService svc = requireShizukuService();
                 if (!svc.renameTo(uriStr, newPath)) {
-                    call.reject("重命名失败");
+                    call.reject("[TF_ERR:RENAME_FAILED]");
                     return;
                 }
                 call.resolve(new JSObject().put("uri", newPath).put("name", newName));
@@ -749,12 +752,12 @@ public class SaveStoragePlugin extends Plugin {
             Uri uri = Uri.parse(uriStr);
             Uri renamed = DocumentsContract.renameDocument(getContext().getContentResolver(), uri, newName);
             if (renamed == null) {
-                call.reject("重命名失败");
+                call.reject("[TF_ERR:RENAME_FAILED]");
                 return;
             }
             call.resolve(new JSObject().put("uri", renamed.toString()).put("name", newName));
         } catch (Exception e) {
-            call.reject("重命名失败: " + e.getMessage(), e);
+            call.reject("[TF_ERR:RENAME_FAILED_DETAIL] " + e.getMessage(), e);
         }
     }
 
@@ -767,13 +770,13 @@ public class SaveStoragePlugin extends Plugin {
         if (treeUriStr == null || treeUriStr.isEmpty()
             || rawOldName == null || rawOldName.trim().isEmpty()
             || rawNewName == null || rawNewName.trim().isEmpty()) {
-            call.reject("缺少子目录重命名参数");
+            call.reject("[TF_ERR:MISSING_SUBDIR_RENAME_PARAMS]");
             return;
         }
         String oldSeg = sanitizeSingleSegment(rawOldName);
         String newSeg = sanitizeSingleSegment(rawNewName);
         if (oldSeg.isEmpty() || newSeg.isEmpty()) {
-            call.reject("非法的子目录名");
+            call.reject("[TF_ERR:INVALID_SUBDIR_NAME]");
             return;
         }
         if (oldSeg.equals(newSeg)) {
@@ -819,11 +822,11 @@ public class SaveStoragePlugin extends Plugin {
                     return;
                 }
                 if (conflict) {
-                    call.reject("已存在同名小地图文件夹: " + newSeg);
+                    call.reject("[TF_ERR:MAP_DIR_EXISTS|" + newSeg + "]");
                     return;
                 }
                 if (!svc.renameTo(oldPath, newPath)) {
-                    call.reject("重命名小地图文件夹失败");
+                    call.reject("[TF_ERR:MAP_DIR_RENAME_FAILED]");
                     return;
                 }
                 call.resolve(new JSObject().put("existed", true).put("renamed", true).put("conflict", false));
@@ -832,7 +835,7 @@ public class SaveStoragePlugin extends Plugin {
 
             DocumentFile tree = DocumentFile.fromTreeUri(getContext(), Uri.parse(treeUriStr));
             if (tree == null || !tree.exists() || !tree.canWrite()) {
-                call.reject("当前目录没有写入权限");
+                call.reject("[TF_ERR:DIR_NO_WRITE_PERMISSION]");
                 return;
             }
             DocumentFile[] children = tree.listFiles();
@@ -869,7 +872,7 @@ public class SaveStoragePlugin extends Plugin {
                 return;
             }
             if (conflict) {
-                call.reject("已存在同名小地图文件夹: " + newSeg);
+                call.reject("[TF_ERR:MAP_DIR_EXISTS|" + newSeg + "]");
                 return;
             }
             Uri renamed = DocumentsContract.renameDocument(getContext().getContentResolver(), oldDir.getUri(), newSeg);
@@ -881,21 +884,21 @@ public class SaveStoragePlugin extends Plugin {
                     if (renamed == null) {
                         Uri restored = DocumentsContract.renameDocument(getContext().getContentResolver(), tmpUri, oldSeg);
                         if (restored == null) {
-                            call.reject("重命名小地图文件夹失败，且原目录已被临时命名为 " + tmpName + "，请手动改回 " + oldSeg);
+                            call.reject("[TF_ERR:MAP_DIR_RENAME_TMP_LEFT|" + tmpName + "|" + oldSeg + "]");
                         } else {
-                            call.reject("重命名小地图文件夹失败");
+                            call.reject("[TF_ERR:MAP_DIR_RENAME_FAILED]");
                         }
                         return;
                     }
                 }
             }
             if (renamed == null && !oldDir.renameTo(newSeg)) {
-                call.reject("重命名小地图文件夹失败");
+                call.reject("[TF_ERR:MAP_DIR_RENAME_FAILED]");
                 return;
             }
             call.resolve(new JSObject().put("existed", true).put("renamed", true).put("conflict", false));
         } catch (Exception e) {
-            call.reject("重命名小地图文件夹失败: " + e.getMessage(), e);
+            call.reject("[TF_ERR:MAP_DIR_RENAME_FAILED_DETAIL] " + e.getMessage(), e);
         }
     }
 
@@ -903,13 +906,13 @@ public class SaveStoragePlugin extends Plugin {
     public void deleteUri(PluginCall call) {
         String uriStr = call.getString("uri");
         if (uriStr == null || uriStr.isEmpty()) {
-            call.reject("缺少文件 URI");
+            call.reject("[TF_ERR:MISSING_FILE_URI]");
             return;
         }
         try {
             if (isFsPath(uriStr)) {
                 if (!requireShizukuService().deleteFile(uriStr)) {
-                    call.reject("删除文件失败");
+                    call.reject("[TF_ERR:DELETE_FILE_FAILED]");
                     return;
                 }
                 call.resolve(new JSObject().put("deleted", true));
@@ -922,12 +925,12 @@ public class SaveStoragePlugin extends Plugin {
                 deleted = df != null && df.delete();
             }
             if (!deleted) {
-                call.reject("删除文件失败");
+                call.reject("[TF_ERR:DELETE_FILE_FAILED]");
                 return;
             }
             call.resolve(new JSObject().put("deleted", true));
         } catch (Exception e) {
-            call.reject("删除文件失败: " + e.getMessage(), e);
+            call.reject("[TF_ERR:DELETE_FILE_FAILED_DETAIL] " + e.getMessage(), e);
         }
     }
 
@@ -971,7 +974,7 @@ public class SaveStoragePlugin extends Plugin {
             out.put("modifiedMs", modifiedMs);
             call.resolve(out);
         } catch (Exception e) {
-            call.reject("读取所选文件失败: " + e.getMessage(), e);
+            call.reject("[TF_ERR:READ_PICKED_FILE_FAILED] " + e.getMessage(), e);
         }
     }
 
@@ -980,7 +983,7 @@ public class SaveStoragePlugin extends Plugin {
         String defaultName = call.getString("defaultName", "save.bin");
         String b64 = call.getString("base64");
         if (b64 == null) {
-            call.reject("缺少导出内容");
+            call.reject("[TF_ERR:MISSING_EXPORT_CONTENT]");
             return;
         }
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -1015,7 +1018,7 @@ public class SaveStoragePlugin extends Plugin {
                     .put("name", name != null ? name : call.getString("defaultName", "save.bin"))
             );
         } catch (Exception e) {
-            call.reject("导出文件失败: " + e.getMessage(), e);
+            call.reject("[TF_ERR:EXPORT_FILE_FAILED] " + e.getMessage(), e);
         }
     }
 
@@ -1023,7 +1026,7 @@ public class SaveStoragePlugin extends Plugin {
     public void copyText(PluginCall call) {
         String text = call.getString("text");
         if (text == null) {
-            call.reject("缺少复制内容");
+            call.reject("[TF_ERR:MISSING_CLIPBOARD_CONTENT]");
             return;
         }
         String label = call.getString("label", "TerraFlora");
@@ -1031,13 +1034,13 @@ public class SaveStoragePlugin extends Plugin {
             try {
                 ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
                 if (cm == null) {
-                    call.reject("系统剪贴板服务不可用");
+                    call.reject("[TF_ERR:CLIPBOARD_UNAVAILABLE]");
                     return;
                 }
                 cm.setPrimaryClip(ClipData.newPlainText(label != null && !label.isEmpty() ? label : "TerraFlora", text));
                 call.resolve(new JSObject().put("copied", true));
             } catch (Exception e) {
-                call.reject("写入系统剪贴板失败: " + e.getMessage(), e);
+                call.reject("[TF_ERR:CLIPBOARD_WRITE_FAILED] " + e.getMessage(), e);
             }
         });
     }
@@ -1046,11 +1049,11 @@ public class SaveStoragePlugin extends Plugin {
     public void shareText(PluginCall call) {
         String text = call.getString("text");
         if (text == null) {
-            call.reject("缺少分享内容");
+            call.reject("[TF_ERR:MISSING_SHARE_CONTENT]");
             return;
         }
-        String title = call.getString("title", "TerraFlora 诊断报告");
-        String safeTitle = title != null && !title.isEmpty() ? title : "TerraFlora 诊断报告";
+        String title = call.getString("title", "TerraFlora");
+        String safeTitle = title != null && !title.isEmpty() ? title : "TerraFlora";
         mainHandler.post(() -> {
             try {
                 Intent sendIntent = new Intent(Intent.ACTION_SEND);
@@ -1067,7 +1070,7 @@ public class SaveStoragePlugin extends Plugin {
                 }
                 call.resolve(new JSObject().put("shared", true));
             } catch (Exception e) {
-                call.reject("拉起系统分享失败: " + e.getMessage(), e);
+                call.reject("[TF_ERR:SHARE_LAUNCH_FAILED] " + e.getMessage(), e);
             }
         });
     }
@@ -1076,7 +1079,7 @@ public class SaveStoragePlugin extends Plugin {
     public void shareFile(PluginCall call) {
         String uriStr = call.getString("uri");
         if (uriStr == null || uriStr.isEmpty()) {
-            call.reject("缺少分享文件路径");
+            call.reject("[TF_ERR:MISSING_SHARE_PATH]");
             return;
         }
         String rawFileName = call.getString("fileName");
@@ -1107,7 +1110,7 @@ public class SaveStoragePlugin extends Plugin {
                 File shareRoot = new File(ctx.getCacheDir(), SHARE_SUBDIR);
                 slotDir = new File(shareRoot, UUID.randomUUID().toString().replace("-", "").substring(0, 12));
                 if (!slotDir.exists() && !slotDir.mkdirs()) {
-                    throw new IllegalStateException("无法创建分享缓存目录");
+                    throw new IllegalStateException("[TF_ERR:SHARE_CACHE_DIR_FAILED]");
                 }
                 File tempFile = new File(slotDir, safeFileName);
                 streamSourceToLocalFile(uriStr, tempFile);
@@ -1135,16 +1138,138 @@ public class SaveStoragePlugin extends Plugin {
                         call.resolve(new JSObject().put("shared", true));
                     } catch (Exception e) {
                         deleteDirQuietly(finalSlotDir);
-                        call.reject("拉起系统分享失败: " + e.getMessage(), e);
+                        call.reject("[TF_ERR:SHARE_LAUNCH_FAILED] " + e.getMessage(), e);
                     }
                 });
             } catch (Exception e) {
                 deleteDirQuietly(slotDir);
-                call.reject("准备分享文件失败: " + e.getMessage(), e);
+                call.reject("[TF_ERR:SHARE_PREPARE_FAILED] " + e.getMessage(), e);
             }
         }, "terraflora-share-file");
         worker.setDaemon(true);
         worker.start();
+    }
+
+    @PluginMethod
+    public void openFolderExternal(PluginCall call) {
+        String rawPath = call.getString("path", "");
+        String chooserTitle = call.getString("chooserTitle", "");
+        if (rawPath == null || rawPath.trim().isEmpty()) {
+            call.reject("[TF_ERR:DIR_NOT_ACCESSIBLE]");
+            return;
+        }
+        String fsPath = rawPath.trim().replaceAll("/+$", "");
+        String relPath = fsPath;
+        if (relPath.startsWith("/storage/emulated/0/")) {
+            relPath = relPath.substring("/storage/emulated/0/".length());
+        } else if (relPath.equals("/storage/emulated/0")) {
+            relPath = "";
+        } else if (relPath.startsWith("/")) {
+            relPath = relPath.substring(1);
+        }
+
+        // 若目录内存在具体文件或子目录（如 global-metadata.dat / Players），优先定位到其中首个条目，
+        // 这样调用系统「打开方式」并选 MT 管理器「定位所在位置」时会直接进入该目录并高亮对应条目。
+        String targetRel = relPath;
+        if (isShizukuRunning() && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+            try {
+                IShizukuFileService svc = requireShizukuService();
+                String anchorName = null;
+                List<String> files = svc.listFiles(fsPath);
+                if (files != null) {
+                    for (String row : files) {
+                        if (row == null) continue;
+                        String[] parts = row.split("\\|", 3);
+                        if (parts.length == 3 && !parts[2].isEmpty() && !parts[2].endsWith(TMP_SUFFIX)) {
+                            anchorName = parts[2];
+                            break;
+                        }
+                    }
+                }
+                if (anchorName == null) {
+                    List<String> subDirs = svc.listSubDirs(fsPath);
+                    if (subDirs != null && !subDirs.isEmpty()) {
+                        anchorName = subDirs.get(0);
+                    }
+                }
+                if (anchorName != null && !anchorName.isEmpty()) {
+                    targetRel = relPath.isEmpty() ? anchorName : (relPath + "/" + anchorName);
+                }
+            } catch (Exception ignored) {
+                // 回退到定位目录自身
+            }
+        }
+
+        final String finalTargetRel = targetRel;
+        final String finalTargetFsPath = targetRel.isEmpty()
+            ? "/storage/emulated/0"
+            : ("/storage/emulated/0/" + targetRel);
+        final String finalTitle = (chooserTitle != null && !chooserTitle.trim().isEmpty())
+            ? chooserTitle.trim()
+            : "Open With";
+
+        mainHandler.post(() -> {
+            Context ctx = getContext();
+            Activity activity = getActivity();
+            Uri targetUri = DocumentsContract.buildDocumentUri(
+                "com.android.externalstorage.documents",
+                "primary:" + finalTargetRel
+            );
+
+            // 注意：绝不能对手工构造的 com.android.externalstorage.documents URI 加 FLAG_GRANT_READ_URI_PERMISSION，
+            // 否则 Android AMS 会直接抛出 SecurityException（应用未持有该 SAF URI 授权）。
+            // 去掉 grant flag 后系统会正常弹出「打开方式」面板，由 MT 管理器「定位所在位置」等解析 primary: 路径。
+            try {
+                Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+                viewIntent.setDataAndType(targetUri, "application/octet-stream");
+                viewIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+                Intent chooser = Intent.createChooser(viewIntent, finalTitle);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    chooser.putExtra(
+                        Intent.EXTRA_EXCLUDE_COMPONENTS,
+                        new ComponentName[] { new ComponentName(ctx, MainActivity.class) }
+                    );
+                }
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (activity != null) {
+                    activity.startActivity(chooser);
+                } else {
+                    ctx.startActivity(chooser);
+                }
+                call.resolve(new JSObject().put("opened", true).put("method", "chooser"));
+                return;
+            } catch (Exception ignored) {
+                // 回退使用自有 FileProvider URI（可合法授权）
+            }
+
+            try {
+                Uri fpUri = FileProvider.getUriForFile(
+                    ctx,
+                    ctx.getPackageName() + ".fileprovider",
+                    new File(finalTargetFsPath)
+                );
+                Intent fpIntent = new Intent(Intent.ACTION_VIEW);
+                fpIntent.setDataAndType(fpUri, "application/octet-stream");
+                fpIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                Intent chooser = Intent.createChooser(fpIntent, finalTitle);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    chooser.putExtra(
+                        Intent.EXTRA_EXCLUDE_COMPONENTS,
+                        new ComponentName[] { new ComponentName(ctx, MainActivity.class) }
+                    );
+                }
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (activity != null) {
+                    activity.startActivity(chooser);
+                } else {
+                    ctx.startActivity(chooser);
+                }
+                call.resolve(new JSObject().put("opened", true).put("method", "chooser"));
+            } catch (Exception e) {
+                call.resolve(new JSObject().put("opened", false).put("method", "none"));
+            }
+        });
     }
 
     @PluginMethod
@@ -1179,10 +1304,10 @@ public class SaveStoragePlugin extends Plugin {
             openedStream = appCtx.getContentResolver().openInputStream(uri);
         } catch (Exception e) {
             openedStream = null;
-            stage.error = "无法读取分享文件: " + e.getMessage();
+            stage.error = "[TF_ERR:IMPORT_READ_SHARED_FAILED] " + e.getMessage();
         }
         if (openedStream == null && stage.error == null) {
-            stage.error = "无法打开分享的文件流（权限可能已过期）";
+            stage.error = "[TF_ERR:IMPORT_STREAM_EXPIRED]";
         }
 
         IncomingStage previousPending;
@@ -1223,7 +1348,7 @@ public class SaveStoragePlugin extends Plugin {
                 stage.kind = detectIncomingKind(stage.kind, headBytes);
                 stage.headBase64 = Base64.encodeToString(headBytes, Base64.NO_WRAP);
             } catch (Exception e) {
-                stage.error = "缓存分享文件失败: " + e.getMessage();
+                stage.error = "[TF_ERR:IMPORT_STAGE_FAILED] " + e.getMessage();
                 deleteFileQuietly(tempFile);
             } finally {
                 stage.doneLatch.countDown();
@@ -1288,7 +1413,7 @@ public class SaveStoragePlugin extends Plugin {
         String id = call.getString("id");
         IncomingStage stage = id != null ? stagedIncomingMap.get(id) : null;
         if (stage == null || !stage.tempFile.exists()) {
-            call.reject("临时导入文件已失效，请重新从其他应用打开");
+            call.reject("[TF_ERR:IMPORT_TMP_EXPIRED]");
             return;
         }
         Thread worker = new Thread(() -> {
@@ -1301,7 +1426,7 @@ public class SaveStoragePlugin extends Plugin {
                 }
                 call.resolve(new JSObject().put("base64", Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)));
             } catch (Exception e) {
-                call.reject("读取临时导入文件失败: " + e.getMessage(), e);
+                call.reject("[TF_ERR:IMPORT_READ_TMP_FAILED] " + e.getMessage(), e);
             }
         }, "terraflora-read-incoming");
         worker.setDaemon(true);
@@ -1332,12 +1457,12 @@ public class SaveStoragePlugin extends Plugin {
         String base64Override = call.getString("base64Override");
 
         if (id == null || id.isEmpty() || treeUriStr == null || treeUriStr.isEmpty() || rawFileName == null || rawFileName.isEmpty()) {
-            call.reject("缺少导入参数");
+            call.reject("[TF_ERR:IMPORT_MISSING_PARAMS]");
             return;
         }
         IncomingStage stage = stagedIncomingMap.get(id);
         if ((base64Override == null || base64Override.isEmpty()) && (stage == null || !stage.tempFile.exists())) {
-            call.reject("临时导入文件已失效，请重新从其他应用打开");
+            call.reject("[TF_ERR:IMPORT_TMP_EXPIRED]");
             return;
         }
 
@@ -1375,7 +1500,7 @@ public class SaveStoragePlugin extends Plugin {
 
                 DocumentFile tree = DocumentFile.fromTreeUri(getContext(), Uri.parse(treeUriStr));
                 if (tree == null || !tree.exists() || !tree.canWrite()) {
-                    call.reject("当前目录没有写入权限");
+                    call.reject("[TF_ERR:DIR_NO_WRITE_PERMISSION]");
                     return;
                 }
                 String resolvedName = resolveUniqueSafName(tree, baseName, conflictMode);
@@ -1398,7 +1523,7 @@ public class SaveStoragePlugin extends Plugin {
                     ? existing
                     : tree.createFile("application/octet-stream", resolvedName);
                 if (target == null) {
-                    call.reject("无法在目录内创建文件: " + resolvedName);
+                    call.reject("[TF_ERR:CREATE_FILE_FAILED|" + resolvedName + "]");
                     return;
                 }
                 if (overrideBytes != null) {
@@ -1412,7 +1537,7 @@ public class SaveStoragePlugin extends Plugin {
                 if (backupPath != null) out.put("backupPath", backupPath);
                 call.resolve(out);
             } catch (Exception e) {
-                call.reject("导入存档失败: " + e.getMessage(), e);
+                call.reject("[TF_ERR:IMPORT_FAILED] " + e.getMessage(), e);
             }
         }, "terraflora-import-incoming");
         worker.setDaemon(true);
@@ -1431,20 +1556,20 @@ public class SaveStoragePlugin extends Plugin {
         String base64Override = call.getString("base64Override");
 
         if (treeUriStr == null || treeUriStr.isEmpty() || rawFileName == null || rawFileName.isEmpty()) {
-            call.reject("缺少复制目标参数");
+            call.reject("[TF_ERR:COPY_MISSING_TARGET]");
             return;
         }
         boolean hasOverride = base64Override != null && !base64Override.isEmpty();
         if (!hasOverride && (sourceUriStr == null || sourceUriStr.isEmpty())) {
-            call.reject("缺少源存档路径");
+            call.reject("[TF_ERR:COPY_MISSING_SOURCE]");
             return;
         }
         if (isFsPath(treeUriStr) && !isSafeFsPath(treeUriStr)) {
-            call.reject("非法的目标目录路径");
+            call.reject("[TF_ERR:COPY_INVALID_TARGET_DIR]");
             return;
         }
         if (!hasOverride && isFsPath(sourceUriStr) && !isSafeFsPath(sourceUriStr)) {
-            call.reject("非法的源存档路径");
+            call.reject("[TF_ERR:COPY_INVALID_SOURCE_PATH]");
             return;
         }
 
@@ -1496,7 +1621,7 @@ public class SaveStoragePlugin extends Plugin {
 
                     DocumentFile tree = DocumentFile.fromTreeUri(getContext(), Uri.parse(treeUriStr));
                     if (tree == null || !tree.exists() || !tree.canWrite()) {
-                        call.reject("当前目录没有写入权限");
+                        call.reject("[TF_ERR:DIR_NO_WRITE_PERMISSION]");
                         return;
                     }
                     String resolvedName = resolveUniqueSafName(tree, baseName, conflictMode);
@@ -1510,7 +1635,7 @@ public class SaveStoragePlugin extends Plugin {
                             backupDoc = tree.createFile("application/octet-stream", backupName);
                         }
                         if (backupDoc == null) {
-                            call.reject("无法在目录内创建覆盖前备份，已取消覆盖");
+                            call.reject("[TF_ERR:COPY_BACKUP_FAILED]");
                             return;
                         }
                         copyUriToUri(existing.getUri(), backupDoc.getUri());
@@ -1526,7 +1651,7 @@ public class SaveStoragePlugin extends Plugin {
                         createdNewTarget = target != null;
                     }
                     if (target == null) {
-                        call.reject("无法在目录内创建文件: " + resolvedName);
+                        call.reject("[TF_ERR:CREATE_FILE_FAILED|" + resolvedName + "]");
                         return;
                     }
 
@@ -1558,9 +1683,9 @@ public class SaveStoragePlugin extends Plugin {
                     call.resolve(out);
                 }
             } catch (OutOfMemoryError oom) {
-                call.reject("存档体积过大导致内存不足，无法完成带转换复制", new RuntimeException(oom));
+                call.reject("[TF_ERR:COPY_OOM]", new RuntimeException(oom));
             } catch (Exception e) {
-                call.reject("复制存档失败: " + e.getMessage(), e);
+                call.reject("[TF_ERR:COPY_FAILED] " + e.getMessage(), e);
             } finally {
                 deleteFileQuietly(stagedTemp);
             }
@@ -1576,7 +1701,7 @@ public class SaveStoragePlugin extends Plugin {
         String category = call.getString("category", "json");
         String b64 = call.getString("base64");
         if (b64 == null) {
-            call.reject("缺少导出内容");
+            call.reject("[TF_ERR:MISSING_EXPORT_CONTENT]");
             return;
         }
 
@@ -1603,12 +1728,12 @@ public class SaveStoragePlugin extends Plugin {
 
                 Uri itemUri = resolver.insert(collection, values);
                 if (itemUri == null) {
-                    call.reject("创建系统导出文件失败");
+                    call.reject("[TF_ERR:CREATE_EXPORT_FILE_FAILED]");
                     return;
                 }
                 try {
                     try (OutputStream out = resolver.openOutputStream(itemUri, "w")) {
-                        if (out == null) throw new IllegalStateException("无法打开写入流");
+                        if (out == null) throw new IllegalStateException("[TF_ERR:STREAM_OPEN_WRITE_FAILED]");
                         out.write(bytes);
                         out.flush();
                     }
@@ -1636,7 +1761,7 @@ public class SaveStoragePlugin extends Plugin {
             }
             File targetDir = new File(baseDir, "TerraFlora");
             if (!targetDir.exists() && !targetDir.mkdirs()) {
-                throw new IllegalStateException("无法创建导出目录");
+                throw new IllegalStateException("[TF_ERR:CREATE_EXPORT_DIR_FAILED]");
             }
             File dest = nextAvailableFile(targetDir, safeName);
             try (FileOutputStream fos = new FileOutputStream(dest)) {
@@ -1645,7 +1770,7 @@ public class SaveStoragePlugin extends Plugin {
             }
             call.resolve(new JSObject().put("saved", true).put("location", dest.getAbsolutePath()));
         } catch (Exception e) {
-            call.reject("保存导出文件失败: " + e.getMessage(), e);
+            call.reject("[TF_ERR:SAVE_EXPORT_FILE_FAILED] " + e.getMessage(), e);
         }
     }
 
@@ -1683,7 +1808,7 @@ public class SaveStoragePlugin extends Plugin {
             }
             byte[] chunk = svc.readChunk(path, offset, toRead);
             if (chunk == null) {
-                throw new IllegalStateException("无法读取文件: " + path);
+                throw new IllegalStateException("[TF_ERR:READ_PATH_FAILED|" + path + "]");
             }
             if (chunk.length == 0) break;
             out.write(chunk);
@@ -1705,7 +1830,7 @@ public class SaveStoragePlugin extends Plugin {
             svc.deleteFile(tmpPath);
             if (bytes.length == 0) {
                 if (!svc.writeStart(tmpPath, new byte[0])) {
-                    throw new IllegalStateException("创建临时文件失败");
+                    throw new IllegalStateException("[TF_ERR:TMP_CREATE_FAILED]");
                 }
             } else {
                 for (int offset = 0; offset < bytes.length; offset += SHIZUKU_CHUNK_SIZE) {
@@ -1714,7 +1839,7 @@ public class SaveStoragePlugin extends Plugin {
                     System.arraycopy(bytes, offset, slice, 0, len);
                     boolean ok = offset == 0 ? svc.writeStart(tmpPath, slice) : svc.writeAppend(tmpPath, slice);
                     if (!ok) {
-                        throw new IllegalStateException("写入临时文件失败");
+                        throw new IllegalStateException("[TF_ERR:TMP_WRITE_FAILED]");
                     }
                 }
             }
@@ -1724,14 +1849,14 @@ public class SaveStoragePlugin extends Plugin {
                 if (candidate != null) {
                     svc.deleteFile(candidate);
                     if (!svc.copyFile(targetPath, candidate)) {
-                        throw new IllegalStateException("创建自动备份失败");
+                        throw new IllegalStateException("[TF_ERR:AUTO_BACKUP_FAILED]");
                     }
                     backupPath = candidate;
                 }
             }
 
             if (!svc.renameTo(tmpPath, targetPath)) {
-                throw new IllegalStateException("覆盖目标文件失败");
+                throw new IllegalStateException("[TF_ERR:OVERWRITE_TARGET_FAILED]");
             }
             return backupPath;
         } catch (Exception e) {
@@ -1771,7 +1896,7 @@ public class SaveStoragePlugin extends Plugin {
         ContentResolver resolver = getContext().getContentResolver();
         try (InputStream in = resolver.openInputStream(uri);
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            if (in == null) throw new IllegalStateException("无法打开输入流");
+            if (in == null) throw new IllegalStateException("[TF_ERR:STREAM_OPEN_READ_FAILED]");
             byte[] buf = new byte[IO_BUFFER_SIZE];
             int total = 0;
             while (true) {
@@ -1791,7 +1916,7 @@ public class SaveStoragePlugin extends Plugin {
     }
 
     private void writeUriBytes(Uri uri, byte[] bytes) throws Exception {
-        try (OutputStream stream = openTruncatedOutputStream(uri, "无法打开写入流")) {
+        try (OutputStream stream = openTruncatedOutputStream(uri, "[TF_ERR:STREAM_OPEN_WRITE_FAILED]")) {
             stream.write(bytes);
             stream.flush();
         }
@@ -1906,7 +2031,7 @@ public class SaveStoragePlugin extends Plugin {
                 while (true) {
                     byte[] chunk = svc.readChunk(sourceUriStr, offset, SHIZUKU_CHUNK_SIZE);
                     if (chunk == null) {
-                        throw new IllegalStateException("无法读取文件: " + sourceUriStr);
+                        throw new IllegalStateException("[TF_ERR:READ_PATH_FAILED|" + sourceUriStr + "]");
                     }
                     if (chunk.length == 0) break;
                     out.write(chunk);
@@ -1921,7 +2046,7 @@ public class SaveStoragePlugin extends Plugin {
         try (InputStream in = resolver.openInputStream(Uri.parse(sourceUriStr));
              FileOutputStream out = new FileOutputStream(destFile)) {
             if (in == null) {
-                throw new IllegalStateException("无法打开源文件流");
+                throw new IllegalStateException("[TF_ERR:STREAM_OPEN_SOURCE_FAILED]");
             }
             byte[] buf = new byte[IO_BUFFER_SIZE];
             int n;
@@ -1962,18 +2087,18 @@ public class SaveStoragePlugin extends Plugin {
         try {
             svc.deleteFile(tmpPath);
             if (!svc.copyFile(sourcePath, tmpPath)) {
-                throw new IllegalStateException("复制临时文件失败");
+                throw new IllegalStateException("[TF_ERR:TMP_COPY_FAILED]");
             }
             if (shouldBackup && svc.exists(targetPath)) {
                 String candidate = autoBackupFileName(targetPath);
                 svc.deleteFile(candidate);
                 if (!svc.copyFile(targetPath, candidate)) {
-                    throw new IllegalStateException("创建自动备份失败");
+                    throw new IllegalStateException("[TF_ERR:AUTO_BACKUP_FAILED]");
                 }
                 backupPath = candidate;
             }
             if (!svc.renameTo(tmpPath, targetPath)) {
-                throw new IllegalStateException("写入目标文件失败");
+                throw new IllegalStateException("[TF_ERR:WRITE_TARGET_FAILED]");
             }
             return backupPath;
         } catch (Exception e) {
@@ -2009,7 +2134,7 @@ public class SaveStoragePlugin extends Plugin {
                 return candidate;
             }
         }
-        throw new IllegalStateException("同名文件过多，请先清理目录");
+        throw new IllegalStateException("[TF_ERR:TOO_MANY_DUPLICATE_FILES]");
     }
 
     private static String resolveUniqueSafName(
@@ -2027,7 +2152,7 @@ public class SaveStoragePlugin extends Plugin {
                 return candidate;
             }
         }
-        throw new IllegalStateException("同名文件过多，请先清理目录");
+        throw new IllegalStateException("[TF_ERR:TOO_MANY_DUPLICATE_FILES]");
     }
 
     private static int readChunkFully(InputStream in, byte[] buf) throws Exception {
@@ -2059,7 +2184,7 @@ public class SaveStoragePlugin extends Plugin {
                     int len = readChunkFully(in, buf);
                     if (len == 0) {
                         if (chunkIndex == 0 && !svc.writeStart(tmpPath, new byte[0])) {
-                            throw new IllegalStateException("创建临时文件失败");
+                            throw new IllegalStateException("[TF_ERR:TMP_CREATE_FAILED]");
                         }
                         break;
                     }
@@ -2069,7 +2194,7 @@ public class SaveStoragePlugin extends Plugin {
                     }
                     boolean ok = chunkIndex == 0 ? svc.writeStart(tmpPath, slice) : svc.writeAppend(tmpPath, slice);
                     if (!ok) {
-                        throw new IllegalStateException("写入临时文件失败");
+                        throw new IllegalStateException("[TF_ERR:TMP_WRITE_FAILED]");
                     }
                     chunkIndex++;
                 }
@@ -2080,14 +2205,14 @@ public class SaveStoragePlugin extends Plugin {
                 if (candidate != null) {
                     svc.deleteFile(candidate);
                     if (!svc.copyFile(targetPath, candidate)) {
-                        throw new IllegalStateException("创建自动备份失败");
+                        throw new IllegalStateException("[TF_ERR:AUTO_BACKUP_FAILED]");
                     }
                     backupPath = candidate;
                 }
             }
 
             if (!svc.renameTo(tmpPath, targetPath)) {
-                throw new IllegalStateException("覆盖目标文件失败");
+                throw new IllegalStateException("[TF_ERR:OVERWRITE_TARGET_FAILED]");
             }
             return backupPath;
         } catch (Exception e) {
@@ -2118,7 +2243,7 @@ public class SaveStoragePlugin extends Plugin {
     private void streamFileToUri(File sourceFile, Uri targetUri, byte[] magicBytes, int magicOffset) throws Exception {
         try (
             InputStream in = new FileInputStream(sourceFile);
-            OutputStream stream = openTruncatedOutputStream(targetUri, "无法打开写入流")
+            OutputStream stream = openTruncatedOutputStream(targetUri, "[TF_ERR:STREAM_OPEN_WRITE_FAILED]")
         ) {
             byte[] buf = new byte[SHIZUKU_CHUNK_SIZE];
             int chunkIndex = 0;
@@ -2139,9 +2264,9 @@ public class SaveStoragePlugin extends Plugin {
         ContentResolver resolver = getContext().getContentResolver();
         try (
             InputStream in = resolver.openInputStream(srcUri);
-            OutputStream stream = openTruncatedOutputStream(dstUri, "无法打开备份写入流")
+            OutputStream stream = openTruncatedOutputStream(dstUri, "[TF_ERR:STREAM_OPEN_BACKUP_WRITE_FAILED]")
         ) {
-            if (in == null) throw new IllegalStateException("无法打开原文件流进行备份");
+            if (in == null) throw new IllegalStateException("[TF_ERR:STREAM_OPEN_BACKUP_FAILED]");
             byte[] buf = new byte[IO_BUFFER_SIZE];
             int n;
             while ((n = in.read(buf)) >= 0) {
@@ -2186,7 +2311,7 @@ public class SaveStoragePlugin extends Plugin {
         while (true) {
             URL url = new URL(currentUrl);
             if (!"https".equalsIgnoreCase(url.getProtocol())) {
-                throw new IllegalStateException("仅支持 HTTPS 地址");
+                throw new IllegalStateException("[TF_ERR:HTTPS_ONLY]");
             }
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setInstanceFollowRedirects(false);
@@ -2203,16 +2328,16 @@ public class SaveStoragePlugin extends Plugin {
             ) {
                 if (++redirects > 5) {
                     conn.disconnect();
-                    throw new IllegalStateException("重定向次数过多");
+                    throw new IllegalStateException("[TF_ERR:TOO_MANY_REDIRECTS]");
                 }
                 String loc = conn.getHeaderField("Location");
                 conn.disconnect();
                 if (loc == null || loc.isEmpty()) {
-                    throw new IllegalStateException("重定向缺少目标地址");
+                    throw new IllegalStateException("[TF_ERR:REDIRECT_NO_LOCATION]");
                 }
                 URL nextUrl = new URL(url, loc);
                 if (!"https".equalsIgnoreCase(nextUrl.getProtocol())) {
-                    throw new IllegalStateException("重定向必须使用 HTTPS");
+                    throw new IllegalStateException("[TF_ERR:REDIRECT_HTTPS_ONLY]");
                 }
                 currentUrl = nextUrl.toString();
                 continue;
@@ -2229,7 +2354,7 @@ public class SaveStoragePlugin extends Plugin {
     public void fetchHttpsText(PluginCall call) {
         String urlStr = call.getString("url");
         if (urlStr == null || !urlStr.startsWith("https://")) {
-            call.reject("仅支持 HTTPS 请求");
+            call.reject("[TF_ERR:HTTPS_REQUEST_ONLY]");
             return;
         }
         Thread worker = new Thread(() -> {
@@ -2245,14 +2370,14 @@ public class SaveStoragePlugin extends Plugin {
                         if (n == 0) continue;
                         total += n;
                         if (total > 65536) {
-                            throw new IllegalStateException("响应内容过大");
+                            throw new IllegalStateException("[TF_ERR:RESPONSE_TOO_LARGE]");
                         }
                         out.write(buf, 0, n);
                     }
                 }
                 call.resolve(new JSObject().put("text", out.toString(StandardCharsets.UTF_8.name())));
             } catch (Exception e) {
-                call.reject(e.getMessage() != null ? e.getMessage() : "请求失败", e);
+                call.reject(e.getMessage() != null ? e.getMessage() : "[TF_ERR:REQUEST_FAILED_GENERIC]", e);
             } finally {
                 if (conn != null) conn.disconnect();
             }
@@ -2269,11 +2394,11 @@ public class SaveStoragePlugin extends Plugin {
         String expectedSha = rawSha == null ? "" : rawSha.trim().toLowerCase(Locale.ROOT);
 
         if (urlStr == null || !urlStr.startsWith("https://")) {
-            call.reject("仅支持 HTTPS 更新下载地址");
+            call.reject("[TF_ERR:UPDATE_HTTPS_ONLY]");
             return;
         }
         if (!updateDownloadRunning.compareAndSet(false, true)) {
-            call.reject("更新包正在下载中，请稍候");
+            call.reject("[TF_ERR:UPDATE_IN_PROGRESS]");
             return;
         }
 
@@ -2283,7 +2408,7 @@ public class SaveStoragePlugin extends Plugin {
             try {
                 File updateDir = new File(getContext().getCacheDir(), "updates");
                 if (!updateDir.exists() && !updateDir.mkdirs()) {
-                    throw new IllegalStateException("无法创建更新缓存目录");
+                    throw new IllegalStateException("[TF_ERR:UPDATE_CACHE_DIR_FAILED]");
                 }
                 File[] oldFiles = updateDir.listFiles();
                 if (oldFiles != null) {
@@ -2325,7 +2450,7 @@ public class SaveStoragePlugin extends Plugin {
                 }
 
                 if (downloaded < 1024L * 1024L) {
-                    throw new IllegalStateException("下载的安装包异常偏小，已中止安装");
+                    throw new IllegalStateException("[TF_ERR:UPDATE_APK_TOO_SMALL]");
                 }
                 emitUpdateProgress("verifying", downloaded, Math.max(total, downloaded));
 
@@ -2336,15 +2461,15 @@ public class SaveStoragePlugin extends Plugin {
                 }
                 String actualSha = hexSb.toString();
                 if (!expectedSha.isEmpty() && !expectedSha.equals(actualSha)) {
-                    throw new IllegalStateException("安装包 SHA-256 校验不匹配，已自动删除");
+                    throw new IllegalStateException("[TF_ERR:UPDATE_APK_SHA_MISMATCH]");
                 }
 
                 File apkFile = new File(updateDir, fileName);
                 if (apkFile.exists() && !apkFile.delete()) {
-                    throw new IllegalStateException("无法清理旧的缓存安装包");
+                    throw new IllegalStateException("[TF_ERR:UPDATE_APK_CLEAN_OLD_FAILED]");
                 }
                 if (!tmpFile.renameTo(apkFile)) {
-                    throw new IllegalStateException("保存安装包失败");
+                    throw new IllegalStateException("[TF_ERR:UPDATE_APK_SAVE_FAILED]");
                 }
                 tmpFile = null;
 
@@ -2352,7 +2477,7 @@ public class SaveStoragePlugin extends Plugin {
                 if (pkgInfo == null || !getContext().getPackageName().equals(pkgInfo.packageName)) {
                     //noinspection ResultOfMethodCallIgnored
                     apkFile.delete();
-                    throw new IllegalStateException("安装包无效或包名不匹配");
+                    throw new IllegalStateException("[TF_ERR:UPDATE_APK_INVALID]");
                 }
 
                 pendingInstallApk = apkFile;
@@ -2364,7 +2489,7 @@ public class SaveStoragePlugin extends Plugin {
                     //noinspection ResultOfMethodCallIgnored
                     tmpFile.delete();
                 }
-                call.reject(e.getMessage() != null ? e.getMessage() : "应用内更新失败", e);
+                call.reject(e.getMessage() != null ? e.getMessage() : "[TF_ERR:UPDATE_GENERIC_FAILED]", e);
             } finally {
                 if (conn != null) conn.disconnect();
                 updateDownloadRunning.set(false);
@@ -2378,14 +2503,14 @@ public class SaveStoragePlugin extends Plugin {
     public void installDownloadedUpdate(PluginCall call) {
         File apkFile = pendingInstallApk;
         if (apkFile == null || !apkFile.isFile()) {
-            call.reject("没有待安装的新版安装包，请重新下载");
+            call.reject("[TF_ERR:UPDATE_APK_NONE_PENDING]");
             return;
         }
         try {
             String status = launchApkInstaller(apkFile);
             call.resolve(new JSObject().put("status", status));
         } catch (Exception e) {
-            call.reject("拉起系统安装器失败: " + e.getMessage(), e);
+            call.reject("[TF_ERR:UPDATE_APK_INSTALLER_FAILED] " + e.getMessage(), e);
         }
     }
 }
