@@ -105,32 +105,12 @@ outB = lum * dyeB;
 
 ---
 
-## 6. 游戏版本升级提取流程
+## 6. 游戏大版本跟进检查清单
 
-从游戏本体（包含 `Terraria.exe` 与 `Content/Images/`）更新资源：
-
-```bash
-# 1. 导出贴图与本地化数据
-cd tools/gamedump
-dotnet run -- textures "<游戏路径>" ../../dump
-dotnet run -- names    "<游戏路径>" ../../dump
-
-# 2. 构建图集与数据文件
-cd ../..
-node scripts/extract/build-from-dump.mjs --dump dump
-
-# 3. 生成拼音索引
-npx tsx scripts/process-pinyin.ts
-
-# 4. 递增应用与图集缓存版本号（自动同步关于页面与 ?v= 缓存参数）
-npm run version -- patch
-```
-
-> **大版本跟进检查清单**：
-> 1. 优先更新 [`src/core/versionConfig.ts`](src/core/versionConfig.ts) 中的当前区服指针、游戏版本号与 `RELOGIC_MAX_ITEM_ID` / `XINDONG_MAX_ITEM_ID` / `LATEST_MAX_BUFF_ID` / `LATEST_HAIR_COUNT` / `LATEST_TILE_LIMITS`。
-> 2. 历史版本表是只增不删的：在 [`src/core/plr.ts`](src/core/plr.ts)（`VERSION_GROUPS`、`getMaxItemIdForVersion` 等）与 [`src/core/wldConvert.ts`](src/core/wldConvert.ts)（`WLD_TARGET_VERSIONS`、`getWldVersionLimits`）中**头部追加**新版本条目，保留原有历史版本（如 `329 / 1.4.6.2`、`326 / 1.4.5.8`）不被覆盖。
-> 3. 若物品图集分片超过 5 张（`items-0.png` ~ `items-4.png`，上限 `5 × 1536 = 7680`），同步更新 `vite.config.ts` 的 PWA `includeAssets`。
-> 4. 若 `.plr` / `.wld` / `.map` 新增二进制字段或国服零选项表，补充对应解析分支与 `src/core/__tests__/` 单测后运行 `npm test && npm run build`。
+1. 更新 [`src/core/versionConfig.ts`](src/core/versionConfig.ts) 中的区服版本号与 `RELOGIC_MAX_ITEM_ID` / `XINDONG_MAX_ITEM_ID` / `LATEST_MAX_BUFF_ID` / `LATEST_HAIR_COUNT` / `LATEST_TILE_LIMITS`。
+2. 历史版本表只增不删：在 [`src/core/plr.ts`](src/core/plr.ts) 与 [`src/core/wldConvert.ts`](src/core/wldConvert.ts) 头部追加新版本条目，保留原有历史版本。
+3. 若物品图集超过 5 张（`items-0..4.png`），同步更新 `vite.config.ts` 的 PWA `includeAssets`，并运行 `npm run version -- patch` 同步缓存版本号。
+4. 若存档格式有新增字段，补充解析分支与单测后运行 `npm test && npm run build`。
 
 ---
 
@@ -142,12 +122,11 @@ npm run version -- patch
 2. **头盔裁切**：
    - 普通头盔高度 52（裁切底部 4px），巫师帽等高顶款式高度 48（裁切底部 8px），避免下颌带入下一帧像素。
 3. **机关箱贴图映射**：
-   - 官方游戏没有为 62 个机关箱制作独立材质，运行时通过 `ItemID.Sets.TextureCopyLoad` 复用普通宝箱。构建脚本在 `scripts/extract/texture-copy-load.json` 中维护此映射。
+   - 官方未为 62 个机关箱制作独立材质，图集复用对应普通宝箱贴图。
 4. **弹窗层级**：
    - 全屏弹窗必须使用 `<Teleport to="body">` 挂载，并使用 `z-[60]` 以上层级，避免被 `sticky` 侧边栏及背包高亮格子穿透。
 5. **官方负面 Debuff 判定**：
-   - 减益集合源自游戏引擎 `Terraria.Main.debuff`（`Main.cs:8860-8935`），官方共注册 76 个 Debuff ID。
-   - `BuffView.vue` 中的减益分类筛选与一键清除功能严格遵循该官方列表，避免随意猜测或遗漏。
+   - 减益集合对应游戏官方注册的 76 个 Debuff ID，`BuffView.vue` 的减益筛选与一键清除严格遵循该列表。
 
 ---
 
