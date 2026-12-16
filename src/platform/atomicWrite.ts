@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+import { translateNativeErrorMessage } from '@/i18n/nativeErrors';
 import { autoBackupPathFor } from './backups';
 import type { WriteSaveOptions, WriteSaveResult } from './types';
 
@@ -17,16 +19,16 @@ export interface AtomicFsOps {
 export function validateSaveBaseName(baseName: string): string {
   const trimmed = baseName.trim();
   if (!trimmed) {
-    throw new Error('文件名不能为空');
+    throw new Error(t('errors.save.nameEmpty'));
   }
   if (trimmed === '.' || trimmed === '..') {
-    throw new Error('文件名不能为 "." 或 ".."');
+    throw new Error(t('errors.save.nameDots'));
   }
   if (trimmed.endsWith('.')) {
-    throw new Error('文件名不能以 "." 结尾');
+    throw new Error(t('errors.save.nameTrailingDot'));
   }
   if (WINDOWS_INVALID_NAME_RE.test(trimmed)) {
-    throw new Error('文件名不能包含 < > : " / \\ | ? * 或控制字符');
+    throw new Error(t('errors.save.nameInvalidChars'));
   }
   return trimmed;
 }
@@ -82,7 +84,8 @@ export async function atomicWriteWithBackup(
     } catch {
       // 忽略清理临时文件失败，保留原始异常
     }
-    const detail = err instanceof Error ? err.message : String(err);
-    throw new Error(`写入存档失败，请确认游戏未占用该文件且目录可写（${detail}）`);
+    const rawDetail = err instanceof Error ? err.message : String(err);
+    const detail = translateNativeErrorMessage(rawDetail);
+    throw new Error(t('errors.save.writeFailed', { detail }));
   }
 }

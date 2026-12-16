@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { t } from '@/i18n';
 import { saveExportFileNative } from './androidAdapter';
 
 export type ExportCategory = 'image' | 'json' | 'file';
@@ -114,10 +115,10 @@ export async function exportFile(options: ExportFileOptions): Promise<ExportFile
               {
                 name:
                   options.category === 'image'
-                    ? 'PNG 图片'
+                    ? t('common.export.filterPng')
                     : options.category === 'json'
-                      ? 'JSON 配置'
-                      : '导出文件',
+                      ? t('common.export.filterJson')
+                      : t('common.export.filterFile'),
                 extensions: [ext],
               },
             ]
@@ -151,15 +152,17 @@ export async function exportFile(options: ExportFileOptions): Promise<ExportFile
 
 export function formatExportToast(label: string, result: ExportFileResult): string {
   if (!result.saved) {
-    return result.cancelled ? '已取消导出' : `${label}导出失败`;
+    return result.cancelled
+      ? t('common.export.cancelled')
+      : t('common.export.failed', { label });
   }
   if (result.method === 'android') {
-    return `${label}已保存到 ${result.location}`;
+    return t('common.export.savedTo', { label, location: result.location ?? '' });
   }
   if (result.method === 'tauri') {
     return result.isAppRoot
-      ? `${label}已保存到软件目录 ${result.location}`
-      : `${label}已保存到 ${result.location}`;
+      ? t('common.export.savedToAppDir', { label, location: result.location ?? '' })
+      : t('common.export.savedTo', { label, location: result.location ?? '' });
   }
-  return `已下载 ${result.location}，请在浏览器下载记录中查看`;
+  return t('common.export.downloadedWeb', { location: result.location ?? '' });
 }

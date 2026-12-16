@@ -1,5 +1,7 @@
 import { reactive } from 'vue';
 import { Capacitor } from '@capacitor/core';
+import { t } from '@/i18n';
+import { formatNativeError } from '@/i18n/nativeErrors';
 import {
   buildReleaseDownloadUrl,
   GITHUB_LATEST_API_URL,
@@ -89,7 +91,7 @@ async function fetchLatestVersion(): Promise<string> {
     } catch {
     }
   }
-  throw new Error('未能获取最新版本信息');
+  throw new Error(t('errors.update.fetchLatestFailed'));
 }
 
 export async function checkAppUpdate(options: { silent?: boolean } = {}): Promise<{
@@ -116,7 +118,10 @@ export async function checkAppUpdate(options: { silent?: boolean } = {}): Promis
     updateState.checkedAt = Date.now();
   } catch (err: any) {
     if (!options.silent) {
-      updateState.error = err?.name === 'AbortError' ? '检查超时，请稍后再试' : err?.message || '检查更新失败';
+      updateState.error =
+        err?.name === 'AbortError'
+          ? t('errors.update.checkTimeout')
+          : formatNativeError(err, 'errors.update.checkFailed');
     }
   } finally {
     updateState.checking = false;
@@ -189,12 +194,12 @@ async function fetchReleaseSha256(
     : null;
   const candidates: Array<{ label: string; url: string }> = preferMirror && mirrorUrl
     ? [
-        { label: '加速节点', url: mirrorUrl },
-        { label: '官方', url: officialUrl },
+        { label: t('errors.update.sourceMirror'), url: mirrorUrl },
+        { label: t('errors.update.sourceOfficial'), url: officialUrl },
       ]
     : [
-        { label: '官方', url: officialUrl },
-        ...(mirrorUrl ? [{ label: '加速节点', url: mirrorUrl }] : []),
+        { label: t('errors.update.sourceOfficial'), url: officialUrl },
+        ...(mirrorUrl ? [{ label: t('errors.update.sourceMirror'), url: mirrorUrl }] : []),
       ];
 
   const failures: string[] = [];
@@ -203,20 +208,20 @@ async function fetchReleaseSha256(
       const text = await fetchTextWithTimeout(url, 8000);
       const sha = parseSha256Sums(text, fileName);
       if (sha) return sha;
-      failures.push(`${label}: 校验文件中缺少 ${fileName}`);
+      failures.push(`${label}: ${t('errors.update.checksumMissingFile', { fileName })}`);
     } catch (err: any) {
       const reason = err?.name === 'AbortError'
-        ? '请求超时'
-        : err?.message || String(err) || '未知错误';
+        ? t('errors.update.requestTimeout')
+        : formatNativeError(err, 'errors.runtime.unknownError');
       failures.push(`${label}: ${reason}`);
     }
   }
-  const detail = failures.join('；');
+  const detail = failures.join('; ');
   console.warn('[TerraFlora update] 获取 SHA256SUMS.txt 失败:', detail);
   throw new Error(
     detail
-      ? `未能获取新版安装包 SHA-256 校验摘要（${detail}），请改用网页下载`
-      : '未能获取新版安装包 SHA-256 校验摘要，请改用网页下载'
+      ? t('errors.update.checksumFetchFailedDetail', { detail })
+      : t('errors.update.checksumFetchFailed')
   );
 }
 
@@ -306,7 +311,7 @@ export async function startInAppUpdate(useMirror: boolean): Promise<void> {
     });
     updateState.phase = 'installing';
   } catch (err: any) {
-    updateState.installError = err?.message || String(err) || '应用内更新失败';
+    updateState.installError = formatNativeError(err, 'errors.update.inAppFailed');
     updateState.phase = 'idle';
   } finally {
     if (cleanupListener) {
@@ -328,11 +333,11 @@ export async function resumeAndroidInstall(): Promise<void> {
     const res = await installDownloadedAndroidUpdate();
     if (res.status === 'need_install_permission') {
       updateState.phase = 'need_permission';
-      updateState.installError = '尚未允许安装未知来源应用，请在系统设置授权后重试';
+      updateState.installError = t('errors.update.androidPermissionRequired');
     } else {
       updateState.phase = 'idle';
     }
   } catch (err: any) {
-    updateState.installError = err?.message || String(err) || '拉起安装器失败';
+    updateState.installError = formatNativeError(err, 'errors.update.androidInstallerFailed');
   }
 }

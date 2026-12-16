@@ -1,3 +1,4 @@
+import { t } from '@/i18n';
 import type { SaveEntry, SaveKind } from './types';
 
 export type BackupSource = 'terraflora-auto' | 'terraflora-manual' | 'game-bak' | 'game-bak2';
@@ -205,13 +206,6 @@ export function groupSavesWithBackups(
   return items;
 }
 
-const BACKUP_SOURCE_LABELS: Record<BackupSource, string> = {
-  'terraflora-auto': '自动备份',
-  'terraflora-manual': '手动快照',
-  'game-bak': '游戏 .bak',
-  'game-bak2': '游戏 .bak2',
-};
-
 export function backupSourceLabel(source: BackupSource): string {
-  return BACKUP_SOURCE_LABELS[source];
+  return t(`common.backup.source.${source}`);
 }

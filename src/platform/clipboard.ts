@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { t } from '@/i18n';
 import { copyTextNative, shareTextNative } from './androidAdapter';
 
 function isAndroidNative(): boolean {
@@ -53,7 +54,7 @@ export function canShareText(): boolean {
 
 export async function shareText(
   text: string,
-  title = 'TerraFlora 诊断报告'
+  title = t('common.errorModal.reportLabel')
 ): Promise<'shared' | 'cancelled' | 'unsupported'> {
   if (isAndroidNative()) {
     return (await shareTextNative(text, title)) ? 'shared' : 'unsupported';

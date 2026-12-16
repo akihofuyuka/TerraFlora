@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { t } from '@/i18n';
 import {
   addCustomSource,
   androidAdapter,
@@ -260,7 +261,7 @@ function normalizeSaveDirPath(rawPath: string): string {
     const segment = treeMatch ? treeMatch[1].split('/document/')[0] : trimmed;
     const decoded = decodeURIComponent(segment);
     if (/^primary:/i.test(decoded)) {
-      return decoded.slice('primary:'.length) || '内部存储';
+      return decoded.slice('primary:'.length) || t('common.edition.internalStorage');
     }
     const colonIdx = decoded.indexOf(':');
     if (colonIdx > 0) {
@@ -272,6 +273,32 @@ function normalizeSaveDirPath(rawPath: string): string {
   } catch {
     return trimmed;
   }
+}
+
+/** 按当前界面语言格式化存档目录来源标签（用户自定义目录名保持原样） */
+export function formatSaveSourceLabel(source: SaveSource, allSources?: readonly SaveSource[]): string {
+  if (source.isCustom || source.kindTag === 'custom') {
+    return source.label;
+  }
+  if (source.kindTag === 'default' || source.id === 'default') {
+    return t('common.edition.defaultSource');
+  }
+  if (source.kindTag === 'global' || source.id === 'global') {
+    return t('common.edition.relogic');
+  }
+  if (source.kindTag === 'cn' || source.edition === 'xindong') {
+    const accountId =
+      source.accountId ||
+      (source.id.startsWith('cn:') && source.id !== 'cn:saf' ? source.id.slice(3) : undefined);
+    const cnCount = allSources
+      ? allSources.filter((s) => !s.isCustom && (s.kindTag === 'cn' || s.edition === 'xindong')).length
+      : 0;
+    if (accountId && cnCount > 1) {
+      return t('common.edition.xindongAccount', { accountId });
+    }
+    return t('common.edition.xindong');
+  }
+  return source.label;
 }
 
 /** 拆分为父路径前缀与末级目录名，便于窄屏下保留最后一级目录辨识度 */
@@ -323,7 +350,7 @@ export async function writePlayerMapFile(
 ): Promise<WriteSaveResult> {
   if (isAndroidApp()) return writeAndroidPlayerMapFile(parentDir, playerBase, fileName, bytes);
   if (isDesktop()) return writeDesktopPlayerMapFile(parentDir, playerBase, fileName, bytes);
-  throw new Error('当前网页环境不支持直接写入角色小地图目录');
+  throw new Error(t('errors.save.webMapWriteUnsupported'));
 }
 
 export async function readPlayerMapFileBytes(
