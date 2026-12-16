@@ -1,7 +1,8 @@
+import { t } from '@/i18n';
 import type { SaveStorageAdapter } from './types';
 
-function unsupported(feature: string): never {
-  throw new Error(`当前网页版环境不支持${feature}`);
+function unsupported(key: string): never {
+  throw new Error(t(key));
 }
 
 export const webAdapter: SaveStorageAdapter = {
@@ -41,15 +42,15 @@ export const webAdapter: SaveStorageAdapter = {
   },
 
   async readSaveBytes() {
-    unsupported('直接读取本地路径');
+    unsupported('errors.save.webUnsupportedRead');
   },
 
   async readSaveHead() {
-    unsupported('直接读取本地路径');
+    unsupported('errors.save.webUnsupportedRead');
   },
 
   async writeSaveBytes() {
-    unsupported('原位写回本地存档');
+    unsupported('errors.save.webUnsupportedWrite');
   },
 
   async saveBytesAs() {
@@ -57,26 +58,26 @@ export const webAdapter: SaveStorageAdapter = {
   },
 
   async renameSave() {
-    unsupported('重命名本地存档');
+    unsupported('errors.save.webUnsupportedRename');
   },
 
   async copySave() {
-    unsupported('复制本地存档');
+    unsupported('errors.save.webUnsupportedCopy');
   },
 
   async backupSave() {
-    unsupported('备份本地存档');
+    unsupported('errors.save.webUnsupportedBackup');
   },
 
   async restoreBackup() {
-    unsupported('恢复本地备份');
+    unsupported('errors.save.webUnsupportedRestore');
   },
 
   async deleteSave() {
-    unsupported('删除本地存档');
+    unsupported('errors.save.webUnsupportedDelete');
   },
 
   async deletePath() {
-    unsupported('删除本地文件');
+    unsupported('errors.save.webUnsupportedDeleteFile');
   },
 };

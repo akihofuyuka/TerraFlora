@@ -1,0 +1,1247 @@
+{
+  "size": {
+    "small": "Small World",
+    "medium": "Medium World",
+    "large": "Large World",
+    "custom": "Custom",
+    "smallShort": "Small",
+    "mediumShort": "Medium",
+    "largeShort": "Large",
+    "customShort": "Custom",
+    "unknown": "Unknown"
+  },
+  "mode": {
+    "classic": "Classic Mode",
+    "expert": "Expert Mode",
+    "master": "Master Mode",
+    "journey": "Journey Mode",
+    "classicShort": "Classic",
+    "expertShort": "Expert",
+    "masterShort": "Master",
+    "journeyShort": "Journey",
+    "unknown": "Unknown"
+  },
+  "evil": {
+    "corruption": "Corruption",
+    "crimson": "Crimson",
+    "drunk": "Drunk"
+  },
+  "hardMode": "Hardmode",
+  "select": {
+    "refreshTitle": "Refresh world list",
+    "searchPlaceholder": "Search world or file name",
+    "clearSearch": "Clear search",
+    "sort": {
+      "favorite": "Favorites",
+      "recent": "Recent",
+      "name": "Name"
+    },
+    "loading": "Loading worlds...",
+    "emptySearch": "No matching worlds",
+    "emptyDir": "No world saves or backups in this folder",
+    "androidAuth": {
+      "title": "Authorize World Save Folder",
+      "desc": "Use Shizuku to auto-detect Global and CN worlds, or authorize a folder / open a single file manually.",
+      "shizuku": "Authorize via Shizuku",
+      "global": "Global Folder",
+      "cn": "CN Folder",
+      "addFolder": "Add Folder",
+      "openFile": "Open File"
+    },
+    "renameModal": {
+      "title": "Rename World",
+      "placeholder": "Enter new name",
+      "cancel": "Cancel",
+      "confirm": "Confirm"
+    },
+    "deleteModal": {
+      "title": "Delete World",
+      "orphanTitle": "Delete Backup-Only Save",
+      "confirm": "Delete {name}? This action cannot be undone.",
+      "confirmOrphan": "Delete all {count} backup files for {name}? This action cannot be undone.",
+      "cancel": "Cancel",
+      "delete": "Delete"
+    },
+    "toast": {
+      "readDirFailed": "Failed to read world directory",
+      "shizukuDenied": "Shizuku permission was not granted",
+      "shizukuNoSaves": "No standard save folders detected. Click 'Add Folder' to select one manually.",
+      "shizukuFailed": "Shizuku authorization failed",
+      "authFailed": "Authorization failed: {error}",
+      "addFolderFailed": "Failed to add folder: {error}",
+      "loadFailed": "Failed to load world: {error}",
+      "backupCopyOpened": "Opened backup copy (saving will prompt for a location without overwriting the original backup)",
+      "readBackupFailed": "Failed to read backup: {error}",
+      "openFileFailed": "Failed to open file: {error}",
+      "renameFailed": "Rename failed: {error}",
+      "shareTitle": "Share world save {name}",
+      "shareUnsupported": "System sharing is not supported in this environment",
+      "shareFailed": "Share failed: {error}",
+      "backupCreated": "Snapshot backup created (.terraflora.wld.bak)",
+      "backupFailed": "Backup failed: {error}",
+      "restored": "Restored as primary save: {name}",
+      "restoredWithBackup": "Restored as primary save: {name} (previous file backed up)",
+      "restoreFailed": "Restore failed: {error}",
+      "revealFailed": "Failed to open folder: {error}",
+      "deleteFailed": "Delete failed: {error}",
+      "unknownError": "Unknown error"
+    }
+  },
+  "view": {
+    "tabs": {
+      "basic": "Basic & Seeds",
+      "environment": "Time & Env",
+      "bosses": "Bosses & Bestiary",
+      "npcs": "Town NPCs",
+      "journey": "Journey Powers",
+      "containers": "Chests & Signs",
+      "tools": "Tools"
+    },
+    "uploadHint": "Click or drop a .wld file",
+    "backToList": "Back to List",
+    "back": "Back",
+    "unsaved": "Unsaved",
+    "unexported": "Modified",
+    "saved": "Saved",
+    "notSaved": "Not Saved",
+    "changeWorld": "Switch World",
+    "oversizedChests": {
+      "detected": "Detected {count} oversized chest(s) (max {maxSlots} slots, ~{bytes} reclaimable)",
+      "repairBtn": "Fix to 40 Slots",
+      "repaired": "Repaired {count} oversized chest(s)",
+      "repairedRescued": "Repaired {count} oversized chest(s), rescued {rescued} item(s)",
+      "repairedDropped": "Repaired {count} oversized chest(s) ({dropped} overflow item(s) could not fit)",
+      "repairedRescuedDropped": "Repaired {count} oversized chest(s), rescued {rescued} item(s) ({dropped} overflow item(s) could not fit)"
+    },
+    "mapModalTitle": "Interactive Map · Radar & Pinpoint",
+    "toastOpenFailed": "Failed to open file: {error}",
+    "editDisabled": {
+      "unsupportedVersion": "Property editing is only supported on 1.3.0.1+ worlds; signature conversion mode enabled.",
+      "invalidSections": "Invalid section pointers; signature conversion mode enabled.",
+      "truncatedHeader": "Truncated world header; signature conversion mode enabled.",
+      "invalidOffsets": "Invalid section offsets; signature conversion mode enabled.",
+      "headerVerifyFailed": "Header section verification failed; signature conversion mode enabled.",
+      "incompatibleHeader": "Incompatible header section format; signature conversion mode enabled.",
+      "invalidFooterOffset": "Invalid footer verification offset; signature conversion mode enabled.",
+      "footerMismatch": "Footer verification mismatch; signature conversion mode enabled."
+    }
+  },
+  "basic": {
+    "subTabs": {
+      "info": "Basic & Version",
+      "seeds": "World Seeds"
+    },
+    "compatHints": {
+      "xdToRelogic": "Converting to Global will automatically clear CN-exclusive tiles, furniture styles, and items.",
+      "upgrade": "Upgrading preserves existing terrain and items.",
+      "downgradeTo144": "Downgrading to 1.4.4.9 will automatically clear 1.4.5+ tiles, items, NPCs, tile entities, and secret seeds.",
+      "downgradeBelow325": "Downgrading will automatically clear newer items and prefixes.",
+      "downgradeGeneric": "Downgrading will automatically clear data unsupported by the target version."
+    },
+    "cardTitle": "Basic Info & Version",
+    "worldName": "World Name",
+    "gameMode": "Difficulty",
+    "worldId": "World ID",
+    "seed": "World Seed",
+    "copySeedTitle": "Copy world seed",
+    "clickCopySeedTitle": "Click to copy seed",
+    "fullSeed": "Full: {seed}",
+    "fullSeedTitle": "Click to copy full share seed (size, mode, evil & flags)",
+    "fullSeedLabel": "Full Share Seed",
+    "worldSize": "World Size",
+    "versionSectionTitle": "Save Version & Edition",
+    "toggleTargetVersion": "Target Version",
+    "editions": {
+      "relogic": {
+        "label": "Global (Re-Logic)",
+        "desc": "Steam / GOG Official Global Edition"
+      },
+      "xindong": {
+        "label": "CN (XD Network)",
+        "desc": "Official Mainland China Edition"
+      }
+    },
+    "targetProtocol": "Target Protocol:",
+    "originalVersion": "(Source {version})",
+    "restoreOriginalVersion": "Reset",
+    "convertRangeHint": "Version conversion supports {min}–{max}; current version exports as-is.",
+    "xindongLockedHint": "CN edition requires the latest version; target is locked automatically (supports converting newer Global worlds).",
+    "evilType": "World Evil",
+    "corruptionBiome": "Corruption",
+    "crimsonBiome": "Crimson",
+    "hardModeLabel": "Hardmode",
+    "favoriteWorld": "Favorite World",
+    "afterPartyOfDoom": "Credits Played",
+    "afterPartyOfDoomTitle": "Automatically checked after defeating Moon Lord for the first time",
+    "creationTime": "Created",
+    "lastPlayed": "Last Played",
+    "setNow": "Set Now",
+    "worldGuid": "World GUID",
+    "guidInvalidHint": "Expected 8-4-4-4-12 hex format",
+    "randomize": "Randomize",
+    "copy": "Copy",
+    "toastGuidRandomized": "Generated new random World GUID",
+    "toastCopied": "Copied {label}: {text}",
+    "toastCopyFailed": "Copy failed, please copy manually",
+    "seedsCardTitle": "Special & Secret World Seeds",
+    "allSeedsBtn": "All 37 Secret Seeds",
+    "specialSeedsTitle": "Special Seeds",
+    "specialSeedsHint": "Modifies flags only; does not regenerate terrain",
+    "secretSeedsTitle": "Secret Seeds (1.4.5+)",
+    "secretSeedsHint": "Runtime effects saved in the world file",
+    "seedTooltip": "{label} ({code}) · Requires {minGameVersion} (v{minVersion}+)",
+    "requiresVersion": "Req. {version}",
+    "rainsForAYearLabel": "Rains for a Year",
+    "rainsForAYearTitle": "Rains for a Year (bring a towel) · Permanent rain",
+    "allSeedsModalTitle": "All 37 Secret World Seeds (1.4.5+)",
+    "allSeedsModalSubtitle": "Seeds ignore case, spaces & punctuation. Items marked 'Toggleable' can be edited directly here.",
+    "allSeedsSearchPlaceholder": "Search seed name, phrase, or effect...",
+    "editableBadge": "Toggleable",
+    "special": {
+      "drunkWorld": "Drunk World",
+      "getGoodWorld": "For the Worthy",
+      "tenthAnniversaryWorld": "Celebrationmk10",
+      "dontStarveWorld": "The Constant",
+      "notTheBeesWorld": "Not the Bees",
+      "remixWorld": "Don't Dig Up",
+      "noTrapsWorld": "No Traps",
+      "zenithWorld": "Get Fixed Boi",
+      "skyblockWorld": "Skyblock"
+    },
+    "secret": {
+      "forceHalloweenForever": "Endless Halloween",
+      "forceXMasForever": "Endless Christmas",
+      "vampireSeed": "Vampirism",
+      "infectedSeed": "World is Infected",
+      "teamBasedSpawnsSeed": "Team Spawns",
+      "dualDungeonsSeed": "Dual Dungeons",
+      "moreLightningSeed": "More Lightning",
+      "noLightningSeed": "No Lightning",
+      "noSpidersSeed": "No Spider Caves"
+    }
+  },
+  "seeds": {
+    "categories": {
+      "paint": {
+        "title": "World Painting",
+        "summary": "Paints or coats the entire world on generation; manually placed tiles are unaffected"
+      },
+      "worldgen": {
+        "title": "World Generation",
+        "summary": "Alters terrain shape, surface elevation, and liquid distribution"
+      },
+      "biome": {
+        "title": "Biome Generation",
+        "summary": "Changes starting biome distribution; some leave persistent save flags"
+      },
+      "structure": {
+        "title": "Structure Generation",
+        "summary": "Modifies underground cabins, Living Trees, Floating Islands, traps, and chest loot"
+      },
+      "passive": {
+        "title": "Passive Effects",
+        "summary": "Permanently activates weather, seasonal events, and lightning rules"
+      },
+      "spawn": {
+        "title": "Spawn Point",
+        "summary": "Modifies initial player spawn locations in the world"
+      },
+      "misc": {
+        "title": "Miscellaneous",
+        "summary": "Dual Dungeons, Error World, Graveyard Blood Moon start, Hardmode start & Vampirism"
+      }
+    },
+    "items": {
+      "coatEverythingEcho": {
+        "label": "Echo World",
+        "desc": "Hidden in plain sight. (Entire world is coated with Echo Coating)"
+      },
+      "paintEverythingGray": {
+        "label": "Monochrome World",
+        "desc": "Back to a simpler time without all those pesky colors! (World is painted gray)"
+      },
+      "paintEverythingNegative": {
+        "label": "Negative World",
+        "desc": "Fine, let's invert it. (World is painted with Negative Paint)"
+      },
+      "coatEverythingIlluminant": {
+        "label": "Illuminant World",
+        "desc": "Why is it so bright in here? (World is coated with Illuminant Coating)"
+      },
+      "digExtraHoles": {
+        "label": "Jagged Rocks",
+        "desc": "Watch your step! (World generates with extra chasms and pits)"
+      },
+      "noSurface": {
+        "label": "No Surface",
+        "desc": "The surface is overrated anyway... (World has no surface layer)"
+      },
+      "roundLandmasses": {
+        "label": "Planetoids",
+        "desc": "Aww, they look like tiny baby planets! (World consists of small round landmasses)"
+      },
+      "surfaceIsInSpace": {
+        "label": "Surface in Space",
+        "desc": "In space, no one can hear you scream. (Surface layer is much higher)"
+      },
+      "extraLiquid": {
+        "label": "Waterpark",
+        "desc": "The search for Atlantis begins! (World is flooded with extra water)"
+      },
+      "noSpiderCaves": {
+        "label": "No Spider Caves",
+        "desc": "Eight legs are way too many. (World has no Spider Nests)"
+      },
+      "hallowOnTheSurface": {
+        "label": "Surface Hallow",
+        "desc": "Rainbows, kittens, and death. (World starts with a Hallowed surface)"
+      },
+      "noInfection": {
+        "label": "No Infection",
+        "desc": "At last, we found the cure! (World starts without Corruption or Crimson)"
+      },
+      "worldIsInfected": {
+        "label": "World is Infected",
+        "desc": "We're in big trouble now! (Entire world is overtaken by Corruption or Crimson)"
+      },
+      "surfaceIsDesert": {
+        "label": "Desert Surface",
+        "desc": "Like a beach, with a lot less water. (Surface is covered in Desert)"
+      },
+      "surfaceIsMushrooms": {
+        "label": "Mushroom Surface",
+        "desc": "Heard the Truffle is a fun guy. (Surface is covered in Glowing Mushrooms)"
+      },
+      "worldIsFrozen": {
+        "label": "Frozen World",
+        "desc": "Some people always try to ice-skate uphill... (World is made of Snow and Ice)"
+      },
+      "biggerAbandonedHouses": {
+        "label": "Abandoned Manors",
+        "desc": "What lost civilization built all this? (Larger underground cabins)"
+      },
+      "addTeleporters": {
+        "label": "Teleporters Everywhere",
+        "desc": "Walking is for the weak. (Teleporters scattered across the world)"
+      },
+      "actuallyNoTraps": {
+        "label": "Actually No Traps",
+        "desc": "No, really. We mean it this time, promise! (World has no traps)"
+      },
+      "halloweenGen": {
+        "label": "Pumpkin Season",
+        "desc": "All we need now is a corn maze. (World starts covered in pumpkins)"
+      },
+      "rainbowStuff": {
+        "label": "Rainbow Road",
+        "desc": "ROYGBIV was here. (World contains rainbow blocks and more)"
+      },
+      "extraLivingTrees": {
+        "label": "Extra Living Trees",
+        "desc": "What's better than one happy little tree? A whole forest of giant Living Trees!"
+      },
+      "extraFloatingIslands": {
+        "label": "Extra Floating Islands",
+        "desc": "Always daydreaming with your head in the clouds. (More Floating Islands)"
+      },
+      "pooEverywhere": {
+        "label": "Poo Everywhere",
+        "desc": "Cleanup on aisle 6! (World is littered with Poo Blocks)"
+      },
+      "portalGunInChests": {
+        "label": "Portal Gun in Chests",
+        "desc": "The test results are in: 'You are a horrible person.' (Portal Guns can spawn in any chest)"
+      },
+      "rainsForAYear": {
+        "label": "Rains for a Year",
+        "desc": "You're gonna need a bigger boat. (World rains nonstop)"
+      },
+      "endlessHalloween": {
+        "label": "Endless Halloween",
+        "desc": "Trick or treat! (Halloween event is permanently active)"
+      },
+      "endlessChristmas": {
+        "label": "Endless Christmas",
+        "desc": "Let's see what's under the tree... (Christmas event is permanently active)"
+      },
+      "moreLightning": {
+        "label": "More Lightning",
+        "desc": "Zeus is displeased. (More frequent lightning strikes)"
+      },
+      "noLightning": {
+        "label": "No Lightning",
+        "desc": "Zeus has calmed down. (Disables lightning strikes)"
+      },
+      "randomSpawn": {
+        "label": "Random Spawn",
+        "desc": "Where on earth are we? (Initial spawn point is randomized)"
+      },
+      "teamBasedSpawns": {
+        "label": "Team Spawns",
+        "desc": "Stay off our turf! (Players spawn based on team color)"
+      },
+      "dualDungeons": {
+        "label": "Dual Dungeons",
+        "desc": "Buy one, get one free! (Two Dungeons to explore)"
+      },
+      "errorWorld": {
+        "label": "Error World",
+        "desc": "Dogs and cats living together, mass hysteria! (Chaotic glitched world)"
+      },
+      "graveyardBloodmoonStart": {
+        "label": "Graveyard Blood Moon",
+        "desc": "Night of the living dead! (World is full of Graveyards and starts on a Blood Moon)"
+      },
+      "startInHardmode": {
+        "label": "Start in Hardmode",
+        "desc": "So you have chosen pain... (World begins in Hardmode)"
+      },
+      "vampirism": {
+        "label": "Vampirism",
+        "desc": "You'll need SPF 9000 sunscreen. (Players are vampires — avoid sunlight at all costs)"
+      }
+    }
+  },
+  "styles": {
+    "bg": {
+      "forest": "Forest BG 1",
+      "forest2": "Forest BG 2",
+      "forest3": "Forest BG 3",
+      "forest4": "Forest BG 4",
+      "corrupt": "Corruption BG",
+      "jungle": "Jungle BG",
+      "snow": "Snow BG",
+      "hallow": "Hallow BG",
+      "crimson": "Crimson BG",
+      "desert": "Desert BG",
+      "ocean": "Ocean BG",
+      "mushroom": "Mushroom BG",
+      "underworld": "Underworld BG",
+      "iceBack": "Underground Ice BG",
+      "jungleBack": "Underground Jungle BG",
+      "hellBack": "Underworld Wall BG"
+    },
+    "teamSpawn": {
+      "0": "Team 1 (White)",
+      "1": "Team 2 (Red)",
+      "2": "Team 3 (Green)",
+      "3": "Team 4 (Blue)",
+      "4": "Team 5 (Yellow)",
+      "5": "Team 6 (Pink)"
+    }
+  },
+  "bosses": {
+    "subTabs": {
+      "boss": "Bosses",
+      "events": "Events & Pillars",
+      "kills": "Kills & Banners",
+      "bestiary": "Bestiary"
+    },
+    "titles": {
+      "boss": "Boss Progression",
+      "events": "Events & Celestial Pillars",
+      "kills": "Enemy Kills & Banners",
+      "bestiary": "World Bestiary"
+    },
+    "actions": {
+      "allPreHardmode": "Pre-HM",
+      "defeatAll": "Defeat All",
+      "resetAll": "Reset All",
+      "clearLunar": "End Lunar Event"
+    },
+    "sections": {
+      "preHardmode": "Pre-Hardmode Bosses",
+      "hardmode": "Hardmode Bosses",
+      "invasions": "Invasions & Seasonal Events",
+      "pillars": "Celestial Pillars & Lunar Events"
+    },
+    "pillarStatus": {
+      "defeated": "Defeated",
+      "active": "Active",
+      "lunarActive": "Lunar Events Active"
+    },
+    "pre": {
+      "slimeKing": "King Slime",
+      "eyeOfCthulhu": "Eye of Cthulhu",
+      "brainOfCthulhu": "Brain of Cthulhu",
+      "eaterOfWorlds": "Eater of Worlds",
+      "queenBee": "Queen Bee",
+      "skeletron": "Skeletron",
+      "deerclops": "Deerclops",
+      "wallOfFlesh": "Wall of Flesh (Hardmode)"
+    },
+    "hard": {
+      "queenSlime": "Queen Slime",
+      "destroyer": "The Destroyer",
+      "twins": "The Twins",
+      "skeletronPrime": "Skeletron Prime",
+      "anyMech": "Any Mechanical Boss",
+      "plantera": "Plantera",
+      "golem": "Golem",
+      "dukeFishron": "Duke Fishron",
+      "empressOfLight": "Empress of Light",
+      "lunaticCultist": "Lunatic Cultist",
+      "moonLord": "Moon Lord"
+    },
+    "events": {
+      "goblins": "Goblin Army",
+      "frostLegion": "Frost Legion",
+      "pirates": "Pirate Invasion",
+      "clown": "Clown (Blood Moon)",
+      "martians": "Martian Madness",
+      "mourningWood": "Mourning Wood",
+      "pumpking": "Pumpking",
+      "everscream": "Everscream",
+      "santaNk1": "Santa-NK1",
+      "iceQueen": "Ice Queen",
+      "dd2T1": "Old One's Army T1",
+      "dd2T2": "Old One's Army T2",
+      "dd2T3": "Old One's Army T3"
+    },
+    "pillars": {
+      "solar": "Solar Pillar",
+      "vortex": "Vortex Pillar",
+      "nebula": "Nebula Pillar",
+      "stardust": "Stardust Pillar"
+    },
+    "toast": {
+      "preHardmodeMarked": "Marked all Pre-Hardmode bosses as defeated",
+      "allMarked": "Marked all bosses and events as defeated",
+      "allReset": "Reset all boss and Celestial Pillar progress",
+      "lunarCleared": "Cleared active Celestial Pillars & Lunar Event"
+    }
+  },
+  "npcs": {
+    "subTabs": {
+      "town": "Rescued & Angler",
+      "unlocks": "Town Unlocks",
+      "live": "Town NPCs ({count})"
+    },
+    "titles": {
+      "town": "Rescued NPCs, World Buffs & Angler Quest",
+      "unlocks": "Town Slimes & NPC Spawn Unlocks",
+      "live": "Active Town NPCs"
+    },
+    "actions": {
+      "unlockAll": "Unlock All",
+      "resetAll": "Reset All",
+      "clearToday": "Clear Today",
+      "clearMobs": "Clear Loaded Mobs"
+    },
+    "sections": {
+      "rescued": "Rescued Bound NPCs",
+      "buffsAndPets": "World Buffs & Town Pets",
+      "anglerQuest": "Today's Angler Quest Fish",
+      "slimes": "Town Slimes Unlocked",
+      "spawns": "Town NPC Spawn Unlocks"
+    },
+    "requires144": "1.4.4+",
+    "rescued": {
+      "goblin": "Goblin Tinkerer",
+      "mech": "Mechanic",
+      "wizard": "Wizard",
+      "angler": "Angler",
+      "stylist": "Stylist",
+      "taxCollector": "Tax Collector",
+      "tavernkeep": "Tavernkeep",
+      "golfer": "Golfer"
+    },
+    "buffs": {
+      "combatBook": "Advanced Combat Techniques",
+      "combatBook2": "Advanced Combat Tech: Vol. 2",
+      "peddlersSatchel": "Peddler's Satchel",
+      "catLicense": "License Cat",
+      "dogLicense": "License Dog",
+      "bunnyLicense": "License Bunny"
+    },
+    "slimes": {
+      "blue": "Nerdy Slime (Blue)",
+      "green": "Cool Slime (Green)",
+      "old": "Elder Slime (Old)",
+      "purple": "Clumsy Slime (Purple)",
+      "rainbow": "Diva Slime (Rainbow)",
+      "red": "Surly Slime (Red)",
+      "yellow": "Mystic Slime (Yellow)",
+      "copper": "Squire Slime (Copper)"
+    },
+    "spawns": {
+      "merchant": "Merchant",
+      "demolitionist": "Demolitionist",
+      "partyGirl": "Party Girl",
+      "dyeTrader": "Dye Trader",
+      "truffle": "Truffle",
+      "armsDealer": "Arms Dealer",
+      "nurse": "Nurse",
+      "princess": "Princess"
+    },
+    "angler": {
+      "customId": "Custom Quest ID",
+      "emptyToday": "No players have completed today's quest",
+      "modalTitle": "Select Angler Quest Fish",
+      "searchPlaceholder": "Search quest fish name or ID..."
+    },
+    "questFish": {
+      "0": "Batfish",
+      "1": "Bumblebee Tuna",
+      "2": "Catfish",
+      "3": "Cloudfish",
+      "4": "Cursedfish",
+      "5": "Dirtfish",
+      "6": "Dynamite Fish",
+      "7": "Eater of Plankton",
+      "8": "Fallen Starfish",
+      "9": "The Fish of Cthulhu",
+      "10": "Fishotron",
+      "11": "Harpyfish",
+      "12": "Hungerfish",
+      "13": "Ichorfish",
+      "14": "Jewelfish",
+      "15": "Mirage Fish",
+      "16": "Mutant Flinxfin",
+      "17": "Pengfish",
+      "18": "Pixiefish",
+      "19": "Spiderfish",
+      "20": "Tundra Trout",
+      "21": "Unicorn Fish",
+      "22": "Guide Voodoo Fish",
+      "23": "Wyverntail",
+      "24": "Zombie Fish",
+      "25": "Amanita Fungifin",
+      "26": "Angelfish",
+      "27": "Bloody Manowar",
+      "28": "Bonefish",
+      "29": "Bunnyfish",
+      "30": "Cap'n Tunabeard",
+      "31": "Clownfish",
+      "32": "Demonic Hellfish",
+      "33": "Derpfish",
+      "34": "Fishron",
+      "35": "Infected Scabbardfish",
+      "36": "Mudfish",
+      "37": "Slimefish",
+      "38": "Tropical Barracuda",
+      "39": "Scarab Fish",
+      "40": "Scorpio Fish"
+    },
+    "town": {
+      "activeTitle": "Active Town NPCs",
+      "totalCount": "{count} total",
+      "loadedMobs": "{count} loaded mobs",
+      "empty": "No active Town NPCs saved in this world",
+      "position": "Pos ({x}, {y})",
+      "shimmered": "Shimmered",
+      "nameLabel": "NPC Name",
+      "homeCoords": "Home Coords (X / Y)",
+      "homeless": "Homeless",
+      "variation": "Variant",
+      "homelessDespawn": "Despawn",
+      "fallbackName": "NPC #{id}"
+    },
+    "townMeta": {
+      "17": "Merchant",
+      "18": "Nurse",
+      "19": "Arms Dealer",
+      "20": "Dryad",
+      "22": "Guide",
+      "37": "Old Man",
+      "38": "Demolitionist",
+      "54": "Clothier",
+      "107": "Goblin Tinkerer",
+      "108": "Wizard",
+      "124": "Mechanic",
+      "142": "Santa Claus",
+      "160": "Truffle",
+      "178": "Steampunker",
+      "207": "Dye Trader",
+      "208": "Party Girl",
+      "209": "Cyborg",
+      "227": "Painter",
+      "228": "Witch Doctor",
+      "229": "Pirate",
+      "353": "Stylist",
+      "368": "Traveling Merchant",
+      "369": "Angler",
+      "441": "Tax Collector",
+      "453": "Skeleton Merchant",
+      "550": "Tavernkeep",
+      "588": "Golfer",
+      "633": "Zoologist",
+      "637": "Town Cat",
+      "638": "Town Dog",
+      "656": "Town Bunny",
+      "663": "Princess",
+      "670": "Nerdy Slime",
+      "678": "Cool Slime",
+      "679": "Elder Slime",
+      "680": "Clumsy Slime",
+      "681": "Diva Slime",
+      "682": "Surly Slime",
+      "683": "Mystic Slime",
+      "684": "Squire Slime"
+    },
+    "toast": {
+      "allUnlocked": "Unlocked all NPCs and world buffs",
+      "allReset": "Reset all NPC and town unlocks",
+      "todayCleared": "Cleared today's Angler quest completion list",
+      "mobsCleared": "Cleared saved wild mobs from the world"
+    }
+  },
+  "env": {
+    "subTabs": {
+      "time": "Time & Moon",
+      "weather": "Weather & Events",
+      "world": "Coords & Ores",
+      "appearance": "Appearance"
+    },
+    "titles": {
+      "time": "Time, Moon Phase & Dials",
+      "weather": "Weather, Events & Invasions",
+      "world": "Key Coordinates, Progress & Ore Tiers",
+      "appearance": "World Backgrounds & Styles"
+    },
+    "time": {
+      "day": "Day",
+      "night": "Night",
+      "moonPhase": "Moon Phase",
+      "moonStyle": "Moon Style",
+      "sundialCooldown": "Sundial Cooldown (days)",
+      "moondialCooldown": "Moondial Cooldown (days)",
+      "resetZero": "Reset",
+      "fastForward": "Fast-Fwd",
+      "moonPhaseFallback": "Phase #{id}",
+      "moonStyleFallback": "Style #{id}",
+      "moonPhaseModalTitle": "Select Moon Phase",
+      "moonStyleModalTitle": "Select Moon Style"
+    },
+    "timePresets": {
+      "dawn": "Dawn 04:30",
+      "noon": "Noon 12:00",
+      "dusk": "Dusk 19:30",
+      "midnight": "Midnight 00:00"
+    },
+    "moonPhases": {
+      "0": "Full Moon",
+      "1": "Waning Gibbous",
+      "2": "Third Quarter",
+      "3": "Waning Crescent",
+      "4": "New Moon",
+      "5": "Waxing Crescent",
+      "6": "First Quarter",
+      "7": "Waxing Gibbous"
+    },
+    "moonStyles": {
+      "0": "Classic Gray",
+      "1": "Rusty Red",
+      "2": "Ringed Planet",
+      "3": "Blue Marble",
+      "4": "Icy White",
+      "5": "Green Gas",
+      "6": "Pink Moon",
+      "7": "Orange Venus",
+      "8": "Triple Purple"
+    },
+    "weather": {
+      "eventsTitle": "Night & Town Events",
+      "bloodMoon": "Blood Moon",
+      "eclipse": "Solar Eclipse",
+      "raining": "Raining",
+      "sandstorm": "Sandstorm",
+      "party": "Party Active",
+      "lanternNight": "Lantern Night",
+      "holidaysTitle": "Forced Seasonal Events",
+      "halloweenToday": "Halloween Today",
+      "xmasToday": "Christmas Today",
+      "halloweenForever": "Endless Halloween",
+      "xmasForever": "Endless Christmas",
+      "rainDurationIntensity": "Rain Duration & Intensity",
+      "permanentActive": "Permanent",
+      "setPermanent": "Permanent",
+      "minutes": "min",
+      "slimeRain": "Slime Rain",
+      "start": "Start",
+      "stop": "Stop",
+      "slimeStatusOff": "Inactive",
+      "slimeStatusCooldown": "Cooldown",
+      "slimeStatusActive": "Active · ~{mins} min",
+      "cooldownTitle": "Party / Lantern Night Cooldown (days)",
+      "partyShort": "Party",
+      "lanternShort": "Lantern",
+      "nextNightLantern": "Natural Lantern Night Next",
+      "nextNightLanternTitle": "Native save field (v207+): set after a first-time Boss/Invasion defeat to trigger Lantern Night at dusk",
+      "clouds": "Cloud Count",
+      "windSpeed": "Target Wind",
+      "windCalm": "0 mph (Calm)",
+      "windEast": "{mph} mph (E)",
+      "windWest": "{mph} mph (W)",
+      "currentInvasion": "Active Invasion",
+      "change": "Change",
+      "clearInvasion": "Clear Invasion",
+      "invasionRemaining": "Remaining Enemies",
+      "invasionDelay": "Invasion Delay",
+      "invasionCenterX": "Invasion Center X",
+      "invasionFallback": "Invasion #{id}",
+      "invasionModalTitle": "Select Invasion",
+      "sandstormDuration": "Sandstorm Time & Severity",
+      "extraEvents": "Extra Event Counters",
+      "partyingNpcs": "Partying NPCs: {count}",
+      "clear": "Clear",
+      "meteorShower": "Meteor Shower",
+      "coinRain": "Coin Rain",
+      "extraEventsRequires": "Meteor Shower & Coin Rain require 1.4.5+"
+    },
+    "invasions": {
+      "0": "None",
+      "1": "Goblin Army",
+      "2": "Frost Legion",
+      "3": "Pirate Invasion",
+      "4": "Martian Madness"
+    },
+    "world": {
+      "spawnPoint": "Spawn Point (X / Y)",
+      "pickOnMap": "Pick on Map",
+      "pickSpawnTitle": "Click on interactive map to set spawn point",
+      "dungeonEntrance": "Dungeon Point (X / Y)",
+      "pickDungeonTitle": "Click on interactive map to set dungeon coordinates",
+      "layerHeights": "Surface / Cavern Depth",
+      "surface": "Surface {value}",
+      "cavern": "Cavern {value}",
+      "shadowOrbSmashed": "Orb / Heart Smashed",
+      "spawnMeteor": "Meteor Pending",
+      "orbCount": "Orbs",
+      "orbCountTitle": "Shadow Orb / Crimson Heart cycle count (0–2)",
+      "altarCount": "Altars",
+      "altarCountTitle": "Total Demon / Crimson Altars smashed",
+      "cultistDelay": "Cultist Delay",
+      "resetCultist": "Reset",
+      "preHardmodeOres": "Pre-Hardmode Ores",
+      "hardmodeOres": "Hardmode Ores",
+      "teamSpawnsTitle": "Team Spawn Points (1.4.5+)",
+      "addTeamSpawn": "Add Spawn",
+      "noTeamSpawns": "No custom team spawns yet",
+      "teamFallback": "Team {index}"
+    },
+    "oreTiers": {
+      "savedOreTiersCopper": "Tier 1 Ore",
+      "savedOreTiersIron": "Tier 2 Ore",
+      "savedOreTiersSilver": "Tier 3 Ore",
+      "savedOreTiersGold": "Tier 4 Ore",
+      "savedOreTiersCobalt": "Hardmode Tier 1",
+      "savedOreTiersMythril": "Hardmode Tier 2",
+      "savedOreTiersAdamantite": "Hardmode Tier 3"
+    },
+    "ores": {
+      "none": "None",
+      "t7": "Copper",
+      "t166": "Tin",
+      "t6": "Iron",
+      "t167": "Lead",
+      "t9": "Silver",
+      "t168": "Tungsten",
+      "t8": "Gold",
+      "t169": "Platinum",
+      "t107": "Cobalt",
+      "t221": "Palladium",
+      "t108": "Mythril",
+      "t222": "Orichalcum",
+      "t111": "Adamantite",
+      "t223": "Titanium"
+    },
+    "appearance": {
+      "surfaceBg": "Surface & Biome Backgrounds",
+      "undergroundBg": "Underground BG & Clouds",
+      "cloudBg": "Cloud BG Value",
+      "treePartitions": "Forest Tree Styles",
+      "cavePartitions": "Cavern Background Styles",
+      "boundaryX": "Split X: {values}",
+      "partition": "Zone {index}",
+      "styleModalDefault": "Select Style",
+      "styleModalBgTitle": "Select {label} Style",
+      "styleModalTreeTitle": "Select Forest Tree Zone #{index}",
+      "styleModalCaveTitle": "Select Cavern BG Zone #{index}",
+      "styleOption": "Style #{index}"
+    },
+    "toast": {
+      "invasionCleared": "Cleared active world invasion",
+      "slimeRainStarted": "Started Slime Rain",
+      "slimeRainStopped": "Stopped Slime Rain",
+      "cultistReset": "Reset Lunatic Cultist respawn delay"
+    }
+  },
+  "journey": {
+    "title": "Journey Mode Powers",
+    "envSection": "Environment & Spread Toggles",
+    "powers": {
+      "freezeTime": "Freeze Time",
+      "freezeBiomeSpread": "Disable Biome Spread",
+      "freezeRain": "Freeze Rain & Weather",
+      "freezeWind": "Freeze Wind Speed & Direction"
+    },
+    "timeSpeed": "Time Rate ({value}x)",
+    "difficultyMultiplier": "Difficulty ({value}x)",
+    "difficultyPresets": {
+      "journey": "Journey 0.5x",
+      "classic": "Classic 1.0x",
+      "expert": "Expert 2.0x",
+      "master": "Master 3.0x"
+    }
+  },
+  "kills": {
+    "titleBanner": "Banner Kills & Claimable (1.4.5+)",
+    "titleLegacy": "Enemy Kill Counts",
+    "recorded": "Recorded {killed} / {total}",
+    "claimableCount": "{count} claimable",
+    "setAll50": "All ≥50 Kills",
+    "clearKills": "Clear Kills",
+    "claimableAtLeast1": "All Banners ≥1",
+    "clearClaimable": "Clear Banners",
+    "searchPlaceholder": "Search enemy name or ID...",
+    "filters": {
+      "all": "All",
+      "killed": "Killed",
+      "claimable": "Claimable"
+    },
+    "empty": "No matching records",
+    "killLabel": "Kills",
+    "add50Title": "Add 50 kills",
+    "bannerShort": "Bnr",
+    "bannerFallback": "Banner #{id}",
+    "npcFallback": "NPC #{id}",
+    "toast": {
+      "set50": "Set all entries to at least 50 kills",
+      "clearedKills": "Cleared all kill counts",
+      "setBanner1": "Set all banners to at least 1 claimable",
+      "clearedClaimable": "Cleared all claimable banners"
+    }
+  },
+  "bestiary": {
+    "title": "Bestiary Progress",
+    "unlockAll": "Unlock All",
+    "maxDiscovered": "Max Discovered",
+    "clearAll": "Clear All",
+    "searchPlaceholder": "Search entry name or key...",
+    "filters": {
+      "all": "All",
+      "unlocked": "Unlocked",
+      "locked": "Locked",
+      "e": "Enemies",
+      "b": "Bosses",
+      "c": "Critters",
+      "t": "Town NPCs"
+    },
+    "cats": {
+      "e": "Enemy",
+      "b": "Boss",
+      "c": "Critter",
+      "t": "Town NPC"
+    },
+    "empty": "No matching Bestiary entries",
+    "maxKillsTitle": "Set to full unlock ({max})",
+    "sighted": "Seen",
+    "chatted": "Talked",
+    "toast": {
+      "unlockedAll": "Unlocked all {count} Bestiary entries",
+      "maxedDiscovered": "Completed all discovered Bestiary entries to 100%",
+      "cleared": "Cleared all Bestiary data"
+    }
+  },
+  "tombstoneStyles": {
+    "0": "Tombstone",
+    "1": "Grave Marker",
+    "2": "Gravestone",
+    "3": "Cross Grave Marker",
+    "4": "Obelisk",
+    "5": "Golden Cross Grave Marker",
+    "6": "Golden Gravestone",
+    "7": "Golden Grave Marker",
+    "8": "Golden Obelisk",
+    "9": "Golden Tombstone",
+    "10": "Golden Headstone",
+    "fallback": "Tombstone Style #{style}"
+  },
+  "containers": {
+    "subTabs": {
+      "chests": "Chests ({count})",
+      "signs": "Signs ({count})"
+    },
+    "chests": {
+      "title": "Chests & Item Editor",
+      "matched": "Matched {matched} / {total}",
+      "searchPlaceholder": "Search chest name, items, ID or coordinates...",
+      "filters": {
+        "nonEmpty": "Non-Empty",
+        "all": "All",
+        "named": "Named"
+      },
+      "empty": "No matching chests found",
+      "unnamed": "Unnamed Chest",
+      "locateTitle": "Locate this chest on interactive map",
+      "focusLabel": "Chest #{index}",
+      "emptyBadge": "Empty",
+      "modalTitle": "Edit Chest #{index}",
+      "modalTitleDefault": "Edit Chest",
+      "modalSubtitle": "Tile ({x}, {y}) · {max} slots",
+      "nameLabel": "Chest Name",
+      "namePlaceholder": "Unnamed Chest",
+      "clearAll": "Clear Chest",
+      "emptySlotTitle": "Empty Slot #{index}",
+      "emptySlotShort": "Empty",
+      "slotEmpty": "Slot #{index} (Empty)",
+      "slotInfo": "Slot #{index} · ID #{id}",
+      "slotPickHint": "Slot #{index} · Pick an item on the right",
+      "smartGodPrefix": "Best Prefix",
+      "maxStack": "Max Stack",
+      "clearSlot": "Clear Slot",
+      "stackCount": "Stack",
+      "prefixLabel": "Modifier",
+      "noPrefix": "No Prefix",
+      "quickPrefixes": "Quick Modifiers",
+      "unknownItem": "Item #{id}",
+      "unknownPrefix": "Prefix #{id}",
+      "toast": {
+        "cleared": "Cleared all items in this chest",
+        "stackMaxed": "Set stack to maximum ({max})",
+        "smartPrefixApplied": "Applied best modifier: {name}",
+        "prefixApplied": "Applied modifier: {name}",
+        "prefixCleared": "Cleared item modifier",
+        "slotFilled": "Placed in slot #{index}: {name}"
+      }
+    },
+    "signs": {
+      "title": "Signs & Tombstone Text",
+      "classifying": "Identifying types...",
+      "matched": "Matched {matched} / {total}",
+      "searchPlaceholder": "Search sign, tombstone, announcement text, type or coords...",
+      "filters": {
+        "all": "All ({count})",
+        "sign": "Signs ({count})",
+        "announcementBox": "Announcements ({count})",
+        "tombstone": "Tombstones ({count})",
+        "unknown": "Unlinked ({count})"
+      },
+      "emptyWorld": "No sign or tombstone text records in this world",
+      "emptyFilter": "No matching sign records found",
+      "locateTitle": "Locate this sign on interactive map",
+      "defaultLabel": "Sign",
+      "kinds": {
+        "sign": "Sign",
+        "tatteredSign": "Tattered Wood Sign",
+        "announcementBox": "Announcement Box",
+        "tombstone": "Tombstone",
+        "unknown": "Unlinked Tile"
+      }
+    }
+  },
+  "tools": {
+    "subTabs": {
+      "tombstones": "Tombstones ({count})",
+      "purify": "Purify World",
+      "purifyCount": "Purify World ({count})",
+      "radar": "Radar Search"
+    },
+    "tombstones": {
+      "title": "Clear Tombstones",
+      "toClear": "{count} to clear",
+      "undo": "Undo",
+      "clear": "Clear",
+      "scanning": "Scanning...",
+      "retry": "Retry",
+      "deathTitle": "Death Tombstones",
+      "customTitle": "Custom Tombstones",
+      "countUnit": "{count}",
+      "excludePlaceholder": "Exclude regex (e.g. Moon Lord|PlayerName)",
+      "ignoreCase": "Ignore Case",
+      "filters": {
+        "all": "All ({count})",
+        "clear": "To Clear ({count})",
+        "kept": "Kept ({count})"
+      },
+      "regexError": "Regex error: {error}",
+      "emptyWorld": "No tombstones found",
+      "emptyFilter": "No matching tombstones",
+      "noText": "(No text)",
+      "badges": {
+        "clear": "Clear",
+        "regexExcluded": "Excluded",
+        "kept": "Kept"
+      },
+      "toast": {
+        "scanFailed": "Failed to scan tombstones",
+        "noneToClear": "No matching tombstone tiles to clear",
+        "cleared": "Cleared {count} tombstone(s) ({tiles} tiles, {signs} sign record(s) removed)",
+        "clearFailed": "Failed to clear tombstones: {error}",
+        "undone": "Undid last tombstone clear ({count} restored)"
+      }
+    },
+    "purify": {
+      "title": "Purify World",
+      "toPurify": "{count} tiles/walls",
+      "undo": "Undo",
+      "purifyBtn": "Purify",
+      "scanning": "Scanning...",
+      "retry": "Retry",
+      "biomes": {
+        "corruption": "Corruption",
+        "crimson": "Crimson",
+        "hallow": "Hallow"
+      },
+      "stats": "Tiles {tiles} · Walls {walls}",
+      "locateTitle": "Locate remaining infected tiles on interactive radar",
+      "locateBtn": "Radar",
+      "toast": {
+        "scanFailed": "Failed to scan infected tiles",
+        "noneToPurify": "No infected tiles or walls found to purify",
+        "completed": "World purified ({details})",
+        "listSeparator": ", ",
+        "partTilesConverted": "{count} tiles converted",
+        "partTilesCleared": "{count} thorns/vines cleared",
+        "partWallsConverted": "{count} walls purified",
+        "failed": "Failed to purify world: {error}",
+        "undone": "Undid last purification ({count} changes reverted)"
+      }
+    }
+  },
+  "mapExport": {
+    "title": "Export Map Reveal (.map)",
+    "unavailable": "Unavailable in compatibility mode or missing tile section data.",
+    "editionAuto": "Auto",
+    "versionLabel": "Ver: {version}",
+    "versionAuto": "Auto",
+    "versionXindong": "Ver: {version} (CN Current)",
+    "exporting": "Building...",
+    "exportBtn": "Export .map",
+    "writeToPlayersTitle": "Write to Player Minimap Folder",
+    "selectAll": "Select All",
+    "clearSelection": "Clear",
+    "refreshTitle": "Refresh",
+    "allSources": "All ({count})",
+    "addFolder": "Add Folder",
+    "searchPlaceholder": "Filter players...",
+    "scanning": "Scanning...",
+    "emptyNoPlayers": "No available player saves",
+    "emptyNoMatch": "No matching players",
+    "writing": "Writing...",
+    "writeBtn": "Write to Selected ({count})",
+    "exportLabel": "Full Map (.map)",
+    "toast": {
+      "addFolderFailed": "Failed to add folder: {error}",
+      "readTilesFailed": "Failed to read world tile data",
+      "buildFailed": "Failed to build .map file",
+      "writeSuccess": "Wrote {fileName} to {count} player minimap folder(s)",
+      "writePartial": "Wrote to {success} player(s), {failed} failed ({names})",
+      "writeFailed": "Failed to write to player minimap folder(s) ({names})",
+      "exportWriteFailed": "Export & write failed",
+      "nameSeparator": ", "
+    }
+  },
+  "map": {
+    "compactTitle": "World Map Preview",
+    "radarAndPick": "Radar & Pinpoint",
+    "exportingPng": "Exporting...",
+    "downloadPng": "Download PNG",
+    "playerMapBtn": "Minimap .map",
+    "compactCanvasTitle": "Click to open interactive map, custom tile radar & pinpoint",
+    "compactOverlayHint": "Open interactive radar / set spawn",
+    "generating": "Generating map preview...",
+    "retry": "Retry",
+    "fullTitle": "Full World Map Preview",
+    "markersBtn": "Spawn/Dungeon",
+    "npcsBtn": "NPCs",
+    "pickSpawn": "Set Spawn",
+    "cancelPickSpawn": "Cancel Spawn",
+    "pickDungeon": "Set Dungeon",
+    "cancelPickDungeon": "Cancel Dungeon",
+    "zoomOut": "Zoom out",
+    "fit": "Fit",
+    "fitTitle": "Fit to view",
+    "zoomIn": "Zoom in",
+    "exportPng": "Export PNG",
+    "exportMap": "Export .map",
+    "expand": "Expand",
+    "expandTitle": "Open in full modal",
+    "pickSpawnBanner": "Pinpoint Mode: Click/tap anywhere on the map to set World Spawn (zoom & pan still work)",
+    "pickDungeonBanner": "Pinpoint Mode: Click/tap anywhere on the map to set Dungeon point (zoom & pan still work)",
+    "exitPick": "Exit",
+    "rendering": "Decoding & rendering world map...",
+    "retryRender": "Retry Render",
+    "statusHint": "Drag to pan · Scroll to zoom · Hover or tap to inspect",
+    "statusZoomRender": "Zoom {zoom}% · Render {ms}ms",
+    "spawnMarker": "Spawn",
+    "dungeonMarker": "Dungeon",
+    "newSpawnMarker": "New Spawn",
+    "newDungeonMarker": "New Dungeon",
+    "targetFallback": "Target",
+    "pngExportLabel": "World Map PNG",
+    "liquids": {
+      "0": "Water",
+      "1": "Lava",
+      "2": "Honey",
+      "3": "Shimmer"
+    },
+    "depth": {
+      "space": "Space",
+      "surface": "Surface",
+      "underground": "Underground",
+      "cavern": "Cavern",
+      "underworld": "Underworld"
+    },
+    "cell": {
+      "air": "Air",
+      "tile": "Tile #{id}",
+      "wall": "Wall #{id}",
+      "liquid": "Liquid"
+    },
+    "error": {
+      "paletteLoadFailed": "Failed to load map palette (map-palette.min.json)",
+      "canvasUnsupported": "Canvas 2D is not supported in this browser",
+      "renderFailed": "Failed to render map",
+      "workerReset": "Worker reset",
+      "workerError": "Worker error"
+    },
+    "toast": {
+      "radarFailed": "Radar scan failed: {error}",
+      "spawnSet": "Set world spawn to ({x}, {y})",
+      "spawnSetSolidWarning": "Set world spawn to ({x}, {y}) (Note: solid block directly above may obstruct spawning)",
+      "dungeonSet": "Set dungeon coordinates to ({x}, {y})",
+      "pngFailed": "Failed to export world map PNG"
+    }
+  },
+  "radar": {
+    "title": "Tile Radar",
+    "searchPlaceholder": "Search tiles / liquids / walls (e.g. Life Fruit, Chlorophyte, Sword Shrine)",
+    "clearSearch": "Clear search",
+    "dropdownHint": "Select a target to scan ({count} items)",
+    "onlyExisting": "In world only",
+    "emptySearch": "No matching tiles. Try unchecking 'In world only' or enter a TileID",
+    "exactScan": "Exact Scan",
+    "tileCount": "{count} tiles",
+    "clearBtn": "Clear",
+    "scanning": "Scanning world...",
+    "matchedTiles": "{count} tiles",
+    "clustersSummary": "· {count}{plus} spots · {ms}ms",
+    "highlightLayer": "Highlight",
+    "dimTerrain": "Dim Map",
+    "distanceTiles": "{distance} tiles",
+    "truncatedHint": "Showing {count} closest spots to spawn; view highlight layer for full map",
+    "noResults": "No '{label}' found in this world.",
+    "presets": {
+      "shimmer": "Shimmer",
+      "planteraBulb": "Plantera's Bulb"
+    },
+    "special": {
+      "swordShrine": "Enchanted Sword Shrine (Exact Frame)",
+      "corruption": "Corruption Tiles (All Infected)",
+      "crimson": "Crimson Tiles (All Infected)",
+      "hallow": "Hallow Tiles (All Infected)"
+    },
+    "specialShort": {
+      "swordShrine": "Enchanted Sword Shrine",
+      "corruption": "Corruption Tiles",
+      "crimson": "Crimson Tiles",
+      "hallow": "Hallow Tiles"
+    },
+    "biomeGroupSub": "Biome Group",
+    "liquidLabel": "{name} (Liquid)",
+    "tileFallback": "Tile #{id}",
+    "wallFallback": "Wall #{id}"
+  }
+}

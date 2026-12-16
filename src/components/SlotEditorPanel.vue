@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, nextTick, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   store,
   updateSelectedSlot,
@@ -12,7 +13,7 @@ import {
   addItemToFirstEmpty,
 } from '@/store';
 import { Star, X } from 'lucide-vue-next';
-import { GOD_PREFIX_SHORTCUTS } from '@/data/prefixes';
+import { GOD_PREFIX_SHORTCUTS, formatGodPrefixShortcut } from '@/data/prefixes';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import { getItemCategoryLabel, getItemRarityColor } from '@/utils/itemUi';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +28,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
+
+const { t } = useI18n();
 
 const slot = computed(() => store.selectedSlot);
 const item = computed(() => slot.value?.item);
@@ -114,7 +117,7 @@ onMounted(() => {
             v-else
             class="w-12 h-12 rounded-lg bg-[#EFE7E2] border border-dashed border-[#EADFD9] flex items-center justify-center text-xs text-[#8E807C] shrink-0 font-medium"
           >
-            空
+            {{ t('player.slot.empty') }}
           </div>
 
           <div class="flex flex-col min-w-0">
@@ -124,7 +127,7 @@ onMounted(() => {
                 :style="{ color: itemMeta ? getItemRarityColor(itemMeta.rarity) : '#4A3F3D' }"
               >
                 <span v-if="prefixMeta" class="text-[#739CBF] font-bold">{{ prefixMeta.name }} </span>
-                {{ itemMeta ? itemMeta.name : (item.id > 0 ? `未知物品 (#${item.id})` : '未放置物品') }}
+                {{ itemMeta ? itemMeta.name : (item.id > 0 ? t('player.slotEditor.unknownItem', { id: item.id }) : t('player.slotEditor.emptySlot')) }}
               </span>
               <Badge v-if="itemMeta" variant="secondary" class="text-xs px-1.5 py-0 h-4 bg-[#F9D6DB]/50 text-[#4A3F3D] border-[#EADFD9]">
                 {{ getItemCategoryLabel(itemMeta.cat) }}
@@ -143,7 +146,7 @@ onMounted(() => {
             size="xs"
             class="h-7 w-7 p-0"
             :class="item.favorited ? 'text-amber-500 bg-amber-50 hover:bg-amber-100' : 'text-[#8E807C] hover:text-amber-500 hover:bg-[#EFE7E2]'"
-            :title="item.favorited ? '取消收藏' : '标记收藏'"
+            :title="item.favorited ? t('player.slotEditor.unfavorite') : t('player.slotEditor.favorite')"
             @click="toggleFav"
           >
             <Star class="w-3.5 h-3.5" :class="item.favorited ? 'fill-current' : ''" />
@@ -153,7 +156,7 @@ onMounted(() => {
             size="xs"
             class="h-7 w-7 p-0 text-[#8E807C] hover:text-[#4A3F3D]"
             @click="deselectSlot(); emit('close');"
-            title="关闭"
+            :title="t('player.common.close')"
           >
             <X class="w-4 h-4" />
           </Button>
@@ -167,12 +170,12 @@ onMounted(() => {
           v-if="item.id > 0"
           variant="outline"
           size="xs"
-          class="h-7 text-xs font-semibold gap-1 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#F9D6DB]/60 px-1"
+          class="min-h-7 h-auto py-1 text-xs font-semibold gap-1 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#F9D6DB]/60 px-1.5 leading-tight min-w-0"
           @click="applySmartGodPrefix"
-          title="自动匹配当前武器或饰品的最强词缀"
+          :title="t('player.slotEditor.bestPrefixTitle')"
         >
-          <span :style="getItemSpriteStyle(989, 14)"></span>
-          <span>最强词缀</span>
+          <span class="shrink-0" :style="getItemSpriteStyle(989, 14)"></span>
+          <span class="truncate">{{ t('player.slotEditor.bestPrefix') }}</span>
         </Button>
 
         <!-- 一键满堆叠 -->
@@ -180,24 +183,24 @@ onMounted(() => {
           v-if="item.id > 0"
           variant="outline"
           size="xs"
-          class="h-7 text-xs font-semibold gap-1 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#F9D6DB]/60 px-1"
+          class="min-h-7 h-auto py-1 text-xs font-semibold gap-1 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#F9D6DB]/60 px-1.5 leading-tight min-w-0"
           @click="maxStackSelectedSlot"
-          title="补满至该物品最大堆叠数量"
+          :title="t('player.slotEditor.maxStackTitle')"
         >
-          <span :style="getItemSpriteStyle(74, 14)"></span>
-          <span>满堆叠</span>
+          <span class="shrink-0" :style="getItemSpriteStyle(74, 14)"></span>
+          <span class="truncate">{{ t('player.slotEditor.maxStack') }}</span>
         </Button>
 
         <!-- 清空格子 -->
         <Button
           variant="outline"
           size="xs"
-          class="h-7 text-xs font-semibold gap-1 btn-danger-soft px-1"
+          class="min-h-7 h-auto py-1 text-xs font-semibold gap-1 btn-danger-soft px-1.5 leading-tight min-w-0"
           @click="clearSelectedSlot"
-          title="清空当前槽位"
+          :title="t('player.slotEditor.clearSlotTitle')"
         >
-          <span :style="getItemSpriteStyle(344, 14)"></span>
-          <span>清空此格</span>
+          <span class="shrink-0" :style="getItemSpriteStyle(344, 14)"></span>
+          <span class="truncate">{{ t('player.slotEditor.clearSlot') }}</span>
         </Button>
       </div>
 
@@ -206,7 +209,7 @@ onMounted(() => {
         <!-- 堆叠数量 & 附魔词缀 并排 -->
         <div class="grid grid-cols-2 gap-2 items-end text-xs">
           <div class="flex flex-col gap-1">
-            <span class="text-[11px] font-semibold text-[#8E807C]">堆叠数量</span>
+            <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('player.slotEditor.stack') }}</span>
             <div class="flex items-center gap-1">
               <Button variant="outline" size="xs" class="w-7 h-7 p-0 border-[#EADFD9] text-[#4A3F3D] shrink-0" @click="changeStack(-1)">-</Button>
               <input
@@ -220,16 +223,16 @@ onMounted(() => {
           </div>
 
           <div class="flex flex-col gap-1 min-w-0">
-            <span class="text-[11px] font-semibold text-[#8E807C]">附魔词缀</span>
+            <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('player.slotEditor.modifier') }}</span>
             <button
               class="flex items-center justify-between h-7 px-2 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2] transition-colors cursor-pointer text-xs font-semibold text-[#4A3F3D] w-full shadow-2xs truncate"
               @click="prefixModalOpen = true"
             >
               <span class="truncate">
-                {{ item.prefix > 0 ? (prefixMeta?.name || `词缀 #${item.prefix}`) : '无词缀' }}
+                {{ item.prefix > 0 ? (prefixMeta?.name || t('player.prefix.unknown', { id: item.prefix })) : t('player.prefix.none') }}
               </span>
               <span class="text-[10px] font-mono text-[#8E807C] ml-1 shrink-0">
-                {{ item.prefix > 0 ? `#${item.prefix}` : '选择' }}
+                {{ item.prefix > 0 ? `#${item.prefix}` : t('player.slotEditor.pick') }}
               </span>
             </button>
           </div>
@@ -237,7 +240,7 @@ onMounted(() => {
 
         <!-- 常用毕业词缀速点 -->
         <div class="flex flex-col gap-1 text-xs">
-          <span class="text-[11px] font-semibold text-[#8E807C]">快捷词缀</span>
+          <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('player.prefix.quickTitle') }}</span>
           <div :class="['flex gap-1', isDrawer ? 'items-center overflow-x-auto no-scrollbar' : 'flex-wrap']">
             <button
               v-for="gp in GOD_PREFIX_SHORTCUTS"
@@ -250,7 +253,7 @@ onMounted(() => {
               ]"
               @click="applyGodPrefixToSelected(gp.id)"
             >
-              {{ gp.label }}
+              {{ formatGodPrefixShortcut(gp, store.prefixesMap.get(gp.id)) }}
             </button>
           </div>
         </div>
@@ -262,7 +265,7 @@ onMounted(() => {
       v-else
       class="rounded-xl border border-dashed border-[#EADFD9] bg-white/70 p-3 text-center text-xs text-[#8E807C]"
     >
-      未选中物品格
+      {{ t('player.slotEditor.noSlotSelected') }}
     </div>
 
     <!-- 物品搜索大厅 -->

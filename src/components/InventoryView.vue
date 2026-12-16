@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { store, maxStackAllInventory, maxStackCurrentBank } from '@/store';
 import ItemSlot from './ItemSlot.vue';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -7,13 +8,24 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { getItemSpriteStyle } from '@/utils/sprite';
 
-const subTabs = [
-  { id: 'main', label: '随身背包', itemId: 48 },   // 宝箱
-  { id: 'piggy', label: '猪猪存钱罐', itemId: 87 },  // 猪猪存钱罐
-  { id: 'safe', label: '保险箱', itemId: 346 },      // 保险箱
-  { id: 'forge', label: '护卫熔炉', itemId: 3813 },  // 护卫熔炉
-  { id: 'void', label: '虚空保险库', itemId: 4076 }, // 虚空保险库
-] as const;
+const { t } = useI18n();
+
+const subTabs = computed(() => [
+  { id: 'main' as const, label: t('player.inventory.tabMain'), itemId: 48 },   // 宝箱
+  { id: 'piggy' as const, label: t('player.inventory.tabPiggy'), itemId: 87 },  // 猪猪存钱罐
+  { id: 'safe' as const, label: t('player.inventory.tabSafe'), itemId: 346 },   // 保险箱
+  { id: 'forge' as const, label: t('player.inventory.tabForge'), itemId: 3813 }, // 护卫熔炉
+  { id: 'void' as const, label: t('player.inventory.tabVoid'), itemId: 4076 },  // 虚空保险库
+]);
+
+const coinLabels = computed(() => [
+  t('player.inventory.coinCopper'),
+  t('player.inventory.coinSilver'),
+  t('player.inventory.coinGold'),
+  t('player.inventory.coinPlatinum'),
+]);
+
+const activeBankTab = computed(() => subTabs.value.find((s) => s.id === store.inventorySubTab));
 
 // 随身背包细分
 const hotbarSlots = computed(() => (store.player ? store.player.inventory.slice(0, 10) : []));
@@ -53,7 +65,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
         @click="store.inventorySubTab === 'main' ? maxStackAllInventory() : maxStackCurrentBank()"
       >
         <span :style="getItemSpriteStyle(74, 14)"></span>
-        <span>全满堆叠</span>
+        <span>{{ t('player.inventory.maxStackAll') }}</span>
       </Button>
     </div>
 
@@ -61,13 +73,13 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
     <div v-if="store.inventorySubTab === 'main'" class="flex flex-col gap-3">
       <!-- 快捷栏 (1-10 格) -->
       <Card class="bg-white border-[#EADFD9] shadow-sm">
-        <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between">
-          <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-            <span :style="getItemSpriteStyle(3507, 14)"></span>
-            <span>快捷栏</span>
+        <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between gap-2">
+          <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+            <span class="shrink-0" :style="getItemSpriteStyle(3507, 14)"></span>
+            <span class="truncate">{{ t('player.inventory.hotbar') }}</span>
           </CardTitle>
-          <div v-if="store.player" class="flex items-center gap-2 text-xs">
-            <span class="text-[#8E807C] font-medium">锁定快捷栏</span>
+          <div v-if="store.player" class="flex items-center gap-2 text-xs shrink-0">
+            <span class="text-[#8E807C] font-medium whitespace-nowrap">{{ t('player.inventory.lockHotbar') }}</span>
             <Switch
               :checked="store.player.hbLocked"
               @update:checked="(val: boolean) => { if (store.player) { store.player.hbLocked = val; store.isModified = true; } }"
@@ -93,7 +105,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
         <CardHeader class="p-3 pb-2">
           <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
             <span :style="getItemSpriteStyle(48, 14)"></span>
-            <span>主背包</span>
+            <span>{{ t('player.inventory.mainBag') }}</span>
           </CardTitle>
         </CardHeader>
         <CardContent class="p-3 pt-0">
@@ -116,7 +128,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
           <CardHeader class="p-3 pb-2">
             <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
               <span :style="getItemSpriteStyle(74, 14)"></span>
-              <span>钱币</span>
+              <span>{{ t('player.inventory.coins') }}</span>
             </CardTitle>
           </CardHeader>
           <CardContent class="p-3 pt-0">
@@ -127,7 +139,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
                 :item="item"
                 slot-type="inventory"
                 :index="50 + idx"
-                :label="['铜', '银', '金', '铂'][idx]"
+                :label="coinLabels[idx]"
               />
             </div>
           </CardContent>
@@ -138,7 +150,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
           <CardHeader class="p-3 pb-2">
             <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
               <span :style="getItemSpriteStyle(97, 14)"></span>
-              <span>弹药</span>
+              <span>{{ t('player.inventory.ammo') }}</span>
             </CardTitle>
           </CardHeader>
           <CardContent class="p-3 pt-0">
@@ -149,7 +161,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
                 :item="item"
                 slot-type="inventory"
                 :index="54 + idx"
-                :label="`弹${idx + 1}`"
+                :label="t('player.inventory.ammoSlot', { n: idx + 1 })"
               />
             </div>
           </CardContent>
@@ -163,9 +175,9 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
         <CardHeader class="p-3 pb-2">
           <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
             <span
-              :style="getItemSpriteStyle(subTabs.find(s => s.id === store.inventorySubTab)?.itemId || 87, 16)"
+              :style="getItemSpriteStyle(activeBankTab?.itemId || 87, 16)"
             ></span>
-            <span>{{ subTabs.find((s) => s.id === store.inventorySubTab)?.label }} (40 格)</span>
+            <span>{{ t('player.inventory.bankTitle', { name: activeBankTab?.label ?? '', count: 40 }) }}</span>
           </CardTitle>
         </CardHeader>
         <CardContent class="p-3 pt-0">

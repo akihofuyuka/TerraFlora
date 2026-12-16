@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { BookOpen, Flag, Sparkles, Swords } from 'lucide-vue-next';
 import { markWorldModified, showToast, store } from '@/store';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,9 +10,7 @@ import GuideIcon from '@/components/guide/GuideIcon.vue';
 import WorldKillsPanel from './WorldKillsPanel.vue';
 import WorldBestiaryPanel from './WorldBestiaryPanel.vue';
 
-defineProps<{
-  standalone?: boolean;
-}>();
+const { t } = useI18n();
 
 const worldData = computed(() => store.worldData);
 const p = computed(() => store.worldData?.props ?? null);
@@ -20,67 +19,67 @@ const activeSubTab = ref<'boss' | 'events' | 'kills' | 'bestiary'>('boss');
 
 const subTabs = computed(() => {
   const tabs: Array<{ id: 'boss' | 'events' | 'kills' | 'bestiary'; label: string; itemId: number }> = [
-    { id: 'boss', label: 'Boss', itemId: 43 },
-    { id: 'events', label: '事件与天界柱', itemId: 3601 },
-    { id: 'kills', label: '击杀与旗帜', itemId: 1615 },
+    { id: 'boss', label: t('world.bosses.subTabs.boss'), itemId: 43 },
+    { id: 'events', label: t('world.bosses.subTabs.events'), itemId: 3601 },
+    { id: 'kills', label: t('world.bosses.subTabs.kills'), itemId: 1615 },
   ];
   if (worldData.value?.canEditBestiary) {
-    tabs.push({ id: 'bestiary', label: '怪物图鉴', itemId: 4767 });
+    tabs.push({ id: 'bestiary', label: t('world.bosses.subTabs.bestiary'), itemId: 4767 });
   }
   return tabs;
 });
 
 const preHardmodeBosses = computed(() => [
-  { key: 'downedSlimeKing' as const, label: '史莱姆王', minVersion: 118, itemId: 560 },
-  { key: 'downedBoss1' as const, label: '克苏鲁之眼', minVersion: 0, itemId: 43 },
+  { key: 'downedSlimeKing' as const, label: t('world.bosses.pre.slimeKing'), minVersion: 118, itemId: 560 },
+  { key: 'downedBoss1' as const, label: t('world.bosses.pre.eyeOfCthulhu'), minVersion: 0, itemId: 43 },
   {
     key: 'downedBoss2' as const,
-    label: p.value?.isCrimson ? '克苏鲁之脑' : '世界吞噬怪',
+    label: p.value?.isCrimson ? t('world.bosses.pre.brainOfCthulhu') : t('world.bosses.pre.eaterOfWorlds'),
     minVersion: 0,
     itemId: p.value?.isCrimson ? 1331 : 70,
   },
-  { key: 'downedQueenBee' as const, label: '蜂王', minVersion: 0, itemId: 1133 },
-  { key: 'downedBoss3' as const, label: '骷髅王', minVersion: 0, itemId: 1307 },
-  { key: 'downedDeerclops' as const, label: '独眼巨鹿', minVersion: 240, itemId: 5120 },
-  { key: 'hardMode' as const, label: '血肉墙 (开启困难模式)', minVersion: 0, itemId: 267 },
+  { key: 'downedQueenBee' as const, label: t('world.bosses.pre.queenBee'), minVersion: 0, itemId: 1133 },
+  { key: 'downedBoss3' as const, label: t('world.bosses.pre.skeletron'), minVersion: 0, itemId: 1307 },
+  { key: 'downedDeerclops' as const, label: t('world.bosses.pre.deerclops'), minVersion: 240, itemId: 5120 },
+  { key: 'hardMode' as const, label: t('world.bosses.pre.wallOfFlesh'), minVersion: 0, itemId: 267 },
 ]);
 
-const hardmodeBosses = [
-  { key: 'downedQueenSlime' as const, label: '史莱姆皇后', minVersion: 223, itemId: 4988 },
-  { key: 'downedMechBoss1' as const, label: '毁灭者', minVersion: 0, itemId: 556 },
-  { key: 'downedMechBoss2' as const, label: '双子魔眼', minVersion: 0, itemId: 544 },
-  { key: 'downedMechBoss3' as const, label: '机械骷髅王', minVersion: 0, itemId: 557 },
-  { key: 'downedMechBossAny' as const, label: '任意机械 Boss', minVersion: 0, itemId: 556 },
-  { key: 'downedPlantBoss' as const, label: '世纪之花', minVersion: 0, itemId: 2109 },
-  { key: 'downedGolemBoss' as const, label: '石巨人', minVersion: 0, itemId: 1293 },
-  { key: 'downedFishron' as const, label: '猪龙鱼公爵', minVersion: 131, itemId: 2673 },
-  { key: 'downedEmpressOfLight' as const, label: '光之女皇', minVersion: 223, itemId: 4961 },
-  { key: 'downedAncientCultist' as const, label: '拜月教邪教徒', minVersion: 140, itemId: 3372 },
-  { key: 'downedMoonlord' as const, label: '月亮领主', minVersion: 140, itemId: 3601 },
-] as const;
+const hardmodeBosses = computed(() => [
+  { key: 'downedQueenSlime' as const, label: t('world.bosses.hard.queenSlime'), minVersion: 223, itemId: 4988 },
+  { key: 'downedMechBoss1' as const, label: t('world.bosses.hard.destroyer'), minVersion: 0, itemId: 556 },
+  { key: 'downedMechBoss2' as const, label: t('world.bosses.hard.twins'), minVersion: 0, itemId: 544 },
+  { key: 'downedMechBoss3' as const, label: t('world.bosses.hard.skeletronPrime'), minVersion: 0, itemId: 557 },
+  { key: 'downedMechBossAny' as const, label: t('world.bosses.hard.anyMech'), minVersion: 0, itemId: 556 },
+  { key: 'downedPlantBoss' as const, label: t('world.bosses.hard.plantera'), minVersion: 0, itemId: 2109 },
+  { key: 'downedGolemBoss' as const, label: t('world.bosses.hard.golem'), minVersion: 0, itemId: 1293 },
+  { key: 'downedFishron' as const, label: t('world.bosses.hard.dukeFishron'), minVersion: 131, itemId: 2673 },
+  { key: 'downedEmpressOfLight' as const, label: t('world.bosses.hard.empressOfLight'), minVersion: 223, itemId: 4961 },
+  { key: 'downedAncientCultist' as const, label: t('world.bosses.hard.lunaticCultist'), minVersion: 140, itemId: 3372 },
+  { key: 'downedMoonlord' as const, label: t('world.bosses.hard.moonLord'), minVersion: 140, itemId: 3601 },
+]);
 
-const eventBosses = [
-  { key: 'downedGoblins' as const, label: '哥布林军队', minVersion: 0, itemId: 361 },
-  { key: 'downedFrost' as const, label: '雪人军团', minVersion: 0, itemId: 602 },
-  { key: 'downedPirates' as const, label: '海盗入侵', minVersion: 0, itemId: 1315 },
-  { key: 'downedClown' as const, label: '小丑 (血月)', minVersion: 0, itemId: 4271 },
-  { key: 'downedMartians' as const, label: '火星暴乱', minVersion: 140, itemId: 3358 },
-  { key: 'downedHalloweenTree' as const, label: '哀木 (南瓜月)', minVersion: 131, itemId: 1855 },
-  { key: 'downedHalloweenKing' as const, label: '南瓜王 (南瓜月)', minVersion: 131, itemId: 1856 },
-  { key: 'downedChristmasTree' as const, label: '常绿尖叫怪', minVersion: 140, itemId: 1962 },
-  { key: 'downedChristmasSantank' as const, label: '圣诞坦克', minVersion: 140, itemId: 1961 },
-  { key: 'downedChristmasIceQueen' as const, label: '冰雪女王', minVersion: 131, itemId: 1960 },
-  { key: 'downedDD2InvasionT1' as const, label: '撒旦军队 1 级', minVersion: 178, itemId: 3867 },
-  { key: 'downedDD2InvasionT2' as const, label: '撒旦军队 2 级', minVersion: 178, itemId: 3868 },
-  { key: 'downedDD2InvasionT3' as const, label: '撒旦军队 3 级', minVersion: 178, itemId: 3866 },
-] as const;
+const eventBosses = computed(() => [
+  { key: 'downedGoblins' as const, label: t('world.bosses.events.goblins'), minVersion: 0, itemId: 361 },
+  { key: 'downedFrost' as const, label: t('world.bosses.events.frostLegion'), minVersion: 0, itemId: 602 },
+  { key: 'downedPirates' as const, label: t('world.bosses.events.pirates'), minVersion: 0, itemId: 1315 },
+  { key: 'downedClown' as const, label: t('world.bosses.events.clown'), minVersion: 0, itemId: 4271 },
+  { key: 'downedMartians' as const, label: t('world.bosses.events.martians'), minVersion: 140, itemId: 3358 },
+  { key: 'downedHalloweenTree' as const, label: t('world.bosses.events.mourningWood'), minVersion: 131, itemId: 1855 },
+  { key: 'downedHalloweenKing' as const, label: t('world.bosses.events.pumpking'), minVersion: 131, itemId: 1856 },
+  { key: 'downedChristmasTree' as const, label: t('world.bosses.events.everscream'), minVersion: 140, itemId: 1962 },
+  { key: 'downedChristmasSantank' as const, label: t('world.bosses.events.santaNk1'), minVersion: 140, itemId: 1961 },
+  { key: 'downedChristmasIceQueen' as const, label: t('world.bosses.events.iceQueen'), minVersion: 131, itemId: 1960 },
+  { key: 'downedDD2InvasionT1' as const, label: t('world.bosses.events.dd2T1'), minVersion: 178, itemId: 3867 },
+  { key: 'downedDD2InvasionT2' as const, label: t('world.bosses.events.dd2T2'), minVersion: 178, itemId: 3868 },
+  { key: 'downedDD2InvasionT3' as const, label: t('world.bosses.events.dd2T3'), minVersion: 178, itemId: 3866 },
+]);
 
-const pillarItems = [
-  { downedKey: 'downedTowerSolar' as const, activeKey: 'towerActiveSolar' as const, label: '日耀柱', itemId: 3458 },
-  { downedKey: 'downedTowerVortex' as const, activeKey: 'towerActiveVortex' as const, label: '星旋柱', itemId: 3456 },
-  { downedKey: 'downedTowerNebula' as const, activeKey: 'towerActiveNebula' as const, label: '星云柱', itemId: 3457 },
-  { downedKey: 'downedTowerStardust' as const, activeKey: 'towerActiveStardust' as const, label: '星尘柱', itemId: 3459 },
-] as const;
+const pillarItems = computed(() => [
+  { downedKey: 'downedTowerSolar' as const, activeKey: 'towerActiveSolar' as const, label: t('world.bosses.pillars.solar'), itemId: 3458 },
+  { downedKey: 'downedTowerVortex' as const, activeKey: 'towerActiveVortex' as const, label: t('world.bosses.pillars.vortex'), itemId: 3456 },
+  { downedKey: 'downedTowerNebula' as const, activeKey: 'towerActiveNebula' as const, label: t('world.bosses.pillars.nebula'), itemId: 3457 },
+  { downedKey: 'downedTowerStardust' as const, activeKey: 'towerActiveStardust' as const, label: t('world.bosses.pillars.stardust'), itemId: 3459 },
+]);
 
 function toggleBoss(key: keyof NonNullable<typeof p.value>, val: boolean) {
   if (!p.value) return;
@@ -102,50 +101,50 @@ function markAllPreHardmode() {
     }
   }
   markWorldModified();
-  showToast('已将肉山前 Boss 全部标记为已击败');
+  showToast(t('world.bosses.toast.preHardmodeMarked'));
 }
 
 function markAllBossesDefeated() {
   if (!p.value || !worldData.value) return;
   const v = worldData.value.version;
-  for (const list of [preHardmodeBosses.value, hardmodeBosses, eventBosses]) {
+  for (const list of [preHardmodeBosses.value, hardmodeBosses.value, eventBosses.value]) {
     for (const b of list) {
       if (v >= b.minVersion) {
         p.value[b.key] = true;
       }
     }
   }
-  for (const pil of pillarItems) {
+  for (const pil of pillarItems.value) {
     p.value[pil.downedKey] = true;
   }
   markWorldModified();
-  showToast('已将全部 Boss 与事件标记为已击败');
+  showToast(t('world.bosses.toast.allMarked'));
 }
 
 function resetAllBosses() {
   if (!p.value) return;
-  for (const list of [preHardmodeBosses.value, hardmodeBosses, eventBosses]) {
+  for (const list of [preHardmodeBosses.value, hardmodeBosses.value, eventBosses.value]) {
     for (const b of list) {
       p.value[b.key] = false;
     }
   }
-  for (const pil of pillarItems) {
+  for (const pil of pillarItems.value) {
     p.value[pil.downedKey] = false;
     p.value[pil.activeKey] = false;
   }
   p.value.lunarApocalypseIsUp = false;
   markWorldModified();
-  showToast('已重置全部 Boss 与天界柱进度');
+  showToast(t('world.bosses.toast.allReset'));
 }
 
 function clearLunarEvent() {
   if (!p.value) return;
-  for (const pil of pillarItems) {
+  for (const pil of pillarItems.value) {
     p.value[pil.activeKey] = false;
   }
   p.value.lunarApocalypseIsUp = false;
   markWorldModified();
-  showToast('已关闭当前天界柱激活状态');
+  showToast(t('world.bosses.toast.lunarCleared'));
 }
 </script>
 
@@ -164,7 +163,7 @@ function clearLunarEvent() {
         ]"
         @click="activeSubTab = tab.id"
       >
-        <GuideIcon :item-id="tab.itemId" :size="15" :standalone="standalone">
+        <GuideIcon :item-id="tab.itemId" :size="15">
           <Swords v-if="tab.id === 'boss'" class="w-3.5 h-3.5 text-[#739CBF]" />
           <Flag v-else-if="tab.id === 'kills'" class="w-3.5 h-3.5 text-[#739CBF]" />
           <BookOpen v-else-if="tab.id === 'bestiary'" class="w-3.5 h-3.5 text-[#739CBF]" />
@@ -180,19 +179,19 @@ function clearLunarEvent() {
           <GuideIcon
             :item-id="activeSubTab === 'boss' ? 43 : activeSubTab === 'kills' ? 1615 : activeSubTab === 'bestiary' ? 4767 : 3601"
             :size="14"
-            :standalone="standalone"
+           
           >
             <Swords class="w-3.5 h-3.5 text-[#739CBF]" />
           </GuideIcon>
           <span>
             {{
               activeSubTab === 'boss'
-                ? 'Boss 击败进度'
+                ? t('world.bosses.titles.boss')
                 : activeSubTab === 'kills'
-                  ? '敌怪击杀数与旗帜记录'
+                  ? t('world.bosses.titles.kills')
                   : activeSubTab === 'bestiary'
-                    ? '世界怪物图鉴编辑'
-                    : '事件进度与天界柱'
+                    ? t('world.bosses.titles.bestiary')
+                    : t('world.bosses.titles.events')
             }}
           </span>
         </CardTitle>
@@ -204,7 +203,7 @@ function clearLunarEvent() {
             class="h-6 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
             @click="markAllPreHardmode"
           >
-            全肉前
+            {{ t('world.bosses.actions.allPreHardmode') }}
           </Button>
           <Button
             variant="secondary"
@@ -212,7 +211,7 @@ function clearLunarEvent() {
             class="h-6 text-xs text-[#739CBF] bg-[#F9D6DB]/40 hover:bg-[#F9D6DB] font-semibold"
             @click="markAllBossesDefeated"
           >
-            一键全击败
+            {{ t('world.bosses.actions.defeatAll') }}
           </Button>
           <Button
             variant="outline"
@@ -220,14 +219,14 @@ function clearLunarEvent() {
             class="h-6 text-xs border-[#EADFD9] bg-white text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]"
             @click="resetAllBosses"
           >
-            全部重置
+            {{ t('world.bosses.actions.resetAll') }}
           </Button>
         </div>
       </CardHeader>
 
       <CardContent v-if="activeSubTab === 'boss'" class="p-3 pt-0 grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-          <span class="text-[11px] font-bold text-[#8E807C]">肉山前 Boss</span>
+          <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.bosses.sections.preHardmode') }}</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div
               v-for="(b, idx) in preHardmodeBosses"
@@ -239,7 +238,7 @@ function clearLunarEvent() {
               ]"
             >
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
-                <GuideIcon :item-id="b.itemId" :size="14" :standalone="standalone" />
+                <GuideIcon :item-id="b.itemId" :size="14" />
                 <span class="truncate">{{ b.label }}</span>
               </span>
               <Switch
@@ -252,7 +251,7 @@ function clearLunarEvent() {
         </div>
 
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-          <span class="text-[11px] font-bold text-[#8E807C]">肉山后 Boss</span>
+          <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.bosses.sections.hardmode') }}</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div
               v-for="b in hardmodeBosses"
@@ -263,7 +262,7 @@ function clearLunarEvent() {
               ]"
             >
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
-                <GuideIcon :item-id="b.itemId" :size="14" :standalone="standalone" />
+                <GuideIcon :item-id="b.itemId" :size="14" />
                 <span class="truncate">{{ b.label }}</span>
               </span>
               <Switch
@@ -278,7 +277,7 @@ function clearLunarEvent() {
 
       <CardContent v-else-if="activeSubTab === 'events'" class="p-3 pt-0 grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-          <span class="text-[11px] font-bold text-[#8E807C]">入侵与节日事件</span>
+          <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.bosses.sections.invasions') }}</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div
               v-for="ev in eventBosses"
@@ -289,7 +288,7 @@ function clearLunarEvent() {
               ]"
             >
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
-                <GuideIcon :item-id="ev.itemId" :size="14" :standalone="standalone" />
+                <GuideIcon :item-id="ev.itemId" :size="14" />
                 <span class="truncate">{{ ev.label }}</span>
               </span>
               <Switch
@@ -303,14 +302,14 @@ function clearLunarEvent() {
 
         <div class="p-3 rounded-xl bg-[#F9D6DB]/20 border border-[#E598A3]/40 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold text-[#8E807C]">天界柱与月亮事件</span>
+            <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.bosses.sections.pillars') }}</span>
             <Button
               variant="outline"
               size="xs"
               class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
               @click="clearLunarEvent"
             >
-              一键关闭天界事件
+              {{ t('world.bosses.actions.clearLunar') }}
             </Button>
           </div>
 
@@ -321,19 +320,19 @@ function clearLunarEvent() {
               class="flex flex-wrap items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-2"
             >
               <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <GuideIcon :item-id="pil.itemId" :size="14" :standalone="standalone" />
+                <GuideIcon :item-id="pil.itemId" :size="14" />
                 <span>{{ pil.label }}</span>
               </span>
               <div class="flex items-center gap-3 shrink-0">
                 <label class="flex items-center gap-1.5 text-[11px] text-[#8E807C]">
-                  <span>已击败</span>
+                  <span>{{ t('world.bosses.pillarStatus.defeated') }}</span>
                   <Switch
                     :checked="p[pil.downedKey]"
                     @update:checked="(val: boolean) => { if (p) { p[pil.downedKey] = val; markWorldModified(); } }"
                   />
                 </label>
                 <label class="flex items-center gap-1.5 text-[11px] text-[#8E807C]">
-                  <span>激活中</span>
+                  <span>{{ t('world.bosses.pillarStatus.active') }}</span>
                   <Switch
                     :checked="p[pil.activeKey]"
                     @update:checked="(val: boolean) => { if (p) { p[pil.activeKey] = val; markWorldModified(); } }"
@@ -345,8 +344,8 @@ function clearLunarEvent() {
 
           <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs mt-auto">
             <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-              <GuideIcon :item-id="3601" :size="14" :standalone="standalone" />
-              <span>月亮事件进行中</span>
+              <GuideIcon :item-id="3601" :size="14" />
+              <span>{{ t('world.bosses.pillarStatus.lunarActive') }}</span>
             </span>
             <Switch
               :checked="p.lunarApocalypseIsUp"
@@ -357,11 +356,11 @@ function clearLunarEvent() {
       </CardContent>
 
       <CardContent v-else-if="activeSubTab === 'kills'" class="p-3 pt-0">
-        <WorldKillsPanel :standalone="standalone" />
+        <WorldKillsPanel />
       </CardContent>
 
       <CardContent v-else-if="worldData.canEditBestiary" class="p-3 pt-0">
-        <WorldBestiaryPanel :standalone="standalone" />
+        <WorldBestiaryPanel />
       </CardContent>
     </Card>
   </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { X } from 'lucide-vue-next';
 import {
   store,
@@ -25,15 +26,69 @@ import { getItemSpriteStyle, getHairSpriteStyle, HAIR_COUNT } from '@/utils/spri
 import CharacterAvatar from '@/components/CharacterAvatar.vue';
 import CharacterArchivePanel from '@/components/CharacterArchivePanel.vue';
 
+const { t } = useI18n();
 const p = computed(() => store.player);
 const currentVersionInfo = computed(() => findVersionInfo(store.targetVersion));
 
-const subTabs = [
-  { id: 'base' as const, label: '基础属性', itemId: 29 },       // 生命水晶
-  { id: 'appearance' as const, label: '外观设置', itemId: 239 }, // 便服衬衫
-  { id: 'permanent' as const, label: '永久能力', itemId: 3335 }, // 恶魔之心
-  { id: 'archive' as const, label: '档案与开关', itemId: 5437 }, // 贝壳电话
-];
+const subTabs = computed(() => [
+  { id: 'base' as const, label: t('player.character.subTabBase'), itemId: 29 },             // 生命水晶
+  { id: 'appearance' as const, label: t('player.character.subTabAppearance'), itemId: 239 }, // 便服衬衫
+  { id: 'permanent' as const, label: t('player.character.subTabPermanent'), itemId: 3335 },  // 恶魔之心
+  { id: 'archive' as const, label: t('player.character.subTabArchive'), itemId: 5437 },      // 贝壳电话
+]);
+
+const difficultyOptions = computed(() => [
+  { val: 0, label: t('player.difficulty.classic') },
+  { val: 1, label: t('player.difficulty.mediumcore') },
+  { val: 2, label: t('player.difficulty.hardcore') },
+  { val: 3, label: t('player.difficulty.journey') },
+]);
+
+const editionOptions = computed(() =>
+  SUPPORTED_EDITIONS.map((ed) => ({
+    ...ed,
+    label: ed.id === 'xindong' ? t('player.character.editionXindongLabel') : t('player.character.editionRelogicLabel'),
+    desc: ed.id === 'xindong' ? t('player.character.editionXindongDesc') : t('player.character.editionRelogicDesc'),
+  }))
+);
+
+const totalVersionsCount = VERSION_GROUPS.reduce((sum, grp) => sum + grp.versions.length, 0);
+
+const VERSION_GROUP_DESC_KEYS: Record<string, string> = {
+  '1.4.x': 'player.character.versionGroupDesc14',
+  '1.3.x': 'player.character.versionGroupDesc13',
+  '1.2.x': 'player.character.versionGroupDesc12',
+  '1.1.x': 'player.character.versionGroupDesc11',
+  '1.0.x': 'player.character.versionGroupDesc10',
+};
+
+const VERSION_DESC_KEYS: Record<number, string> = {
+  326: 'player.character.versionDesc326',
+  279: 'player.character.versionDesc279',
+  269: 'player.character.versionDesc269',
+  248: 'player.character.versionDesc248',
+  230: 'player.character.versionDesc230',
+  225: 'player.character.versionDesc225',
+  194: 'player.character.versionDesc194',
+  184: 'player.character.versionDesc184',
+  146: 'player.character.versionDesc146',
+  102: 'player.character.versionDesc102',
+  67: 'player.character.versionDesc67',
+  39: 'player.character.versionDesc39',
+  22: 'player.character.versionDesc22',
+};
+
+function getVersionGroupDesc(group: string): string {
+  const key = VERSION_GROUP_DESC_KEYS[group];
+  return key ? t(key) : '';
+}
+
+function getVersionDesc(version: number): string {
+  const key = VERSION_DESC_KEYS[version];
+  return key ? t(key) : '';
+}
+
+const currentVersionDesc = computed(() => getVersionDesc(store.targetVersion));
 
 // ----------------- 折叠状态管理 -----------------
 const versionPanelOpen = ref(false); // 版本库折叠
@@ -52,15 +107,22 @@ const filteredVersionGroups = computed(() => {
       list = list.filter(v => v.highlight || v.version === store.targetVersion);
     }
     if (query) {
-      list = list.filter(v =>
-        v.gameVersion.toLowerCase().includes(query) ||
-        v.version.toString().includes(query) ||
-        (v.desc && v.desc.toLowerCase().includes(query))
-      );
+      list = list.filter(v => {
+        const localDesc = getVersionDesc(v.version).toLowerCase();
+        return (
+          v.gameVersion.toLowerCase().includes(query) ||
+          v.version.toString().includes(query) ||
+          localDesc.includes(query)
+        );
+      });
     }
     return {
       ...grp,
-      versions: list
+      localizedDesc: getVersionGroupDesc(grp.group),
+      versions: list.map(v => ({
+        ...v,
+        localizedDesc: getVersionDesc(v.version),
+      }))
     };
   }).filter(grp => grp.versions.length > 0);
 });
@@ -70,7 +132,7 @@ function setFullHealth() {
   p.value.statLife = 400;
   p.value.statLifeMax = 400;
   store.isModified = true;
-  showToast('生命已设为 400/400 (满红心)');
+  showToast(t('player.character.toastHealth400'));
 }
 
 function setMaxHealthGolden() {
@@ -78,7 +140,7 @@ function setMaxHealthGolden() {
   p.value.statLife = 500;
   p.value.statLifeMax = 500;
   store.isModified = true;
-  showToast('生命已设为 500/500 (满金心 / 生命果全满)');
+  showToast(t('player.character.toastHealth500'));
 }
 
 function setFullMana() {
@@ -86,19 +148,19 @@ function setFullMana() {
   p.value.statMana = 200;
   p.value.statManaMax = 200;
   store.isModified = true;
-  showToast('魔力已设为 200/200');
+  showToast(t('player.character.toastMana200'));
 }
 
 function getVersionFeatureSummary(v: number): string {
-  if (v >= LATEST_RELOGIC_VERSION) return `${LATEST_RELOGIC_GAME_VERSION} · 最新官方正式版`;
-  if (v >= 315) return "1.4.5 · 法爷归来";
-  if (v >= 279) return "1.4.4.9 · 三套独立配置与微光";
-  if (v >= 262) return "1.4.4 · 包含三套独立装备配置";
-  if (v >= 248) return "1.4.3.6 饥荒联动 · 单套装备配置、四大陆行库与虚空库";
-  if (v >= 218) return "1.4.0.5 旅途终点 · 包含旅途研究与虚空保险库";
-  if (v >= 194) return "1.3.5.3 终版 · 经典饰品栏与四大陆行仓库";
-  if (v >= 182) return "1.3.4 · 包含护卫熔炉";
-  return `版本协议号 v${v} · 自动适配对应历史协议分支`;
+  if (v >= LATEST_RELOGIC_VERSION) return t('player.character.versionSummaryLatest', { gameVersion: LATEST_RELOGIC_GAME_VERSION });
+  if (v >= 315) return t('player.character.versionSummary145');
+  if (v >= 279) return t('player.character.versionSummary1449');
+  if (v >= 262) return t('player.character.versionSummary144');
+  if (v >= 248) return t('player.character.versionSummary1436');
+  if (v >= 218) return t('player.character.versionSummary1405');
+  if (v >= 194) return t('player.character.versionSummary1353');
+  if (v >= 182) return t('player.character.versionSummary134');
+  return t('player.character.versionSummaryFallback', { version: v });
 }
 
 function unlockAllPermanent() {
@@ -116,7 +178,7 @@ function unlockAllPermanent() {
   p.value.gummyWorm = true;
   p.value.ambrosia = true;
   store.isModified = true;
-  showToast('已解锁全部永久能力与微光强化！');
+  showToast(t('player.character.toastUnlockAllPermanent'));
 }
 
 // ----------------- 十六进制与 RGB 颜色转换 -----------------
@@ -139,15 +201,15 @@ function hexToRgb(hex: string) {
 
 type ColorKey = 'hairColor' | 'skinColor' | 'eyeColor' | 'shirtColor' | 'underShirtColor' | 'pantsColor' | 'shoeColor';
 
-const colorFields: { key: ColorKey; label: string }[] = [
-  { key: 'hairColor', label: '发色' },
-  { key: 'skinColor', label: '肤色' },
-  { key: 'eyeColor', label: '瞳色' },
-  { key: 'shirtColor', label: '上衣' },
-  { key: 'underShirtColor', label: '内衬' },
-  { key: 'pantsColor', label: '长裤' },
-  { key: 'shoeColor', label: '鞋子' },
-];
+const colorFields = computed<{ key: ColorKey; label: string }[]>(() => [
+  { key: 'hairColor', label: t('player.character.colorHair') },
+  { key: 'skinColor', label: t('player.character.colorSkin') },
+  { key: 'eyeColor', label: t('player.character.colorEye') },
+  { key: 'shirtColor', label: t('player.character.colorShirt') },
+  { key: 'underShirtColor', label: t('player.character.colorUndershirt') },
+  { key: 'pantsColor', label: t('player.character.colorPants') },
+  { key: 'shoeColor', label: t('player.character.colorShoes') },
+]);
 
 function updateColorHex(key: ColorKey, hex: string) {
   if (!p.value) return;
@@ -175,30 +237,30 @@ function setHair(idx: number) {
 }
 
 // ----------------- 队伍预设 -----------------
-const teamOptions = [
-  { val: 0, label: '无队伍', bg: '#8E807C', border: '#736B69' },
-  { val: 1, label: '红队', bg: '#ef4444', border: '#dc2626' },
-  { val: 2, label: '绿队', bg: '#22c55e', border: '#16a34a' },
-  { val: 3, label: '蓝队', bg: '#3b82f6', border: '#2563eb' },
-  { val: 4, label: '黄队', bg: '#eab308', border: '#ca8a04' },
-  { val: 5, label: '紫队', bg: '#a855f7', border: '#9333ea' },
-];
+const teamOptions = computed(() => [
+  { val: 0, label: t('player.character.teamNone'), bg: '#8E807C', border: '#736B69' },
+  { val: 1, label: t('player.character.teamRed'), bg: '#ef4444', border: '#dc2626' },
+  { val: 2, label: t('player.character.teamGreen'), bg: '#22c55e', border: '#16a34a' },
+  { val: 3, label: t('player.character.teamBlue'), bg: '#3b82f6', border: '#2563eb' },
+  { val: 4, label: t('player.character.teamYellow'), bg: '#eab308', border: '#ca8a04' },
+  { val: 5, label: t('player.character.teamPurple'), bg: '#a855f7', border: '#9333ea' },
+]);
 
 // ----------------- 常服体型款式 (skinVariant 0~11) -----------------
-const skinVariants = [
-  { val: 0, label: '普通款', gender: 'male' },
-  { val: 1, label: '夹克款', gender: 'male' },
-  { val: 2, label: '休闲款', gender: 'male' },
-  { val: 3, label: '短袖款', gender: 'male' },
-  { val: 8, label: '贴身款', gender: 'male' },
-  { val: 10, label: '宽大款', gender: 'male' },
-  { val: 4, label: '普通款', gender: 'female' },
-  { val: 5, label: '短裙款', gender: 'female' },
-  { val: 6, label: '休闲款', gender: 'female' },
-  { val: 7, label: '短袖款', gender: 'female' },
-  { val: 9, label: '贴身款', gender: 'female' },
-  { val: 11, label: '宽大款', gender: 'female' },
-];
+const skinVariants = computed(() => [
+  { val: 0, label: t('player.character.skinClassic'), gender: 'male' },
+  { val: 1, label: t('player.character.skinJacket'), gender: 'male' },
+  { val: 2, label: t('player.character.skinCasual'), gender: 'male' },
+  { val: 3, label: t('player.character.skinTee'), gender: 'male' },
+  { val: 8, label: t('player.character.skinFitted'), gender: 'male' },
+  { val: 10, label: t('player.character.skinBaggy'), gender: 'male' },
+  { val: 4, label: t('player.character.skinClassic'), gender: 'female' },
+  { val: 5, label: t('player.character.skinDress'), gender: 'female' },
+  { val: 6, label: t('player.character.skinCasual'), gender: 'female' },
+  { val: 7, label: t('player.character.skinTee'), gender: 'female' },
+  { val: 9, label: t('player.character.skinFitted'), gender: 'female' },
+  { val: 11, label: t('player.character.skinBaggy'), gender: 'female' },
+]);
 
 const currentGender = computed<'male' | 'female'>({
   get: () => {
@@ -227,7 +289,7 @@ const currentGender = computed<'male' | 'female'>({
 });
 
 const currentGenderVariants = computed(() => {
-  return skinVariants.filter(s => s.gender === currentGender.value);
+  return skinVariants.value.filter(s => s.gender === currentGender.value);
 });
 
 // ----------------- 受击音效与语音 (1.4.6 原生字段) -----------------
@@ -244,39 +306,40 @@ export interface HairDyeOption {
   itemId: number;
 }
 
-const hairDyePresets: HairDyeOption[] = [
-  { val: 0, label: '无染发剂', itemId: 1990 },
-  { val: 1, label: '生命染发剂', itemId: 1977 },
-  { val: 2, label: '魔力染发剂', itemId: 1978 },
-  { val: 3, label: '深度染发剂', itemId: 1979 },
-  { val: 4, label: '钱币染发剂', itemId: 1980 },
-  { val: 5, label: '时间染发剂', itemId: 1981 },
-  { val: 6, label: '团队染发剂', itemId: 1982 },
-  { val: 7, label: '生物群系染发剂', itemId: 1983 },
-  { val: 8, label: '派对染发剂', itemId: 1984 },
-  { val: 9, label: '彩虹染发剂', itemId: 1985 },
-  { val: 10, label: '速度染发剂', itemId: 1986 },
-  { val: 11, label: '火星染发剂', itemId: 2863 },
-  { val: 12, label: '阴阳染发剂', itemId: 3259 },
-];
+const hairDyePresets = computed<HairDyeOption[]>(() => [
+  { val: 0, label: t('player.character.hairDye0'), itemId: 1990 },
+  { val: 1, label: t('player.character.hairDye1'), itemId: 1977 },
+  { val: 2, label: t('player.character.hairDye2'), itemId: 1978 },
+  { val: 3, label: t('player.character.hairDye3'), itemId: 1979 },
+  { val: 4, label: t('player.character.hairDye4'), itemId: 1980 },
+  { val: 5, label: t('player.character.hairDye5'), itemId: 1981 },
+  { val: 6, label: t('player.character.hairDye6'), itemId: 1982 },
+  { val: 7, label: t('player.character.hairDye7'), itemId: 1983 },
+  { val: 8, label: t('player.character.hairDye8'), itemId: 1984 },
+  { val: 9, label: t('player.character.hairDye9'), itemId: 1985 },
+  { val: 10, label: t('player.character.hairDye10'), itemId: 1986 },
+  { val: 11, label: t('player.character.hairDye11'), itemId: 2863 },
+  { val: 12, label: t('player.character.hairDye12'), itemId: 3259 },
+]);
 
 const dyePickerOpen = ref(false);
 const currentHairDyeItem = computed(() => {
-  return hairDyePresets.find(d => d.val === (p.value?.hairDye || 0)) || {
-    val: p.value?.hairDye || 0,
-    label: `自定义染发 #${p.value?.hairDye}`,
+  const val = p.value?.hairDye || 0;
+  return hairDyePresets.value.find(d => d.val === val) || {
+    val,
+    label: t('player.character.hairDyeCustom', { id: val }),
     itemId: 1990,
   };
 });
 
-const shimmerItems = [
-  { key: 'aegisCrystal' as const, label: '活力水晶 (生命回复提升)', itemId: 5337 },
-  { key: 'aegisFruit' as const, label: '埃癸斯果 (永久增加 4 点防御)', itemId: 5338 },
-  { key: 'arcaneCrystal' as const, label: '奥术水晶 (魔力回复提升)', itemId: 5339 },
-  { key: 'galaxyPearl' as const, label: '银河珍珠 (永久增加幸运)', itemId: 5340 },
-  { key: 'gummyWorm' as const, label: '软体蠕虫 (永久增加 3 点钓鱼力)', itemId: 5341 },
-  { key: 'ambrosia' as const, label: '仙馔密酒 (采矿与放置速度提升)', itemId: 5342 },
-];
+const shimmerItems = computed(() => [
+  { key: 'aegisCrystal' as const, label: t('player.character.shimmerVital'), itemId: 5337 },
+  { key: 'aegisFruit' as const, label: t('player.character.shimmerAegis'), itemId: 5338 },
+  { key: 'arcaneCrystal' as const, label: t('player.character.shimmerArcane'), itemId: 5339 },
+  { key: 'galaxyPearl' as const, label: t('player.character.shimmerGalaxy'), itemId: 5340 },
+  { key: 'gummyWorm' as const, label: t('player.character.shimmerGummy'), itemId: 5341 },
+  { key: 'ambrosia' as const, label: t('player.character.shimmerAmbrosia'), itemId: 5342 },
+]);
 </script>
 
 <template>
@@ -309,15 +372,15 @@ const shimmerItems = [
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(29, 14)"></span>
-          <span>基础属性</span>
+          <span>{{ t('player.character.subTabBase') }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
         <!-- 分组 1：角色名称与游戏模式 -->
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <!-- 角色名称 -->
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[#4A3F3D]">角色名称</label>
+          <div class="flex flex-col gap-1.5 min-w-0">
+            <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('player.character.name') }}</label>
             <Input
               v-model="p.name"
               type="text"
@@ -327,23 +390,19 @@ const shimmerItems = [
           </div>
 
           <!-- 游戏模式 -->
-          <div class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[#4A3F3D]">游戏模式</label>
-            <div class="grid grid-cols-4 gap-1.5">
+          <div class="flex flex-col gap-1.5 min-w-0">
+            <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('player.character.difficulty') }}</label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               <button
-                v-for="d in [
-                  { val: 0, label: '经典' },
-                  { val: 1, label: '中核' },
-                  { val: 2, label: '硬核' },
-                  { val: 3, label: '旅途' }
-                ]"
+                v-for="d in difficultyOptions"
                 :key="d.val"
                 :class="[
-                  'py-1.5 rounded-lg text-xs font-semibold border transition-all duration-150 cursor-pointer text-center',
+                  'py-1.5 px-1.5 min-w-0 truncate rounded-lg text-xs font-semibold border transition-all duration-150 cursor-pointer text-center',
                   p.difficulty === d.val
                     ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
                     : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
                 ]"
+                :title="d.label"
                 @click="p.difficulty = d.val; store.isModified = true"
               >
                 {{ d.label }}
@@ -355,40 +414,40 @@ const shimmerItems = [
         <!-- 分组 2：生命与魔力设置 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <!-- 生命值 -->
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-            <div class="flex items-center justify-between text-xs font-bold text-[#4A3F3D]">
-              <div class="flex items-center gap-1.5">
-                <span :style="getItemSpriteStyle(29, 14)"></span>
-                <span>生命值</span>
+          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs font-bold text-[#4A3F3D]">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="shrink-0" :style="getItemSpriteStyle(29, 14)"></span>
+                <span class="truncate">{{ t('player.character.health') }}</span>
               </div>
-              <div class="flex items-center gap-1">
+              <div class="flex items-center gap-1 flex-wrap">
                 <Button
                   variant="outline"
                   size="xs"
-                  class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60"
+                  class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60 whitespace-nowrap"
                   @click="setFullHealth"
                 >
-                  400 满红心
+                  {{ t('player.character.health400') }}
                 </Button>
                 <Button
                   variant="secondary"
                   size="xs"
-                  class="h-6 text-[11px] px-2 text-[#4A3F3D] bg-[#F9D6DB]/60 border border-[#E598A3]/50 hover:bg-[#F9D6DB]"
+                  class="h-6 text-[11px] px-2 text-[#4A3F3D] bg-[#F9D6DB]/60 border border-[#E598A3]/50 hover:bg-[#F9D6DB] whitespace-nowrap"
                   @click="setMaxHealthGolden"
                 >
-                  500 满金心
+                  {{ t('player.character.health500') }}
                 </Button>
               </div>
             </div>
-            <div class="flex items-center gap-2 text-xs">
-              <span class="text-[#8E807C] shrink-0">当前:</span>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="text-[#8E807C] shrink-0">{{ t('player.character.currentColon') }}</span>
               <input
                 v-model.number="p.statLife"
                 type="number"
                 class="w-16 h-7 text-center font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
                 @input="store.isModified = true"
               />
-              <span class="text-[#8E807C] shrink-0 ml-1">上限:</span>
+              <span class="text-[#8E807C] shrink-0 ml-1">{{ t('player.character.maxColon') }}</span>
               <input
                 v-model.number="p.statLifeMax"
                 type="number"
@@ -399,30 +458,30 @@ const shimmerItems = [
           </div>
 
           <!-- 魔力值 -->
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-            <div class="flex items-center justify-between text-xs font-bold text-[#4A3F3D]">
-              <div class="flex items-center gap-1.5">
-                <span :style="getItemSpriteStyle(109, 14)"></span>
-                <span>魔力值</span>
+          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs font-bold text-[#4A3F3D]">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="shrink-0" :style="getItemSpriteStyle(109, 14)"></span>
+                <span class="truncate">{{ t('player.character.mana') }}</span>
               </div>
               <Button
                 variant="outline"
                 size="xs"
-                class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60"
+                class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60 whitespace-nowrap"
                 @click="setFullMana"
               >
-                200 满魔力
+                {{ t('player.character.mana200') }}
               </Button>
             </div>
-            <div class="flex items-center gap-2 text-xs">
-              <span class="text-[#8E807C] shrink-0">当前:</span>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="text-[#8E807C] shrink-0">{{ t('player.character.currentColon') }}</span>
               <input
                 v-model.number="p.statMana"
                 type="number"
                 class="w-16 h-7 text-center font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
                 @input="store.isModified = true"
               />
-              <span class="text-[#8E807C] shrink-0 ml-1">上限:</span>
+              <span class="text-[#8E807C] shrink-0 ml-1">{{ t('player.character.maxColon') }}</span>
               <input
                 v-model.number="p.statManaMax"
                 type="number"
@@ -435,28 +494,28 @@ const shimmerItems = [
 
         <!-- 分组 3：存档版本设置 -->
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5">
-              <span :style="getItemSpriteStyle(5011, 14)"></span>
-              <span>存档版本与服务器签名</span>
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+              <span class="shrink-0" :style="getItemSpriteStyle(5011, 14)"></span>
+              <span class="truncate">{{ t('player.character.versionSectionTitle') }}</span>
             </span>
             <button
               v-if="store.targetEdition === 'relogic'"
               type="button"
-              class="text-xs text-[#2F658D] hover:underline font-medium cursor-pointer"
+              class="text-xs text-[#2F658D] hover:underline font-medium cursor-pointer shrink-0 whitespace-nowrap"
               @click="versionPanelOpen = !versionPanelOpen"
             >
-              {{ versionPanelOpen ? '收起版本库' : '展开版本库' }}
+              {{ versionPanelOpen ? t('player.character.versionCollapse') : t('player.character.versionExpand') }}
             </button>
           </div>
 
           <!-- 发行版 (国际版 vs 心动版) -->
           <div class="grid grid-cols-2 gap-1.5 sm:gap-2">
             <button
-              v-for="ed in SUPPORTED_EDITIONS"
+              v-for="ed in editionOptions"
               :key="ed.id"
               :class="[
-                'p-2 rounded-lg text-xs border transition-all cursor-pointer text-left flex flex-col gap-0.5',
+                'p-2 rounded-lg text-xs border transition-all cursor-pointer text-left flex flex-col gap-0.5 min-w-0',
                 store.targetEdition === ed.id
                   ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
                   : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]'
@@ -472,7 +531,7 @@ const shimmerItems = [
           <div class="flex flex-col gap-1 px-2.5 py-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
             <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-xs font-bold text-[#8E807C]">当前协议版本:</span>
+                <span class="text-xs font-bold text-[#8E807C]">{{ t('player.character.protocolColon') }}</span>
                 <input
                   v-if="store.targetEdition === 'relogic'"
                   :value="store.targetVersion"
@@ -490,15 +549,15 @@ const shimmerItems = [
               </div>
               <div class="flex items-center gap-2 min-w-0">
                 <span class="font-bold text-[#2F658D] truncate text-xs">{{ currentVersionInfo.label }}</span>
-                <span v-if="currentVersionInfo.desc" class="text-[11px] text-[#8E807C] truncate hidden sm:inline">
-                  ({{ currentVersionInfo.desc }})
+                <span v-if="currentVersionDesc" class="text-[11px] text-[#8E807C] truncate hidden sm:inline">
+                  ({{ currentVersionDesc }})
                 </span>
               </div>
             </div>
             <span class="text-[11px] text-[#8E807C] truncate">
               {{
                 store.targetEdition === 'xindong'
-                  ? `国服强制更新机制 · 已自动对齐国服当前线上版本 (${currentVersionInfo.gameVersion})`
+                  ? t('player.character.xindongAutoAlign', { gameVersion: currentVersionInfo.gameVersion })
                   : getVersionFeatureSummary(store.targetVersion)
               }}
             </span>
@@ -507,12 +566,12 @@ const shimmerItems = [
           <!-- 展开后展示版本选择库 (仅国际服支持向后兼容历史版本) -->
           <div v-if="store.targetEdition === 'relogic' && versionPanelOpen" class="flex flex-col gap-2 pt-1 border-t border-[#EADFD9]/60">
             <!-- 快速筛选与展示切换 -->
-            <div class="flex items-center justify-between gap-2">
-              <div class="relative flex-1 max-w-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="relative flex-1 min-w-[160px] sm:max-w-xs">
                 <input
                   v-model="versionSearch"
                   type="text"
-                  placeholder="搜索版本号 (如 1.4.4 或 279)..."
+                  :placeholder="t('player.character.versionSearchPlaceholder')"
                   class="w-full h-7.5 text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] px-2.5 pr-7 outline-none focus:border-[#739CBF]"
                 />
                 <button
@@ -525,14 +584,14 @@ const shimmerItems = [
               </div>
               <button
                 :class="[
-                  'text-[11px] px-2.5 py-1 rounded-lg border font-semibold transition-all cursor-pointer whitespace-nowrap',
+                  'text-[11px] px-2.5 py-1 rounded-lg border font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0',
                   onlyShowLandmarks
                     ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
                     : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
                 ]"
                 @click="onlyShowLandmarks = !onlyShowLandmarks"
               >
-                {{ onlyShowLandmarks ? '精简里程碑版本' : '展示全部 88 个版本' }}
+                {{ onlyShowLandmarks ? t('player.character.versionLandmarks') : t('player.character.versionShowAll', { count: totalVersionsCount }) }}
               </button>
             </div>
 
@@ -543,13 +602,13 @@ const shimmerItems = [
                 :key="grp.group"
                 class="flex flex-col gap-1 text-xs"
               >
-                <div class="flex items-center justify-between text-[11px] font-bold text-[#4A3F3D]">
-                  <span class="flex items-center gap-1">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-[#4A3F3D]">
+                  <span class="flex items-center gap-1 shrink-0">
                     <span class="w-1.5 h-1.5 rounded-full bg-[#739CBF]"></span>
                     <span>{{ grp.group }}</span>
-                    <span class="text-[10px] text-[#8E807C] font-normal">({{ grp.versions.length }}个)</span>
+                    <span class="text-[10px] text-[#8E807C] font-normal">{{ t('player.character.versionGroupCount', { count: grp.versions.length }) }}</span>
                   </span>
-                  <span class="text-[10px] font-normal text-[#8E807C] hidden sm:inline">{{ grp.desc }}</span>
+                  <span class="text-[10px] font-normal text-[#8E807C] truncate hidden sm:inline">{{ grp.localizedDesc }}</span>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
                   <button
@@ -564,7 +623,7 @@ const shimmerItems = [
                           : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
                     ]"
                     @click="setTargetVersion(v.version)"
-                    :title="`${v.desc || ''} (内部协议号: ${v.version})`"
+                    :title="v.localizedDesc ? t('player.character.versionProtocolTitle', { desc: v.localizedDesc, version: v.version }) : t('player.character.versionProtocolTitlePlain', { version: v.version })"
                   >
                     <span>{{ v.gameVersion }}</span>
                     <span class="text-[9px] opacity-75 font-mono">v{{ v.version }}</span>
@@ -572,7 +631,7 @@ const shimmerItems = [
                 </div>
               </div>
               <div v-if="filteredVersionGroups.length === 0" class="text-xs text-[#8E807C] text-center py-4 bg-white rounded-lg border border-dashed border-[#EADFD9]">
-                未找到匹配 "{{ versionSearch }}" 的版本
+                {{ t('player.character.versionNoMatch', { query: versionSearch }) }}
               </div>
             </div>
           </div>
@@ -580,24 +639,24 @@ const shimmerItems = [
 
         <!-- 分组 4：队伍选择 (PVP / 多人联机组队) -->
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-          <label class="text-xs font-semibold text-[#4A3F3D]">多人联机队伍</label>
+          <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('player.character.teamTitle') }}</label>
           <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
             <button
-              v-for="t in teamOptions"
-              :key="t.val"
+              v-for="team in teamOptions"
+              :key="team.val"
               :class="[
-                'py-1.5 px-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer flex items-center justify-center gap-1.5',
-                (p.team || 0) === t.val
+                'py-1.5 px-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer flex items-center justify-center gap-1.5 min-w-0',
+                (p.team || 0) === team.val
                   ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
                   : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
               ]"
-              @click="p.team = t.val; store.isModified = true"
+              @click="p.team = team.val; store.isModified = true"
             >
               <span
                 class="w-2.5 h-2.5 rounded-full shrink-0 shadow-2xs"
-                :style="{ backgroundColor: t.bg, borderColor: t.border, borderWidth: '1px' }"
+                :style="{ backgroundColor: team.bg, borderColor: team.border, borderWidth: '1px' }"
               ></span>
-              <span>{{ t.label }}</span>
+              <span class="truncate">{{ team.label }}</span>
             </button>
           </div>
         </div>
@@ -611,7 +670,7 @@ const shimmerItems = [
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(239, 14)"></span>
-          <span>外观设置</span>
+          <span>{{ t('player.character.subTabAppearance') }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
@@ -621,15 +680,15 @@ const shimmerItems = [
           <CharacterAvatar />
 
           <!-- 发型预览与染发/声线/音调 (4层紧凑精密面板，与左侧纸娃娃严格等高) -->
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-col justify-between shadow-2xs overflow-hidden">
+          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-col justify-between gap-2 shadow-2xs overflow-hidden">
             <!-- 1. 发型 -->
-            <div class="flex items-center justify-between gap-2 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
               <div class="flex items-center gap-2 shrink-0">
                 <div class="w-9 h-9 rounded-lg bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0 shadow-xs">
                   <div :style="getHairSpriteStyle(p.hair, 32)"></div>
                 </div>
                 <div class="flex flex-col shrink-0">
-                  <span class="text-xs font-bold text-[#4A3F3D] leading-tight">发型</span>
+                  <span class="text-xs font-bold text-[#4A3F3D] leading-tight">{{ t('player.character.hair') }}</span>
                   <span class="text-[11px] font-mono font-bold text-[#739CBF] leading-tight">#{{ p.hair }}</span>
                 </div>
               </div>
@@ -642,7 +701,7 @@ const shimmerItems = [
                   class="h-6 w-6 p-0 text-xs font-bold border-[#EADFD9] text-[#4A3F3D] hover:bg-[#F9D6DB]/60"
                   @click="changeHair(-1)"
                   :disabled="p.hair <= 0"
-                  title="上一个发型"
+                  :title="t('player.character.hairPrev')"
                 >
                   ‹
                 </Button>
@@ -660,7 +719,7 @@ const shimmerItems = [
                   class="h-6 w-6 p-0 text-xs font-bold border-[#EADFD9] text-[#4A3F3D] hover:bg-[#F9D6DB]/60"
                   @click="changeHair(1)"
                   :disabled="p.hair >= HAIR_COUNT - 1"
-                  title="下一个发型"
+                  :title="t('player.character.hairNext')"
                 >
                   ›
                 </Button>
@@ -671,7 +730,7 @@ const shimmerItems = [
                   :class="hairPickerOpen ? 'bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]' : 'bg-[#F9D6DB]/50 text-[#4A3F3D] hover:bg-[#F9D6DB]'"
                   @click="hairPickerOpen = !hairPickerOpen"
                 >
-                  {{ hairPickerOpen ? '收起' : '图鉴' }}
+                  {{ hairPickerOpen ? t('player.common.collapse') : t('player.character.hairGallery') }}
                 </Button>
               </div>
             </div>
@@ -680,14 +739,14 @@ const shimmerItems = [
             <div class="border-t border-[#EADFD9]/70"></div>
 
             <!-- 2. 染发剂效果 -->
-            <div class="flex items-center justify-between gap-2 min-w-0">
-              <label class="text-xs font-semibold text-[#4A3F3D] shrink-0">染发剂效果</label>
-              <div class="flex items-center gap-1.5 shrink-0">
+            <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <label class="text-xs font-semibold text-[#4A3F3D] shrink-0">{{ t('player.character.hairDye') }}</label>
+              <div class="flex items-center gap-1.5 min-w-0">
                 <button
                   class="flex items-center gap-1.5 h-6.5 px-2 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2] transition-colors cursor-pointer text-xs font-semibold text-[#4A3F3D] shadow-2xs max-w-[170px] truncate"
                   @click="dyePickerOpen = true"
                 >
-                  <span :style="getItemSpriteStyle(currentHairDyeItem.itemId, 16)"></span>
+                  <span class="shrink-0" :style="getItemSpriteStyle(currentHairDyeItem.itemId, 16)"></span>
                   <span class="truncate">{{ currentHairDyeItem.label }}</span>
                   <span class="text-[10px] font-mono text-[#8E807C] shrink-0">#{{ p.hairDye }}</span>
                 </button>
@@ -706,8 +765,8 @@ const shimmerItems = [
             <div class="border-t border-[#EADFD9]/70"></div>
 
             <!-- 3. 受击声线 -->
-            <div class="flex items-center justify-between gap-2 min-w-0">
-              <span class="text-xs font-semibold text-[#4A3F3D] shrink-0">受击声线</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <span class="text-xs font-semibold text-[#4A3F3D] shrink-0">{{ t('player.character.hurtVoice') }}</span>
               <div class="flex items-center gap-1.5 shrink-0">
                 <div class="flex items-center rounded-lg bg-[#EFE7E2] p-0.5 border border-[#EADFD9]">
                   <button
@@ -719,7 +778,7 @@ const shimmerItems = [
                     ]"
                     @click="p.voiceVariant = 0; store.isModified = true"
                   >
-                    男声
+                    {{ t('player.character.voiceMale') }}
                   </button>
                   <button
                     :class="[
@@ -730,7 +789,7 @@ const shimmerItems = [
                     ]"
                     @click="p.voiceVariant = 1; store.isModified = true"
                   >
-                    女声
+                    {{ t('player.character.voiceFemale') }}
                   </button>
                   <button
                     :class="[
@@ -741,7 +800,7 @@ const shimmerItems = [
                     ]"
                     @click="if ((p.voiceVariant ?? 0) <= 1) { p.voiceVariant = 2; } store.isModified = true"
                   >
-                    自定义
+                    {{ t('player.character.voiceCustom') }}
                   </button>
                 </div>
                 <input
@@ -750,7 +809,7 @@ const shimmerItems = [
                   min="0"
                   max="255"
                   class="w-10 h-6 text-center font-bold font-mono text-xs rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
-                  title="语音编号 (0~255)"
+                  :title="t('player.character.voiceIdTitle')"
                   @input="store.isModified = true"
                 />
               </div>
@@ -760,15 +819,15 @@ const shimmerItems = [
             <div class="border-t border-[#EADFD9]/70"></div>
 
             <!-- 4. 音调微调 (步进按钮防误触) -->
-            <div class="flex items-center justify-between gap-2 min-w-0">
-              <span class="text-xs font-semibold text-[#4A3F3D] shrink-0">音调微调</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
+              <span class="text-xs font-semibold text-[#4A3F3D] shrink-0">{{ t('player.character.voicePitch') }}</span>
               <div class="flex items-center gap-1 shrink-0">
                 <Button
                   variant="outline"
                   size="xs"
                   class="h-6 w-6 p-0 text-xs font-bold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60"
                   :disabled="(p.voicePitch ?? 0) <= -1"
-                  title="降低音调"
+                  :title="t('player.character.pitchLower')"
                   @click="updateVoicePitch(Number(((p.voicePitch ?? 0) - 0.1).toFixed(2)))"
                 >
                   −
@@ -780,7 +839,7 @@ const shimmerItems = [
                   step="0.05"
                   :value="Number((p.voicePitch ?? 0).toFixed(2))"
                   class="w-14 h-6 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#2F658D] outline-none"
-                  title="音调 (-1.00 ~ +1.00)"
+                  :title="t('player.character.pitchRangeTitle')"
                   @change="updateVoicePitch(parseFloat(($event.target as HTMLInputElement).value) || 0)"
                 />
                 <Button
@@ -788,7 +847,7 @@ const shimmerItems = [
                   size="xs"
                   class="h-6 w-6 p-0 text-xs font-bold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60"
                   :disabled="(p.voicePitch ?? 0) >= 1"
-                  title="提高音调"
+                  :title="t('player.character.pitchRaise')"
                   @click="updateVoicePitch(Number(((p.voicePitch ?? 0) + 0.1).toFixed(2)))"
                 >
                   +
@@ -797,9 +856,9 @@ const shimmerItems = [
                   type="button"
                   class="text-[10px] px-1.5 py-0.5 rounded-md border border-[#EADFD9] bg-white text-[#8E807C] hover:text-[#4A3F3D] shrink-0 cursor-pointer font-medium ml-0.5"
                   @click="updateVoicePitch(0)"
-                  title="重置为默认 0.0"
+                  :title="t('player.character.pitchResetTitle')"
                 >
-                  重置
+                  {{ t('player.common.reset') }}
                 </button>
               </div>
             </div>
@@ -822,7 +881,7 @@ const shimmerItems = [
                   : 'bg-white border-[#EADFD9] hover:bg-[#EFE7E2]'
               ]"
               @click="setHair(hIdx - 1)"
-              :title="`发型 #${hIdx - 1}`"
+              :title="t('player.character.hairTitle', { id: hIdx - 1 })"
             >
               <div :style="getHairSpriteStyle(hIdx - 1, 32)"></div>
               <span class="text-[9px] font-mono font-semibold opacity-75">#{{ hIdx - 1 }}</span>
@@ -832,15 +891,15 @@ const shimmerItems = [
 
         <!-- 常服体型款式 (按性别折叠，仅渲染 6 款式) -->
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <label class="text-xs font-semibold text-[#4A3F3D]">常服款式与体型</label>
-              <span class="text-[11px] font-mono text-[#2F658D]">
-                #{{ p.skinVariant }} ({{ skinVariants.find(s => s.val === p.skinVariant)?.label || '自定义' }})
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <label class="text-xs font-semibold text-[#4A3F3D] shrink-0">{{ t('player.character.outfitTitle') }}</label>
+              <span class="text-[11px] font-mono text-[#2F658D] truncate">
+                #{{ p.skinVariant }} ({{ skinVariants.find(s => s.val === p?.skinVariant)?.label || t('player.character.voiceCustom') }})
               </span>
             </div>
             <!-- 性别切换分段按钮 -->
-            <div class="flex items-center rounded-lg bg-[#EFE7E2] p-0.5 border border-[#EADFD9]">
+            <div class="flex items-center rounded-lg bg-[#EFE7E2] p-0.5 border border-[#EADFD9] shrink-0">
               <button
                 :class="[
                   'px-2.5 py-0.5 text-xs font-bold rounded-md transition-all cursor-pointer border',
@@ -850,7 +909,7 @@ const shimmerItems = [
                 ]"
                 @click="currentGender = 'male'"
               >
-                男款
+                {{ t('player.character.genderMale') }}
               </button>
               <button
                 :class="[
@@ -861,7 +920,7 @@ const shimmerItems = [
                 ]"
                 @click="currentGender = 'female'"
               >
-                女款
+                {{ t('player.character.genderFemale') }}
               </button>
             </div>
           </div>
@@ -871,14 +930,14 @@ const shimmerItems = [
               v-for="sv in currentGenderVariants"
               :key="sv.val"
               :class="[
-                'py-1.5 px-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer text-center flex flex-col items-center justify-center',
+                'py-1.5 px-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer text-center flex flex-col items-center justify-center min-w-0',
                 p.skinVariant === sv.val
                   ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
                   : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
               ]"
               @click="p.skinVariant = sv.val; store.isModified = true"
             >
-              <span>{{ sv.label }}</span>
+              <span class="truncate max-w-full">{{ sv.label }}</span>
             </button>
           </div>
         </div>
@@ -886,7 +945,7 @@ const shimmerItems = [
         <!-- 角色外观配色 (紧凑微缩色块卡片，确保标题清晰与零溢出) -->
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
           <div class="flex items-center justify-between text-xs text-[#8E807C]">
-            <span class="font-semibold text-[#4A3F3D]">身体与服饰调色</span>
+            <span class="font-semibold text-[#4A3F3D]">{{ t('player.character.colorsTitle') }}</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 sm:gap-2">
             <div
@@ -896,11 +955,11 @@ const shimmerItems = [
             >
               <!-- 顶部：分类名称 + 取色器色块 -->
               <div class="flex items-center justify-between gap-1 min-w-0">
-                <span class="text-xs font-bold text-[#4A3F3D] shrink-0">{{ field.label }}</span>
+                <span class="text-xs font-bold text-[#4A3F3D] truncate">{{ field.label }}</span>
                 <div
                   class="relative w-5 h-5 rounded-md border border-[#EADFD9] shrink-0 overflow-hidden cursor-pointer shadow-2xs transition-transform active:scale-95"
                   :style="{ backgroundColor: rgbToHex(p[field.key].r, p[field.key].g, p[field.key].b) }"
-                  :title="`点击调节${field.label}`"
+                  :title="t('player.character.colorPickTitle', { label: field.label })"
                 >
                   <input
                     type="color"
@@ -929,83 +988,88 @@ const shimmerItems = [
     <!-- 3. 永久物品 (恶魔之心, 火把神, 工匠面包, 撒旦军团, 6款微光)            -->
     <!-- ===================================================================== -->
     <Card v-if="store.characterSubTab === 'permanent'" class="bg-white border-[#EADFD9] shadow-sm">
-      <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <span :style="getItemSpriteStyle(5337, 14)"></span>
-          <span>永久物品与微光强化</span>
+      <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between gap-2">
+        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+          <span class="shrink-0" :style="getItemSpriteStyle(5337, 14)"></span>
+          <span class="truncate">{{ t('player.character.permanentTitle') }}</span>
         </CardTitle>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
           <Button
             variant="secondary"
             size="xs"
             class="h-6 text-xs text-[#739CBF] bg-[#F9D6DB]/40 hover:bg-[#F9D6DB] font-semibold"
             @click="unlockAllPermanent"
           >
-            一键全开
+            {{ t('player.character.unlockAllBtn') }}
           </Button>
           <button
             class="text-xs text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer"
             @click="permanentPanelOpen = !permanentPanelOpen"
           >
-            {{ permanentPanelOpen ? '收起' : '展开' }}
+            {{ permanentPanelOpen ? t('player.common.collapse') : t('player.common.expand') }}
           </button>
         </div>
       </CardHeader>
       <CardContent v-if="permanentPanelOpen" class="p-3 pt-0 flex flex-col gap-3">
         <!-- 分组 1：常规永久能力 -->
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-          <span class="text-[11px] font-bold text-[#8E807C]">常规永久能力</span>
+          <span class="text-[11px] font-bold text-[#8E807C]">{{ t('player.character.permanentRegular') }}</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <span :style="getItemSpriteStyle(3335, 14)"></span>
-                <span>恶魔之心 (第6饰品栏)</span>
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
+              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="shrink-0" :style="getItemSpriteStyle(3335, 14)"></span>
+                <span class="truncate">{{ t('player.character.demonHeart') }}</span>
               </span>
               <Switch
+                class="shrink-0"
                 :checked="p.extraAccessory"
                 @update:checked="(val: boolean) => { if (p) { p.extraAccessory = val; store.isModified = true; } }"
               />
             </div>
 
-            <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <span :style="getItemSpriteStyle(5043, 14)"></span>
-                <span>火把神的恩赐</span>
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
+              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="shrink-0" :style="getItemSpriteStyle(5043, 14)"></span>
+                <span class="truncate">{{ t('player.character.torchGod') }}</span>
               </span>
               <Switch
+                class="shrink-0"
                 :checked="p.unlockedBiomeTorches"
                 @update:checked="(val: boolean) => { if (p) { p.unlockedBiomeTorches = val; store.isModified = true; } }"
               />
             </div>
 
-            <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <span :style="getItemSpriteStyle(5326, 14)"></span>
-                <span>工匠面包 (提高建造范围)</span>
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
+              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="shrink-0" :style="getItemSpriteStyle(5326, 14)"></span>
+                <span class="truncate">{{ t('player.character.artisanLoaf') }}</span>
               </span>
               <Switch
+                class="shrink-0"
                 :checked="p.ateArtisanBread"
                 @update:checked="(val: boolean) => { if (p) { p.ateArtisanBread = val; store.isModified = true; } }"
               />
             </div>
 
-            <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <span :style="getItemSpriteStyle(3813, 14)"></span>
-                <span>撒旦军队全通关 (第3酒馆饰品栏)</span>
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
+              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="shrink-0" :style="getItemSpriteStyle(3813, 14)"></span>
+                <span class="truncate">{{ t('player.character.dd2Cleared') }}</span>
               </span>
               <Switch
+                class="shrink-0"
                 :checked="p.finishedDD2"
                 @update:checked="(val: boolean) => { if (p) { p.finishedDD2 = val; store.isModified = true; } }"
               />
             </div>
 
-            <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs sm:col-span-2">
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <span :style="getItemSpriteStyle(5289, 14)"></span>
-                <span>矿车升级包 (永久解锁 · 1.4.4+)</span>
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9] text-xs sm:col-span-2">
+              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="shrink-0" :style="getItemSpriteStyle(5289, 14)"></span>
+                <span class="truncate">{{ t('player.character.minecartUpgrade') }}</span>
               </span>
               <Switch
+                class="shrink-0"
                 :checked="((p.superCart ?? 0) & 1) !== 0"
                 @update:checked="(val: boolean) => { if (p) { p.superCart = val ? ((p.superCart ?? 0) | 1) : ((p.superCart ?? 0) & ~1); store.isModified = true; } }"
               />
@@ -1015,18 +1079,19 @@ const shimmerItems = [
 
         <!-- 分组 2：6 个微光永久升级 -->
         <div class="p-3 rounded-xl bg-[#F9D6DB]/20 border border-[#E598A3]/40 flex flex-col gap-2">
-          <span class="text-[11px] font-bold text-[#8E807C]">微光转化永久强化</span>
+          <span class="text-[11px] font-bold text-[#8E807C]">{{ t('player.character.shimmerTitle') }}</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div
               v-for="s in shimmerItems"
               :key="s.key"
-              class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs"
+              class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9] text-xs"
             >
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-                <span :style="getItemSpriteStyle(s.itemId, 14)"></span>
-                <span>{{ s.label }}</span>
+              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="shrink-0" :style="getItemSpriteStyle(s.itemId, 14)"></span>
+                <span class="truncate">{{ s.label }}</span>
               </span>
               <Switch
+                class="shrink-0"
                 :checked="p[s.key]"
                 @update:checked="(val: boolean) => { if (p) { p[s.key] = val; store.isModified = true; } }"
               />
@@ -1042,7 +1107,7 @@ const shimmerItems = [
     <!-- 染发剂选择弹窗 -->
     <AppModal
       :open="dyePickerOpen"
-      title="选择染发剂"
+      :title="t('player.character.hairDyeModalTitle')"
       max-width-class="max-w-md"
       panel-class="max-h-[80dvh]"
       body-class="p-2.5 overflow-y-auto overscroll-contain grid grid-cols-2 sm:grid-cols-3 gap-1.5 content-start"

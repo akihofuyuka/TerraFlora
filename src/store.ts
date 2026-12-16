@@ -39,22 +39,34 @@ export {
 };
 import { decryptPlr, encryptPlr } from "./core/crypto";
 import { listSavesIn, saveBytesAs, writeNewSaveInDir, writeSaveBytes } from "./platform/saveStorage";
+import { getActiveLocale, onLocaleChange, t, type LocaleCode } from "./i18n";
+import {
+  activeGameOverlay,
+  loadGameLocaleOverlay,
+  type GameLocaleOverlay,
+} from "./i18n/gameData";
+
+export type WeaponDamageClass = 'melee' | 'ranged' | 'magic' | 'summon';
 
 export interface MinItem {
   id: number;
   name: string;
   en: string;
+  zh?: string;
   py: string;
   pys: string;
   cat: string;
   stack: number;
   rarity: number;
+  dmg?: WeaponDamageClass;
+  sacrifice?: number;
 }
 
 export interface PrefixItem {
   id: number;
   name: string;
   en: string;
+  zh?: string;
   type: string;
   isGod: boolean;
   godCat: string | null;
@@ -65,6 +77,7 @@ export interface BuffItem {
   key: string;
   name: string;
   en: string;
+  zh?: string;
   tip: string;
   py: string;
   pys: string;
@@ -116,7 +129,6 @@ export interface DragState {
 }
 
 export type ActiveTool = "plr" | "wld" | "pixelart" | "guide" | "about";
-export type GuideSubTab = "path" | "converter";
 
 function detectInitialTool(): ActiveTool {
   if (typeof window === "undefined") return "plr";
@@ -146,23 +158,6 @@ function detectInitialTool(): ActiveTool {
   return "plr";
 }
 
-function detectInitialGuideSubTab(): GuideSubTab {
-  if (typeof window === "undefined") return "path";
-  try {
-    const params = new URLSearchParams(window.location.search);
-    if (
-      params.get("tab") === "converter" ||
-      params.get("tool") === "map-converter" ||
-      window.location.hash === "#map-converter"
-    ) {
-      return "converter";
-    }
-  } catch {
-    // ignore
-  }
-  return "path";
-}
-
 export interface WorldTileUndoSnapshot {
   kind: "tombstones" | "purify" | "pixelart";
   prevTiles: Uint8Array | null;
@@ -177,7 +172,6 @@ export interface WorldTileUndoSnapshot {
 
 export interface StoreState {
   activeTool: ActiveTool;
-  guideSubTab: GuideSubTab;
   player: PlayerData | null;
   fileName: string;
   plrSourcePath: string | null;
@@ -229,7 +223,6 @@ export interface StoreState {
 
 export const store = reactive<StoreState>({
   activeTool: detectInitialTool(),
-  guideSubTab: detectInitialGuideSubTab(),
   player: null,
   fileName: "character.plr",
   plrSourcePath: null,
@@ -316,9 +309,144 @@ export function showToast(msg: string, duration = 2500) {
   }, duration);
 }
 
+let rawBaseItemsList: MinItem[] | null = null;
+let rawPrefixesList: PrefixItem[] | null = null;
+let rawBuffsList: BuffItem[] | null = null;
+let rawWorldMeta: WorldMetaData | null = null;
+let rawWorldMapPalette: WldMapPalette | null = null;
 let baseItemsList: MinItem[] | null = null;
 let baseItemsMap: Map<number, MinItem> | null = null;
 let xdItemsCache: MinItem[] | null = null;
+let currentGameOverlay: GameLocaleOverlay | null = null;
+let localeSyncSeq = 0;
+
+function buildLocalizedItems(raw: MinItem[], overlay: GameLocaleOverlay | null): {
+  list: MinItem[];
+  map: Map<number, MinItem>;
+} {
+  const itemNames = overlay?.items;
+  const list = raw.map((it) => {
+    const zh = it.zh ?? it.name;
+    const localized = itemNames?.[String(it.id)] || (overlay ? it.en : zh) || zh;
+    if (localized === it.name && it.zh === zh) return it;
+    return { ...it, name: localized, zh };
+  });
+  const map = new Map<number, MinItem>();
+  for (const it of list) map.set(it.id, it);
+  return { list: markRaw(list), map: markRaw(map) };
+}
+
+function buildLocalizedPrefixes(raw: PrefixItem[], overlay: GameLocaleOverlay | null): {
+  list: PrefixItem[];
+  map: Map<number, PrefixItem>;
+} {
+  const prefixNames = overlay?.prefixes;
+  const list = raw.map((p) => {
+    const zh = p.zh ?? p.name;
+    const localized = prefixNames?.[String(p.id)] || (overlay ? p.en : zh) || zh;
+    if (localized === p.name && p.zh === zh) return p;
+    return { ...p, name: localized, zh };
+  });
+  const map = new Map<number, PrefixItem>();
+  for (const p of list) map.set(p.id, p);
+  return { list: markRaw(list), map: markRaw(map) };
+}
+
+function buildLocalizedBuffs(raw: BuffItem[], overlay: GameLocaleOverlay | null): {
+  list: BuffItem[];
+  map: Map<number, BuffItem>;
+} {
+  const buffMap = overlay?.buffs;
+  const list = raw.map((b) => {
+    const zh = b.zh ?? b.name;
+    const pair = buffMap?.[String(b.id)];
+    const localizedName = pair?.[0] || (overlay ? b.en : zh) || zh;
+    const localizedTip = pair?.[1] ?? b.tip;
+    if (localizedName === b.name && localizedTip === b.tip && b.zh === zh) return b;
+    return { ...b, name: localizedName, tip: localizedTip, zh };
+  });
+  const map = new Map<number, BuffItem>();
+  for (const b of list) map.set(b.id, b);
+  return { list: markRaw(list), map: markRaw(map) };
+}
+
+function buildLocalizedWorldMeta(raw: WorldMetaData, overlay: GameLocaleOverlay | null): WorldMetaData {
+  if (!overlay) return raw;
+  const banners = raw.banners.map((b) => {
+    const nm = overlay.banners?.[String(b.b)] || overlay.npcs?.[String(b.n)];
+    return nm && nm !== b.name ? { ...b, name: nm } : b;
+  });
+  const bestiary = raw.bestiary.map((e) => {
+    const nm = overlay.bestiary?.[e.k] || (e.n !== 0 ? overlay.npcs?.[String(e.n)] : undefined);
+    return nm && nm !== e.name ? { ...e, name: nm } : e;
+  });
+  const npcs: Record<string, string> = { ...raw.npcs };
+  if (overlay.npcs) {
+    for (const [id, nm] of Object.entries(overlay.npcs)) {
+      if (nm) npcs[id] = nm;
+    }
+  }
+  return markRaw({ banners, bestiary, npcs });
+}
+
+function buildLocalizedMapPalette(raw: WldMapPalette, overlay: GameLocaleOverlay | null): WldMapPalette {
+  if (!overlay?.mapTiles) return raw;
+  const tn: Record<string, string> = { ...(raw.tn ?? {}) };
+  for (const [tid, nm] of Object.entries(overlay.mapTiles)) {
+    if (nm) tn[tid] = nm;
+  }
+  return markRaw({ ...raw, tn });
+}
+
+function rebuildStoreFromOverlay(overlay: GameLocaleOverlay | null): void {
+  currentGameOverlay = overlay;
+  activeGameOverlay.value = overlay;
+
+  if (rawBaseItemsList) {
+    const built = buildLocalizedItems(rawBaseItemsList, overlay);
+    baseItemsList = built.list;
+    baseItemsMap = built.map;
+    if (store.targetEdition === 'xindong' && xdItemsCache) {
+      const mergedList = [...baseItemsList, ...xdItemsCache];
+      const mergedMap = new Map(baseItemsMap);
+      for (const it of xdItemsCache) mergedMap.set(it.id, it);
+      store.itemsList = markRaw(mergedList);
+      store.itemsMap = markRaw(mergedMap);
+    } else {
+      store.itemsList = baseItemsList;
+      store.itemsMap = baseItemsMap;
+    }
+  }
+
+  if (rawPrefixesList) {
+    const built = buildLocalizedPrefixes(rawPrefixesList, overlay);
+    store.prefixesList = built.list;
+    store.prefixesMap = built.map;
+  }
+
+  if (rawBuffsList) {
+    const built = buildLocalizedBuffs(rawBuffsList, overlay);
+    store.buffsList = built.list;
+    store.buffsMap = built.map;
+  }
+
+  if (rawWorldMeta) {
+    store.worldMeta = buildLocalizedWorldMeta(rawWorldMeta, overlay);
+  }
+
+  if (rawWorldMapPalette) {
+    store.worldMapPalette = buildLocalizedMapPalette(rawWorldMapPalette, overlay);
+  }
+}
+
+export async function syncGameDataLocale(locale: LocaleCode = getActiveLocale()): Promise<void> {
+  const seq = ++localeSyncSeq;
+  const overlay = await loadGameLocaleOverlay(locale);
+  if (seq !== localeSyncSeq) return;
+  rebuildStoreFromOverlay(overlay);
+}
+
+onLocaleChange((locale) => syncGameDataLocale(locale));
 
 export async function applyXdOverlay(): Promise<void> {
   if (!xdItemsCache) {
@@ -362,12 +490,13 @@ export async function initData() {
     store.isLoading = true;
     const base = import.meta.env.BASE_URL || './';
     const prefix = base.endsWith('/') ? base : `${base}/`;
-    const [itemsRes, pfxRes, keysRes, buffsRes, worldMetaRes] = await Promise.all([
+    const [itemsRes, pfxRes, keysRes, buffsRes, worldMetaRes, overlay] = await Promise.all([
       fetch(`${prefix}data/items.min.json`),
       fetch(`${prefix}data/prefixes.min.json`),
       fetch(`${prefix}data/item-keys.json`),
       fetch(`${prefix}data/buffs.min.json`).catch(() => null),
       fetch(`${prefix}data/world-meta.min.json`).catch(() => null),
+      loadGameLocaleOverlay(getActiveLocale()),
     ]);
     const items: MinItem[] = await itemsRes.json();
     const prefixes: PrefixItem[] = await pfxRes.json();
@@ -377,21 +506,9 @@ export async function initData() {
       buffs = await buffsRes.json();
     }
     if (worldMetaRes && worldMetaRes.ok) {
-      store.worldMeta = markRaw(await worldMetaRes.json());
+      rawWorldMeta = markRaw(await worldMetaRes.json());
     }
 
-    const imap = new Map<number, MinItem>();
-    for (const it of items) {
-      imap.set(it.id, it);
-    }
-    const pmap = new Map<number, PrefixItem>();
-    for (const p of prefixes) {
-      pmap.set(p.id, p);
-    }
-    const bmap = new Map<number, BuffItem>();
-    for (const b of buffs) {
-      bmap.set(b.id, b);
-    }
     const kmap = new Map<number, string>();
     const revkmap = new Map<string, number>();
     for (const [idStr, key] of Object.entries(itemKeys)) {
@@ -400,16 +517,13 @@ export async function initData() {
       revkmap.set(key, id);
     }
 
-    baseItemsList = markRaw(items);
-    baseItemsMap = markRaw(imap);
-    store.itemsList = baseItemsList;
-    store.itemsMap = baseItemsMap;
-    store.prefixesList = markRaw(prefixes);
-    store.prefixesMap = markRaw(pmap);
-    store.buffsList = markRaw(buffs);
-    store.buffsMap = markRaw(bmap);
+    rawBaseItemsList = markRaw(items);
+    rawPrefixesList = markRaw(prefixes);
+    rawBuffsList = markRaw(buffs);
     store.itemKeysMap = markRaw(kmap);
     store.keyToIdMap = markRaw(revkmap);
+
+    rebuildStoreFromOverlay(overlay);
 
     if (store.targetEdition === 'xindong') {
       await applyXdOverlay();
@@ -431,8 +545,8 @@ export async function initData() {
       err,
       {
         code: 'ASSET_LOAD',
-        title: '物品数据库加载失败',
-        suggestion: '请检查网络连接或刷新页面重试；离线使用需先在联网状态下完整加载一次页面。',
+        title: t('common.store.assetLoadTitle'),
+        suggestion: t('common.store.assetLoadSuggestion'),
       },
       () => initData()
     );
@@ -441,7 +555,7 @@ export async function initData() {
   }
 }
 
-function syncToolHash(tool: ActiveTool, guideSubTab: GuideSubTab) {
+function syncToolHash(tool: ActiveTool) {
   if (typeof window === 'undefined') return;
   try {
     let targetHash = '';
@@ -450,7 +564,7 @@ function syncToolHash(tool: ActiveTool, guideSubTab: GuideSubTab) {
     } else if (tool === 'wld') {
       targetHash = '#wld';
     } else if (tool === 'guide') {
-      targetHash = guideSubTab === 'converter' ? '#map-converter' : '#guide';
+      targetHash = '#guide';
     }
     if (window.location.hash !== targetHash) {
       history.replaceState(null, '', targetHash || window.location.pathname + window.location.search);
@@ -480,7 +594,7 @@ export function setActiveTool(tool: ActiveTool) {
       // ignore
     }
   }
-  syncToolHash(tool, store.guideSubTab);
+  syncToolHash(tool);
 }
 
 export function leaveAboutTool() {
@@ -495,13 +609,6 @@ export function confirmUnsavedLeave() {
 
 export function cancelUnsavedLeave() {
   store.unsavedConfirm = null;
-}
-
-export function setGuideSubTab(tab: GuideSubTab) {
-  store.guideSubTab = tab;
-  if (store.activeTool === 'guide') {
-    syncToolHash('guide', tab);
-  }
 }
 
 export function closeBackupNotice(dismissForever = false) {
@@ -525,8 +632,8 @@ export async function loadPlrFile(file: File, options?: { sourcePath?: string | 
     if (buffer.length >= 12) {
       const rawMagic = new TextDecoder().decode(buffer.subarray(4, 11));
       if ((rawMagic === 'relogic' || rawMagic === 'xindong') && buffer[11] === 2) {
-        throw new AppError('FILE_FORMAT', '检测到这可能是地图存档 (.wld)', {
-          suggestion: '本页面用于修改角色存档 (.plr)；如需查看或转换地图，请切换到顶栏的「地图存档」工具。',
+        throw new AppError('FILE_FORMAT', t('common.store.wrongWldInPlrTitle'), {
+          suggestion: t('common.store.wrongWldInPlrSuggestion'),
           context: { fileName: file.name, fileSize: file.size, rawMagic, fileType: buffer[11] },
         });
       }
@@ -553,11 +660,16 @@ export async function loadPlrFile(file: File, options?: { sourcePath?: string | 
       removeXdOverlay();
     }
 
-    showToast(`成功载入角色: ${player.name} [${store.targetEdition === 'xindong' ? '国服' : '国际服'}]`);
+    showToast(
+      t('common.store.loadedPlayerToast', {
+        name: player.name,
+        edition: t(store.targetEdition === 'xindong' ? 'common.edition.xindong' : 'common.edition.relogic'),
+      })
+    );
   } catch (err: any) {
     reportError(err, {
       code: 'FILE_FORMAT',
-      title: '存档解析失败',
+      title: t('common.store.parsePlrFailedTitle'),
       context: { fileName: file.name, fileSize: file.size },
     });
   } finally {
@@ -591,9 +703,14 @@ export async function createNewPlayer(
     } else {
       removeXdOverlay();
     }
-    showToast(`已创建新角色: ${name} [${edition === 'xindong' ? '国服' : '国际服'}]`);
+    showToast(
+      t('common.store.createdPlayerToast', {
+        name,
+        edition: t(edition === 'xindong' ? 'common.edition.xindong' : 'common.edition.relogic'),
+      })
+    );
   } catch (err) {
-    reportError(err, { code: 'ASSET_LOAD', title: '初始化角色数据失败' });
+    reportError(err, { code: 'ASSET_LOAD', title: t('common.store.initPlayerFailedTitle') });
   }
 }
 
@@ -620,11 +737,11 @@ export async function setTargetEdition(edition: EditionType) {
     const vInfo = findVersionInfo(store.targetVersion);
     const name =
       edition === "xindong"
-        ? `国服 (心动网络 XD · ${vInfo.gameVersion})`
-        : "国际服 (Re-Logic)";
-    showToast(`已切换目标服类型为：${name}`);
+        ? t('common.store.editionXdFull', { gameVersion: vInfo.gameVersion })
+        : t('common.store.editionRelogicFull');
+    showToast(t('common.store.switchedEditionToast', { name }));
   } catch (err) {
-    reportError(err, { code: 'ASSET_LOAD', title: '切换服务器数据失败' });
+    reportError(err, { code: 'ASSET_LOAD', title: t('common.store.switchEditionFailedTitle') });
   }
 }
 
@@ -638,7 +755,7 @@ export function setTargetVersion(version: number) {
   store.player.version = num;
   store.isModified = true;
   const vInfo = findVersionInfo(num);
-  showToast(`已切换目标版本为：${vInfo.label}`);
+  showToast(t('common.store.switchedVersionToast', { label: vInfo.label }));
 }
 
 const basenameOf = (path: string) => path.split(/[\\/]/).pop() || path;
@@ -658,11 +775,11 @@ async function buildEncryptedPlr(): Promise<{
   try {
     const verified = parsePlr(serialized);
     if (!verified.name && player.name) {
-      throw new Error('角色名称回读校验异常');
+      throw new Error(t('common.store.verifyNameError'));
     }
   } catch (verifyErr) {
-    throw new AppError('EXPORT_VERIFY', '导出前存档一致性校验未通过', {
-      suggestion: '为防止生成损坏的存档，本次导出已拦截。请复制下方诊断报告以便排查。',
+    throw new AppError('EXPORT_VERIFY', t('common.store.exportVerifyTitle'), {
+      suggestion: t('common.store.exportVerifySuggestion'),
       context: { fileName: store.fileName, targetVersion: store.targetVersion, targetEdition: store.targetEdition },
       cause: verifyErr,
     });
@@ -677,7 +794,7 @@ async function buildEncryptedPlr(): Promise<{
  */
 export async function exportPlrFile() {
   if (!store.player) {
-    showToast("当前未载入任何角色！");
+    showToast(t('common.store.noPlayerLoaded'));
     return;
   }
   try {
@@ -695,16 +812,16 @@ export async function exportPlrFile() {
     URL.revokeObjectURL(url);
 
     store.isModified = false;
+    const cleanTip =
+      removedItems > 0 ? t('common.store.cleanedIncompatibleItems', { count: removedItems }) : '';
     showToast(
-      removedItems > 0
-        ? `导出成功: ${a.download}（已自动清理 ${removedItems} 个不兼容目标版本的物品）`
-        : `导出成功: ${a.download}`,
+      t('common.store.exportedPlrToast', { name: a.download, cleanTip }),
       removedItems > 0 ? 4000 : 2500
     );
   } catch (err: any) {
     reportError(err, {
       code: 'EXPORT_VERIFY',
-      title: '导出 .plr 存档失败',
+      title: t('common.store.exportPlrFailedTitle'),
       context: { fileName: store.fileName },
     });
   } finally {
@@ -748,7 +865,7 @@ async function resolveNewPlayerFileName(
  */
 export async function savePlrToDisk() {
   if (!store.player) {
-    showToast("当前未载入任何角色！");
+    showToast(t('common.store.noPlayerLoaded'));
     return;
   }
   if (!store.plrSourcePath) {
@@ -769,12 +886,16 @@ export async function savePlrToDisk() {
       store.plrTargetDir = null;
       store.isModified = false;
       window.dispatchEvent(new CustomEvent('terraflora-refresh-library'));
-      const cleanTip = removedItems > 0 ? `（已自动清理 ${removedItems} 个不兼容目标版本的物品）` : '';
-      showToast(`已保存到当前目录: ${store.fileName}${cleanTip}`, removedItems > 0 ? 4000 : 3000);
+      const cleanTip =
+        removedItems > 0 ? t('common.store.cleanedIncompatibleItems', { count: removedItems }) : '';
+      showToast(
+        t('common.store.savedPlrToDirToast', { name: store.fileName, cleanTip }),
+        removedItems > 0 ? 4000 : 3000
+      );
     } catch (err: any) {
       reportError(err, {
         code: 'EXPORT_VERIFY',
-        title: '保存新角色失败',
+        title: t('common.store.saveNewPlrFailedTitle'),
         context: { fileName: store.fileName, targetDir: store.plrTargetDir },
       });
     } finally {
@@ -789,13 +910,19 @@ export async function savePlrToDisk() {
     store.isModified = false;
 
     const name = basenameOf(res.path) || defaultName;
-    const backupTip = res.backupPath ? `（已自动备份 ${basenameOf(res.backupPath)}）` : '';
-    const cleanTip = removedItems > 0 ? `（已自动清理 ${removedItems} 个不兼容目标版本的物品）` : '';
-    showToast(`已保存写回: ${name}${backupTip}${cleanTip}`, removedItems > 0 ? 4000 : 3000);
+    const backupTip = res.backupPath
+      ? t('common.store.autoBackupNote', { name: basenameOf(res.backupPath) })
+      : '';
+    const cleanTip =
+      removedItems > 0 ? t('common.store.cleanedIncompatibleItems', { count: removedItems }) : '';
+    showToast(
+      t('common.store.savedWriteBackToast', { name, backupTip, cleanTip }),
+      removedItems > 0 ? 4000 : 3000
+    );
   } catch (err: any) {
     reportError(err, {
       code: 'EXPORT_VERIFY',
-      title: '写回 .plr 存档失败',
+      title: t('common.store.writeBackPlrFailedTitle'),
       context: { fileName: store.fileName, sourcePath: store.plrSourcePath },
     });
   } finally {
@@ -808,7 +935,7 @@ export async function savePlrToDisk() {
  */
 export async function savePlrAs() {
   if (!store.player) {
-    showToast("当前未载入任何角色！");
+    showToast(t('common.store.noPlayerLoaded'));
     return;
   }
   try {
@@ -821,13 +948,19 @@ export async function savePlrAs() {
     store.fileName = basenameOf(res.path);
     store.isModified = false;
 
-    const backupTip = res.backupPath ? `（原文件已备份 ${basenameOf(res.backupPath)}）` : '';
-    const cleanTip = removedItems > 0 ? `（已自动清理 ${removedItems} 个不兼容目标版本的物品）` : '';
-    showToast(`已保存: ${store.fileName}${backupTip}${cleanTip}`, removedItems > 0 ? 4000 : 3000);
+    const backupTip = res.backupPath
+      ? t('common.store.originalBackupNote', { name: basenameOf(res.backupPath) })
+      : '';
+    const cleanTip =
+      removedItems > 0 ? t('common.store.cleanedIncompatibleItems', { count: removedItems }) : '';
+    showToast(
+      t('common.store.savedAsToast', { name: store.fileName, backupTip, cleanTip }),
+      removedItems > 0 ? 4000 : 3000
+    );
   } catch (err: any) {
     reportError(err, {
       code: 'EXPORT_VERIFY',
-      title: '另存为 .plr 存档失败',
+      title: t('common.store.saveAsPlrFailedTitle'),
       context: { fileName: store.fileName },
     });
   } finally {
@@ -859,7 +992,7 @@ export function requestClosePlrFile() {
     return;
   }
   store.unsavedConfirm = {
-    message: '当前角色有未保存的修改，确定放弃并返回存档列表吗？',
+    message: t('common.store.unsavedPlrConfirm'),
     onConfirm: closePlrFile,
   };
 }
@@ -872,9 +1005,14 @@ export async function ensureWorldMeta(): Promise<WorldMetaData | null> {
   try {
     const base = import.meta.env.BASE_URL || './';
     const prefix = base.endsWith('/') ? base : `${base}/`;
-    const res = await fetch(`${prefix}data/world-meta.min.json`);
+    const [res, overlay] = await Promise.all([
+      fetch(`${prefix}data/world-meta.min.json`),
+      currentGameOverlay ? Promise.resolve(currentGameOverlay) : loadGameLocaleOverlay(getActiveLocale()),
+    ]);
     if (res.ok) {
-      store.worldMeta = markRaw(await res.json());
+      const parsed = markRaw((await res.json()) as WorldMetaData);
+      rawWorldMeta = parsed;
+      store.worldMeta = buildLocalizedWorldMeta(parsed, overlay);
     }
   } catch {
     // 离线单文件模式下跳过
@@ -887,9 +1025,14 @@ export async function ensureWorldMapPalette(): Promise<WldMapPalette | null> {
   try {
     const base = import.meta.env.BASE_URL || './';
     const prefix = base.endsWith('/') ? base : `${base}/`;
-    const res = await fetch(`${prefix}data/map-palette.min.json`);
+    const [res, overlay] = await Promise.all([
+      fetch(`${prefix}data/map-palette.min.json`),
+      currentGameOverlay ? Promise.resolve(currentGameOverlay) : loadGameLocaleOverlay(getActiveLocale()),
+    ]);
     if (res.ok) {
-      store.worldMapPalette = markRaw(await res.json());
+      const parsed = markRaw((await res.json()) as WldMapPalette);
+      rawWorldMapPalette = parsed;
+      store.worldMapPalette = buildLocalizedMapPalette(parsed, overlay);
     }
   } catch {
     // 离线单文件模式下跳过
@@ -923,17 +1066,33 @@ export async function loadWldFile(file: File, options?: { sourcePath?: string | 
     store.worldTilesRevision = 0;
     store.worldTileUndo = null;
 
-    const editionLabel = data.edition === 'xindong' ? '国服' : data.edition === 'relogic' ? '国际服' : '未知版本';
+    const editionLabel =
+      data.edition === 'xindong'
+        ? t('common.edition.xindong')
+        : data.edition === 'relogic'
+          ? t('common.edition.relogic')
+          : t('common.status.unknown');
     if (!data.canEditProperties) {
-      showToast(`已载入地图: ${data.worldName || file.name} [${editionLabel}]（兼容模式：仅签名互转）`, 3500);
+      showToast(
+        t('common.store.loadedWldCompatToast', {
+          name: data.worldName || file.name,
+          edition: editionLabel,
+        }),
+        3500
+      );
     } else {
-      showToast(`成功载入地图: ${data.worldName || file.name} [${editionLabel}]`);
+      showToast(
+        t('common.store.loadedWldToast', {
+          name: data.worldName || file.name,
+          edition: editionLabel,
+        })
+      );
     }
   } catch (err: any) {
     if (seq === worldLoadSeq) {
       reportError(err, {
         code: 'FILE_FORMAT',
-        title: '地图存档解析失败',
+        title: t('common.store.parseWldFailedTitle'),
         context: { fileName: file.name, fileSize: file.size },
       });
     }
@@ -974,9 +1133,9 @@ export function setWorldTargetEdition(edition: EditionType) {
   const info = findVersionInfo(store.worldTargetVersion);
   const name =
     edition === 'xindong'
-      ? `国服 (心动网络 XD · ${info.gameVersion})`
-      : '国际服 (Re-Logic)';
-  showToast(`已切换目标地图签名为：${name}`);
+      ? t('common.store.editionXdFull', { gameVersion: info.gameVersion })
+      : t('common.store.editionRelogicFull');
+  showToast(t('common.store.switchedWldEditionToast', { name }));
 }
 
 export function setWorldTargetVersion(version: number) {
@@ -988,7 +1147,7 @@ export function setWorldTargetVersion(version: number) {
   }
   const info = findVersionInfo(version);
   const label = info ? `Terraria ${info.gameVersion} (v${version})` : `v${version}`;
-  showToast(`已切换目标地图版本为：${label}`);
+  showToast(t('common.store.switchedWldVersionToast', { label }));
 }
 
 export function markWorldModified() {
@@ -1070,25 +1229,52 @@ async function buildExportedWld() {
 }
 
 function showWldResultToast(actionText: string, outName: string, report: Awaited<ReturnType<typeof buildConvertedWldBlob>>['report'], backupPath?: string | null) {
-  const editionLabel = store.worldTargetEdition === 'xindong' ? '国服' : '国际服';
+  const editionLabel = t(store.worldTargetEdition === 'xindong' ? 'common.edition.xindong' : 'common.edition.relogic');
   const targetInfo = findVersionInfo(store.worldTargetVersion);
   const verLabel = targetInfo ? targetInfo.gameVersion : `v${store.worldTargetVersion}`;
-  const backupTip = backupPath ? `（已自动备份 ${basenameOf(backupPath)}）` : '';
+  const backupTip = backupPath
+    ? t('common.store.autoBackupNote', { name: basenameOf(backupPath) })
+    : '';
 
   if (report) {
     const cleaned: string[] = [];
-    if (report.tilesCleared > 0) cleaned.push(`${report.tilesCleared} 格方块`);
-    if (report.wallsCleared > 0) cleaned.push(`${report.wallsCleared} 格墙`);
-    if (report.orphanChestsRemoved > 0) cleaned.push(`${report.orphanChestsRemoved} 个容器记录`);
-    if (report.chestItemsCleared > 0) cleaned.push(`${report.chestItemsCleared} 件箱物`);
-    if (report.chestPrefixesReset > 0) cleaned.push(`${report.chestPrefixesReset} 个词缀`);
-    if (report.tileEntitiesRemoved > 0) cleaned.push(`${report.tileEntitiesRemoved} 个实体`);
-    if (report.tileEntityItemsCleared > 0) cleaned.push(`${report.tileEntityItemsCleared} 件展示物品`);
-    if (report.npcsRemoved + report.mobsRemoved > 0) cleaned.push(`${report.npcsRemoved + report.mobsRemoved} 个 NPC`);
-    const cleanTip = cleaned.length > 0 ? `（已自动清理 ${cleaned.join('、')}）` : '';
-    showToast(`${actionText} ${outName} [${editionLabel} ${verLabel}]${backupTip}${cleanTip}`, cleaned.length > 0 ? 4500 : 3000);
+    if (report.tilesCleared > 0) cleaned.push(t('common.store.wldCleanedTiles', { count: report.tilesCleared }));
+    if (report.wallsCleared > 0) cleaned.push(t('common.store.wldCleanedWalls', { count: report.wallsCleared }));
+    if (report.orphanChestsRemoved > 0) cleaned.push(t('common.store.wldCleanedChests', { count: report.orphanChestsRemoved }));
+    if (report.chestItemsCleared > 0) cleaned.push(t('common.store.wldCleanedChestItems', { count: report.chestItemsCleared }));
+    if (report.chestPrefixesReset > 0) cleaned.push(t('common.store.wldCleanedPrefixes', { count: report.chestPrefixesReset }));
+    if (report.tileEntitiesRemoved > 0) cleaned.push(t('common.store.wldCleanedEntities', { count: report.tileEntitiesRemoved }));
+    if (report.tileEntityItemsCleared > 0) cleaned.push(t('common.store.wldCleanedEntityItems', { count: report.tileEntityItemsCleared }));
+    if (report.npcsRemoved + report.mobsRemoved > 0) {
+      cleaned.push(t('common.store.wldCleanedNpcs', { count: report.npcsRemoved + report.mobsRemoved }));
+    }
+    const cleanTip =
+      cleaned.length > 0
+        ? t('common.store.wldCleanedNote', { summary: cleaned.join(t('common.store.wldCleanedJoiner')) })
+        : '';
+    showToast(
+      t('common.store.wldResultToast', {
+        action: actionText,
+        name: outName,
+        edition: editionLabel,
+        version: verLabel,
+        backupTip,
+        cleanTip,
+      }),
+      cleaned.length > 0 ? 4500 : 3000
+    );
   } else {
-    showToast(`${actionText} ${outName} [${editionLabel} ${verLabel}]${backupTip}`, 3000);
+    showToast(
+      t('common.store.wldResultToast', {
+        action: actionText,
+        name: outName,
+        edition: editionLabel,
+        version: verLabel,
+        backupTip,
+        cleanTip: '',
+      }),
+      3000
+    );
   }
 }
 
@@ -1097,7 +1283,7 @@ function showWldResultToast(actionText: string, outName: string, report: Awaited
  */
 export async function exportWldFile() {
   if (!store.worldFile || !store.worldData) {
-    showToast('当前未载入任何地图存档！');
+    showToast(t('common.store.noWldLoaded'));
     return;
   }
   const startSeq = store.worldEditSeq;
@@ -1117,11 +1303,15 @@ export async function exportWldFile() {
       store.worldModified = false;
       store.worldEditSeq++;
     }
-    showWldResultToast(report ? '已导出' : '已生成导出:', outName, report);
+    showWldResultToast(
+      t(report ? 'common.store.wldActionExported' : 'common.store.wldActionGenerated'),
+      outName,
+      report
+    );
   } catch (err: any) {
     reportError(err, {
       code: 'EXPORT_VERIFY',
-      title: '导出 .wld 存档失败',
+      title: t('common.store.exportWldFailedTitle'),
       context: { fileName: store.worldData.fileName },
     });
   } finally {
@@ -1134,7 +1324,7 @@ export async function exportWldFile() {
  */
 export async function saveWldToDisk() {
   if (!store.worldFile || !store.worldData) {
-    showToast('当前未载入任何地图存档！');
+    showToast(t('common.store.noWldLoaded'));
     return;
   }
   if (!store.worldSourcePath) {
@@ -1151,11 +1341,16 @@ export async function saveWldToDisk() {
       store.worldModified = false;
       store.worldEditSeq++;
     }
-    showWldResultToast('已保存写回:', basenameOf(res.path) || outName, report, res.backupPath);
+    showWldResultToast(
+      t('common.store.wldActionWritten'),
+      basenameOf(res.path) || outName,
+      report,
+      res.backupPath
+    );
   } catch (err: any) {
     reportError(err, {
       code: 'EXPORT_VERIFY',
-      title: '写回 .wld 存档失败',
+      title: t('common.store.writeBackWldFailedTitle'),
       context: { fileName: store.worldData.fileName, sourcePath: store.worldSourcePath },
     });
   } finally {
@@ -1168,7 +1363,7 @@ export async function saveWldToDisk() {
  */
 export async function saveWldAs() {
   if (!store.worldFile || !store.worldData) {
-    showToast('当前未载入任何地图存档！');
+    showToast(t('common.store.noWldLoaded'));
     return;
   }
   const startSeq = store.worldEditSeq;
@@ -1183,11 +1378,11 @@ export async function saveWldAs() {
       store.worldModified = false;
       store.worldEditSeq++;
     }
-    showWldResultToast('已保存:', basenameOf(res.path), report, res.backupPath);
+    showWldResultToast(t('common.store.wldActionSaved'), basenameOf(res.path), report, res.backupPath);
   } catch (err: any) {
     reportError(err, {
       code: 'EXPORT_VERIFY',
-      title: '另存为 .wld 存档失败',
+      title: t('common.store.saveAsWldFailedTitle'),
       context: { fileName: store.worldData.fileName },
     });
   } finally {
@@ -1217,7 +1412,7 @@ export function requestCloseWldFile() {
     return;
   }
   store.unsavedConfirm = {
-    message: '当前地图有未保存的修改，确定放弃并返回存档列表吗？',
+    message: t('common.store.unsavedWldConfirm'),
     onConfirm: closeWldFile,
   };
 }
@@ -1297,7 +1492,7 @@ export function setActiveLoadout(targetIdx: number) {
 
   store.isModified = true;
   store.selectedSlot = null;
-  showToast(`已切换当前生效配置为：配置 ${targetIdx + 1}`);
+  showToast(t('common.store.switchedLoadoutToast', { index: targetIdx + 1 }));
 }
 
 /**
@@ -1535,7 +1730,7 @@ export function endDrag(x: number, y: number) {
         if (typeof navigator !== 'undefined' && navigator.vibrate) {
           navigator.vibrate(25);
         }
-        showToast("已放置并互换物品");
+        showToast(t('common.store.swappedSlotsToast'));
       }
     }
   }
@@ -1591,7 +1786,7 @@ export function updateSelectedSlot(patch: Partial<ItemData>) {
  */
 export function clearSelectedSlot() {
   updateSelectedSlot({ id: 0, stack: 0, prefix: 0, favorited: false });
-  showToast("已清空格子");
+  showToast(t('common.store.clearedSlotToast'));
 }
 
 /**
@@ -1602,37 +1797,34 @@ export function maxStackSelectedSlot() {
   const it = store.itemsMap.get(store.selectedSlot.item.id);
   const max = it ? it.stack : 9999;
   updateSelectedSlot({ stack: max });
-  showToast(`已设为满堆叠 (${max})`);
+  showToast(t('common.store.maxStackSlotToast', { max }));
 }
 
-/** 按物品分类与名称推断最合适的毕业词缀 */
+/** 按物品分类与官方伤害职业推断最合适的毕业词缀 */
 export function resolveSmartGodPrefix(itemId: number): { prefixId: number; prefixName: string } {
   const it = store.itemsMap.get(itemId);
   const cat = it ? it.cat : "";
+  const pick = (prefixId: number) => ({
+    prefixId,
+    prefixName: store.prefixesMap.get(prefixId)?.name ?? String(prefixId),
+  });
 
   if (cat === "accessory") {
-    return { prefixId: 72, prefixName: "险恶" };
+    return pick(72);
   }
   if (cat === "weapon") {
-    const name = it ? (it.name + " " + it.en).toLowerCase() : "";
-    if (name.includes("bow") || name.includes("gun") || name.includes("rifle") || name.includes("弓") || name.includes("枪") || name.includes("炮")) {
-      return { prefixId: 82, prefixName: "虚幻" };
-    }
-    if (name.includes("staff") || name.includes("wand") || name.includes("tome") || name.includes("法杖") || name.includes("魔杖") || name.includes("书")) {
-      return { prefixId: 83, prefixName: "神话" };
-    }
-    if (name.includes("summon") || name.includes("whip") || name.includes("召唤") || name.includes("鞭")) {
-      return { prefixId: 57, prefixName: "无情" };
-    }
+    if (it?.dmg === "ranged") return pick(82);
+    if (it?.dmg === "magic") return pick(83);
+    if (it?.dmg === "summon") return pick(57);
   }
-  return { prefixId: 81, prefixName: "传奇" };
+  return pick(81);
 }
 
 export function applySmartGodPrefix() {
   if (!store.selectedSlot || store.selectedSlot.item.id <= 0) return;
   const { prefixId, prefixName } = resolveSmartGodPrefix(store.selectedSlot.item.id);
   updateSelectedSlot({ prefix: prefixId });
-  showToast(`已赋予最强词缀: ${prefixName}`);
+  showToast(t('common.store.appliedSmartPrefixToast', { name: prefixName }));
 }
 
 /**
@@ -1641,7 +1833,7 @@ export function applySmartGodPrefix() {
 export function applyGodPrefixToSelected(prefixId: number) {
   const pfx = store.prefixesMap.get(prefixId);
   updateSelectedSlot({ prefix: prefixId });
-  showToast(`已赋予词缀: ${pfx ? pfx.name : prefixId}`);
+  showToast(t('common.store.appliedPrefixToast', { name: pfx ? pfx.name : String(prefixId) }));
 }
 
 /**
@@ -1659,7 +1851,7 @@ export function maxStackAllInventory() {
     }
   }
   store.isModified = true;
-  showToast(`主背包 ${count} 格物品已一键满堆叠`);
+  showToast(t('common.store.maxStackInvToast', { count }));
 }
 
 /**
@@ -1679,7 +1871,7 @@ export function maxStackCurrentBank() {
     }
   }
   store.isModified = true;
-  showToast(`当前仓库 ${count} 格物品已一键满堆叠`);
+  showToast(t('common.store.maxStackBankToast', { count }));
 }
 
 /**
@@ -1695,7 +1887,7 @@ export function replaceSelectedWithItem(itemId: number) {
     prefix: 0
   });
   store.itemPickerOpen = false;
-  showToast(`已替换为: ${it ? it.name : itemId}`);
+  showToast(t('common.store.replacedItemToast', { name: it ? it.name : String(itemId) }));
 }
 
 /**
@@ -1706,7 +1898,7 @@ export function addItemToFirstEmpty(itemId: number) {
   const inv = store.player.inventory;
   const emptyIdx = inv.findIndex(x => x.id === 0);
   if (emptyIdx === -1) {
-    showToast("背包已满！");
+    showToast(t('common.store.inventoryFullToast'));
     return false;
   }
   const it = store.itemsMap.get(itemId);
@@ -1718,6 +1910,6 @@ export function addItemToFirstEmpty(itemId: number) {
     favorited: false
   };
   store.isModified = true;
-  showToast(`已填入背包第 ${emptyIdx + 1} 格: ${it ? it.name : itemId}`);
+  showToast(t('common.store.addedItemToast', { slot: emptyIdx + 1, name: it ? it.name : String(itemId) }));
   return true;
 }

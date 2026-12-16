@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   AlertTriangle,
   Check,
@@ -33,6 +34,7 @@ import {
   authorizeAndroidShizuku,
   discardIncoming,
   discoverAndroidSources,
+  formatSaveSourceLabel,
   importIncomingToDir,
   listSavesIn,
   readIncomingBytes,
@@ -50,6 +52,7 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
+const { t } = useI18n();
 const loadingInfo = ref(false);
 const parseError = ref<string | null>(null);
 const detectedKind = ref<SaveKind>('world');
@@ -93,17 +96,18 @@ function ensureSaveExt(rawName: string, kind: SaveKind): string {
 }
 
 function plrDifficultyLabel(diff: number): string {
-  if (diff === 1) return '中核';
-  if (diff === 2) return '硬核';
-  if (diff === 3) return '旅途';
-  return '经典';
+  if (diff === 1) return t('player.difficulty.mediumcore');
+  if (diff === 2) return t('player.difficulty.hardcore');
+  if (diff === 3) return t('player.difficulty.journey');
+  return t('player.difficulty.classic');
 }
 
 function formatSourceCaption(src: AndroidSaveSource): string {
   if (src.id.startsWith('cn:')) {
     const accountId = src.id.slice(3);
-    if (!src.label.includes(accountId)) {
-      return `账号 ${accountId}`;
+    const label = formatSaveSourceLabel(src, sources.value);
+    if (!label.includes(accountId) && accountId !== 'saf') {
+      return t('common.edition.accountCaption', { accountId });
     }
     return '';
   }
@@ -141,8 +145,12 @@ const normalizedTargetName = computed(() => ensureSaveExt(targetFileName.value, 
 const summarySubline = computed(() => {
   const parts: string[] = [];
   if (detectedKind.value === 'world' && wldHeader.value) {
-    if (wldHeader.value.sizeLabel) parts.push(wldHeader.value.sizeLabel);
-    if (wldHeader.value.gameModeLabel) parts.push(wldHeader.value.gameModeLabel.replace('模式', ''));
+    if (wldHeader.value.sizeKind) parts.push(t(`world.size.${wldHeader.value.sizeKind}`));
+    if (wldHeader.value.gameMode !== null && wldHeader.value.gameMode !== undefined) {
+      const modeKeys = ['classicShort', 'expertShort', 'masterShort', 'journeyShort'] as const;
+      const mk = modeKeys[wldHeader.value.gameMode];
+      if (mk) parts.push(t(`world.mode.${mk}`));
+    }
   } else if (plrData.value) {
     parts.push(plrDifficultyLabel(plrData.value.difficulty));
   }
@@ -173,7 +181,7 @@ const importCompatNote = computed(() => {
       (detectedKind.value === 'player' || isWldConvertibleVersion(srcVer))
     ) {
       const label = findVersionInfo(expectedVer).gameVersion;
-      return `导入国服目录时，将自动转换并调整至国服当前版本 (${label})`;
+      return t('common.incoming.xdConvertNote', { version: label });
     }
   }
   return '';
@@ -249,11 +257,11 @@ async function initIncoming(item: IncomingSaveInfo) {
       detectedKind.value = 'player';
       targetFileName.value = ensureSaveExt(item.fileName, 'player');
     } else {
-      throw new Error('仅支持 .wld 地图存档或 .plr 角色存档');
+      throw new Error(t('common.incoming.unsupportedExt'));
     }
   } catch (err: any) {
     if (seq !== loadSeq) return;
-    parseError.value = err?.message || '存档解析失败，请确认文件完整有效';
+    parseError.value = err?.message || t('common.incoming.parseFailed');
   } finally {
     if (seq === loadSeq) {
       loadingInfo.value = false;
@@ -295,13 +303,13 @@ async function onAuthorizeShizuku() {
   try {
     const granted = await authorizeAndroidShizuku();
     if (!granted) {
-      showToast('未获得 Shizuku 授权，请先启动 Shizuku 并允许 TerraFlora', 3500);
+      showToast(t('common.incoming.shizukuNotGrantedToast'), 3500);
       return;
     }
     await refreshSources();
-    showToast('已连接 Shizuku 并刷新游戏目录');
+    showToast(t('common.incoming.shizukuConnectedToast'));
   } catch (err: any) {
-    actionError.value = err?.message || 'Shizuku 授权失败';
+    actionError.value = err?.message || t('common.incoming.shizukuAuthFailed');
   } finally {
     authorizingShizuku.value = false;
   }
@@ -309,7 +317,7 @@ async function onAuthorizeShizuku() {
 
 async function getFullIncomingBytes(): Promise<Uint8Array> {
   if (cachedFullBytes) return cachedFullBytes;
-  if (!props.incoming) throw new Error('没有待处理的导入文件');
+  if (!props.incoming) throw new Error(t('common.incoming.noPendingFile'));
   const bytes = await readIncomingBytes(props.incoming.id);
   cachedFullBytes = bytes;
   return bytes;
@@ -346,7 +354,7 @@ async function onOpenInEditor() {
       await loadPlrFile(file, { sourcePath: null });
     }
   } catch (err: any) {
-    actionError.value = err?.message || '载入编辑失败';
+    actionError.value = err?.message || t('common.incoming.loadEditorFailed');
   } finally {
     openingEditor.value = false;
   }
@@ -442,10 +450,17 @@ async function onConfirmImport() {
       setActiveTool(targetKind === 'world' ? 'wld' : 'plr');
     }
 
-    const backupNote = res.backupPath ? '（旧档已备份）' : '';
-    showToast(`已导入 ${res.name} 到「${dest.label}」${backupNote}`, 3800);
+    const backupNote = res.backupPath ? t('common.incoming.oldBackupNote') : '';
+    showToast(
+      t('common.incoming.importedToast', {
+        name: res.name,
+        target: formatSaveSourceLabel(dest, sources.value),
+        note: backupNote,
+      }),
+      3800
+    );
   } catch (err: any) {
-    actionError.value = err?.message || '导入失败，请确认目录权限';
+    actionError.value = err?.message || t('common.incoming.importFailed');
   } finally {
     importing.value = false;
   }
@@ -456,7 +471,7 @@ async function onConfirmImport() {
   <AppModal
     :open="Boolean(incoming)"
     variant="dialog"
-    :title="detectedKind === 'world' ? '导入地图存档' : '导入角色存档'"
+    :title="detectedKind === 'world' ? t('common.incoming.titleWorld') : t('common.incoming.titlePlayer')"
     max-width-class="max-w-md"
     z-index-class="z-[85]"
     :close-on-overlay="!importing && !openingEditor"
@@ -470,7 +485,7 @@ async function onConfirmImport() {
         class="flex items-center justify-center gap-2 py-8 text-[#7C6D69]"
       >
         <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
-        <span>正在读取存档...</span>
+        <span>{{ t('common.incoming.readingSave') }}</span>
       </div>
 
       <!-- 解析失败 -->
@@ -480,7 +495,7 @@ async function onConfirmImport() {
       >
         <AlertTriangle class="w-4 h-4 shrink-0 mt-0.5" />
         <div class="flex flex-col gap-1">
-          <span class="font-bold">无法识别该文件</span>
+          <span class="font-bold">{{ t('common.incoming.unrecognized') }}</span>
           <span class="text-[11px] leading-relaxed">{{ parseError }}</span>
         </div>
       </div>
@@ -497,13 +512,13 @@ async function onConfirmImport() {
                 v-if="sourceEdition === 'xindong'"
                 class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#FCEEE7] text-[#B8542C] shrink-0"
               >
-                国服
+                {{ t('common.edition.xindong') }}
               </span>
               <span
                 v-else-if="sourceEdition === 'relogic'"
                 class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#EBF4FA] text-[#2F658D] shrink-0"
               >
-                国际服
+                {{ t('common.edition.relogic') }}
               </span>
             </div>
             <span class="text-[11px] text-[#7C6D69] shrink-0">{{ formatBytes(incoming.size) }}</span>
@@ -517,7 +532,7 @@ async function onConfirmImport() {
               @click="editingName = !editingName"
             >
               <Pencil class="w-3 h-3" />
-              <span>{{ editingName ? '收起' : '改名' }}</span>
+              <span>{{ editingName ? t('common.actions.collapse') : t('common.actions.rename') }}</span>
             </button>
           </div>
 
@@ -531,7 +546,7 @@ async function onConfirmImport() {
 
         <!-- 目标目录列表 -->
         <div class="flex flex-col gap-1.5">
-          <span class="font-semibold text-[#4A3F3D]">导入到</span>
+          <span class="font-semibold text-[#4A3F3D]">{{ t('common.incoming.importTo') }}</span>
 
           <!-- Shizuku 未授权引导 -->
           <div
@@ -541,12 +556,12 @@ async function onConfirmImport() {
             <div class="flex items-start gap-2">
               <ShieldCheck class="w-4 h-4 shrink-0 mt-0.5 text-[#B97B23]" />
               <div class="text-[11px] leading-relaxed">
-                未检测到可直接访问的游戏存档目录。
+                {{ t('common.incoming.noDirDetected') }}
                 <template v-if="shizukuInstalled && shizukuRunning">
-                  授权 Shizuku 后即可自动列出国际服与国服目录。
+                  {{ t('common.incoming.shizukuAutoListHint') }}
                 </template>
                 <template v-else>
-                  请先启动 Shizuku，或在主页添加自定义目录。
+                  {{ t('common.incoming.shizukuStartHint') }}
                 </template>
               </div>
             </div>
@@ -559,7 +574,7 @@ async function onConfirmImport() {
                 @click="onAuthorizeShizuku"
               >
                 <Loader2 v-if="authorizingShizuku" class="w-3.5 h-3.5 animate-spin mr-1" />
-                授权 Shizuku
+                {{ t('common.shizukuPicker.authorizeShizuku') }}
               </Button>
               <Button
                 size="sm"
@@ -567,21 +582,21 @@ async function onConfirmImport() {
                 class="h-7 text-xs border-[#E0CEB3] bg-white"
                 @click="refreshSources()"
               >
-                重试
+                {{ t('common.actions.retry') }}
               </Button>
             </div>
           </div>
 
           <div v-else-if="loadingSources" class="py-3 flex items-center gap-2 text-[#7C6D69]">
             <Loader2 class="w-3.5 h-3.5 animate-spin" />
-            <span>正在扫描存档目录...</span>
+            <span>{{ t('common.incoming.scanningDirs') }}</span>
           </div>
 
           <div
             v-else-if="sources.length === 0"
             class="rounded-xl border border-[#EADFD9] bg-[#FAF4F0] px-3 py-2.5 text-[11px] text-[#7C6D69]"
           >
-            未检测到可用目录，请先在主页添加目录。
+            {{ t('common.incoming.noDirAvailable') }}
           </div>
 
           <div v-else class="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-0.5">
@@ -605,7 +620,7 @@ async function onConfirmImport() {
                   ]"
                 />
                 <div class="min-w-0 flex flex-col">
-                  <span class="font-semibold truncate text-[#4A3F3D]">{{ src.label }}</span>
+                  <span class="font-semibold truncate text-[#4A3F3D]">{{ formatSaveSourceLabel(src, sources) }}</span>
                   <span v-if="formatSourceCaption(src)" class="text-[10px] text-[#8E807C] truncate">
                     {{ formatSourceCaption(src) }}
                   </span>
@@ -622,14 +637,14 @@ async function onConfirmImport() {
             v-if="!shizukuGranted && sources.length > 0 && shizukuInstalled && shizukuRunning"
             class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#FFF8EB] border border-[#E6D4B8] text-[11px] text-[#6B4E23]"
           >
-            <span>授权 Shizuku 可显示国服 / 国际服目录</span>
+            <span>{{ t('common.incoming.shizukuShowBothHint') }}</span>
             <button
               type="button"
               class="font-bold text-[#4C789E] hover:underline cursor-pointer shrink-0"
               :disabled="authorizingShizuku"
               @click="onAuthorizeShizuku"
             >
-              授权
+              {{ t('common.incoming.authorize') }}
             </button>
           </div>
         </div>
@@ -639,7 +654,7 @@ async function onConfirmImport() {
           v-if="hasNameConflict"
           class="rounded-xl border border-[#EADFD9] bg-[#FAF4F0] px-3 py-2 flex items-center justify-between gap-2 flex-wrap"
         >
-          <span class="text-[11px] text-[#B97B23] font-medium">目录内已有同名文件</span>
+          <span class="text-[11px] text-[#B97B23] font-medium">{{ t('common.incoming.nameConflict') }}</span>
           <div class="inline-flex rounded-lg border border-[#EADFD9] bg-white p-0.5">
             <button
               type="button"
@@ -651,7 +666,7 @@ async function onConfirmImport() {
               ]"
               @click="conflictMode = 'auto-rename'"
             >
-              自动编号
+              {{ t('common.incoming.autoRename') }}
             </button>
             <button
               type="button"
@@ -663,7 +678,7 @@ async function onConfirmImport() {
               ]"
               @click="conflictMode = 'overwrite'"
             >
-              覆盖并备份
+              {{ t('common.incoming.overwriteWithBackup') }}
             </button>
           </div>
         </div>
@@ -695,7 +710,7 @@ async function onConfirmImport() {
           class="text-xs text-[#7C6D69]"
           @click="onClose"
         >
-          取消
+          {{ t('common.actions.cancel') }}
         </Button>
 
         <div class="flex items-center gap-2">
@@ -708,7 +723,7 @@ async function onConfirmImport() {
             @click="onOpenInEditor"
           >
             <Loader2 v-if="openingEditor" class="w-3.5 h-3.5 animate-spin mr-1" />
-            打开编辑
+            {{ t('common.incoming.openInEditor') }}
           </Button>
           <Button
             v-if="!parseError"
@@ -719,11 +734,10 @@ async function onConfirmImport() {
           >
             <Loader2 v-if="importing" class="w-3.5 h-3.5 animate-spin mr-1" />
             <FileDown v-else class="w-3.5 h-3.5 mr-1" />
-            {{ importing ? '导入中...' : '导入' }}
+            {{ importing ? t('common.incoming.importing') : t('common.incoming.importBtn') }}
           </Button>
         </div>
       </div>
     </template>
-
   </AppModal>
 </template>

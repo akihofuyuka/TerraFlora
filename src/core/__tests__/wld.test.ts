@@ -382,8 +382,8 @@ describe("wld header parser & signature patcher", () => {
       edition: "relogic",
       worldName: "Sakura Haven",
       worldId: 987654,
-      sizeLabel: "中世界",
-      gameModeLabel: "大师模式",
+      sizeKind: "medium",
+      gameMode: 2,
     });
 
     const v329 = buildMockWldBytes({
@@ -400,8 +400,8 @@ describe("wld header parser & signature patcher", () => {
       version: 329,
       edition: "xindong",
       worldName: "心动大世界",
-      sizeLabel: "大世界",
-      gameModeLabel: "旅途模式",
+      sizeKind: "large",
+      gameMode: 3,
     });
 
     const plrLike = buildMockWldBytes({
@@ -585,7 +585,7 @@ describe("wld header parser & signature patcher", () => {
     const shortBlob = new Blob([mockShort.slice().buffer], { type: "application/octet-stream" });
     const fallback = await parseWldFile(shortBlob, "short.wld");
     expect(fallback.canEditProperties).toBe(false);
-    expect(fallback.editDisabledReason).toBeTruthy();
+    expect(fallback.editDisabledCode).toBeTruthy();
 
     const converted = buildEditedWldBlob(shortBlob, fallback, "xindong");
     const convBytes = new Uint8Array(await converted.arrayBuffer());
@@ -720,7 +720,7 @@ describe("wld header parser & signature patcher", () => {
     const parsed = await parseWldFile(blob, "MockEmptyWorld.wld");
 
     expect(parsed.canEditProperties).toBe(true);
-    expect(parsed.editDisabledReason).toBeNull();
+    expect(parsed.editDisabledCode).toBeNull();
     expect(parsed.footerVerified).toBe(true);
     expect(parsed.props!.dungeonX).toBe(-1);
     expect(parsed.props!.dungeonY).toBe(-1);

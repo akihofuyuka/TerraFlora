@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { FileText, Loader2, MapPin, Package, Search, Trash2 } from 'lucide-vue-next';
 import { openInteractiveWorldMap } from './worldMapModal';
 import { markWorldModified, resolveSmartGodPrefix, showToast, store } from '@/store';
@@ -9,7 +10,7 @@ import {
   type ClassifiedSignMeta,
   type SignFilterGroup,
 } from '@/core/wldTileTools';
-import { GOD_PREFIX_SHORTCUTS } from '@/data/prefixes';
+import { GOD_PREFIX_SHORTCUTS, formatGodPrefixShortcut } from '@/data/prefixes';
 import { useVirtualGrid } from '@/composables/useVirtualGrid';
 import { getItemCategoryLabel, getItemRarityColor } from '@/utils/itemUi';
 import { Badge } from '@/components/ui/badge';
@@ -21,9 +22,7 @@ import GuideIcon from '@/components/guide/GuideIcon.vue';
 import ItemSearchList from '@/components/ItemSearchList.vue';
 import PrefixPickerModal from '@/components/PrefixPickerModal.vue';
 
-const props = defineProps<{
-  standalone?: boolean;
-}>();
+const { t } = useI18n();
 
 const worldData = computed(() => store.worldData);
 const chests = computed(() => store.worldData?.chests?.chests ?? []);
@@ -34,10 +33,10 @@ const activeSubTab = ref<'chests' | 'signs'>('chests');
 const subTabs = computed(() => {
   const tabs: Array<{ id: 'chests' | 'signs'; label: string; itemId: number }> = [];
   if (worldData.value?.canEditChests) {
-    tabs.push({ id: 'chests', label: `箱子 (${chests.value.length})`, itemId: 48 });
+    tabs.push({ id: 'chests', label: t('world.containers.subTabs.chests', { count: chests.value.length }), itemId: 48 });
   }
   if (worldData.value?.canEditSigns) {
-    tabs.push({ id: 'signs', label: `标牌类 (${signs.value.length})`, itemId: 171 });
+    tabs.push({ id: 'signs', label: t('world.containers.subTabs.signs', { count: signs.value.length }), itemId: 171 });
   }
   return tabs;
 });
@@ -47,14 +46,20 @@ const chestQuery = ref('');
 const chestFilter = ref<'all' | 'nonEmpty' | 'named'>('nonEmpty');
 const chestScrollEl = ref<HTMLElement | null>(null);
 
+const chestFilterTabs = computed(() => [
+  { id: 'nonEmpty' as const, label: t('world.containers.chests.filters.nonEmpty') },
+  { id: 'all' as const, label: t('world.containers.chests.filters.all') },
+  { id: 'named' as const, label: t('world.containers.chests.filters.named') },
+]);
+
 function getItemName(id: number): string {
-  if (id <= 0) return '空';
-  return store.itemsMap.get(id)?.name ?? `物品 #${id}`;
+  if (id <= 0) return t('world.containers.chests.emptySlotShort');
+  return store.itemsMap.get(id)?.name ?? t('world.containers.chests.unknownItem', { id });
 }
 
 function getPrefixName(prefix: number): string {
   if (prefix <= 0) return '';
-  return store.prefixesMap.get(prefix)?.name ?? `词缀 #${prefix}`;
+  return store.prefixesMap.get(prefix)?.name ?? t('world.containers.chests.unknownPrefix', { id: prefix });
 }
 
 const filteredChests = computed(() => {
@@ -78,6 +83,7 @@ const filteredChests = computed(() => {
         if (!meta) return false;
         return (
           meta.name.toLowerCase().includes(q) ||
+          Boolean(meta.zh && meta.zh.toLowerCase().includes(q)) ||
           meta.en.toLowerCase().includes(q) ||
           meta.py.toLowerCase().includes(q) ||
           meta.pys.toLowerCase().includes(q)
@@ -149,7 +155,7 @@ function clearWholeChest() {
   activeChest.value.items = activeChest.value.items.map(() => ({ id: 0, stack: 0, prefix: 0 }));
   delete activeChest.value.overflowItems;
   markWorldModified();
-  showToast('已清空该箱子内的全部物品');
+  showToast(t('world.containers.chests.toast.cleared'));
 }
 
 function changeChestStack(delta: number) {
@@ -163,7 +169,7 @@ function maxChestSlotStack() {
   const maxStack = activeSlotMeta.value ? Math.min(32767, activeSlotMeta.value.stack) : 9999;
   activeSlot.value.stack = maxStack;
   markWorldModified();
-  showToast(`已补满堆叠数量 (${maxStack})`);
+  showToast(t('world.containers.chests.toast.stackMaxed', { max: maxStack }));
 }
 
 function applyChestSmartGodPrefix() {
@@ -171,7 +177,7 @@ function applyChestSmartGodPrefix() {
   const { prefixId, prefixName } = resolveSmartGodPrefix(activeSlot.value.id);
   activeSlot.value.prefix = prefixId;
   markWorldModified();
-  showToast(`已赋予最强词缀: ${prefixName}`);
+  showToast(t('world.containers.chests.toast.smartPrefixApplied', { name: prefixName }));
 }
 
 function applyChestPrefix(prefixId: number) {
@@ -179,7 +185,11 @@ function applyChestPrefix(prefixId: number) {
   activeSlot.value.prefix = prefixId;
   markWorldModified();
   const pfx = store.prefixesMap.get(prefixId);
-  showToast(prefixId > 0 ? `已赋予词缀: ${pfx ? pfx.name : prefixId}` : '已清除附魔词缀');
+  showToast(
+    prefixId > 0
+      ? t('world.containers.chests.toast.prefixApplied', { name: pfx ? pfx.name : String(prefixId) })
+      : t('world.containers.chests.toast.prefixCleared')
+  );
 }
 
 function pickDbItem(itemId: number) {
@@ -192,7 +202,12 @@ function pickDbItem(itemId: number) {
     prefix: 0,
   };
   markWorldModified();
-  showToast(`已填入槽位 #${activeSlotIdx.value + 1}: ${it ? it.name : itemId}`);
+  showToast(
+    t('world.containers.chests.toast.slotFilled', {
+      index: activeSlotIdx.value + 1,
+      name: it ? it.name : String(itemId),
+    })
+  );
 }
 
 // 标牌类类型识别与虚拟滚动检索
@@ -210,14 +225,16 @@ let cachedSignClassify: {
   result: ClassifiedSignMeta[];
 } | null = null;
 
-const DEFAULT_SIGN_META: ClassifiedSignMeta = {
-  kind: 'sign',
-  filterGroup: 'sign',
-  label: '标牌',
-  styleName: null,
-  itemId: 171,
-  tileId: null,
-};
+function getLocalizedSignLabel(meta: ClassifiedSignMeta | null): string {
+  if (!meta) return t('world.containers.signs.defaultLabel');
+  if (meta.kind === 'tombstone' && typeof meta.style === 'number') {
+    if (meta.style >= 0 && meta.style <= 10) {
+      return t(`world.tombstoneStyles.${meta.style}`);
+    }
+    return t('world.tombstoneStyles.fallback', { style: meta.style });
+  }
+  return t(`world.containers.signs.kinds.${meta.kind}`);
+}
 
 async function ensureSignClassification() {
   const w = worldData.value;
@@ -316,13 +333,13 @@ const signCounts = computed(() => {
 const signFilterTabs = computed(() => {
   if (!signMetaList.value) return [];
   const tabs: Array<{ id: 'all' | SignFilterGroup; label: string }> = [
-    { id: 'all', label: `全部 (${signs.value.length})` },
-    { id: 'sign', label: `标牌 (${signCounts.value.sign})` },
-    { id: 'announcementBox', label: `广播盒 (${signCounts.value.announcementBox})` },
-    { id: 'tombstone', label: `墓碑 (${signCounts.value.tombstone})` },
+    { id: 'all', label: t('world.containers.signs.filters.all', { count: signs.value.length }) },
+    { id: 'sign', label: t('world.containers.signs.filters.sign', { count: signCounts.value.sign }) },
+    { id: 'announcementBox', label: t('world.containers.signs.filters.announcementBox', { count: signCounts.value.announcementBox }) },
+    { id: 'tombstone', label: t('world.containers.signs.filters.tombstone', { count: signCounts.value.tombstone }) },
   ];
   if (signCounts.value.unknown > 0) {
-    tabs.push({ id: 'unknown', label: `未关联 (${signCounts.value.unknown})` });
+    tabs.push({ id: 'unknown', label: t('world.containers.signs.filters.unknown', { count: signCounts.value.unknown }) });
   }
   return tabs;
 });
@@ -341,9 +358,7 @@ const filteredSigns = computed(() => {
     if (q) {
       const textMatch = sign.text.toLowerCase().includes(q);
       const coordMatch = `${sign.x},${sign.y}`.includes(q) || String(idx + 1) === q;
-      const typeMatch = meta
-        ? meta.label.toLowerCase().includes(q) || Boolean(meta.styleName?.toLowerCase().includes(q))
-        : false;
+      const typeMatch = meta ? getLocalizedSignLabel(meta).toLowerCase().includes(q) : false;
       if (!textMatch && !coordMatch && !typeMatch) continue;
     }
 
@@ -401,7 +416,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
         ]"
         @click="activeSubTab = tab.id"
       >
-        <GuideIcon :item-id="tab.itemId" :size="15" :standalone="standalone">
+        <GuideIcon :item-id="tab.itemId" :size="15">
           <Package v-if="tab.id === 'chests'" class="w-3.5 h-3.5 text-[#739CBF]" />
           <FileText v-else class="w-3.5 h-3.5 text-[#739CBF]" />
         </GuideIcon>
@@ -413,13 +428,13 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center justify-between gap-2">
           <span class="flex items-center gap-1.5">
-            <GuideIcon :item-id="48" :size="14" :standalone="standalone">
+            <GuideIcon :item-id="48" :size="14">
               <Package class="w-3.5 h-3.5 text-[#739CBF]" />
             </GuideIcon>
-            <span>箱子检索与物品编辑</span>
+            <span>{{ t('world.containers.chests.title') }}</span>
           </span>
           <span class="text-[11px] font-mono text-[#8E807C]">
-            匹配 {{ filteredChests.length }} / {{ chests.length }}
+            {{ t('world.containers.chests.matched', { matched: filteredChests.length, total: chests.length }) }}
           </span>
         </CardTitle>
       </CardHeader>
@@ -431,18 +446,14 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
             <Input
               v-model="chestQuery"
               type="text"
-              placeholder="搜索箱子名、内部物品名称/拼音/ID 或坐标..."
+              :placeholder="t('world.containers.chests.searchPlaceholder')"
               class="h-7 pl-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
             />
           </div>
 
           <div class="flex items-center gap-1">
             <button
-              v-for="tab in ([
-                { id: 'nonEmpty', label: '仅非空' },
-                { id: 'all', label: '全部' },
-                { id: 'named', label: '已命名' },
-              ] as const)"
+              v-for="tab in chestFilterTabs"
               :key="tab.id"
               type="button"
               :class="[
@@ -462,7 +473,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
           v-if="filteredChests.length === 0"
           class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] text-center text-xs text-[#8E807C]"
         >
-          未找到符合条件的箱子
+          {{ t('world.containers.chests.empty') }}
         </div>
 
         <div
@@ -499,7 +510,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                       #{{ entry.idx + 1 }}
                     </span>
                     <span class="font-bold text-[#4A3F3D] truncate">
-                      {{ entry.chest.name.trim() || '未命名箱子' }}
+                      {{ entry.chest.name.trim() || t('world.containers.chests.unnamed') }}
                     </span>
                   </div>
                   <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#2F658D] shrink-0">
@@ -507,9 +518,9 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                       role="button"
                       tabindex="0"
                       class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#EEF4F9]/80 hover:bg-[#DFEBF5] border border-[#C4D6E5]/80 text-[#2F658D] transition-colors"
-                      title="在交互地图中定位此箱子"
-                      @click.stop="openInteractiveWorldMap({ focusPoint: { x: entry.chest.x + 1, y: entry.chest.y + 1, label: entry.chest.name.trim() || `箱子 #${entry.idx + 1}` } })"
-                      @keydown.enter.stop.prevent="openInteractiveWorldMap({ focusPoint: { x: entry.chest.x + 1, y: entry.chest.y + 1, label: entry.chest.name.trim() || `箱子 #${entry.idx + 1}` } })"
+                      :title="t('world.containers.chests.locateTitle')"
+                      @click.stop="openInteractiveWorldMap({ focusPoint: { x: entry.chest.x + 1, y: entry.chest.y + 1, label: entry.chest.name.trim() || t('world.containers.chests.focusLabel', { index: entry.idx + 1 }) } })"
+                      @keydown.enter.stop.prevent="openInteractiveWorldMap({ focusPoint: { x: entry.chest.x + 1, y: entry.chest.y + 1, label: entry.chest.name.trim() || t('world.containers.chests.focusLabel', { index: entry.idx + 1 }) } })"
                     >
                       <MapPin class="w-3 h-3 shrink-0" />
                       <span>({{ entry.chest.x }}, {{ entry.chest.y }})</span>
@@ -524,12 +535,12 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                     :key="sIdx"
                   >
                     <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#FFF7F2] border border-[#EADFD9] text-[10px] text-[#4A3F3D] shrink-0">
-                      <GuideIcon :item-id="slot.id" :size="13" :standalone="props.standalone" />
+                      <GuideIcon :item-id="slot.id" :size="13" />
                       <span class="max-w-[58px] truncate">{{ getItemName(slot.id) }}</span>
                       <span v-if="slot.stack > 1" class="font-mono text-[#8E807C]">×{{ slot.stack }}</span>
                     </span>
                   </template>
-                  <span v-if="entry.nonEmpty === 0" class="text-[11px] text-[#8E807C]">空箱</span>
+                  <span v-if="entry.nonEmpty === 0" class="text-[11px] text-[#8E807C]">{{ t('world.containers.chests.emptyBadge') }}</span>
                   <span v-else-if="entry.nonEmpty > 4" class="text-[10px] text-[#8E807C] shrink-0">
                     +{{ entry.nonEmpty - 4 }}
                   </span>
@@ -545,17 +556,17 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center justify-between gap-2">
           <span class="flex items-center gap-1.5">
-            <GuideIcon :item-id="171" :size="14" :standalone="standalone">
+            <GuideIcon :item-id="171" :size="14">
               <FileText class="w-3.5 h-3.5 text-[#739CBF]" />
             </GuideIcon>
-            <span>标牌类文字编辑</span>
+            <span>{{ t('world.containers.signs.title') }}</span>
             <span v-if="signClassifying" class="inline-flex items-center gap-1 text-[10px] font-normal text-[#8E807C]">
               <Loader2 class="w-3 h-3 animate-spin text-[#739CBF]" />
-              <span>识别类型中...</span>
+              <span>{{ t('world.containers.signs.classifying') }}</span>
             </span>
           </span>
           <span class="text-[11px] font-mono text-[#8E807C]">
-            匹配 {{ filteredSigns.length }} / {{ signs.length }}
+            {{ t('world.containers.signs.matched', { matched: filteredSigns.length, total: signs.length }) }}
           </span>
         </CardTitle>
       </CardHeader>
@@ -570,7 +581,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
             <Input
               v-model="signQuery"
               type="text"
-              placeholder="搜索标牌、墓碑、广播盒文字、类型或坐标..."
+              :placeholder="t('world.containers.signs.searchPlaceholder')"
               class="h-7 pl-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
             />
           </div>
@@ -597,7 +608,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
           v-if="filteredSigns.length === 0"
           class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] text-center text-xs text-[#8E807C]"
         >
-          {{ signs.length === 0 ? '该地图暂无标牌类文字记录' : '未找到匹配的标牌类记录' }}
+          {{ signs.length === 0 ? t('world.containers.signs.emptyWorld') : t('world.containers.signs.emptyFilter') }}
         </div>
 
         <div
@@ -632,9 +643,9 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                       #{{ item.idx + 1 }}
                     </span>
                     <GuideIcon
-                      :item-id="(item.meta ?? DEFAULT_SIGN_META).itemId"
+                      :item-id="item.meta?.itemId ?? 171"
                       :size="14"
-                      :standalone="standalone"
+                     
                     />
                     <span
                       :class="[
@@ -642,14 +653,14 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                         signTypeBadgeClass(item.meta),
                       ]"
                     >
-                      {{ item.meta ? (item.meta.styleName ?? item.meta.label) : '标牌' }}
+                      {{ getLocalizedSignLabel(item.meta) }}
                     </span>
                   </div>
                   <button
                     type="button"
                     class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#EEF4F9]/80 hover:bg-[#DFEBF5] border border-[#C4D6E5]/80 font-mono text-[#2F658D] shrink-0 cursor-pointer transition-colors"
-                    title="在交互地图中定位此标牌"
-                    @click="openInteractiveWorldMap({ focusPoint: { x: item.sign.x + 1, y: item.sign.y + 1, label: (item.meta?.styleName ?? item.meta?.label ?? '标牌') + ` #${item.idx + 1}` } })"
+                    :title="t('world.containers.signs.locateTitle')"
+                    @click="openInteractiveWorldMap({ focusPoint: { x: item.sign.x + 1, y: item.sign.y + 1, label: `${getLocalizedSignLabel(item.meta)} #${item.idx + 1}` } })"
                   >
                     <MapPin class="w-3 h-3 shrink-0" />
                     <span>({{ item.sign.x }}, {{ item.sign.y }})</span>
@@ -670,15 +681,15 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
 
     <AppModal
       :open="activeChest !== null"
-      :title="activeChest ? `编辑箱子 #${(activeChestIdx ?? 0) + 1}` : '编辑箱子'"
-      :subtitle="activeChest ? `图块坐标 (${activeChest.x}, ${activeChest.y}) · 共 ${activeChest.maxItems} 格` : undefined"
+      :title="activeChest ? t('world.containers.chests.modalTitle', { index: (activeChestIdx ?? 0) + 1 }) : t('world.containers.chests.modalTitleDefault')"
+      :subtitle="activeChest ? t('world.containers.chests.modalSubtitle', { x: activeChest.x, y: activeChest.y, max: activeChest.maxItems }) : undefined"
       max-width-class="max-w-4xl"
       panel-class="max-h-[90dvh]"
       body-class="p-3 overflow-y-auto overscroll-contain flex-1 min-h-0"
       @close="activeChestIdx = null"
     >
       <template #icon>
-        <GuideIcon :item-id="48" :size="16" :standalone="standalone">
+        <GuideIcon :item-id="48" :size="16">
           <Package class="w-4 h-4 text-[#739CBF]" />
         </GuideIcon>
       </template>
@@ -686,11 +697,11 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
       <div v-if="activeChest" class="grid grid-cols-1 md:grid-cols-[1fr_320px] gap-3 items-start">
         <div class="flex flex-col gap-3 min-w-0">
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="font-semibold text-[#4A3F3D] shrink-0">箱子名称</span>
+            <span class="font-semibold text-[#4A3F3D] shrink-0">{{ t('world.containers.chests.nameLabel') }}</span>
             <Input
               :model-value="activeChest.name"
               type="text"
-              placeholder="未命名箱子"
+              :placeholder="t('world.containers.chests.namePlaceholder')"
               class="h-7 flex-1 min-w-[160px] text-xs bg-[#FFF7F2] border-[#EADFD9] text-[#4A3F3D]"
               @update:model-value="(val: string | number) => { if (activeChest) { activeChest.name = String(val); markWorldModified(); } }"
             />
@@ -701,7 +712,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
               @click="clearWholeChest"
             >
               <Trash2 class="w-3 h-3" />
-              <span>清空此箱</span>
+              <span>{{ t('world.containers.chests.clearAll') }}</span>
             </Button>
           </div>
 
@@ -710,7 +721,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
               v-for="(slot, sIdx) in activeChest.items"
               :key="sIdx"
               type="button"
-              :title="slot.stack > 0 ? `${getPrefixName(slot.prefix)} ${getItemName(slot.id)} ×${slot.stack}` : `空槽位 #${sIdx + 1}`"
+              :title="slot.stack > 0 ? `${getPrefixName(slot.prefix)} ${getItemName(slot.id)} ×${slot.stack}` : t('world.containers.chests.emptySlotTitle', { index: sIdx + 1 })"
               :class="[
                 'relative h-12 rounded-lg border flex flex-col items-center justify-center p-1 transition-all cursor-pointer',
                 activeSlotIdx === sIdx
@@ -720,7 +731,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
               @click="activeSlotIdx = sIdx"
             >
               <template v-if="slot.stack > 0 && slot.id > 0">
-                <GuideIcon :item-id="slot.id" :size="24" :standalone="standalone">
+                <GuideIcon :item-id="slot.id" :size="24">
                   <span class="text-[10px] font-mono text-[#2F658D]">#{{ slot.id }}</span>
                 </GuideIcon>
                 <span
@@ -744,7 +755,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                   v-if="activeSlot.id > 0 && activeSlot.stack > 0"
                   class="w-10 h-10 rounded-lg bg-white border border-[#EADFD9] flex items-center justify-center shrink-0"
                 >
-                  <GuideIcon :item-id="activeSlot.id" :size="28" :standalone="standalone">
+                  <GuideIcon :item-id="activeSlot.id" :size="28">
                     <span class="text-[10px] font-mono text-[#2F658D]">#{{ activeSlot.id }}</span>
                   </GuideIcon>
                 </div>
@@ -752,7 +763,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                   v-else
                   class="w-10 h-10 rounded-lg bg-white border border-dashed border-[#EADFD9] flex items-center justify-center text-[11px] text-[#8E807C] shrink-0"
                 >
-                  空
+                  {{ t('world.containers.chests.emptySlotShort') }}
                 </div>
 
                 <div class="flex flex-col min-w-0">
@@ -762,7 +773,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                       :style="{ color: activeSlotMeta ? getItemRarityColor(activeSlotMeta.rarity) : '#4A3F3D' }"
                     >
                       <span v-if="activeSlotPrefix" class="text-[#739CBF] font-bold">{{ activeSlotPrefix.name }} </span>
-                      {{ activeSlot.id > 0 && activeSlot.stack > 0 ? getItemName(activeSlot.id) : `槽位 #${activeSlotIdx + 1} (空)` }}
+                      {{ activeSlot.id > 0 && activeSlot.stack > 0 ? getItemName(activeSlot.id) : t('world.containers.chests.slotEmpty', { index: activeSlotIdx + 1 }) }}
                     </span>
                     <Badge
                       v-if="activeSlotMeta"
@@ -773,7 +784,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                     </Badge>
                   </div>
                   <span class="text-[11px] font-mono text-[#8E807C]">
-                    槽位 #{{ activeSlotIdx + 1 }}{{ activeSlot.id > 0 ? ` · ID #${activeSlot.id}` : ' · 点击右侧物品库填入' }}
+                    {{ activeSlot.id > 0 ? t('world.containers.chests.slotInfo', { index: activeSlotIdx + 1, id: activeSlot.id }) : t('world.containers.chests.slotPickHint', { index: activeSlotIdx + 1 }) }}
                   </span>
                 </div>
               </div>
@@ -787,7 +798,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                 class="h-7 text-xs font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60 px-1"
                 @click="applyChestSmartGodPrefix"
               >
-                最强词缀
+                {{ t('world.containers.chests.smartGodPrefix') }}
               </Button>
               <Button
                 v-if="activeSlot.id > 0 && activeSlot.stack > 0"
@@ -796,7 +807,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                 class="h-7 text-xs font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60 px-1"
                 @click="maxChestSlotStack"
               >
-                满堆叠
+                {{ t('world.containers.chests.maxStack') }}
               </Button>
               <Button
                 variant="outline"
@@ -804,14 +815,14 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                 class="h-7 text-xs font-semibold btn-danger-soft px-1"
                 @click="clearChestSlot(activeSlotIdx)"
               >
-                清空此格
+                {{ t('world.containers.chests.clearSlot') }}
               </Button>
             </div>
 
             <div v-if="activeSlot.id > 0 && activeSlot.stack > 0" class="flex flex-col gap-2 pt-1 border-t border-[#EADFD9]">
               <div class="grid grid-cols-2 gap-2 items-end">
                 <div class="flex flex-col gap-1">
-                  <span class="text-[11px] font-semibold text-[#8E807C]">堆叠数量</span>
+                  <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('world.containers.chests.stackCount') }}</span>
                   <div class="flex items-center gap-1">
                     <Button
                       variant="outline"
@@ -841,24 +852,24 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                 </div>
 
                 <div class="flex flex-col gap-1 min-w-0">
-                  <span class="text-[11px] font-semibold text-[#8E807C]">附魔词缀</span>
+                  <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('world.containers.chests.prefixLabel') }}</span>
                   <button
                     type="button"
                     class="flex items-center justify-between h-7 px-2 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2] transition-colors cursor-pointer text-xs font-semibold text-[#4A3F3D] w-full shadow-2xs truncate"
                     @click="prefixModalOpen = true"
                   >
                     <span class="truncate">
-                      {{ activeSlot.prefix > 0 ? (activeSlotPrefix?.name || `词缀 #${activeSlot.prefix}`) : '无词缀' }}
+                      {{ activeSlot.prefix > 0 ? (activeSlotPrefix?.name || t('world.containers.chests.unknownPrefix', { id: activeSlot.prefix })) : t('world.containers.chests.noPrefix') }}
                     </span>
                     <span class="text-[10px] font-mono text-[#8E807C] ml-1 shrink-0">
-                      {{ activeSlot.prefix > 0 ? `#${activeSlot.prefix}` : '选择' }}
+                      {{ activeSlot.prefix > 0 ? `#${activeSlot.prefix}` : t('common.actions.select') }}
                     </span>
                   </button>
                 </div>
               </div>
 
               <div class="flex flex-col gap-1">
-                <span class="text-[11px] font-semibold text-[#8E807C]">快捷词缀</span>
+                <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('world.containers.chests.quickPrefixes') }}</span>
                 <div class="flex flex-wrap gap-1">
                   <button
                     v-for="gp in GOD_PREFIX_SHORTCUTS"
@@ -872,7 +883,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                     ]"
                     @click="applyChestPrefix(gp.id)"
                   >
-                    {{ gp.label }}
+                    {{ formatGodPrefixShortcut(gp, store.prefixesMap.get(gp.id)) }}
                   </button>
                 </div>
               </div>

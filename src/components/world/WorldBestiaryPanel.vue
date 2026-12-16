@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { BookOpen, Search } from 'lucide-vue-next';
 import { markWorldModified, showToast, store } from '@/store';
 import { useVirtualGrid } from '@/composables/useVirtualGrid';
@@ -8,9 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
 
-defineProps<{
-  standalone?: boolean;
-}>();
+const { t } = useI18n();
 
 const worldData = computed(() => store.worldData);
 const bestiary = computed(() => store.worldData?.bestiary ?? null);
@@ -29,12 +28,22 @@ interface BestiaryRow {
   chatted: boolean;
 }
 
-const catLabelMap = {
-  e: '敌怪',
-  b: 'Boss',
-  c: '小动物',
-  t: '城镇 NPC',
-} as const;
+const catLabelMap = computed<Record<'e' | 'b' | 'c' | 't', string>>(() => ({
+  e: t('world.bestiary.cats.e'),
+  b: t('world.bestiary.cats.b'),
+  c: t('world.bestiary.cats.c'),
+  t: t('world.bestiary.cats.t'),
+}));
+
+const filterTabs = computed(() => [
+  { id: 'all' as const, label: t('world.bestiary.filters.all') },
+  { id: 'unlocked' as const, label: t('world.bestiary.filters.unlocked') },
+  { id: 'locked' as const, label: t('world.bestiary.filters.locked') },
+  { id: 'e' as const, label: t('world.bestiary.filters.e') },
+  { id: 'b' as const, label: t('world.bestiary.filters.b') },
+  { id: 'c' as const, label: t('world.bestiary.filters.c') },
+  { id: 't' as const, label: t('world.bestiary.filters.t') },
+]);
 
 const killsMap = computed(() => {
   const m = new Map<string, number>();
@@ -181,7 +190,7 @@ function unlockAllBestiary() {
   bestiary.value.sightings = [...sightings];
   bestiary.value.chats = [...chats];
   markWorldModified();
-  showToast(`已全解锁 ${allRows.value.length} 条怪物图鉴记录`);
+  showToast(t('world.bestiary.toast.unlockedAll', { count: allRows.value.length }));
 }
 
 function maxOutDiscovered() {
@@ -215,7 +224,7 @@ function maxOutDiscovered() {
   bestiary.value.sightings = [...sightings];
   bestiary.value.chats = [...chats];
   markWorldModified();
-  showToast('已将已发现图鉴条目补全至 100% 详情');
+  showToast(t('world.bestiary.toast.maxedDiscovered'));
 }
 
 function clearAllBestiary() {
@@ -224,7 +233,7 @@ function clearAllBestiary() {
   bestiary.value.sightings = [];
   bestiary.value.chats = [];
   markWorldModified();
-  showToast('已清空怪物图鉴数据');
+  showToast(t('world.bestiary.toast.cleared'));
 }
 </script>
 
@@ -234,10 +243,10 @@ function clearAllBestiary() {
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
           <span class="font-semibold text-[#4A3F3D] flex items-center gap-1.5">
-            <GuideIcon :item-id="4767" :size="14" :standalone="standalone">
+            <GuideIcon :item-id="4767" :size="14">
               <BookOpen class="w-3.5 h-3.5 text-[#739CBF]" />
             </GuideIcon>
-            <span>怪物图鉴进度</span>
+            <span>{{ t('world.bestiary.title') }}</span>
           </span>
           <span class="px-2 py-0.5 rounded-md bg-white border border-[#EADFD9] font-mono text-[11px] font-bold text-[#2F658D]">
             {{ stats.unlocked }} / {{ stats.total }} ({{ stats.pct }}%)
@@ -251,7 +260,7 @@ function clearAllBestiary() {
             class="h-6 text-[11px] px-2 text-[#739CBF] bg-[#F9D6DB]/40 hover:bg-[#F9D6DB] font-semibold"
             @click="unlockAllBestiary"
           >
-            一键全解锁
+            {{ t('world.bestiary.unlockAll') }}
           </Button>
           <Button
             variant="outline"
@@ -259,7 +268,7 @@ function clearAllBestiary() {
             class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D]"
             @click="maxOutDiscovered"
           >
-            补全已发现
+            {{ t('world.bestiary.maxDiscovered') }}
           </Button>
           <Button
             variant="outline"
@@ -267,7 +276,7 @@ function clearAllBestiary() {
             class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#8E807C]"
             @click="clearAllBestiary"
           >
-            清空图鉴
+            {{ t('world.bestiary.clearAll') }}
           </Button>
         </div>
       </div>
@@ -285,22 +294,14 @@ function clearAllBestiary() {
           <Input
             v-model="searchQuery"
             type="text"
-            placeholder="搜索图鉴名称或标识..."
+            :placeholder="t('world.bestiary.searchPlaceholder')"
             class="h-7 pl-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
           />
         </div>
 
         <div class="flex flex-wrap items-center gap-1">
           <button
-            v-for="tab in ([
-              { id: 'all', label: '全部' },
-              { id: 'unlocked', label: '已解锁' },
-              { id: 'locked', label: '未解锁' },
-              { id: 'e', label: '敌怪' },
-              { id: 'b', label: 'Boss' },
-              { id: 'c', label: '小动物' },
-              { id: 't', label: '城镇 NPC' },
-            ] as const)"
+            v-for="tab in filterTabs"
             :key="tab.id"
             type="button"
             :class="[
@@ -321,7 +322,7 @@ function clearAllBestiary() {
       v-if="filteredRows.length === 0"
       class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] text-center text-xs text-[#8E807C]"
     >
-      暂无符合条件的图鉴条目
+      {{ t('world.bestiary.empty') }}
     </div>
 
     <div
@@ -369,7 +370,7 @@ function clearAllBestiary() {
                 <button
                   type="button"
                   class="h-7 px-1.5 rounded-lg border border-[#EADFD9] bg-[#FFF7F2] hover:bg-[#EFE7E2] text-[10px] font-bold text-[#2F658D] cursor-pointer"
-                  :title="`设为完全解锁 (${row.maxKills})`"
+                  :title="t('world.bestiary.maxKillsTitle', { max: row.maxKills })"
                   @click="setBestiaryKills(row.key, row.maxKills)"
                 >
                   /{{ row.maxKills }}
@@ -377,7 +378,7 @@ function clearAllBestiary() {
               </template>
 
               <label class="flex items-center gap-1 text-[11px] text-[#8E807C]">
-                <span>目击</span>
+                <span>{{ t('world.bestiary.sighted') }}</span>
                 <Switch
                   :checked="row.sighted"
                   @update:checked="(val: boolean) => toggleSighting(row.key, val)"
@@ -385,7 +386,7 @@ function clearAllBestiary() {
               </label>
 
               <label v-if="row.cat === 't'" class="flex items-center gap-1 text-[11px] text-[#8E807C]">
-                <span>对话</span>
+                <span>{{ t('world.bestiary.chatted') }}</span>
                 <Switch
                   :checked="row.chatted"
                   @update:checked="(val: boolean) => toggleChat(row.key, val)"

@@ -76,7 +76,7 @@ export function formatMapGameVersion(
   edition: MapEdition | 'unknown' = 'relogic'
 ): string {
   const base = normalizeMapBaseVersion(version, edition);
-  if (base <= 0) return '未知版本';
+  if (base <= 0) return '';
   if (edition === 'xindong' && base === 280) {
     return '1.4.4.9';
   }
@@ -182,7 +182,7 @@ export function resolveWorldMapFileName(worldData: Pick<WldWorldData, 'props'>):
  */
 export function parseMapHeader(bytes: Uint8Array): MapFileHeader {
   if (bytes.length < 32) {
-    throw new AppError('FILE_FORMAT', '小地图文件过小，无法解析头部', {
+    throw new AppError('FILE_FORMAT', '[TF_ERR:CORE_MAP_TOO_SMALL]', {
       context: { length: bytes.length },
     });
   }
@@ -196,7 +196,7 @@ export function parseMapHeader(bytes: Uint8Array): MapFileHeader {
 
   const fileType = r.readUInt8();
   if (fileType !== 1) {
-    throw new AppError('FILE_FORMAT', `不是有效的泰拉瑞亚小地图文件 (fileType=${fileType})`, {
+    throw new AppError('FILE_FORMAT', `[TF_ERR:CORE_MAP_BAD_TYPE|${fileType}]`, {
       context: { version, magic, fileType },
     });
   }
@@ -209,7 +209,7 @@ export function parseMapHeader(bytes: Uint8Array): MapFileHeader {
   const maxTilesX = r.readInt32();
 
   if (maxTilesX <= 0 || maxTilesY <= 0 || maxTilesX > 20000 || maxTilesY > 10000) {
-    throw new AppError('FILE_FORMAT', `非法的地图尺寸 (${maxTilesX}x${maxTilesY})`, {
+    throw new AppError('FILE_FORMAT', `[TF_ERR:CORE_MAP_BAD_DIM|${maxTilesX}|${maxTilesY}]`, {
       context: { maxTilesX, maxTilesY },
     });
   }
@@ -217,7 +217,7 @@ export function parseMapHeader(bytes: Uint8Array): MapFileHeader {
   const tileTypeCount = r.readInt16();
   const wallTypeCount = r.readInt16();
   if (tileTypeCount < 0 || wallTypeCount < 0) {
-    throw new AppError('FILE_FORMAT', '小地图物块/墙体索引表长度非法');
+    throw new AppError('FILE_FORMAT', '[TF_ERR:CORE_MAP_BAD_TABLE]');
   }
 
   // 4 liquid/misc option counts (4, 256, 256, 256 in vanilla 1.4.x)
@@ -396,7 +396,7 @@ async function compressDeflateRaw(input: Uint8Array): Promise<Uint8Array> {
 
 async function decompressDeflateRaw(input: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
-    throw new AppError('FILE_FORMAT', '当前运行环境不支持 deflate-raw 解压');
+    throw new AppError('FILE_FORMAT', '[TF_ERR:CORE_MAP_NO_DEFLATE_RAW]');
   }
   try {
     const stream = new Blob([input as Uint8Array<ArrayBuffer>])
@@ -405,7 +405,7 @@ async function decompressDeflateRaw(input: Uint8Array): Promise<Uint8Array> {
     const buf = await new Response(stream).arrayBuffer();
     return new Uint8Array(buf);
   } catch (err) {
-    throw new AppError('FILE_FORMAT', '小地图压缩流解压失败，文件可能已损坏', {
+    throw new AppError('FILE_FORMAT', '[TF_ERR:CORE_MAP_DEFLATE_FAILED]', {
       cause: err,
     });
   }
@@ -444,7 +444,7 @@ async function compressZlib(input: Uint8Array): Promise<Uint8Array> {
 
 async function decompressZlib(input: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
-    throw new AppError('FILE_FORMAT', '当前运行环境不支持 zlib 解压');
+    throw new AppError('FILE_FORMAT', '[TF_ERR:CORE_MAP_NO_ZLIB]');
   }
   try {
     const stream = new Blob([input as Uint8Array<ArrayBuffer>])
@@ -453,7 +453,7 @@ async function decompressZlib(input: Uint8Array): Promise<Uint8Array> {
     const buf = await new Response(stream).arrayBuffer();
     return new Uint8Array(buf);
   } catch (err) {
-    throw new AppError('FILE_FORMAT', '国服小地图分块解压失败，文件可能已损坏', {
+    throw new AppError('FILE_FORMAT', '[TF_ERR:CORE_MAP_ZLIB_FAILED]', {
       cause: err,
     });
   }
@@ -1004,13 +1004,13 @@ export async function buildWorldMapFile(
 ): Promise<Uint8Array> {
   const props = worldData.props;
   if (!props) {
-    throw new AppError('UNEXPECTED', '当前世界缺少属性信息，无法导出小地图');
+    throw new AppError('UNEXPECTED', '[TF_ERR:CORE_MAP_NO_WORLD_PROPS]');
   }
 
   const width = props.maxTilesX;
   const height = props.maxTilesY;
   if (width <= 0 || height <= 0) {
-    throw new AppError('FILE_FORMAT', `非法的世界尺寸 (${width}x${height})`);
+    throw new AppError('FILE_FORMAT', `[TF_ERR:CORE_MAP_BAD_WORLD_DIM|${width}|${height}]`);
   }
 
   const targetEdition: MapEdition =

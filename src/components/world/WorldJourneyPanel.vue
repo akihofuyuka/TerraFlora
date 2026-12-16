@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Sparkles } from 'lucide-vue-next';
 import { markWorldModified, store } from '@/store';
 import {
@@ -13,20 +14,18 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
 
-defineProps<{
-  standalone?: boolean;
-}>();
+const { t } = useI18n();
 
 const worldData = computed(() => store.worldData);
 const p = computed(() => store.worldData?.props ?? null);
 const powers = computed(() => store.worldData?.creativePowers ?? []);
 
-const boolPowers = [
-  { id: CREATIVE_POWER_IDS.time_setfrozen, label: '冻结时间流动', itemId: 17 },
-  { id: CREATIVE_POWER_IDS.biomespread_setfrozen, label: '禁止邪恶生物群落蔓延', itemId: 59 },
-  { id: CREATIVE_POWER_IDS.rain_setfrozen, label: '锁定降雨与天气变化', itemId: 765 },
-  { id: CREATIVE_POWER_IDS.wind_setfrozen, label: '锁定风向与风速变化', itemId: 857 },
-] as const;
+const boolPowers = computed(() => [
+  { id: CREATIVE_POWER_IDS.time_setfrozen, label: t('world.journey.powers.freezeTime'), itemId: 17 },
+  { id: CREATIVE_POWER_IDS.biomespread_setfrozen, label: t('world.journey.powers.freezeBiomeSpread'), itemId: 59 },
+  { id: CREATIVE_POWER_IDS.rain_setfrozen, label: t('world.journey.powers.freezeRain'), itemId: 765 },
+  { id: CREATIVE_POWER_IDS.wind_setfrozen, label: t('world.journey.powers.freezeWind'), itemId: 857 },
+]);
 
 const timeSpeedFloat = computed(() =>
   getCreativePowerFloat(powers.value, CREATIVE_POWER_IDS.time_setspeed, 0)
@@ -44,12 +43,12 @@ const difficultyMultiplier = computed(() => {
   return (1 + ((f - 1 / 3) / (2 / 3)) * 2).toFixed(2);
 });
 
-const difficultyPresets = [
-  { label: '旅途 0.5x', val: 0 },
-  { label: '经典 1.0x', val: 1 / 3 },
-  { label: '专家 2.0x', val: 2 / 3 },
-  { label: '大师 3.0x', val: 1 },
-] as const;
+const difficultyPresets = computed(() => [
+  { label: t('world.journey.difficultyPresets.journey'), val: 0 },
+  { label: t('world.journey.difficultyPresets.classic'), val: 1 / 3 },
+  { label: t('world.journey.difficultyPresets.expert'), val: 2 / 3 },
+  { label: t('world.journey.difficultyPresets.master'), val: 1 },
+]);
 
 const timeSpeedPresets = [
   { label: '1x', val: 0 },
@@ -75,16 +74,16 @@ function updateFloatPower(id: number, val: number) {
   <Card v-if="worldData && p && worldData.hasCreativePowers" class="bg-white border-[#EADFD9] shadow-sm">
     <CardHeader class="p-3 pb-2">
       <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-        <GuideIcon :item-id="5437" :size="14" :standalone="standalone">
+        <GuideIcon :item-id="5437" :size="14">
           <Sparkles class="w-3.5 h-3.5 text-[#739CBF]" />
         </GuideIcon>
-        <span>旅途模式世界权限</span>
+        <span>{{ t('world.journey.title') }}</span>
       </CardTitle>
     </CardHeader>
 
     <CardContent class="p-3 pt-0 flex flex-col gap-3">
       <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-        <span class="text-[11px] font-bold text-[#8E807C]">环境与蔓延开关</span>
+        <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.journey.envSection') }}</span>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div
             v-for="item in boolPowers"
@@ -92,7 +91,7 @@ function updateFloatPower(id: number, val: number) {
             class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs"
           >
             <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
-              <GuideIcon :item-id="item.itemId" :size="14" :standalone="standalone" />
+              <GuideIcon :item-id="item.itemId" :size="14" />
               <span>{{ item.label }}</span>
             </span>
             <Switch
@@ -106,7 +105,7 @@ function updateFloatPower(id: number, val: number) {
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-semibold text-[#4A3F3D]">时间流速 ({{ timeSpeedMultiplier }}x)</span>
+            <span class="font-semibold text-[#4A3F3D]">{{ t('world.journey.timeSpeed', { value: timeSpeedMultiplier }) }}</span>
             <div class="flex items-center gap-1">
               <button
                 v-for="preset in timeSpeedPresets"
@@ -137,11 +136,11 @@ function updateFloatPower(id: number, val: number) {
 
         <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-semibold text-[#4A3F3D]">难度倍率 ({{ difficultyMultiplier }}x)</span>
+            <span class="font-semibold text-[#4A3F3D]">{{ t('world.journey.difficultyMultiplier', { value: difficultyMultiplier }) }}</span>
             <div class="flex items-center gap-1">
               <button
                 v-for="preset in difficultyPresets"
-                :key="preset.label"
+                :key="preset.val"
                 type="button"
                 :class="[
                   'h-5 text-[10px] px-1.5 rounded border transition-colors cursor-pointer',

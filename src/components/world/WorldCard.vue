@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { ArchiveRestore, MoreHorizontal, Star } from 'lucide-vue-next';
-import { formatFileSize } from '@/core/wld';
+import { formatFileSize, getWorldSizeKind } from '@/core/wld';
 import type { WorldLibrarySummary } from '@/platform/worldLibrary';
 import WorldTreeIcon from './WorldTreeIcon.vue';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   summary: WorldLibrarySummary;
@@ -31,23 +34,51 @@ const showFile = computed(() =>
   )
 );
 
-const sizeText = computed(() => {
-  const s = header.value?.sizeLabel;
-  return s ? s.replace('世界', '') : '未知';
+const sizeKind = computed(() => {
+  const h = header.value;
+  if (!h) return null;
+  return h.sizeKind ?? getWorldSizeKind(h.maxTilesX, h.maxTilesY);
 });
 
+const sizeText = computed(() => {
+  switch (sizeKind.value) {
+    case 'small':
+      return t('world.size.smallShort');
+    case 'medium':
+      return t('world.size.mediumShort');
+    case 'large':
+      return t('world.size.largeShort');
+    case 'custom':
+      return t('world.size.customShort');
+    default:
+      return t('world.size.unknown');
+  }
+});
+
+const gameMode = computed(() => header.value?.gameMode ?? null);
+
 const modeText = computed(() => {
-  const m = header.value?.gameModeLabel;
-  return m ? m.replace('模式', '') : '未知';
+  switch (gameMode.value) {
+    case 0:
+      return t('world.mode.classicShort');
+    case 1:
+      return t('world.mode.expertShort');
+    case 2:
+      return t('world.mode.masterShort');
+    case 3:
+      return t('world.mode.journeyShort');
+    default:
+      return t('world.mode.unknown');
+  }
 });
 
 const modeClass = computed(() => {
-  switch (modeText.value) {
-    case '旅途':
+  switch (gameMode.value) {
+    case 3:
       return 'bg-[#EBF4FA] text-[#2F658D]';
-    case '大师':
+    case 2:
       return 'bg-[#FDEEEF] text-[#B84A5A]';
-    case '专家':
+    case 1:
       return 'bg-[#FEF5E7] text-[#A46016]';
     default:
       return 'bg-[#F5EFEA] text-[#6B5E5B]';
@@ -57,8 +88,8 @@ const modeClass = computed(() => {
 const evilText = computed(() => {
   const h = header.value;
   if (!h) return '';
-  if (h.drunkWorld) return '醉酒';
-  return h.isCrimson ? '猩红' : '腐化';
+  if (h.drunkWorld) return t('world.evil.drunk');
+  return h.isCrimson ? t('world.evil.crimson') : t('world.evil.corruption');
 });
 
 const fileSizeText = computed(() => formatFileSize(props.summary.size));
@@ -118,16 +149,16 @@ function cancelPress() {
             v-if="isXindong"
             class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#F9D6DB]/55 text-[#9C3B4B] shrink-0"
           >
-            国服
+            {{ t('common.edition.xindong') }}
           </span>
           <button
             v-if="isOrphan"
             type="button"
             class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer shrink-0"
-            title="主存档缺失，点击查看或恢复备份"
+            :title="t('common.status.backupOnlyTitle')"
             @click.stop="emit('open-backups')"
           >
-            仅存备份
+            {{ t('common.status.backupOnly') }}
           </button>
         </div>
 
@@ -137,7 +168,7 @@ function cancelPress() {
             type="button"
             class="p-1 rounded-lg hover:bg-[#F5EFEA] transition-colors cursor-pointer"
             :class="favorite ? 'opacity-100' : 'opacity-45 group-hover:opacity-100'"
-            :title="favorite ? '取消收藏' : '收藏'"
+            :title="favorite ? t('common.actions.unfavorite') : t('common.actions.favorite')"
             @click.stop="emit('toggle-favorite')"
           >
             <Star
@@ -148,7 +179,7 @@ function cancelPress() {
           <button
             type="button"
             class="p-1 rounded-lg hover:bg-[#F5EFEA] text-[#8E807C] opacity-60 group-hover:opacity-100 transition-all cursor-pointer"
-            title="更多"
+            :title="t('common.actions.more')"
             @click.stop="openMenu"
           >
             <MoreHorizontal class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -157,7 +188,7 @@ function cancelPress() {
       </div>
 
       <div class="flex items-center justify-between gap-1.5 pt-1.5 border-t border-[#F3ECE7] text-xs">
-        <div class="flex items-center gap-1.5 min-w-0">
+        <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
           <span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold bg-[#F5EFEA] text-[#5E504D] shrink-0 leading-none">
             {{ sizeText }}
           </span>
@@ -168,7 +199,7 @@ function cancelPress() {
             v-if="evilText"
             class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold bg-[#F5EFEA] text-[#6B5E5B] shrink-0 leading-none"
           >
-            {{ evilText }}{{ header?.hardMode ? ' · 肉后' : '' }}
+            {{ evilText }}{{ header?.hardMode ? ` · ${t('world.hardMode')}` : '' }}
           </span>
         </div>
 
@@ -176,11 +207,11 @@ function cancelPress() {
           v-if="isOrphan"
           type="button"
           class="px-2 py-0.5 rounded-md border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[10px] sm:text-[11px] font-semibold text-amber-900 inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
-          title="恢复最新备份为主存档"
+          :title="t('common.actions.restoreLatestBackupTitle')"
           @click.stop="emit('restore')"
         >
           <ArchiveRestore class="w-3 h-3" />
-          <span>恢复存档</span>
+          <span>{{ t('common.actions.restoreSave') }}</span>
         </button>
         <span v-else class="hidden sm:inline font-mono text-[11px] tabular-nums text-[#9A8E8A] shrink-0">
           {{ fileSizeText }}

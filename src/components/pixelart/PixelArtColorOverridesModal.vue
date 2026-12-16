@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   ArrowRight,
   Check,
@@ -17,6 +18,7 @@ import { Input } from '@/components/ui/input';
 import { showToast } from '@/store';
 import { copyText } from '@/platform/clipboard';
 import { exportFile, formatExportToast } from '@/platform/exportFile';
+import { formatNativeError } from '@/i18n/nativeErrors';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import {
   PAINT_ITEM_IDS,
@@ -46,6 +48,8 @@ const emit = defineEmits<{
   (e: 'update:options', value: MatchOptions): void;
 }>();
 
+const { t } = useI18n();
+
 const targetHexInput = ref('#4A90E2');
 const searchText = ref('');
 const kindFilter = ref<KindFilter>('all');
@@ -70,6 +74,17 @@ const selectedMaterial = computed<MaterialDef | null>(() => {
   return byKey ?? props.repository.materials[0] ?? null;
 });
 
+function displayPaintName(paintId: number, rawName?: string): string {
+  if (paintId === 0) return t('pixelart.common.noPaint');
+  return rawName ?? props.repository.paintNameOf(paintId);
+}
+
+const kindTabs = computed<Array<{ id: KindFilter; label: string }>>(() => [
+  { id: 'all', label: t('pixelart.common.all') },
+  { id: 'tile', label: t('pixelart.common.blocks') },
+  { id: 'wall', label: t('pixelart.common.walls') },
+]);
+
 const paintChoices = computed<Array<{ paintId: number; hex: string; name: string; itemId: number | null }>>(() => {
   const mat = selectedMaterial.value;
   if (!mat) return [];
@@ -77,7 +92,7 @@ const paintChoices = computed<Array<{ paintId: number; hex: string; name: string
     {
       paintId: 0,
       hex: mat.baseHex,
-      name: props.repository.paintNameOf(0),
+      name: t('pixelart.common.noPaint'),
       itemId: null,
     },
   ];
@@ -194,7 +209,7 @@ function saveMapping() {
   const hex = normalizedTargetHex.value;
   const mat = selectedMaterial.value;
   if (!hex) {
-    showToast('请输入有效的 6 位十六进制色号');
+    showToast(t('pixelart.common.invalidHexError'));
     return;
   }
   if (!mat) return;
@@ -208,7 +223,11 @@ function saveMapping() {
   };
   emitOverrides(next);
   showToast(
-    `已锁定 #${hex} → ${mat.name}（${props.repository.paintNameOf(validPaintId)}）`
+    t('pixelart.overridesModal.toasts.pinned', {
+      hex,
+      name: mat.name,
+      paint: displayPaintName(validPaintId),
+    })
   );
 }
 
@@ -222,22 +241,26 @@ function removeMapping(hex: string) {
   const next = { ...currentOverrides.value };
   delete next[hex];
   emitOverrides(next);
-  showToast(`已移除 #${hex} 的固定映射`);
+  showToast(t('pixelart.overridesModal.toasts.removed', { hex }));
 }
 
 function clearAllMappings() {
   emitOverrides({});
-  showToast('已清空所有自定义色号映射');
+  showToast(t('pixelart.overridesModal.toasts.clearedAll'));
 }
 
 function buildPresetJson(): string {
-  const preset = exportColorOverridesPreset(props.repository, currentOverrides.value);
+  const preset = exportColorOverridesPreset(
+    props.repository,
+    currentOverrides.value,
+    t('pixelart.overridesModal.title')
+  );
   return JSON.stringify(preset, null, 2);
 }
 
 async function exportJsonFile() {
   if (overrideRows.value.length === 0) {
-    showToast('当前色号映射表为空');
+    showToast(t('pixelart.overridesModal.toasts.listEmpty'));
     return;
   }
   const res = await exportFile({
@@ -247,17 +270,26 @@ async function exportJsonFile() {
     data: buildPresetJson(),
   });
   if (!res.cancelled) {
-    showToast(formatExportToast(`色号映射 (${overrideRows.value.length} 条)`, res));
+    showToast(
+      formatExportToast(
+        t('pixelart.overridesModal.exportLabel', { count: overrideRows.value.length }),
+        res
+      )
+    );
   }
 }
 
 async function copyPresetText() {
   if (overrideRows.value.length === 0) {
-    showToast('当前色号映射表为空');
+    showToast(t('pixelart.overridesModal.toasts.listEmpty'));
     return;
   }
-  const ok = await copyText(buildPresetJson(), '色号映射');
-  showToast(ok ? `已复制 ${overrideRows.value.length} 条色号映射` : '复制失败，可使用「导出」下载文件');
+  const ok = await copyText(buildPresetJson(), t('pixelart.overridesModal.copyLabel'));
+  showToast(
+    ok
+      ? t('pixelart.overridesModal.toasts.copied', { count: overrideRows.value.length })
+      : t('pixelart.overridesModal.toasts.copyFailed')
+  );
 }
 
 function applyImportedText(text: string) {
@@ -267,8 +299,8 @@ function applyImportedText(text: string) {
     if (importedCount === 0) {
       showToast(
         parsed.invalidCount > 0
-          ? `未找到有效色号映射（跳过 ${parsed.invalidCount} 项无效条目）`
-          : '导入内容中没有映射条目'
+          ? t('pixelart.overridesModal.toasts.importNoValidSkip', { invalid: parsed.invalidCount })
+          : t('pixelart.overridesModal.toasts.importEmpty')
       );
       return;
     }
@@ -281,12 +313,31 @@ function applyImportedText(text: string) {
     emitOverrides(next);
     pasteOpen.value = false;
     pasteText.value = '';
-    const extra = parsed.invalidCount > 0 ? `（跳过 ${parsed.invalidCount} 项无效）` : '';
-    showToast(
-      `已${importMerge.value ? '合并' : '覆盖'}导入 ${importedCount} 条色号映射${extra}`
-    );
+    if (importMerge.value) {
+      showToast(
+        parsed.invalidCount > 0
+          ? t('pixelart.overridesModal.toasts.importedMergeSkip', {
+              count: importedCount,
+              invalid: parsed.invalidCount,
+            })
+          : t('pixelart.overridesModal.toasts.importedMerge', { count: importedCount })
+      );
+    } else {
+      showToast(
+        parsed.invalidCount > 0
+          ? t('pixelart.overridesModal.toasts.importedReplaceSkip', {
+              count: importedCount,
+              invalid: parsed.invalidCount,
+            })
+          : t('pixelart.overridesModal.toasts.importedReplace', { count: importedCount })
+      );
+    }
   } catch (err: any) {
-    showToast(`导入失败：${err?.message || '格式无效'}`);
+    showToast(
+      t('pixelart.overridesModal.toasts.importFailed', {
+        reason: formatNativeError(err, 'pixelart.common.invalidFormat'),
+      })
+    );
   }
 }
 
@@ -299,14 +350,14 @@ function onImportFileChange(e: Event) {
   const file = input.files?.[0];
   input.value = '';
   if (!file) return;
-  file.text().then(applyImportedText).catch(() => showToast('读取文件失败'));
+  file.text().then(applyImportedText).catch(() => showToast(t('pixelart.overridesModal.toasts.fileReadFailed')));
 }
 </script>
 
 <template>
   <AppModal
     :open="open"
-    title="自定义色号映射表"
+    :title="t('pixelart.overridesModal.title')"
     max-width-class="max-w-2xl"
     body-class="p-0 overflow-hidden flex flex-col flex-1 min-h-0"
     z-index-class="z-[85]"
@@ -323,11 +374,11 @@ function onImportFileChange(e: Event) {
       <div class="p-3 sm:px-4 border-b border-[#EADFD9] bg-[#FFF7F2] flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs font-bold text-[#4A3F3D]">目标色号</span>
+            <span class="text-xs font-bold text-[#4A3F3D]">{{ t('pixelart.overridesModal.targetHex') }}</span>
             <label
               class="relative w-7 h-7 rounded-lg border border-[#EADFD9] shadow-2xs cursor-pointer overflow-hidden shrink-0"
               :style="{ backgroundColor: nativePickerHex }"
-              title="从取色器选择颜色"
+              :title="t('pixelart.overridesModal.pickColorTitle')"
             >
               <input
                 type="color"
@@ -345,12 +396,12 @@ function onImportFileChange(e: Event) {
               v-if="normalizedTargetHex && currentOverrides[normalizedTargetHex]"
               class="text-[10px] px-1.5 py-0.5 rounded bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5] font-semibold"
             >
-              已有映射（保存覆盖）
+              {{ t('pixelart.overridesModal.alreadyMappedBadge') }}
             </span>
           </div>
 
           <span class="text-[11px] text-[#8E807C]">
-            命中色号固定输出指定物品与漆（跳过抖动）
+            {{ t('pixelart.overridesModal.ruleHint') }}
           </span>
         </div>
 
@@ -361,18 +412,14 @@ function onImportFileChange(e: Event) {
               <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 v-model="searchText"
-                placeholder="搜物品名称 / 物品ID / 图格ID..."
+                :placeholder="t('pixelart.overridesModal.searchPlaceholder')"
                 class="pl-7 h-7 text-xs bg-[#FFF7F2] border-[#EADFD9]"
               />
             </div>
 
             <div class="flex items-center bg-[#FFF7F2] border border-[#EADFD9] rounded-lg p-0.5 gap-0.5 text-[11px]">
               <button
-                v-for="tab in [
-                  { id: 'all', label: '全部' },
-                  { id: 'tile', label: '方块' },
-                  { id: 'wall', label: '墙壁' },
-                ] as Array<{ id: KindFilter; label: string }>"
+                v-for="tab in kindTabs"
                 :key="tab.id"
                 type="button"
                 :class="[
@@ -393,7 +440,7 @@ function onImportFileChange(e: Event) {
               v-if="filteredMaterials.length === 0"
               class="py-5 text-center text-xs text-[#8E807C]"
             >
-              没有匹配的方块或墙壁。
+              {{ t('pixelart.overridesModal.emptyMaterials') }}
             </div>
             <button
               v-for="m in filteredMaterials"
@@ -423,7 +470,7 @@ function onImportFileChange(e: Event) {
                     : 'bg-[#F9D6DB]/60 text-[#4A3F3D] border-[#E598A3]/50'
                 ]"
               >
-                {{ m.kind === 'tile' ? '方块' : '墙壁' }}
+                {{ m.kind === 'tile' ? t('pixelart.common.blockBadge') : t('pixelart.common.wallBadge') }}
               </span>
               <span class="text-[10px] font-mono text-[#8E807C] shrink-0">#{{ m.itemId }}</span>
               <Check
@@ -438,9 +485,14 @@ function onImportFileChange(e: Event) {
         <div v-if="selectedMaterial" class="flex flex-col gap-1.5">
           <div class="flex items-center justify-between text-[11px] text-[#5E504D]">
             <span class="font-semibold">
-              固定油漆（当前：{{ selectedMaterial.name }} · {{ repository.paintNameOf(selectedPaintId) }}）
+              {{
+                t('pixelart.overridesModal.fixedPaintHeading', {
+                  material: selectedMaterial.name,
+                  paint: displayPaintName(selectedPaintId),
+                })
+              }}
             </span>
-            <span class="text-[#8E807C]">共 {{ paintChoices.length }} 种可选</span>
+            <span class="text-[#8E807C]">{{ t('pixelart.overridesModal.paintOptionCount', { count: paintChoices.length }) }}</span>
           </div>
           <div class="max-h-[112px] overflow-y-auto overscroll-contain flex flex-wrap gap-1 bg-white border border-[#EADFD9] rounded-xl p-2">
             <button
@@ -482,7 +534,7 @@ function onImportFileChange(e: Event) {
                 :style="{ backgroundColor: nativePickerHex }"
               ></span>
               <span class="font-mono text-xs font-bold text-[#4A3F3D]">
-                {{ normalizedTargetHex ? `#${normalizedTargetHex}` : '无效色号' }}
+                {{ normalizedTargetHex ? `#${normalizedTargetHex}` : t('pixelart.overridesModal.invalidHex') }}
               </span>
             </div>
 
@@ -503,7 +555,7 @@ function onImportFileChange(e: Event) {
                 </span>
               </span>
               <span class="text-xs font-bold text-[#4A3F3D] truncate">
-                {{ previewCandidate.material.name }} · {{ previewCandidate.paintName }}
+                {{ previewCandidate.material.name }} · {{ displayPaintName(previewCandidate.paintId, previewCandidate.paintName) }}
               </span>
               <span
                 v-if="normalizedTargetHex"
@@ -522,7 +574,7 @@ function onImportFileChange(e: Event) {
             @click="saveMapping"
           >
             <Pin class="w-3 h-3 mr-1" />
-            保存映射
+            {{ t('pixelart.overridesModal.saveMapping') }}
           </Button>
         </div>
       </div>
@@ -531,7 +583,7 @@ function onImportFileChange(e: Event) {
       <div class="p-3 sm:px-4 flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
           <span class="text-xs font-bold text-[#4A3F3D]">
-            已锁定色号映射 ({{ overrideRows.length }})
+            {{ t('pixelart.overridesModal.listHeading', { count: overrideRows.length }) }}
           </span>
           <button
             v-if="overrideRows.length > 0"
@@ -540,7 +592,7 @@ function onImportFileChange(e: Event) {
             @click="clearAllMappings"
           >
             <Trash2 class="w-3 h-3" />
-            <span>清空全部</span>
+            <span>{{ t('pixelart.overridesModal.clearAll') }}</span>
           </button>
         </div>
 
@@ -548,7 +600,7 @@ function onImportFileChange(e: Event) {
           v-if="overrideRows.length === 0"
           class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl py-7 px-4 text-center text-xs text-[#8E807C]"
         >
-          暂无映射。可在上方添加，或在匹配结果中一键锁定。
+          {{ t('pixelart.overridesModal.emptyList') }}
         </div>
 
         <div
@@ -588,7 +640,7 @@ function onImportFileChange(e: Event) {
             <div class="flex-1 min-w-0">
               <div class="text-xs font-bold text-[#4A3F3D] truncate">
                 {{ row.candidate.material.name }}
-                <span class="font-normal text-[#2F658D]">· {{ row.candidate.paintName }}</span>
+                <span class="font-normal text-[#2F658D]">· {{ displayPaintName(row.candidate.paintId, row.candidate.paintName) }}</span>
               </div>
               <div class="text-[10px] font-mono text-[#8E807C] truncate">
                 {{ row.entry.materialKey }} · #{{ row.candidate.hex }}
@@ -598,7 +650,7 @@ function onImportFileChange(e: Event) {
             <button
               type="button"
               class="p-1.5 rounded-lg text-[#8E807C] hover:text-[#2F658D] hover:bg-[#EEF4F9] transition-colors cursor-pointer shrink-0"
-              title="编辑此映射"
+              :title="t('pixelart.overridesModal.editMappingTitle')"
               @click="loadRowToEditor(row.hex, row.entry)"
             >
               <Pencil class="w-3.5 h-3.5" />
@@ -607,7 +659,7 @@ function onImportFileChange(e: Event) {
             <button
               type="button"
               class="p-1.5 rounded-lg text-[#8E807C] hover:text-[#B84A5A] hover:bg-[#FDECEF] transition-colors cursor-pointer shrink-0"
-              title="删除此映射"
+              :title="t('pixelart.overridesModal.removeMappingTitle')"
               @click="removeMapping(row.hex)"
             >
               <Trash2 class="w-3.5 h-3.5" />
@@ -620,21 +672,21 @@ function onImportFileChange(e: Event) {
     <!-- 粘贴导入展开区 -->
     <div v-if="pasteOpen" class="px-3 sm:px-4 py-2 border-t border-[#EADFD9] bg-[#FFF7F2] flex flex-col gap-1.5 shrink-0">
       <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
-        <span class="font-semibold text-[#4A3F3D]">粘贴导出的 JSON 或文本行（每行 `#色号 tile:ID 油漆ID`）</span>
+        <span class="font-semibold text-[#4A3F3D]">{{ t('pixelart.overridesModal.pasteHeading') }}</span>
         <label class="inline-flex items-center gap-1 cursor-pointer text-[#5E504D]">
           <input v-model="importMerge" type="checkbox" class="accent-[#739CBF]" />
-          <span>合并（不勾则覆盖）</span>
+          <span>{{ t('pixelart.common.mergeImport') }}</span>
         </label>
       </div>
       <textarea
         v-model="pasteText"
         rows="2"
-        placeholder='{"overrides":{"FF3366":{"materialKey":"tile:1","paintId":5}}} 或 #FF3366 tile:1 5'
+        :placeholder="t('pixelart.overridesModal.pastePlaceholder')"
         class="w-full rounded-lg border border-[#EADFD9] bg-white p-2 text-[11px] font-mono focus:outline-none focus:border-[#739CBF]"
       />
       <div class="flex items-center justify-end gap-1.5">
         <Button variant="outline" size="sm" class="h-7 text-xs px-2.5" @click="pasteOpen = false">
-          收起
+          {{ t('pixelart.common.collapse') }}
         </Button>
         <Button
           variant="default"
@@ -642,7 +694,7 @@ function onImportFileChange(e: Event) {
           class="h-7 text-xs px-3 bg-[#739CBF] hover:bg-[#5f87a8] text-white"
           @click="applyImportedText(pasteText)"
         >
-          确认导入
+          {{ t('pixelart.common.confirmImport') }}
         </Button>
       </div>
     </div>
@@ -660,40 +712,40 @@ function onImportFileChange(e: Event) {
           variant="outline"
           size="sm"
           class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1"
-          title="导出色号映射表为 JSON 文件"
+          :title="t('pixelart.overridesModal.exportTitle')"
           @click="exportJsonFile"
         >
           <Download class="w-3 h-3 text-[#739CBF]" />
-          <span>导出</span>
+          <span>{{ t('pixelart.common.export') }}</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
           class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1"
-          title="复制映射 JSON 到剪贴板"
+          :title="t('pixelart.overridesModal.copyTitle')"
           @click="copyPresetText"
         >
           <Copy class="w-3 h-3 text-[#739CBF]" />
-          <span>复制</span>
+          <span>{{ t('pixelart.common.copy') }}</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
           class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1"
-          title="从 JSON 或文本文件导入"
+          :title="t('pixelart.overridesModal.importTitle')"
           @click="triggerImportFile"
         >
           <FileUp class="w-3 h-3 text-[#739CBF]" />
-          <span>导入</span>
+          <span>{{ t('pixelart.common.import') }}</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
           class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5"
-          title="直接粘贴配置文本导入"
+          :title="t('pixelart.overridesModal.pasteTitle')"
           @click="pasteOpen = !pasteOpen"
         >
-          粘贴
+          {{ t('pixelart.common.paste') }}
         </Button>
       </div>
     </template>

@@ -29,7 +29,6 @@ export type RadarTargetSpec =
 
 export interface RadarPresetDef {
   id: string;
-  label: string;
   category: "landmark" | "ore" | "infection";
   color: string;
   itemId: number;
@@ -41,7 +40,6 @@ export interface RadarPresetDef {
 export const RADAR_PRESETS: ReadonlyArray<RadarPresetDef> = [
   {
     id: "shimmer",
-    label: "微光湖",
     category: "landmark",
     color: "#E879F9",
     itemId: 5340,
@@ -50,7 +48,6 @@ export const RADAR_PRESETS: ReadonlyArray<RadarPresetDef> = [
   },
   {
     id: "planteraBulb",
-    label: "世纪之花球茎",
     category: "landmark",
     color: "#F472B6",
     itemId: 2109,
@@ -63,7 +60,6 @@ export const RADAR_PRESETS: ReadonlyArray<RadarPresetDef> = [
 export const RADAR_SPECIAL_TARGETS: ReadonlyArray<RadarPresetDef> = [
   {
     id: "swordShrine",
-    label: "附魔剑冢（精确帧识别）",
     category: "landmark",
     color: "#38BDF8",
     itemId: 989,
@@ -72,7 +68,6 @@ export const RADAR_SPECIAL_TARGETS: ReadonlyArray<RadarPresetDef> = [
   },
   {
     id: "corruption",
-    label: "腐化残留（全部腐化方块）",
     category: "infection",
     color: "#A855F7",
     itemId: 61,
@@ -81,7 +76,6 @@ export const RADAR_SPECIAL_TARGETS: ReadonlyArray<RadarPresetDef> = [
   },
   {
     id: "crimson",
-    label: "猩红残留（全部猩红方块）",
     category: "infection",
     color: "#EF4444",
     itemId: 836,
@@ -90,7 +84,6 @@ export const RADAR_SPECIAL_TARGETS: ReadonlyArray<RadarPresetDef> = [
   },
   {
     id: "hallow",
-    label: "神圣残留（全部神圣方块）",
     category: "infection",
     color: "#38BDF8",
     itemId: 409,

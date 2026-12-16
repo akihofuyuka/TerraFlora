@@ -69,12 +69,21 @@ describe("wldTileTools tombstone scanner & cleaner", () => {
     expect(isOfficialDeathMessage("TestPlayer 被恶魔之眼杀死了。\n11/29/2026")).toBe(true);
     expect(isOfficialDeathMessage("TestPlayer was slain by Eye of Cthulhu.\n2026-11-29")).toBe(true);
     expect(isOfficialDeathMessage("Player 被史莱姆杀死了。")).toBe(true);
+    expect(isOfficialDeathMessage("Player 溺死了。")).toBe(true);
+    expect(isOfficialDeathMessage("Player 淹死了。")).toBe(true);
+    expect(isOfficialDeathMessage("Player 试图在熔岩中游泳。")).toBe(true);
+    expect(isOfficialDeathMessage("Player 被掏空了，凶手是克苏鲁之眼。")).toBe(true);
     expect(isOfficialDeathMessage("Player tried to swim in lava.")).toBe(true);
+    expect(isOfficialDeathMessage("Player was buried alive.")).toBe(true);
+    expect(isOfficialDeathMessage("Player was burnt to a crisp.")).toBe(true);
+    expect(isOfficialDeathMessage("Player fell to his death.")).toBe(true);
+    expect(isOfficialDeathMessage("Player was sent to Ocram's House by Skeletron.")).toBe(true);
 
     expect(isOfficialDeathMessage("")).toBe(false);
     expect(isOfficialDeathMessage("   \n  ")).toBe(false);
     expect(isOfficialDeathMessage("2026-11-29 地狱直通车入口")).toBe(false);
     expect(isOfficialDeathMessage("好友纪念碑：通往主基地")).toBe(false);
+    expect(isOfficialDeathMessage("Boss Arena Entrance")).toBe(false);
   });
 
   it("scans, filters by regex, keeps non-death & wooden signs untouched, and removes targeted tombstones", () => {
@@ -204,7 +213,7 @@ describe("wldTileTools tombstone scanner & cleaner", () => {
 
     const origBlob = new Blob([header as BlobPart, ...(secs as BlobPart[]), footer as BlobPart]);
     const parsed = await parseWldFile(origBlob, "grave.wld");
-    expect(parsed.editDisabledReason).toBeNull();
+    expect(parsed.editDisabledCode).toBeNull();
     expect(parsed.canEditProperties).toBe(true);
     expect(parsed.canEditSigns).toBe(true);
 
@@ -275,13 +284,10 @@ describe("wldTileTools tombstone scanner & cleaner", () => {
       "tatteredSign",
       "sign",
     ]);
-    expect(classified[0].styleName).toBe("金十字墓碑");
+    expect(classified[0].style).toBe(5);
     expect(classified[0].filterGroup).toBe("tombstone");
-    expect(classified[2].label).toBe("广播盒");
     expect(classified[2].itemId).toBe(3617);
-    expect(classified[3].label).toBe("破旧木标牌");
     expect(classified[3].itemId).toBe(4710);
-    expect(classified[4].label).toBe("标牌");
     expect(classified[4].itemId).toBe(171);
   });
 

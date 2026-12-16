@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { ExternalLink, Copy, Download, RefreshCw } from 'lucide-vue-next';
 import { showToast } from '@/store';
 import { copyText } from '@/platform/clipboard';
@@ -26,6 +27,7 @@ withDefaults(
   }
 );
 
+const { t } = useI18n();
 const appVersion = __APP_VERSION__;
 const isNativeApp = hasNativeLibrary();
 const hasMirror = HAS_DOWNLOAD_MIRROR;
@@ -37,23 +39,23 @@ function formatUpdateBytes(bytes: number): string {
 
 async function handleCopy(text: string, message: string) {
   const ok = await copyText(text, 'TerraFlora');
-  showToast(ok ? message : '复制失败，请手动复制');
+  showToast(ok ? message : t('common.about.copyFailed'));
 }
 
 async function handleCheckUpdate() {
   if (updateState.checking) {
-    showToast('正在检查更新，请稍候');
+    showToast(t('common.about.checkingUpdateToast'));
     return;
   }
   const res = await checkAppUpdate();
   if (res.error) {
     showToast(res.error);
   } else if (res.hasUpdate) {
-    showToast(`发现新版本 v${res.latestVersion}`);
+    showToast(t('common.about.newVersionToast', { version: res.latestVersion }));
   } else if (res.latestVersion) {
-    showToast(`当前已是最新版本 v${appVersion}`);
+    showToast(t('common.about.upToDateToast', { version: appVersion }));
   } else {
-    showToast('未能获取最新版本信息');
+    showToast(t('errors.update.fetchLatestFailed'));
   }
 }
 </script>
@@ -73,14 +75,14 @@ async function handleCheckUpdate() {
             </span>
           </div>
           <p class="text-[11px] text-[#8E807C] flex items-center gap-1.5 flex-wrap">
-            <span>作者</span>
+            <span>{{ t('common.about.author') }}</span>
             <span
               class="px-1.5 py-0 rounded font-semibold"
               style="background-color: color-mix(in srgb, var(--akihofuyuka-badge-tone) 18%, transparent); color: #4A3F3D; border: 1px solid color-mix(in srgb, var(--akihofuyuka-badge-tone) 45%, transparent);"
             >
               akihofuyuka
             </span>
-            <span>· AGPL-3.0 开源</span>
+            <span>{{ t('common.about.openSource') }}</span>
           </p>
         </div>
       </div>
@@ -91,7 +93,7 @@ async function handleCheckUpdate() {
         rel="noopener noreferrer"
         class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-xs font-semibold text-[#739CBF] hover:bg-[#F9D6DB]/40 transition-colors shrink-0 ml-auto sm:ml-0"
       >
-        <span>GitHub 仓库</span>
+        <span>{{ t('common.about.githubRepo') }}</span>
         <ExternalLink class="w-3.5 h-3.5" />
       </a>
     </div>
@@ -100,7 +102,7 @@ async function handleCheckUpdate() {
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <h3 class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(3123, 15)"></span>
-          <span>客户端下载</span>
+          <span>{{ t('common.about.clientDownloads') }}</span>
         </h3>
         <div class="flex items-center gap-2.5">
           <button
@@ -114,12 +116,12 @@ async function handleCheckUpdate() {
             <span>
               {{
                 updateState.checking
-                  ? '检查中...'
+                  ? t('common.about.checking')
                   : updateState.hasUpdate
-                    ? `新版本 v${updateState.latestVersion}`
+                    ? t('common.about.newVersionShort', { version: updateState.latestVersion })
                     : updateState.checkedAt > 0 && !updateState.error
-                      ? '已是最新'
-                      : '检查更新'
+                      ? t('common.about.upToDate')
+                      : t('common.about.checkUpdate')
               }}
             </span>
           </button>
@@ -141,7 +143,7 @@ async function handleCheckUpdate() {
       >
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <span>
-            检测到新版本 <strong class="font-mono text-[#B84A5A]">v{{ updateState.latestVersion }}</strong>（当前 v{{ appVersion }}）
+            {{ t('common.about.detectedNewVersion') }} <strong class="font-mono text-[#B84A5A]">v{{ updateState.latestVersion }}</strong> {{ t('common.about.currentVersionSuffix', { version: appVersion }) }}
           </span>
           <div v-if="!updateState.downloading && updateState.phase !== 'need_permission'" class="flex items-center gap-1.5 flex-wrap">
             <button
@@ -151,7 +153,7 @@ async function handleCheckUpdate() {
               @click="startInAppUpdate(true)"
             >
               <Download class="w-3 h-3" />
-              <span>应用内更新 (加速)</span>
+              <span>{{ t('common.about.inAppUpdateMirror') }}</span>
             </button>
             <button
               type="button"
@@ -164,7 +166,7 @@ async function handleCheckUpdate() {
               @click="startInAppUpdate(false)"
             >
               <Download class="w-3 h-3" />
-              <span>{{ hasMirror ? 'GitHub 直连' : '应用内更新' }}</span>
+              <span>{{ hasMirror ? t('common.about.githubDirect') : t('common.about.inAppUpdate') }}</span>
             </button>
           </div>
         </div>
@@ -172,11 +174,11 @@ async function handleCheckUpdate() {
         <div v-if="updateState.downloading" class="flex flex-col gap-1">
           <div class="flex items-center justify-between text-[11px] text-[#5E504D]">
             <span>
-              <template v-if="updateState.phase === 'checksum'">正在获取并核对版本校验摘要…</template>
-              <template v-else-if="updateState.phase === 'verifying'">正在校验文件完整性…</template>
-              <template v-else-if="updateState.phase === 'installing'">正在启动安装与重启…</template>
+              <template v-if="updateState.phase === 'checksum'">{{ t('common.about.phaseChecksum') }}</template>
+              <template v-else-if="updateState.phase === 'verifying'">{{ t('common.about.phaseVerifying') }}</template>
+              <template v-else-if="updateState.phase === 'installing'">{{ t('common.about.phaseInstalling') }}</template>
               <template v-else>
-                正在下载更新 {{ updateState.totalBytes > 0 ? `${updateState.progressPercent}%` : '' }}
+                {{ t('common.about.phaseDownloading', { percent: updateState.totalBytes > 0 ? `${updateState.progressPercent}%` : '' }).trim() }}
               </template>
             </span>
             <span v-if="updateState.downloadedBytes > 0" class="font-mono">
@@ -202,14 +204,14 @@ async function handleCheckUpdate() {
           class="flex items-center justify-between gap-2 flex-wrap bg-white/75 border border-[#EADFD9] rounded-lg px-2.5 py-1.5"
         >
           <span class="text-[11px] text-[#5E504D]">
-            新版本安装包已就绪，请在系统设置中允许「安装未知应用」后点击安装。
+            {{ t('common.about.androidInstallPermissionHint') }}
           </span>
           <button
             type="button"
             class="px-2.5 py-1 rounded-md bg-[#739CBF] hover:bg-[#5f87a8] text-white text-[11px] font-semibold cursor-pointer shrink-0"
             @click="resumeAndroidInstall"
           >
-            立即安装
+            {{ t('common.about.installNow') }}
           </button>
         </div>
 
@@ -229,11 +231,11 @@ async function handleCheckUpdate() {
             <button
               type="button"
               class="inline-flex items-center gap-1 text-[11px] text-[#8E807C] hover:text-[#4A3F3D] transition-colors cursor-pointer"
-              title="复制下载直链"
-              @click="handleCopy(item.mirrorUrl || item.officialUrl, `已复制 ${item.label} 下载直链`)"
+              :title="t('common.about.copyDirectLinkTitle')"
+              @click="handleCopy(item.mirrorUrl || item.officialUrl, t('common.about.copiedDirectLink', { label: item.label }))"
             >
               <Copy class="w-3 h-3" />
-              <span>复制直链</span>
+              <span>{{ t('common.about.copyDirectLink') }}</span>
             </button>
           </div>
 
@@ -246,7 +248,7 @@ async function handleCheckUpdate() {
               class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#739CBF] hover:bg-[#5f87a8] text-white text-xs font-semibold transition-colors shadow-2xs"
             >
               <Download class="w-3.5 h-3.5" />
-              <span>加速下载</span>
+              <span>{{ t('common.about.mirrorDownload') }}</span>
             </a>
 
             <a
@@ -261,7 +263,7 @@ async function handleCheckUpdate() {
               ]"
             >
               <Download v-if="!item.mirrorUrl" class="w-3.5 h-3.5" />
-              <span>GitHub 下载</span>
+              <span>{{ t('common.about.githubDownload') }}</span>
               <ExternalLink v-if="item.mirrorUrl" class="w-3 h-3 text-[#8E807C]" />
             </a>
           </div>
@@ -273,52 +275,52 @@ async function handleCheckUpdate() {
         class="bg-[#FFF7F2]/75 border border-[#EADFD9] rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px]"
       >
         <span class="text-[#8E807C] truncate">
-          Android 签名 SHA-256：<code class="font-mono text-[#4A3F3D]">{{ signingFingerprint }}</code>
+          {{ t('common.about.androidSigningLabel') }}<code class="font-mono text-[#4A3F3D]">{{ signingFingerprint }}</code>
         </span>
         <button
           type="button"
           class="shrink-0 text-[#739CBF] hover:underline font-medium cursor-pointer"
-          @click="handleCopy(signingFingerprint, '已复制 Android 签名指纹')"
+          @click="handleCopy(signingFingerprint, t('common.about.copiedSigning'))"
         >
-          复制
+          {{ t('common.actions.copy') }}
         </button>
       </div>
     </section>
 
     <section class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-3.5 flex flex-col gap-2 text-xs leading-relaxed">
-      <h3 v-if="showBrand" class="font-bold text-[#4A3F3D] mb-0.5">使用须知</h3>
+      <h3 v-if="showBrand" class="font-bold text-[#4A3F3D] mb-0.5">{{ t('common.about.noticeHeading') }}</h3>
 
       <div class="flex items-start gap-2">
         <span class="shrink-0 mt-0.5" :style="getItemSpriteStyle(3099, 15)"></span>
         <p class="min-w-0 text-[#5E504D]">
-          <strong class="text-[#B84A5A]">先备份、退主界面再覆盖：</strong>修改或转换
+          <strong class="text-[#B84A5A]">{{ t('common.about.noticeBackupTitle') }}</strong> {{ t('common.about.noticeBackupMid') }}
           <code class="px-1 py-0.2 bg-white rounded border border-[#EADFD9] font-mono text-[11px]">.plr</code> /
           <code class="px-1 py-0.2 bg-white rounded border border-[#EADFD9] font-mono text-[11px]">.wld</code>
-          前请备份原文件（含 <code class="px-1 py-0.2 bg-white rounded border border-[#EADFD9] font-mono text-[11px]">.bak</code>），游戏退回主界面后再替换。
+          {{ t('common.about.noticeBackupSuffix') }} <code class="px-1 py-0.2 bg-white rounded border border-[#EADFD9] font-mono text-[11px]">.bak</code>{{ t('common.about.noticeBackupEnd') }}
         </p>
       </div>
 
       <div class="flex items-start gap-2">
         <span class="shrink-0 mt-0.5" :style="getItemSpriteStyle(544, 15)"></span>
         <p class="min-w-0 text-[#8E807C]">
-          <strong class="text-[#4A3F3D]">跨版本与修改风险：</strong>降级、国服/国际服互转或非常规数值可能导致物品被清理或存档异常，作者不对数据丢失担责。
+          <strong class="text-[#4A3F3D]">{{ t('common.about.noticeRiskTitle') }}</strong> {{ t('common.about.noticeRiskBody') }}
         </p>
       </div>
 
       <div class="flex items-start gap-2">
         <span class="shrink-0 mt-0.5" :style="getItemSpriteStyle(156, 15)"></span>
         <p class="min-w-0 text-[#8E807C]">
-          <strong class="text-[#2F658D]">纯本地处理：</strong>所有加解密、读写与计算均在本地完成，不会上传任何文件。
+          <strong class="text-[#2F658D]">{{ t('common.about.noticeLocalTitle') }}</strong> {{ t('common.about.noticeLocalBody') }}
         </p>
       </div>
     </section>
 
     <footer class="pt-3 border-t border-[#EADFD9]/70 text-[11px] text-[#8E807C] leading-relaxed flex flex-col gap-1">
       <p v-if="showCredits">
-        致谢：参考 Terrasavr、TEdit、微信小程序：书呆子史莱姆的存档助手 及 Terraria Wiki 社区文档。
+        {{ t('common.about.credits') }}
       </p>
       <p>
-        声明：非官方玩家自制工具，与 Re-Logic 及心动网络（XD）无关；游戏贴图与数据版权归原作者所有，不适用 AGPL-3.0，仅供个人非商业使用。
+        {{ t('common.about.disclaimer') }}
       </p>
     </footer>
   </div>

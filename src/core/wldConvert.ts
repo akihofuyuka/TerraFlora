@@ -1,12 +1,10 @@
 import { BinaryReader, BinaryWriter } from "./binary";
 import { getMaxItemIdForVersion, type EditionType } from "./plr";
 import {
-  LATEST_RELOGIC_VERSION,
   LATEST_TILE_LIMITS,
   WLD_CONVERT_MAX_VERSION,
   WLD_CONVERT_MIN_GAME_VERSION,
   WLD_CONVERT_MIN_VERSION,
-  XINDONG_CURRENT_VERSION,
 } from "./versionConfig";
 import type { WldWorldProperties } from "./wld";
 import type { WldChestsSection, WldMob, WldNpcsSection, WldTownNpc } from "./wldSections";
@@ -16,7 +14,6 @@ export { WLD_CONVERT_MIN_VERSION, WLD_CONVERT_MAX_VERSION };
 export interface WldVersionItem {
   version: number;
   gameVersion: string;
-  desc?: string;
   highlight?: boolean;
 }
 
@@ -24,25 +21,15 @@ export interface WldVersionItem {
  * 1.4.4.9 (v279) ~ 1.4.6.2 (v329) 支持互转的地图目标版本
  */
 export const WLD_TARGET_VERSIONS: WldVersionItem[] = [
-  {
-    version: 329,
-    gameVersion: "1.4.6.2",
-    desc: LATEST_RELOGIC_VERSION === 329 ? "最新国际服正式版" : undefined,
-    highlight: true,
-  },
-  {
-    version: 326,
-    gameVersion: "1.4.5.8",
-    desc: XINDONG_CURRENT_VERSION === 326 ? "法爷归来 / 国服最新版" : "法爷归来",
-    highlight: true,
-  },
+  { version: 329, gameVersion: "1.4.6.2", highlight: true },
+  { version: 326, gameVersion: "1.4.5.8", highlight: true },
   { version: 325, gameVersion: "1.4.5.7" },
   { version: 319, gameVersion: "1.4.5.6" },
   { version: 318, gameVersion: "1.4.5.5" },
   { version: 317, gameVersion: "1.4.5.4" },
   { version: 316, gameVersion: "1.4.5.3" },
   { version: 315, gameVersion: "1.4.5.0 ~ 1.4.5.2", highlight: true },
-  { version: WLD_CONVERT_MIN_VERSION, gameVersion: WLD_CONVERT_MIN_GAME_VERSION, desc: "1.4.4 主流稳定版", highlight: true },
+  { version: WLD_CONVERT_MIN_VERSION, gameVersion: WLD_CONVERT_MIN_GAME_VERSION, highlight: true },
 ];
 
 export interface WldVersionLimits {
@@ -429,7 +416,7 @@ export function sanitizeTilesSection(
   }
 
   if (p !== len) {
-    throw new Error(`物块区流式解码越界 (${p} !== ${len})`);
+    throw new Error(`[TF_ERR:CORE_WLD_TILE_OOB|${p}|${len}]`);
   }
 
   if (tilesCleared === 0 && wallsCleared === 0) {
@@ -573,12 +560,12 @@ function parseTileEntities(bytes: Uint8Array, version: number): ParsedTileEntity
     } else if (type === 9 || type === 10) {
       entities.push({ type, id, x, y, itemType: r.readInt16() });
     } else {
-      throw new Error(`不支持的图格实体类型 #${type}`);
+      throw new Error(`[TF_ERR:CORE_WLD_ENTITY_UNKNOWN|${type}]`);
     }
   }
 
   if (r.remaining !== 0) {
-    throw new Error(`图格实体区末尾剩余未读字节: ${r.remaining}`);
+    throw new Error(`[TF_ERR:CORE_WLD_ENTITY_TRAILING|${r.remaining}]`);
   }
   return entities;
 }
@@ -1024,32 +1011,33 @@ export function sanitizeNpcsForVersion(
   };
 }
 
-/**
- * 生成面向用户的版本兼容性提示文案
- */
-export function getWldVersionCompatHints(
+export type WldCompatHintCode =
+  | "xdToRelogic"
+  | "upgrade"
+  | "downgradeTo144"
+  | "downgradeBelow325"
+  | "downgradeGeneric";
+
+export function getWldVersionCompatHintCodes(
   srcVersion: number,
   targetVersion: number,
   srcEdition?: EditionType | "unknown",
   targetEdition?: EditionType
-): string[] {
-  const hints: string[] = [];
-
+): WldCompatHintCode[] {
+  const codes: WldCompatHintCode[] = [];
   if (srcEdition === "xindong" && targetEdition === "relogic") {
-    hints.push("转国际服将自动清理国服专属方块、家具样式与物品。");
+    codes.push("xdToRelogic");
   }
-
   if (targetVersion > srcVersion) {
-    hints.push("升版导出，保留原地形与物品。");
+    codes.push("upgrade");
   } else if (targetVersion < srcVersion) {
     if (targetVersion < 289 && srcVersion >= 289) {
-      hints.push("降至 1.4.4.9 将自动清理 1.4.5+ 新增方块、物品、NPC、实体与秘密种子。");
+      codes.push("downgradeTo144");
     } else if (targetVersion < 325 && srcVersion >= 325) {
-      hints.push("降版将自动清理超版本新增物品与词缀。");
+      codes.push("downgradeBelow325");
     } else {
-      hints.push("降版将自动清理目标版本不支持的数据。");
+      codes.push("downgradeGeneric");
     }
   }
-
-  return hints;
+  return codes;
 }

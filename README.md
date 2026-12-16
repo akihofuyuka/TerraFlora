@@ -46,7 +46,7 @@ TerraFlora 是一个完全离线本地运行的《泰拉瑞亚》玩家工具箱
   - Android 端支持通过 **Shizuku** 直连访问国服与国际服 `Android/data` 游戏存档目录，并内置 Shizuku 文件与目录浏览器（添加自定义目录、打开存档、批量导入 `.map` 均无需跳出应用）；
   - 支持从外部应用分享/打开 `.plr` 与 `.wld` 并自动完成跨服签名与国服版本对齐导入（覆盖前自动备份）。
 - **像素画选色**：将图片按目标尺寸量化匹配为泰拉瑞亚方块/墙壁颜色方案，支持自定义方块过滤预设。
-- **存档路径向导**：内置分平台存档路径引导与工具教程，支持构建单文件离线指南（`dist-single/terraria-guide.html`）。
+- **存档路径向导**：内置分平台存档路径引导与工具教程，支持桌面/安卓自动识别与一键打开目录。
 
 ---
 
@@ -76,10 +76,7 @@ npm test
 # 打包 Web 生产版本
 npm run build
 
-# 打包单文件离线存档指南
-npm run build:guide
-
-# 同步静态资源到 Android (Capacitor) 工程
+# 打包 Web 生产产物并同步静态资源到 Android (Capacitor) 工程
 npm run mobile:sync
 
 # 桌面端 (Tauri) 开发 / 打包

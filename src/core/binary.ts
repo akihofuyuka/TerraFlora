@@ -34,8 +34,8 @@ export class BinaryReader {
 
   private ensureAvailable(bytes: number) {
     if (bytes < 0 || this.pos + bytes > this.bytes.length) {
-      throw new AppError('TRUNCATED', '存档数据不完整或已被截断', {
-        suggestion: '请检查文件是否拷贝完整；若为旧版/非标存档，请确认未在传输中被损坏。',
+      throw new AppError('TRUNCATED', '[TF_ERR:CORE_TRUNCATED_TITLE]', {
+        suggestion: '[TF_ERR:CORE_TRUNCATED_SUGGESTION]',
         context: { offset: this.pos, needed: bytes, totalLength: this.bytes.length },
       });
     }
@@ -144,8 +144,8 @@ export class BinaryReader {
       }
       shift += 7;
     }
-    throw new AppError('FILE_FORMAT', '损坏的变长整数编码', {
-      suggestion: '文件可能不是合法的泰拉瑞亚存档，或解密后数据已损坏。',
+    throw new AppError('FILE_FORMAT', '[TF_ERR:CORE_VARINT_TITLE]', {
+      suggestion: '[TF_ERR:CORE_VARINT_SUGGESTION]',
       context: { offset: this.pos },
     });
   }
@@ -156,7 +156,7 @@ export class BinaryReader {
   readString(): string {
     const len = this.read7BitEncodedInt();
     if (len < 0) {
-      throw new AppError('FILE_FORMAT', '非法的字符串长度', {
+      throw new AppError('FILE_FORMAT', '[TF_ERR:CORE_INVALID_STR_LEN]', {
         context: { offset: this.pos, len },
       });
     }

@@ -47,14 +47,12 @@ export interface CreativePowerData {
 
 export interface EditionInfo {
   id: EditionType;
-  label: string;
   magic: string;
-  desc: string;
 }
 
 export const SUPPORTED_EDITIONS: EditionInfo[] = [
-  { id: "relogic", label: "国际服 (Re-Logic)", magic: "relogic", desc: "Steam / GOG 官方国际版" },
-  { id: "xindong", label: "国服 (心动网络 XD)", magic: "xindong", desc: "国内心动官方代理版" }
+  { id: "relogic", magic: "relogic" },
+  { id: "xindong", magic: "xindong" }
 ];
 
 /**
@@ -88,13 +86,11 @@ export function resolveEditionTargetVersion(
 export interface VersionItem {
   version: number;
   gameVersion: string;
-  desc?: string;
   highlight?: boolean;
 }
 
 export interface VersionGroup {
   group: string; // "1.4.x", "1.3.x", "1.2.x", "1.1.x"
-  desc: string;
   versions: VersionItem[];
 }
 
@@ -104,12 +100,11 @@ export interface VersionGroup {
 export const VERSION_GROUPS: VersionGroup[] = [
   {
     group: "1.4.x",
-    desc: "旅途的终点及后续大更新 (共 40 个版本，包含 Loadouts 配置与微光)",
     versions: [
       { version: 329, gameVersion: "1.4.6.2", highlight: true },
       { version: 329, gameVersion: "1.4.6.1" },
       { version: 329, gameVersion: "1.4.6" },
-      { version: 326, gameVersion: "1.4.5.8", desc: "法爷归来", highlight: true },
+      { version: 326, gameVersion: "1.4.5.8", highlight: true },
       { version: 325, gameVersion: "1.4.5.7" },
       { version: 319, gameVersion: "1.4.5.6" },
       { version: 318, gameVersion: "1.4.5.5" },
@@ -118,7 +113,7 @@ export const VERSION_GROUPS: VersionGroup[] = [
       { version: 315, gameVersion: "1.4.5.2" },
       { version: 315, gameVersion: "1.4.5.1" },
       { version: 315, gameVersion: "1.4.5.0" },
-      { version: 279, gameVersion: "1.4.4.9", desc: "1.4.4 最终官方主流稳定版 (强烈推荐)", highlight: true },
+      { version: 279, gameVersion: "1.4.4.9", highlight: true },
       { version: 278, gameVersion: "1.4.4.8.1" },
       { version: 277, gameVersion: "1.4.4.8" },
       { version: 276, gameVersion: "1.4.4.7" },
@@ -128,8 +123,8 @@ export const VERSION_GROUPS: VersionGroup[] = [
       { version: 272, gameVersion: "1.4.4.3" },
       { version: 271, gameVersion: "1.4.4.2" },
       { version: 270, gameVersion: "1.4.4.1" },
-      { version: 269, gameVersion: "1.4.4", desc: "1.4.4 劳模更新首发 (引入 3 套独立装备配置)", highlight: true },
-      { version: 248, gameVersion: "1.4.3.6", desc: "饥荒联动更新终版 (永恒领域、独眼巨鹿)", highlight: true },
+      { version: 269, gameVersion: "1.4.4", highlight: true },
+      { version: 248, gameVersion: "1.4.3.6", highlight: true },
       { version: 247, gameVersion: "1.4.3.5" },
       { version: 246, gameVersion: "1.4.3.4" },
       { version: 245, gameVersion: "1.4.3.3" },
@@ -143,18 +138,17 @@ export const VERSION_GROUPS: VersionGroup[] = [
       { version: 234, gameVersion: "1.4.1.2" },
       { version: 233, gameVersion: "1.4.1.1" },
       { version: 232, gameVersion: "1.4.1" },
-      { version: 230, gameVersion: "1.4.0.5", desc: "1.4.0 旅途的终点首发稳定版", highlight: true },
+      { version: 230, gameVersion: "1.4.0.5", highlight: true },
       { version: 228, gameVersion: "1.4.0.4" },
       { version: 227, gameVersion: "1.4.0.3" },
       { version: 226, gameVersion: "1.4.0.2" },
-      { version: 225, gameVersion: "1.4.0.1", desc: "1.4 首发 (引入旅途模式、虚空保险库与高尔夫)", highlight: true }
+      { version: 225, gameVersion: "1.4.0.1", highlight: true }
     ]
   },
   {
     group: "1.3.x",
-    desc: "月亮领主大更新时代 (共 25 个版本)",
     versions: [
-      { version: 194, gameVersion: "1.3.5.3", desc: "1.3 最终经典主流版 (多语言支持与超宽屏)", highlight: true },
+      { version: 194, gameVersion: "1.3.5.3", highlight: true },
       { version: 193, gameVersion: "1.3.5.2" },
       { version: 192, gameVersion: "1.3.5.1" },
       { version: 191, gameVersion: "1.3.5" },
@@ -162,7 +156,7 @@ export const VERSION_GROUPS: VersionGroup[] = [
       { version: 187, gameVersion: "1.3.4.3" },
       { version: 186, gameVersion: "1.3.4.2" },
       { version: 185, gameVersion: "1.3.4.1" },
-      { version: 184, gameVersion: "1.3.4", desc: "地牢守护者 2 联动 (引入护卫熔炉)", highlight: true },
+      { version: 184, gameVersion: "1.3.4", highlight: true },
       { version: 177, gameVersion: "1.3.3.3" },
       { version: 176, gameVersion: "1.3.3.2" },
       { version: 176, gameVersion: "1.3.3.1" },
@@ -178,14 +172,13 @@ export const VERSION_GROUPS: VersionGroup[] = [
       { version: 151, gameVersion: "1.3.0.4" },
       { version: 149, gameVersion: "1.3.0.3" },
       { version: 147, gameVersion: "1.3.0.2" },
-      { version: 146, gameVersion: "1.3.0.1", desc: "1.3 首发大更新 (月亮领主、专家模式与溜溜球)", highlight: true }
+      { version: 146, gameVersion: "1.3.0.1", highlight: true }
     ]
   },
   {
     group: "1.2.x",
-    desc: "世纪之花与神庙时代 (共 13 个版本)",
     versions: [
-      { version: 102, gameVersion: "1.2.4.1", desc: "1.2 最终版 (猪鲨公爵与钓鱼系统)", highlight: true },
+      { version: 102, gameVersion: "1.2.4.1", highlight: true },
       { version: 101, gameVersion: "1.2.4" },
       { version: 94, gameVersion: "1.2.3.1" },
       { version: 93, gameVersion: "1.2.3" },
@@ -197,23 +190,21 @@ export const VERSION_GROUPS: VersionGroup[] = [
       { version: 70, gameVersion: "1.2.0.3" },
       { version: 69, gameVersion: "1.2.0.2" },
       { version: 68, gameVersion: "1.2.0.1" },
-      { version: 67, gameVersion: "1.2", desc: "1.2 经典大更新 (肉后革新、世纪之花与蜂后)", highlight: true }
+      { version: 67, gameVersion: "1.2", highlight: true }
     ]
   },
   {
     group: "1.1.x",
-    desc: "血肉墙与肉山后时代 (共 3 个版本)",
     versions: [
-      { version: 39, gameVersion: "1.1.2", desc: "1.1 经典肉后终版 (机械三王与神圣之地)", highlight: true },
+      { version: 39, gameVersion: "1.1.2", highlight: true },
       { version: 37, gameVersion: "1.1.1" },
       { version: 36, gameVersion: "1.1" }
     ]
   },
   {
     group: "1.0.x",
-    desc: "泰拉瑞亚最初创世版本 (共 8 个版本)",
     versions: [
-      { version: 22, gameVersion: "1.0.6.1", desc: "1.0 经典终版", highlight: true },
+      { version: 22, gameVersion: "1.0.6.1", highlight: true },
       { version: 20, gameVersion: "1.0.6" },
       { version: 12, gameVersion: "1.0.5" },
       { version: 9, gameVersion: "1.0.4" },
@@ -230,13 +221,11 @@ export const ALL_VERSIONS: VersionItem[] = VERSION_GROUPS.flatMap(g => g.version
 export interface VersionInfo {
   version: number;
   label: string;
-  desc: string;
 }
 
 export const SUPPORTED_VERSIONS: VersionInfo[] = ALL_VERSIONS.map(v => ({
   version: v.version,
-  label: `${v.gameVersion} (v${v.version})`,
-  desc: v.desc || ""
+  label: `${v.gameVersion} (v${v.version})`
 }));
 
 export function findVersionInfo(versionNumber: number): { label: string; gameVersion: string; group: string; isExact: boolean } {
@@ -377,12 +366,12 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
     if (magicStr !== "relogic" && magicStr !== "xindong") {
       throw new AppError(
         'FILE_FORMAT',
-        '不是有效的泰拉瑞亚角色存档',
+        '[TF_ERR:CORE_PLR_BAD_MAGIC_TITLE]',
         {
-          suggestion: '请确认上传的是游戏 Players 目录下的 .plr 文件，而非 .plr.bak2、图片或其他无关文件。',
+          suggestion: '[TF_ERR:CORE_PLR_BAD_MAGIC_SUGGESTION]',
           context: { version, magicHex: Array.from(magic).map((b) => b.toString(16).padStart(2, '0')).join(' ') },
         },
-        `文件标识为 "${magicStr}"，预期为 "relogic" 或 "xindong"`
+        `[TF_ERR:CORE_PLR_BAD_MAGIC_MSG|${magicStr}]`
       );
     }
     fileType = r.readUInt8();
@@ -390,14 +379,14 @@ export function parsePlr(buffer: Uint8Array): PlayerData {
       const isWorld = fileType === 2;
       throw new AppError(
         'FILE_FORMAT',
-        isWorld ? '检测到这可能是地图存档 (.wld)' : '存档文件类型不匹配',
+        isWorld ? '[TF_ERR:CORE_PLR_IS_WLD_TITLE]' : '[TF_ERR:CORE_PLR_BAD_TYPE_TITLE]',
         {
           suggestion: isWorld
-            ? '本编辑器仅支持修改角色存档 (.plr)；如需转换地图签名，请点击主界面向导中的“签名互转”工具。'
-            : '请确认上传的是角色存档 (.plr) 文件。',
+            ? '[TF_ERR:CORE_PLR_IS_WLD_SUGGESTION]'
+            : '[TF_ERR:CORE_PLR_BAD_TYPE_SUGGESTION]',
           context: { version, magicStr, fileType },
         },
-        `类型码为 ${fileType}，预期为 3`
+        `[TF_ERR:CORE_PLR_BAD_TYPE_MSG|${fileType}]`
       );
     }
     revision = r.readUInt32();

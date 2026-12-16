@@ -361,6 +361,8 @@ for (const it of items) {
   it.cat ??= st?.cat ?? 'misc';
   it.stack ??= st?.stack ?? ((it.cat === 'armor' || it.cat === 'accessory' || it.cat === 'tool' || it.cat === 'weapon') ? 1 : 9999);
   it.rare ??= st?.rare ?? 0;
+  if (st?.dmg != null) it.dmg ??= st.dmg;
+  if (st?.sacrifice != null) it.sacrifice ??= st.sacrifice;
 }
 
 if (items.length) {
@@ -438,6 +440,8 @@ if (ONLY.includes('items')) {
       cat: i.cat,
       stack: i.stack,
       rarity: i.rare,
+      ...(i.dmg != null ? { dmg: i.dmg } : {}),
+      ...(i.sacrifice != null ? { sacrifice: i.sacrifice } : {}),
     }));
   fs.writeFileSync(path.join(HERE, '..', 'items-raw.json'), JSON.stringify(raw, null, 0));
   console.log(`items-raw.json: ${raw.length} 条`);

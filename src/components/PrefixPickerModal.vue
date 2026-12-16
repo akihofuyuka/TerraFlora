@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { X } from 'lucide-vue-next';
 import { store } from '@/store';
-import { PREFIX_STATS } from '@/data/prefixes';
+import { formatPrefixStats, isNegativePrefix } from '@/data/prefixes';
 import AppModal from '@/components/ui/AppModal.vue';
 import { Input } from '@/components/ui/input';
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -45,20 +48,28 @@ const filteredPrefixes = computed(() => {
     ) {
       return false;
     }
-    if (prefixCat.value === 'negative') {
-      const stat = PREFIX_STATS[p.id] || '';
-      if (!stat.includes('-')) return false;
+    if (prefixCat.value === 'negative' && !isNegativePrefix(p.id)) {
+      return false;
     }
     if (!q) return true;
-    const stat = (PREFIX_STATS[p.id] || '').toLowerCase();
+    const stat = formatPrefixStats(p.id).toLowerCase();
     return (
       p.name.toLowerCase().includes(q) ||
+      Boolean(p.zh && p.zh.toLowerCase().includes(q)) ||
       p.en.toLowerCase().includes(q) ||
       p.id.toString() === q ||
       stat.includes(q)
     );
   });
 });
+
+const prefixCategories = computed(() => [
+  { id: 'all' as const, label: t('player.prefix.cat.all') },
+  { id: 'god' as const, label: t('player.prefix.cat.god') },
+  { id: 'weapon' as const, label: t('player.prefix.cat.weapon') },
+  { id: 'accessory' as const, label: t('player.prefix.cat.accessory') },
+  { id: 'negative' as const, label: t('player.prefix.cat.negative') },
+]);
 
 function pickPrefix(id: number) {
   emit('select', id);
@@ -69,8 +80,8 @@ function pickPrefix(id: number) {
 <template>
   <AppModal
     :open="open"
-    title="选择附魔词缀"
-    :subtitle="currentPrefix > 0 ? `当前: ${currentPrefixMeta?.name || `#${currentPrefix}`}` : undefined"
+    :title="t('player.prefix.modalTitle')"
+    :subtitle="currentPrefix > 0 ? t('player.prefix.current', { name: currentPrefixMeta?.name || `#${currentPrefix}` }) : undefined"
     max-width-class="max-w-lg"
     panel-class="max-h-[82dvh]"
     body-class="flex-1 min-h-0 flex flex-col overflow-hidden"
@@ -82,7 +93,7 @@ function pickPrefix(id: number) {
         <Input
           v-model="prefixSearch"
           type="text"
-          placeholder="搜索词缀名称 / 属性加成 (如 传奇, 险恶, 暴击, 伤害)..."
+          :placeholder="t('player.prefix.searchPlaceholder')"
           class="h-8 text-xs pr-7 bg-white border-[#EADFD9] text-[#4A3F3D]"
         />
         <button
@@ -97,13 +108,7 @@ function pickPrefix(id: number) {
 
       <div class="flex items-center gap-1 overflow-x-auto pb-0.5 no-scrollbar">
         <button
-          v-for="cat in [
-            { id: 'all' as const, label: '全部' },
-            { id: 'god' as const, label: '毕业神级' },
-            { id: 'weapon' as const, label: '武器类' },
-            { id: 'accessory' as const, label: '饰品类' },
-            { id: 'negative' as const, label: '减益/负面' }
-          ]"
+          v-for="cat in prefixCategories"
           :key="cat.id"
           type="button"
           :class="[
@@ -130,7 +135,7 @@ function pickPrefix(id: number) {
         ]"
         @click="pickPrefix(0)"
       >
-        <span class="text-xs font-bold">无词缀 (清除附魔效果)</span>
+        <span class="text-xs font-bold">{{ t('player.prefix.noneClear') }}</span>
         <span class="text-[10px] font-mono opacity-80">ID: 0</span>
       </button>
 
@@ -150,7 +155,7 @@ function pickPrefix(id: number) {
           <div class="flex items-center gap-1.5">
             <span class="text-xs font-bold">{{ p.name }}</span>
             <span v-if="p.isGod" class="text-[9px] px-1 py-0.2 rounded font-bold bg-amber-100 text-amber-800 border border-amber-300">
-              毕业
+              {{ t('player.prefix.bisBadge') }}
             </span>
           </div>
           <span class="text-[10px] font-mono opacity-70">#{{ p.id }}</span>
@@ -158,14 +163,14 @@ function pickPrefix(id: number) {
         <span
           class="text-[10px] leading-tight truncate max-w-full"
           :class="currentPrefix === p.id ? 'text-[#2F658D]/85' : 'text-[#8E807C]'"
-          :title="PREFIX_STATS[p.id] || p.en"
+          :title="formatPrefixStats(p.id) || p.en"
         >
-          {{ PREFIX_STATS[p.id] || p.en }}
+          {{ formatPrefixStats(p.id) || p.en }}
         </span>
       </button>
 
       <div v-if="filteredPrefixes.length === 0" class="col-span-full py-8 text-center text-xs text-[#8E807C]">
-        未检索到匹配的词缀
+        {{ t('player.prefix.empty') }}
       </div>
     </div>
   </AppModal>

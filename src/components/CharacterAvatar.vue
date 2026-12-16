@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { showToast, store } from '@/store';
 import { exportFile, formatExportToast } from '@/platform/exportFile';
 import {
@@ -28,6 +29,8 @@ withDefaults(
     hideLoadoutSelector: false,
   }
 );
+
+const { t } = useI18n();
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const showGear = ref(true);
@@ -140,7 +143,7 @@ function downloadAvatar() {
   const fileName = `${store.player.name || 'character'}_avatar.png`;
   exportCanvas.toBlob(async (blob) => {
     if (!blob) {
-      showToast('角色头像导出失败');
+      showToast(t('player.avatar.exportFailed'));
       return;
     }
     const res = await exportFile({
@@ -150,7 +153,7 @@ function downloadAvatar() {
       data: blob,
     });
     if (!res.cancelled) {
-      showToast(formatExportToast('角色头像', res));
+      showToast(formatExportToast(t('player.avatar.exportLabel'), res));
     }
   }, 'image/png');
 }
@@ -202,13 +205,13 @@ function downloadAvatar() {
           v-if="renderFailed"
           class="absolute inset-0 z-10 flex items-center justify-center text-[10px] text-[#8E807C] bg-[#EAEFF4]/90 text-center px-2"
         >
-          纸娃娃加载失败
+          {{ t('player.avatar.loadFailed') }}
         </span>
 
         <!-- 右上角快捷导出按钮 -->
         <button
           class="absolute top-1.5 right-1.5 p-1 rounded-md bg-white/85 hover:bg-white text-[#4A3F3D] border border-[#D8E2EC] shadow-2xs opacity-75 group-hover:opacity-100 transition-opacity cursor-pointer z-20"
-          title="导出人物像素头像 (PNG)"
+          :title="t('player.avatar.exportPngTitle')"
           @click="downloadAvatar"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -221,7 +224,7 @@ function downloadAvatar() {
     <!-- 角色名称与穿戴/常服切换 -->
     <div class="flex flex-col items-center gap-2 min-w-0">
       <span class="text-[11px] font-mono font-bold text-[#8E807C] truncate max-w-[140px] lg:max-w-full">
-        {{ store.player?.name || '未命名角色' }}
+        {{ store.player?.name || t('player.avatar.unnamed') }}
       </span>
 
       <!-- 控制条: 装备模式切换 -->
@@ -233,7 +236,7 @@ function downloadAvatar() {
           :class="showGear ? 'bg-[#739CBF] text-white hover:bg-[#6087A9]' : 'border-[#EADFD9] text-[#4A3F3D] bg-white'"
           @click="showGear = true"
         >
-          全身穿戴
+          {{ t('player.avatar.showGear') }}
         </Button>
         <Button
           :variant="!showGear ? 'default' : 'outline'"
@@ -242,7 +245,7 @@ function downloadAvatar() {
           :class="!showGear ? 'bg-[#739CBF] text-white hover:bg-[#6087A9]' : 'border-[#EADFD9] text-[#4A3F3D] bg-white'"
           @click="showGear = false"
         >
-          发型常服
+          {{ t('player.avatar.showOutfit') }}
         </Button>
       </div>
     </div>
@@ -275,13 +278,13 @@ function downloadAvatar() {
           v-if="renderFailed"
           class="absolute inset-0 z-10 flex items-center justify-center text-[10px] text-[#8E807C] bg-[#EAEFF4]/90 text-center px-2"
         >
-          纸娃娃加载失败
+          {{ t('player.avatar.loadFailed') }}
         </span>
 
         <!-- 右上角快捷导出按钮 -->
         <button
           class="absolute top-1.5 right-1.5 p-1 rounded-md bg-white/85 hover:bg-white text-[#4A3F3D] border border-[#D8E2EC] shadow-2xs opacity-75 group-hover:opacity-100 transition-opacity cursor-pointer z-20"
-          title="导出人物像素头像 (PNG)"
+          :title="t('player.avatar.exportPngTitle')"
           @click="downloadAvatar"
         >
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -291,7 +294,7 @@ function downloadAvatar() {
       </div>
 
       <div class="text-[11px] font-mono text-[#8E807C]">
-        {{ store.player?.name || '未命名角色' }}
+        {{ store.player?.name || t('player.avatar.unnamed') }}
       </div>
     </div>
 
@@ -307,7 +310,7 @@ function downloadAvatar() {
             :class="showGear ? 'bg-[#739CBF] text-white hover:bg-[#6087A9]' : 'border-[#EADFD9] text-[#4A3F3D]'"
             @click="showGear = true"
           >
-            全身穿戴
+            {{ t('player.avatar.showGear') }}
           </Button>
           <Button
             :variant="!showGear ? 'default' : 'outline'"
@@ -316,7 +319,7 @@ function downloadAvatar() {
             :class="!showGear ? 'bg-[#739CBF] text-white hover:bg-[#6087A9]' : 'border-[#EADFD9] text-[#4A3F3D]'"
             @click="showGear = false"
           >
-            发型常服
+            {{ t('player.avatar.showOutfit') }}
           </Button>
         </div>
 
@@ -325,7 +328,7 @@ function downloadAvatar() {
           v-if="!hideLoadoutSelector && showGear && store.player?.loadouts && store.player.loadouts.length > 1"
           class="flex items-center gap-1.5 text-xs text-[#8E807C]"
         >
-          <span class="text-[11px] shrink-0">配置:</span>
+          <span class="text-[11px] shrink-0">{{ t('player.avatar.loadoutColon') }}</span>
           <div class="flex items-center gap-1">
             <button
               v-for="idx in [0, 1, 2]"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Ban, ChevronDown, ChevronUp, Copy, Download, PackagePlus, Plus, Stamp, Star, X } from 'lucide-vue-next';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -41,6 +42,8 @@ const emit = defineEmits<{
   (e: 'update:maxColors', value: number | null): void;
   (e: 'update:despeckle', value: boolean): void;
 }>();
+
+const { t } = useI18n();
 
 const exportingBlueprint = ref(false);
 const showDetails = ref(false);
@@ -163,6 +166,10 @@ const availableEmptySlotCount = computed(() => getEmptyPlayerSlots().length);
 
 const includedSet = computed(() => new Set(normalizeKeyList(props.options.includedMaterialKeys)));
 
+function displayPaintName(paintId: number, rawName: string): string {
+  return paintId === 0 ? t('pixelart.common.noPaint') : rawName;
+}
+
 function excludeBomMaterial(entry: BomEntry) {
   const key = materialKey(entry.material);
   const { next } = toggleKeyInList(props.options.excludedMaterialKeys, key);
@@ -170,7 +177,7 @@ function excludeBomMaterial(entry: BomEntry) {
     ...props.options,
     excludedMaterialKeys: next,
   });
-  showToast(`已屏蔽 ${entry.material.name} 并重新计算整图`);
+  showToast(t('pixelart.batch.toasts.excluded', { name: entry.material.name }));
 }
 
 function toggleIncludeBom(entry: BomEntry) {
@@ -182,28 +189,49 @@ function toggleIncludeBom(entry: BomEntry) {
   });
   showToast(
     added
-      ? `已将 ${entry.material.name} 加入自选清单（共 ${next.length} 项）`
-      : `已将 ${entry.material.name} 移出自选清单`
+      ? t('pixelart.batch.toasts.addedToCustom', { name: entry.material.name, count: next.length })
+      : t('pixelart.batch.toasts.removedFromCustom', { name: entry.material.name })
   );
 }
 
 async function copyBomText() {
   if (props.result.bom.length === 0) return;
   const lines = [
-    `TerraFlora 像素画材料清单 (${props.result.columns}×${props.result.rows} 图格，共 ${props.result.filledCells} 格)`,
-    ...props.result.bom.map(
-      (b) =>
-        `- ${b.material.name} [${b.material.kind === 'tile' ? '方块' : '墙壁'}] | 物品ID ${b.material.itemId}-${b.paintName}-#${b.hex} | ${b.count} 个`
+    t('pixelart.batch.bomText.header', {
+      cols: props.result.columns,
+      rows: props.result.rows,
+      cells: props.result.filledCells,
+    }),
+    ...props.result.bom.map((b) =>
+      t('pixelart.batch.bomText.itemLine', {
+        name: b.material.name,
+        kind:
+          b.material.kind === 'tile'
+            ? t('pixelart.common.blockBadge')
+            : t('pixelart.common.wallBadge'),
+        itemId: t('pixelart.common.itemId', { id: b.material.itemId }),
+        paint: displayPaintName(b.paintId, b.paintName),
+        hex: b.hex,
+        count: b.count,
+      })
     ),
   ];
   if (paintSummaries.value.length > 0) {
-    lines.push('', '油漆总需求：');
+    lines.push('', t('pixelart.batch.bomText.paintsHeader'));
     for (const p of paintSummaries.value) {
-      lines.push(`- ${p.paintName} (物品ID ${p.paintItemId}): ${p.count} 桶`);
+      lines.push(
+        t('pixelart.batch.bomText.paintLine', {
+          paint: p.paintName,
+          itemId: t('pixelart.common.itemId', { id: p.paintItemId }),
+          count: p.count,
+        })
+      );
     }
   }
-  const ok = await copyText(lines.join('\n'), '材料采购清单');
-  showToast(ok ? '已复制完整材料采购清单' : '复制失败，请手动复制');
+  const ok = await copyText(lines.join('\n'), t('pixelart.batch.bomCopyLabel'));
+  showToast(
+    ok ? t('pixelart.batch.toasts.bomCopied') : t('pixelart.batch.toasts.bomCopyFailed')
+  );
 }
 
 async function downloadBlueprint() {
@@ -217,9 +245,9 @@ async function downloadBlueprint() {
       category: 'image',
       data: blob,
     });
-    if (!res.cancelled) showToast(formatExportToast('施工图纸', res));
+    if (!res.cancelled) showToast(formatExportToast(t('pixelart.batch.blueprintExportLabel'), res));
   } catch {
-    showToast('图纸导出失败（画布可能过大）');
+    showToast(t('pixelart.batch.toasts.blueprintFailed'));
   } finally {
     exportingBlueprint.value = false;
   }
@@ -231,7 +259,7 @@ async function downloadRawPixelPng() {
     props.previewCanvas!.toBlob((b) => resolve(b), 'image/png')
   );
   if (!blob) {
-    showToast('导出失败');
+    showToast(t('pixelart.batch.toasts.exportFailed'));
     return;
   }
   const res = await exportFile({
@@ -240,7 +268,7 @@ async function downloadRawPixelPng() {
     category: 'image',
     data: blob,
   });
-  if (!res.cancelled) showToast(formatExportToast('1:1 像素图', res));
+  if (!res.cancelled) showToast(formatExportToast(t('pixelart.batch.rawPixelExportLabel'), res));
 }
 
 function grantMaterialsToPlayer() {
@@ -282,11 +310,22 @@ function grantMaterialsToPlayer() {
   }
 
   if (placedSlots === 0) {
-    showToast('当前角色背包与仓库已满，未能放入材料');
+    showToast(t('pixelart.batch.toasts.playerFull'));
   } else if (overflowSlots > 0) {
-    showToast(`已向「${player.name}」放入 ${placedSlots} 格材料，另有 ${overflowSlots} 项因空位不足未放入`);
+    showToast(
+      t('pixelart.batch.toasts.playerPartial', {
+        name: player.name,
+        placed: placedSlots,
+        overflow: overflowSlots,
+      })
+    );
   } else {
-    showToast(`已向「${player.name}」背包与仓库放入全部 ${placedSlots} 种材料（单格直写）！`);
+    showToast(
+      t('pixelart.batch.toasts.playerSuccess', {
+        name: player.name,
+        placed: placedSlots,
+      })
+    );
   }
 }
 </script>
@@ -298,14 +337,14 @@ function grantMaterialsToPlayer() {
       <CardHeader class="p-3.5 pb-2">
         <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(1071, 14)"></span>
-          <span>画面调节与材料范围</span>
+          <span>{{ t('pixelart.batch.adjustmentsTitle') }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3.5 pt-0 flex flex-col gap-2.5">
         <!-- 限制配色数量 -->
         <div class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[11px] font-semibold text-[#8E807C]">限制配色数</span>
+            <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('pixelart.batch.maxColorsLabel') }}</span>
             <div class="flex items-center bg-white border border-[#EADFD9] rounded-lg p-0.5 gap-0.5 flex-wrap">
               <button
                 v-for="preset in colorLimitPresets"
@@ -319,7 +358,7 @@ function grantMaterialsToPlayer() {
                 ]"
                 @click="selectColorLimitPreset(preset)"
               >
-                {{ preset === null ? '不限' : preset }}
+                {{ preset === null ? t('pixelart.batch.unlimited') : preset }}
               </button>
             </div>
           </div>
@@ -329,14 +368,14 @@ function grantMaterialsToPlayer() {
               :value="customMaxColorsText"
               type="text"
               inputmode="numeric"
-              placeholder="自定义"
-              title="输入 2~256 自定义颜色上限，留空即不限"
+              :placeholder="t('pixelart.batch.customPlaceholder')"
+              :title="t('pixelart.batch.customTitle')"
               class="w-16 h-7 text-center font-mono text-[11px] font-semibold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none focus:border-[#739CBF] placeholder:text-[#A89A96]"
               @input="onCustomColorInput"
               @keydown.enter="commitCustomColorLimit(true)"
               @blur="commitCustomColorLimit(true)"
             />
-            <span class="text-[11px] text-[#8E807C]">种</span>
+            <span class="text-[11px] text-[#8E807C]">{{ t('pixelart.batch.colorsUnit') }}</span>
           </div>
         </div>
 
@@ -347,7 +386,7 @@ function grantMaterialsToPlayer() {
               :checked="dithering"
               @update:checked="emit('update:dithering', $event)"
             />
-            <span>颜色抖动</span>
+            <span>{{ t('pixelart.batch.dithering') }}</span>
           </label>
 
           <label
@@ -355,14 +394,14 @@ function grantMaterialsToPlayer() {
               'flex items-center gap-2 text-xs font-semibold',
               dithering ? 'opacity-50 cursor-not-allowed text-[#8E807C]' : 'cursor-pointer text-[#4A3F3D]'
             ]"
-            :title="dithering ? '开启颜色抖动时自动跳过，避免破坏抖动纹理' : '清除 8 邻域完全孤立的 1×1 单格杂点'"
+            :title="dithering ? t('pixelart.batch.despeckleDisabledTitle') : t('pixelart.batch.despeckleTitle')"
           >
             <Switch
               :checked="despeckle"
               :disabled="dithering"
               @update:checked="emit('update:despeckle', $event)"
             />
-            <span>去孤立杂点</span>
+            <span>{{ t('pixelart.batch.despeckle') }}</span>
           </label>
 
           <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#4A3F3D]">
@@ -370,7 +409,7 @@ function grantMaterialsToPlayer() {
               :checked="skipTransparent"
               @update:checked="emit('update:skipTransparent', $event)"
             />
-            <span>跳过透明格</span>
+            <span>{{ t('pixelart.batch.skipTransparent') }}</span>
           </label>
         </div>
 
@@ -390,11 +429,11 @@ function grantMaterialsToPlayer() {
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
             <span :style="getItemSpriteStyle(149, 14)"></span>
-            <span>导出与材料清单</span>
+            <span>{{ t('pixelart.batch.exportSectionTitle') }}</span>
           </CardTitle>
           <div class="text-[11px] flex items-center gap-1.5 flex-wrap">
             <span class="px-2 py-0.5 rounded-md bg-[#FFF7F2] border border-[#EADFD9] text-[#4A3F3D] font-semibold">
-              {{ result.bom.length }} 种配色
+              {{ t('pixelart.batch.colorCountBadge', { count: result.bom.length }) }}
             </span>
             <span class="text-[#8E807C] font-mono">{{ result.durationMs }}ms</span>
           </div>
@@ -411,7 +450,7 @@ function grantMaterialsToPlayer() {
             @click="copyBomText"
           >
             <Copy class="w-3.5 h-3.5 text-[#739CBF]" />
-            <span>复制清单</span>
+            <span>{{ t('pixelart.batch.copyBom') }}</span>
           </Button>
 
           <Button
@@ -422,7 +461,7 @@ function grantMaterialsToPlayer() {
             @click="downloadBlueprint"
           >
             <Download class="w-3.5 h-3.5 text-[#739CBF]" />
-            <span>{{ exportingBlueprint ? '生成中…' : '导出图纸 PNG' }}</span>
+            <span>{{ exportingBlueprint ? t('pixelart.batch.generating') : t('pixelart.batch.exportBlueprint') }}</span>
           </Button>
 
           <Button
@@ -432,7 +471,7 @@ function grantMaterialsToPlayer() {
             @click="downloadRawPixelPng"
           >
             <Download class="w-3.5 h-3.5" />
-            <span>1:1 像素图</span>
+            <span>{{ t('pixelart.batch.exportRawPixel') }}</span>
           </Button>
 
           <Button
@@ -440,11 +479,11 @@ function grantMaterialsToPlayer() {
             variant="default"
             size="sm"
             class="h-8 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-3 gap-1.5"
-            :title="`将清单中的所有方块、墙壁和油漆放入当前角色背包与仓库（当前空位 ${availableEmptySlotCount} 格）`"
+            :title="t('pixelart.batch.grantToPlayerTitle', { slots: availableEmptySlotCount })"
             @click="grantMaterialsToPlayer"
           >
             <PackagePlus class="w-3.5 h-3.5" />
-            <span>放入「{{ store.player.name }}」背包（空位 {{ availableEmptySlotCount }}）</span>
+            <span>{{ t('pixelart.batch.grantToPlayerButton', { name: store.player.name, slots: availableEmptySlotCount }) }}</span>
           </Button>
 
           <Button
@@ -456,15 +495,15 @@ function grantMaterialsToPlayer() {
                 ? 'bg-[#2F658D] hover:bg-[#255274] text-white'
                 : 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#DFEBF5]',
             ]"
-            title="在交互地图上选择落点，将当前像素画方块、背景墙与油漆直接写入 .wld 存档"
+            :title="t('pixelart.batch.stampWorldTitle')"
             @click="showStampModal = true"
           >
             <Stamp class="w-3.5 h-3.5" />
             <span>
               {{
                 store.worldData?.canEditProperties
-                  ? `写入「${store.worldData.worldName || store.worldData.fileName}」`
-                  : '写入地图 (.wld)'
+                  ? t('pixelart.batch.stampWorldLoaded', { world: store.worldData.worldName || store.worldData.fileName })
+                  : t('pixelart.batch.stampWorldEmpty')
               }}
             </span>
           </Button>
@@ -478,8 +517,8 @@ function grantMaterialsToPlayer() {
           <span>
             {{
               (options.filterMode ?? 'exclude') === 'include' && includedSet.size === 0
-                ? '当前「自选」清单为空，请在上方「材料范围 → 筛选 → 管理清单」添加材料。'
-                : '当前筛选条件下无可用材料输出。'
+                ? t('pixelart.batch.emptyCustomBom')
+                : t('pixelart.batch.emptyBom')
             }}
           </span>
           <button
@@ -488,7 +527,7 @@ function grantMaterialsToPlayer() {
             class="text-[11px] px-2.5 py-1 rounded-lg bg-white border border-[#EADFD9] text-[#4A3F3D] font-semibold hover:bg-[#F9D6DB]/40 cursor-pointer"
             @click="emit('update:options', { ...options, filterMode: 'exclude' })"
           >
-            切回全库
+            {{ t('pixelart.common.switchBackToAll') }}
           </button>
         </div>
 
@@ -499,14 +538,14 @@ function grantMaterialsToPlayer() {
             @click="showDetails = !showDetails"
           >
             <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-              <span class="text-[11px] font-semibold text-[#8E807C]">材料与油漆明细</span>
+              <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('pixelart.batch.detailsLabel') }}</span>
               <span class="text-xs font-bold text-[#4A3F3D]">
-                {{ result.bom.length }} 种配色
-                <template v-if="paintSummaries.length > 0">· {{ paintSummaries.length }} 种油漆</template>
+                {{ t('pixelart.batch.colorCountBadge', { count: result.bom.length }) }}
+                <template v-if="paintSummaries.length > 0">{{ t('pixelart.batch.detailsPaintCount', { count: paintSummaries.length }) }}</template>
               </span>
             </div>
             <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F658D] shrink-0">
-              <span>{{ showDetails ? '收起' : '展开查看 / 屏蔽' }}</span>
+              <span>{{ showDetails ? t('pixelart.common.collapse') : t('pixelart.batch.expandDetails') }}</span>
               <ChevronUp v-if="showDetails" class="w-3.5 h-3.5" />
               <ChevronDown v-else class="w-3.5 h-3.5" />
             </span>
@@ -515,7 +554,7 @@ function grantMaterialsToPlayer() {
           <div v-if="showDetails" class="flex flex-col gap-2.5">
             <!-- 油漆汇总条 -->
             <div v-if="paintSummaries.length > 0" class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-2.5 flex flex-col gap-1.5">
-              <div class="text-[11px] font-bold text-[#4A3F3D]">油漆消耗汇总</div>
+              <div class="text-[11px] font-bold text-[#4A3F3D]">{{ t('pixelart.batch.paintSummaryTitle') }}</div>
               <div class="flex items-center gap-1.5 flex-wrap">
                 <div
                   v-for="p in paintSummaries"
@@ -546,7 +585,7 @@ function grantMaterialsToPlayer() {
                   <span
                     v-if="b.paintItemId"
                     class="absolute -bottom-1 -right-1 w-4 h-4 rounded-md bg-white border border-[#EADFD9] flex items-center justify-center shadow-2xs"
-                    :title="b.paintName"
+                    :title="displayPaintName(b.paintId, b.paintName)"
                   >
                     <span :style="getItemSpriteStyle(b.paintItemId, 12)"></span>
                   </span>
@@ -563,17 +602,17 @@ function grantMaterialsToPlayer() {
                           : 'bg-[#F9D6DB]/60 text-[#4A3F3D] border-[#E598A3]/50'
                       ]"
                     >
-                      {{ b.material.kind === 'tile' ? '方块' : '墙壁' }}
+                      {{ b.material.kind === 'tile' ? t('pixelart.common.blockBadge') : t('pixelart.common.wallBadge') }}
                     </span>
                   </div>
                   <div class="text-[11px] font-mono text-[#5E504D] mt-0.5 truncate">
-                    物品ID {{ b.material.itemId }}-{{ b.paintName }}-#{{ b.hex }}
+                    {{ t('pixelart.common.itemId', { id: b.material.itemId }) }}-{{ displayPaintName(b.paintId, b.paintName) }}-#{{ b.hex }}
                   </div>
                 </div>
 
                 <div class="text-right shrink-0">
                   <div class="text-xs font-bold font-mono text-[#4A3F3D] tabular-nums">
-                    {{ b.count.toLocaleString() }} 个
+                    {{ t('pixelart.batch.itemCount', { count: b.count.toLocaleString() }) }}
                   </div>
                 </div>
 
@@ -581,7 +620,7 @@ function grantMaterialsToPlayer() {
                   v-if="(options.filterMode ?? 'exclude') === 'include'"
                   type="button"
                   class="p-1.5 rounded-lg text-[#8E807C] hover:text-[#B84A5A] hover:bg-[#FDECEF] transition-colors cursor-pointer shrink-0"
-                  title="从自选清单移出并重算整图"
+                  :title="t('pixelart.batch.removeCustomRecalcTitle')"
                   @click="toggleIncludeBom(b)"
                 >
                   <X class="w-3.5 h-3.5" />
@@ -596,7 +635,7 @@ function grantMaterialsToPlayer() {
                         ? 'bg-[#EEF4F9] text-[#2F658D] hover:bg-[#FDECEF] hover:text-[#B84A5A]'
                         : 'text-[#8E807C] hover:text-[#2F658D] hover:bg-[#EEF4F9]'
                     ]"
-                    :title="includedSet.has(materialKey(b.material)) ? '已在自选清单（点击取消）' : '加入自选清单'"
+                    :title="includedSet.has(materialKey(b.material)) ? t('pixelart.result.inCustomTitle') : t('pixelart.result.addToCustomTitle')"
                     @click="toggleIncludeBom(b)"
                   >
                     <Star
@@ -609,7 +648,7 @@ function grantMaterialsToPlayer() {
                   <button
                     type="button"
                     class="p-1.5 rounded-lg text-[#8E807C] hover:text-[#B84A5A] hover:bg-[#FDECEF] transition-colors cursor-pointer shrink-0"
-                    title="屏蔽此材料并重新生成整图"
+                    :title="t('pixelart.batch.excludeRecalcTitle')"
                     @click="excludeBomMaterial(b)"
                   >
                     <Ban class="w-3.5 h-3.5" />

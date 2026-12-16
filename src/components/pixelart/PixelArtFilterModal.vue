@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { Check, Copy, Download, FileUp, Search, Sparkles, Trash2 } from 'lucide-vue-next';
 import AppModal from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
@@ -7,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { showToast } from '@/store';
 import { copyText } from '@/platform/clipboard';
 import { exportFile, formatExportToast } from '@/platform/exportFile';
+import { formatNativeError } from '@/i18n/nativeErrors';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import {
   BUILTIN_FILTER_PRESETS,
@@ -35,6 +37,8 @@ const emit = defineEmits<{
   (e: 'update:options', value: MatchOptions): void;
 }>();
 
+const { t } = useI18n();
+
 type ScopeTab = 'include' | 'exclude';
 type ViewKindFilter = KindFilter | 'checked';
 
@@ -61,12 +65,27 @@ const includedSet = computed(() => new Set(normalizeKeyList(props.options.includ
 const excludedSet = computed(() => new Set(normalizeKeyList(props.options.excludedMaterialKeys)));
 const currentSet = computed(() => (activeTab.value === 'include' ? includedSet.value : excludedSet.value));
 
-const tagLabels: Record<MaterialTag, string> = {
-  falling: '下落',
-  solid_top: '平台',
-  unsafe_wall: '不安全墙',
-  special: '特殊块',
-};
+const tagLabels = computed<Record<MaterialTag, string>>(() => ({
+  falling: t('pixelart.common.tags.falling'),
+  solid_top: t('pixelart.common.tags.solid_top'),
+  unsafe_wall: t('pixelart.common.tags.unsafe_wall'),
+  special: t('pixelart.common.tags.special'),
+}));
+
+const viewKindTabs = computed<Array<{ v: ViewKindFilter; label: string }>>(() => [
+  { v: 'all', label: t('pixelart.common.all') },
+  { v: 'tile', label: t('pixelart.common.blocks') },
+  { v: 'wall', label: t('pixelart.common.walls') },
+  { v: 'checked', label: t('pixelart.filterModal.tabSelected', { count: currentSet.value.size }) },
+]);
+
+function getPresetLabel(preset: BuiltinFilterPreset): string {
+  return t(`pixelart.presets.${preset.id}.label`);
+}
+
+function getPresetDesc(preset: BuiltinFilterPreset): string {
+  return t(`pixelart.presets.${preset.id}.desc`);
+}
 
 const filteredMaterials = computed<MaterialDef[]>(() => {
   const q = searchText.value.trim().toLowerCase();
@@ -107,7 +126,11 @@ function toggleMaterial(m: MaterialDef) {
 
 function setActiveFilterMode(mode: FilterMode) {
   emit('update:options', { ...props.options, filterMode: mode });
-  showToast(mode === 'include' ? '已切换为「只用自选清单」模式' : '已切换为「全库排除」模式');
+  showToast(
+    mode === 'include'
+      ? t('pixelart.filterModal.toasts.switchedToInclude')
+      : t('pixelart.filterModal.toasts.switchedToExclude')
+  );
 }
 
 function applyBuiltinPreset(preset: BuiltinFilterPreset) {
@@ -120,7 +143,12 @@ function applyBuiltinPreset(preset: BuiltinFilterPreset) {
     includedMaterialKeys: Array.from(next),
   });
   activeTab.value = 'include';
-  showToast(`已添加「${preset.label}」(${keys.length}种) 并启用自选模式`);
+  showToast(
+    t('pixelart.filterModal.toasts.presetApplied', {
+      label: getPresetLabel(preset),
+      count: keys.length,
+    })
+  );
 }
 
 function addAllFiltered() {
@@ -131,20 +159,26 @@ function addAllFiltered() {
   updateKeysForTab(activeTab.value, Array.from(next));
   showToast(
     activeTab.value === 'include'
-      ? `已将当前 ${filteredMaterials.value.length} 项加入自选清单`
-      : `已将当前 ${filteredMaterials.value.length} 项加入屏蔽清单`
+      ? t('pixelart.filterModal.toasts.addedFilteredInclude', { count: filteredMaterials.value.length })
+      : t('pixelart.filterModal.toasts.addedFilteredExclude', { count: filteredMaterials.value.length })
   );
 }
 
 function clearCurrentList() {
   updateKeysForTab(activeTab.value, []);
-  showToast(activeTab.value === 'include' ? '已清空自选清单' : '已清空屏蔽清单');
+  showToast(
+    activeTab.value === 'include'
+      ? t('pixelart.filterModal.toasts.clearedInclude')
+      : t('pixelart.filterModal.toasts.clearedExclude')
+  );
 }
 
 function buildPresetJson(): string {
   const preset = exportMaterialFilterPreset(
     props.repository,
-    activeTab.value === 'include' ? 'TerraFlora 自选材料清单' : 'TerraFlora 屏蔽材料清单',
+    activeTab.value === 'include'
+      ? t('pixelart.filterModal.presetNameInclude')
+      : t('pixelart.filterModal.presetNameExclude'),
     activeTab.value,
     Array.from(currentSet.value)
   );
@@ -154,7 +188,7 @@ function buildPresetJson(): string {
 async function exportJsonFile() {
   const keys = currentSet.value;
   if (keys.size === 0) {
-    showToast('当前清单为空，先勾选一些材料再导出吧');
+    showToast(t('pixelart.filterModal.toasts.exportEmpty'));
     return;
   }
   const res = await exportFile({
@@ -164,24 +198,28 @@ async function exportJsonFile() {
     data: buildPresetJson(),
   });
   if (!res.cancelled) {
-    showToast(formatExportToast(`筛选配置 (${keys.size} 项)`, res));
+    showToast(formatExportToast(t('pixelart.filterModal.exportLabel', { count: keys.size }), res));
   }
 }
 
 async function copyPresetText() {
   if (currentSet.value.size === 0) {
-    showToast('当前清单为空');
+    showToast(t('pixelart.filterModal.toasts.copyEmpty'));
     return;
   }
-  const ok = await copyText(buildPresetJson(), '筛选配置');
-  showToast(ok ? '已复制筛选配置 JSON 到剪贴板' : '复制失败，请使用导出文件');
+  const ok = await copyText(buildPresetJson(), t('pixelart.filterModal.copyLabel'));
+  showToast(
+    ok
+      ? t('pixelart.filterModal.toasts.copySuccess')
+      : t('pixelart.filterModal.toasts.copyFailed')
+  );
 }
 
 function applyImportedText(raw: string) {
   try {
     const res = parseMaterialFilterPreset(raw, props.repository);
     if (res.keys.length === 0) {
-      showToast('未识别到有效材料条目');
+      showToast(t('pixelart.filterModal.toasts.importNoValid'));
       return;
     }
     const targetTab: ScopeTab = res.filterMode ?? activeTab.value;
@@ -204,10 +242,20 @@ function applyImportedText(raw: string) {
     activeTab.value = targetTab;
     pasteOpen.value = false;
     pasteText.value = '';
-    const skipHint = res.invalidCount > 0 ? `（跳过 ${res.invalidCount} 项无效条目）` : '';
-    showToast(`已导入 ${res.keys.length} 种材料${skipHint}`);
+    showToast(
+      res.invalidCount > 0
+        ? t('pixelart.filterModal.toasts.importSuccessWithSkip', {
+            count: res.keys.length,
+            invalid: res.invalidCount,
+          })
+        : t('pixelart.filterModal.toasts.importSuccess', { count: res.keys.length })
+    );
   } catch (err: any) {
-    showToast(`导入失败：${err?.message || '格式无效'}`);
+    showToast(
+      t('pixelart.filterModal.toasts.importFailed', {
+        reason: formatNativeError(err, 'pixelart.common.invalidFormat'),
+      })
+    );
   }
 }
 
@@ -228,7 +276,7 @@ async function onImportFileChange(e: Event) {
 <template>
   <AppModal
     :open="open"
-    title="管理材料清单"
+    :title="t('pixelart.filterModal.title')"
     max-width-class="max-w-xl"
     panel-class="max-h-[84dvh]"
     body-class="flex-1 min-h-0 flex flex-col overflow-hidden"
@@ -238,7 +286,7 @@ async function onImportFileChange(e: Event) {
     <!-- 控制区 -->
     <div class="px-3 py-2 border-b border-[#EADFD9]/70 flex flex-col gap-1.5 shrink-0 bg-[#FFF7F2]/60">
       <!-- 行 1：清单切换 + 模式状态 -->
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center bg-white border border-[#EADFD9] rounded-lg p-0.5 gap-0.5 shrink-0">
           <button
             type="button"
@@ -250,7 +298,7 @@ async function onImportFileChange(e: Event) {
             ]"
             @click="activeTab = 'exclude'"
           >
-            屏蔽池 ({{ excludedSet.size }})
+            {{ t('pixelart.filterModal.excludedTab', { count: excludedSet.size }) }}
           </button>
           <button
             type="button"
@@ -262,7 +310,7 @@ async function onImportFileChange(e: Event) {
             ]"
             @click="activeTab = 'include'"
           >
-            自选池 ({{ includedSet.size }})
+            {{ t('pixelart.filterModal.includedTab', { count: includedSet.size }) }}
           </button>
         </div>
 
@@ -278,10 +326,10 @@ async function onImportFileChange(e: Event) {
         >
           {{
             (options.filterMode ?? 'exclude') === activeTab
-              ? '当前生效 ✓'
+              ? t('pixelart.filterModal.activeMode')
               : activeTab === 'include'
-                ? '启用自选'
-                : '启用全库'
+                ? t('pixelart.filterModal.enableCustom')
+                : t('pixelart.filterModal.enableAll')
           }}
         </button>
       </div>
@@ -292,19 +340,14 @@ async function onImportFileChange(e: Event) {
           <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             v-model="searchText"
-            placeholder="搜索材料名或物品 ID…"
+            :placeholder="t('pixelart.filterModal.searchPlaceholder')"
             class="pl-8 h-8 text-xs bg-white border-[#EADFD9]"
           />
         </div>
 
         <div class="flex items-center gap-0.5 shadow-[inset_0_-1px_0_0_#EADFD9] text-[11px] shrink-0">
           <button
-            v-for="item in [
-              { v: 'all', label: '全部' },
-              { v: 'tile', label: '方块' },
-              { v: 'wall', label: '墙壁' },
-              { v: 'checked', label: `已选(${currentSet.size})` }
-            ]"
+            v-for="item in viewKindTabs"
             :key="item.v"
             type="button"
             :class="[
@@ -313,7 +356,7 @@ async function onImportFileChange(e: Event) {
                 ? 'border-[#739CBF] text-[#2F658D] font-bold'
                 : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D]'
             ]"
-            @click="kindFilter = item.v as ViewKindFilter"
+            @click="kindFilter = item.v"
           >
             {{ item.label }}
           </button>
@@ -329,11 +372,11 @@ async function onImportFileChange(e: Event) {
               :key="preset.id"
               type="button"
               class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#C4D6E5] text-[#2F658D] font-semibold hover:bg-[#EEF4F9] cursor-pointer whitespace-nowrap"
-              :title="preset.desc"
+              :title="getPresetDesc(preset)"
               @click="applyBuiltinPreset(preset)"
             >
               <Sparkles class="w-3 h-3" />
-              <span>{{ preset.label }} ({{ preset.keys.length }})</span>
+              <span>{{ getPresetLabel(preset) }} ({{ preset.keys.length }})</span>
             </button>
           </template>
           <button
@@ -342,7 +385,11 @@ async function onImportFileChange(e: Event) {
             class="px-2 py-1 rounded-lg bg-white border border-[#EADFD9] text-[#4A3F3D] font-semibold hover:bg-[#F9D6DB]/35 cursor-pointer whitespace-nowrap"
             @click="addAllFiltered"
           >
-            {{ activeTab === 'include' ? '全选筛选结果' : '屏蔽筛选结果' }} ({{ filteredMaterials.length }})
+            {{
+              activeTab === 'include'
+                ? t('pixelart.filterModal.addAllFilteredInclude', { count: filteredMaterials.length })
+                : t('pixelart.filterModal.addAllFilteredExclude', { count: filteredMaterials.length })
+            }}
           </button>
         </div>
 
@@ -353,7 +400,7 @@ async function onImportFileChange(e: Event) {
           @click="clearCurrentList"
         >
           <Trash2 class="w-3 h-3" />
-          <span>清空</span>
+          <span>{{ t('pixelart.common.clear') }}</span>
         </button>
       </div>
     </div>
@@ -364,7 +411,7 @@ async function onImportFileChange(e: Event) {
         v-if="filteredMaterials.length === 0"
         class="py-10 text-center text-xs text-[#8E807C]"
       >
-        没有符合条件的材料。
+        {{ t('pixelart.filterModal.emptyMaterials') }}
       </div>
       <button
         v-for="m in filteredMaterials"
@@ -413,7 +460,7 @@ async function onImportFileChange(e: Event) {
               : 'bg-[#F9D6DB]/60 text-[#4A3F3D] border-[#E598A3]/50'
           ]"
         >
-          {{ m.kind === 'tile' ? '方块' : '墙壁' }}
+          {{ m.kind === 'tile' ? t('pixelart.common.blockBadge') : t('pixelart.common.wallBadge') }}
         </span>
 
         <span class="text-[10px] font-mono text-[#8E807C] shrink-0">
@@ -425,10 +472,10 @@ async function onImportFileChange(e: Event) {
     <!-- 粘贴导入展开区 -->
     <div v-if="pasteOpen" class="px-3 sm:px-4 py-2 border-t border-[#EADFD9] bg-[#FFF7F2] flex flex-col gap-1.5 shrink-0">
       <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
-        <span class="font-semibold text-[#4A3F3D]">粘贴导出的 JSON 或键列表</span>
+        <span class="font-semibold text-[#4A3F3D]">{{ t('pixelart.filterModal.pasteHeading') }}</span>
         <label class="inline-flex items-center gap-1 cursor-pointer text-[#5E504D]">
           <input v-model="importMerge" type="checkbox" class="accent-[#739CBF]" />
-          <span>合并（不勾则覆盖）</span>
+          <span>{{ t('pixelart.common.mergeImport') }}</span>
         </label>
       </div>
       <textarea
@@ -439,7 +486,7 @@ async function onImportFileChange(e: Event) {
       />
       <div class="flex items-center justify-end gap-1.5">
         <Button variant="outline" size="sm" class="h-7 text-xs px-2.5" @click="pasteOpen = false">
-          收起
+          {{ t('pixelart.common.collapse') }}
         </Button>
         <Button
           variant="default"
@@ -447,7 +494,7 @@ async function onImportFileChange(e: Event) {
           class="h-7 text-xs px-3 bg-[#739CBF] hover:bg-[#5f87a8] text-white"
           @click="applyImportedText(pasteText)"
         >
-          确认导入
+          {{ t('pixelart.common.confirmImport') }}
         </Button>
       </div>
     </div>
@@ -466,40 +513,40 @@ async function onImportFileChange(e: Event) {
           variant="outline"
           size="sm"
           class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1"
-          title="导出清单为 JSON 文件"
+          :title="t('pixelart.filterModal.exportTitle')"
           @click="exportJsonFile"
         >
           <Download class="w-3 h-3 text-[#739CBF]" />
-          <span>导出</span>
+          <span>{{ t('pixelart.common.export') }}</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
           class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1"
-          title="复制 JSON 配置到剪贴板"
+          :title="t('pixelart.filterModal.copyTitle')"
           @click="copyPresetText"
         >
           <Copy class="w-3 h-3 text-[#739CBF]" />
-          <span>复制</span>
+          <span>{{ t('pixelart.common.copy') }}</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
           class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1"
-          title="从 JSON 文件导入"
+          :title="t('pixelart.filterModal.importTitle')"
           @click="triggerImportFile"
         >
           <FileUp class="w-3 h-3 text-[#739CBF]" />
-          <span>导入</span>
+          <span>{{ t('pixelart.common.import') }}</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
           class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5"
-          title="直接粘贴配置文本导入"
+          :title="t('pixelart.filterModal.pasteTitle')"
           @click="pasteOpen = !pasteOpen"
         >
-          粘贴
+          {{ t('pixelart.common.paste') }}
         </Button>
       </div>
     </template>

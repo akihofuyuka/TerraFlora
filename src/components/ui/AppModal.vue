@@ -19,8 +19,11 @@ export function closeTopModal(): boolean {
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { X } from 'lucide-vue-next';
 import { cn } from '@/lib/utils';
+
+const { t } = useI18n();
 
 const props = withDefaults(
   defineProps<{
@@ -152,8 +155,8 @@ onUnmounted(() => {
               v-if="showClose"
               type="button"
               class="p-1.5 rounded-lg text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2] transition-colors cursor-pointer shrink-0"
-              aria-label="关闭"
-              title="关闭"
+              :aria-label="t('common.actions.close')"
+              :title="t('common.actions.close')"
               @click="emit('close')"
             >
               <X class="w-4 h-4" />
