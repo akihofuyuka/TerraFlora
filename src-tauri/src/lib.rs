@@ -430,7 +430,27 @@ fn show_in_folder(path: String) -> Result<(), String> {
       .spawn()
       .map_err(|e| e.to_string())?;
   }
-  #[cfg(not(target_os = "windows"))]
+  #[cfg(target_os = "macos")]
+  {
+    std::process::Command::new("open")
+      .args(["-R", path.trim()])
+      .spawn()
+      .map_err(|e| e.to_string())?;
+  }
+  #[cfg(target_os = "linux")]
+  {
+    let p = std::path::Path::new(path.trim());
+    let dir = if p.is_dir() {
+      p
+    } else {
+      p.parent().unwrap_or(p)
+    };
+    std::process::Command::new("xdg-open")
+      .arg(dir)
+      .spawn()
+      .map_err(|e| e.to_string())?;
+  }
+  #[cfg(all(not(target_os = "windows"), not(target_os = "macos"), not(target_os = "linux")))]
   {
     let _ = path;
   }
@@ -439,21 +459,40 @@ fn show_in_folder(path: String) -> Result<(), String> {
 
 #[tauri::command]
 fn resolve_app_export_dir(app: tauri::AppHandle) -> Result<String, String> {
-  let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-  let root = exe.parent().ok_or_else(|| "[TF_ERR:LOCATE_APP_ROOT_FAILED]".to_string())?;
-  let dir = root.join("exports");
-  std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+  let mut candidates: Vec<std::path::PathBuf> = Vec::new();
+  #[cfg(target_os = "windows")]
+  if let Ok(exe) = std::env::current_exe() {
+    if let Some(root) = exe.parent() {
+      candidates.push(root.join("exports"));
+    }
+  }
+  if let Ok(dl) = app.path().download_dir() {
+    candidates.push(dl.join("TerraFlora-exports"));
+  }
+  if let Ok(data) = app.path().app_data_dir() {
+    candidates.push(data.join("exports"));
+  }
 
-  let probe = dir.join(".terraflora_write_test");
-  std::fs::write(&probe, b"ok").map_err(|e| e.to_string())?;
-  let _ = std::fs::remove_file(&probe);
+  let mut last_err = "[TF_ERR:LOCATE_APP_ROOT_FAILED]".to_string();
+  for dir in candidates {
+    if let Err(e) = std::fs::create_dir_all(&dir) {
+      last_err = e.to_string();
+      continue;
+    }
+    let probe = dir.join(".terraflora_write_test");
+    if let Err(e) = std::fs::write(&probe, b"ok") {
+      last_err = e.to_string();
+      continue;
+    }
+    let _ = std::fs::remove_file(&probe);
+    app
+      .fs_scope()
+      .allow_directory(&dir, true)
+      .map_err(|e| e.to_string())?;
+    return Ok(dir.to_string_lossy().to_string());
+  }
 
-  app
-    .fs_scope()
-    .allow_directory(&dir, true)
-    .map_err(|e| e.to_string())?;
-
-  Ok(dir.to_string_lossy().to_string())
+  Err(last_err)
 }
 
 #[cfg(desktop)]
@@ -621,6 +660,20 @@ fn open_external_url(url: String) -> Result<(), String> {
       .spawn()
       .map_err(|e| format!("[TF_ERR:OPEN_BROWSER_FAILED] {e}"))?;
   }
+  #[cfg(target_os = "macos")]
+  {
+    std::process::Command::new("open")
+      .arg(trimmed)
+      .spawn()
+      .map_err(|e| format!("[TF_ERR:OPEN_BROWSER_FAILED] {e}"))?;
+  }
+  #[cfg(target_os = "linux")]
+  {
+    std::process::Command::new("xdg-open")
+      .arg(trimmed)
+      .spawn()
+      .map_err(|e| format!("[TF_ERR:OPEN_BROWSER_FAILED] {e}"))?;
+  }
   Ok(())
 }
 
@@ -661,33 +714,40 @@ async fn fetch_https_text(url: String) -> Result<String, String> {
 
 #[cfg(desktop)]
 fn resolve_portable_data_dir() -> Option<std::path::PathBuf> {
-  if cfg!(debug_assertions) {
+  #[cfg(not(target_os = "windows"))]
+  {
     return None;
   }
-  let exe = std::env::current_exe().ok()?;
-  let dir = exe.parent()?;
-  // 安装版（含卸载程序或位于受保护系统目录）继续走系统 LocalAppData，绿色便携版全部写入 exe 同级 data/
-  if dir.join("uninstall.exe").exists() {
-    return None;
-  }
-  let lower_dir = dir.to_string_lossy().to_ascii_lowercase();
-  if lower_dir.contains("\\program files") || lower_dir.contains("\\windows\\") {
-    return None;
-  }
-  let data_dir = dir.join("data");
-  let existed = data_dir.exists();
-  if std::fs::create_dir_all(&data_dir).is_err() {
-    return None;
-  }
-  let probe = data_dir.join(".terraflora_write_test");
-  if std::fs::write(&probe, b"ok").is_err() {
-    if !existed {
-      let _ = std::fs::remove_dir(&data_dir);
+  #[cfg(target_os = "windows")]
+  {
+    if cfg!(debug_assertions) {
+      return None;
     }
-    return None;
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    // 安装版（含卸载程序或位于受保护系统目录）继续走系统 LocalAppData，绿色便携版全部写入 exe 同级 data/
+    if dir.join("uninstall.exe").exists() {
+      return None;
+    }
+    let lower_dir = dir.to_string_lossy().to_ascii_lowercase();
+    if lower_dir.contains("\\program files") || lower_dir.contains("\\windows\\") {
+      return None;
+    }
+    let data_dir = dir.join("data");
+    let existed = data_dir.exists();
+    if std::fs::create_dir_all(&data_dir).is_err() {
+      return None;
+    }
+    let probe = data_dir.join(".terraflora_write_test");
+    if std::fs::write(&probe, b"ok").is_err() {
+      if !existed {
+        let _ = std::fs::remove_dir(&data_dir);
+      }
+      return None;
+    }
+    let _ = std::fs::remove_file(&probe);
+    Some(data_dir)
   }
-  let _ = std::fs::remove_file(&probe);
-  Some(data_dir)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

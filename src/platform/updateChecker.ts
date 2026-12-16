@@ -231,8 +231,17 @@ function normalizeProgressPhase(raw: string): UpdateDownloadPhase {
   return 'downloading';
 }
 
+export function supportsInAppUpdate(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android') return true;
+  if (!('__TAURI_INTERNALS__' in window)) return false;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+  return /Windows/i.test(ua);
+}
+
 export async function startInAppUpdate(useMirror: boolean): Promise<void> {
   if (updateState.downloading || !updateState.latestVersion) return;
+  if (!supportsInAppUpdate()) return;
 
   const currentVersion = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '0.0.0';
   if (compareSemver(updateState.latestVersion, currentVersion) <= 0) {

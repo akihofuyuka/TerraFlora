@@ -4,7 +4,7 @@ import { ExternalLink, Copy, Download, RefreshCw } from 'lucide-vue-next';
 import { showToast } from '@/store';
 import { copyText } from '@/platform/clipboard';
 import { hasNativeLibrary } from '@/platform/saveStorage';
-import { checkAppUpdate, resumeAndroidInstall, startInAppUpdate, updateState } from '@/platform/updateChecker';
+import { checkAppUpdate, resumeAndroidInstall, startInAppUpdate, supportsInAppUpdate, updateState } from '@/platform/updateChecker';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import {
   ANDROID_SIGNING_SHA256,
@@ -30,6 +30,7 @@ withDefaults(
 const { t } = useI18n();
 const appVersion = __APP_VERSION__;
 const isNativeApp = hasNativeLibrary();
+const canSelfUpdate = supportsInAppUpdate();
 const hasMirror = HAS_DOWNLOAD_MIRROR;
 const signingFingerprint = ANDROID_SIGNING_SHA256.trim();
 
@@ -138,7 +139,7 @@ async function handleCheckUpdate() {
       </div>
 
       <div
-        v-if="isNativeApp && updateState.hasUpdate && updateState.latestVersion"
+        v-if="isNativeApp && canSelfUpdate && updateState.hasUpdate && updateState.latestVersion"
         class="px-3 py-2.5 rounded-xl bg-[#F9D6DB]/55 border border-[#E598A3] text-xs text-[#4A3F3D] flex flex-col gap-2"
       >
         <div class="flex items-center justify-between gap-2 flex-wrap">
