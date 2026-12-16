@@ -185,15 +185,15 @@ function cleanEncryptedData(encryptedData: Uint8Array): Uint8Array {
  */
 export async function decryptPlr(rawEncryptedData: Uint8Array): Promise<Uint8Array> {
   if (rawEncryptedData.length < 16) {
-    throw new AppError('FILE_EMPTY', '文件为空或体积过小，不是有效的 .plr 存档', {
-      suggestion: '请确认选择了正确的 .plr 角色文件（通常大于 1 KB）。',
+    throw new AppError('FILE_EMPTY', '[TF_ERR:CORE_PLR_EMPTY_TITLE]', {
+      suggestion: '[TF_ERR:CORE_PLR_EMPTY_SUGGESTION]',
       context: { byteLength: rawEncryptedData.length },
     });
   }
   const encryptedData = cleanEncryptedData(rawEncryptedData);
   if (encryptedData.length === 0 || encryptedData.length % 16 !== 0) {
-    throw new AppError('CRYPTO_FAILED', '存档密文长度不合法，无法解密', {
-      suggestion: '文件可能不是加密的 .plr 存档，或已被截断损坏。',
+    throw new AppError('CRYPTO_FAILED', '[TF_ERR:CORE_CRYPTO_LEN_TITLE]', {
+      suggestion: '[TF_ERR:CORE_CRYPTO_LEN_SUGGESTION]',
       context: { rawLength: rawEncryptedData.length, cleanedLength: encryptedData.length },
     });
   }
@@ -203,7 +203,7 @@ export async function decryptPlr(rawEncryptedData: Uint8Array): Promise<Uint8Arr
     } catch (err) {
       throw toAppError(err, {
         code: 'CRYPTO_FAILED',
-        title: '存档解密失败',
+        title: '[TF_ERR:CORE_CRYPTO_DECRYPT_TITLE]',
         context: {
           rawLength: rawEncryptedData.length,
           cleanedLength: encryptedData.length,
@@ -235,8 +235,8 @@ export async function decryptPlr(rawEncryptedData: Uint8Array): Promise<Uint8Arr
 export async function encryptPlr(plainData: Uint8Array): Promise<Uint8Array> {
   const cryptoObj = globalThis.crypto;
   if (!cryptoObj?.subtle) {
-    throw new AppError('CRYPTO_FAILED', '当前浏览环境未开放 Web Crypto 加密接口', {
-      suggestion: '现代浏览器要求在 HTTPS 或 localhost 环境下才允许执行本地加密导出。',
+    throw new AppError('CRYPTO_FAILED', '[TF_ERR:CORE_NO_WEBCRYPTO_TITLE]', {
+      suggestion: '[TF_ERR:CORE_NO_WEBCRYPTO_SUGGESTION]',
     });
   }
   const key = await getKey("encrypt");

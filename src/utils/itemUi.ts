@@ -1,13 +1,15 @@
-const CATEGORY_LABELS: Record<string, string> = {
-  weapon: '武器',
-  armor: '护甲',
-  accessory: '饰品',
-  tool: '工具',
-  consumable: '消耗品',
-  block: '方块',
-  misc: '杂项',
-  vanity: '时装',
-  item: '道具',
+import { t } from '@/i18n';
+
+const CATEGORY_KEY_MAP: Record<string, string> = {
+  weapon: 'player.itemCat.weapon',
+  armor: 'player.itemCat.armor',
+  accessory: 'player.itemCat.accessory',
+  tool: 'player.itemCat.tool',
+  consumable: 'player.itemCat.consumable',
+  block: 'player.itemCat.block',
+  misc: 'player.itemCat.misc',
+  vanity: 'player.itemCat.vanity',
+  item: 'player.itemCat.item',
 };
 
 const RARITY_COLORS = [
@@ -26,7 +28,8 @@ const RARITY_COLORS = [
 ];
 
 export function getItemCategoryLabel(cat: string): string {
-  return CATEGORY_LABELS[cat] ?? cat;
+  const key = CATEGORY_KEY_MAP[cat];
+  return key ? t(key) : cat;
 }
 
 export function getItemRarityColor(rarity: number): string {
