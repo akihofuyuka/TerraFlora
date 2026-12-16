@@ -14,11 +14,11 @@ dist-ssr
 release-artifacts
 *.local
 
-# Local raw assets & data caches
+# Local raw assets, data caches & private extraction tools
 raw/
 dump/
-tools/gamedump/bin/
-tools/gamedump/obj/
+tools/gamedump/
+scripts/extract/
 raw_data/
 scripts/*-raw.json
 

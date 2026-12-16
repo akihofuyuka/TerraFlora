@@ -1,5 +1,5 @@
 /**
- * 角色染色 WebGL2 渲染器 — 移植自 Terraria 1.4.6.1 `Content/PixelShader.xnb` (Armor.fx)。
+ * 角色染色 WebGL2 渲染器。
  * 支持越界透明采样、外发光扩边 (`uPad`)、统一 `40×56` 角色坐标系与预乘 Alpha 输出。
  */
 
@@ -97,7 +97,7 @@ export function dyeSuppressesAdditiveGlow(dye: DyeShaderMeta | null | undefined)
   return Boolean(dye && SUPPRESS_ADDITIVE_GLOW_PASSES.has(dye.pass));
 }
 
-/** 40 种护甲着色器 pass 的紧凑索引映射（对应 `PixelShader.xnb` 反汇编） */
+/** 40 种护甲染料着色器 pass 的紧凑索引映射 */
 const PASS_ID_MAP: Record<string, number> = {
   ColorOnly: 1,
   ArmorMartian: 2,
