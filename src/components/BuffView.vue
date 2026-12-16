@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { store, showToast, type BuffItem } from '@/store';
 import AppModal from '@/components/ui/AppModal.vue';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
@@ -7,7 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { getItemSpriteStyle, getBuffSpriteStyle } from '@/utils/sprite';
 
+const { t } = useI18n();
 const p = computed(() => store.player);
+
+const buffCategories = computed(() => [
+  { id: 'all' as const, label: t('player.buff.catAll') },
+  { id: 'combat' as const, label: t('player.buff.catCombat') },
+  { id: 'debuff' as const, label: t('player.buff.catDebuff') },
+]);
 
 // 当前选中的 Buff 槽位索引 (0 ~ 43) 与编辑前快照
 const selectedSlotIndex = ref<number | null>(null);
@@ -32,7 +40,7 @@ const activeBuffsCount = computed(() => {
 
 // 格式化持续时间 (ticks 转 天/时/分/秒，60 ticks = 1秒)
 function formatDuration(ticks: number): string {
-  if (!ticks || ticks <= 0) return '0秒';
+  if (!ticks || ticks <= 0) return t('player.buff.zeroSeconds');
   const totalSeconds = Math.floor(ticks / 60);
   const days = Math.floor(totalSeconds / 86400);
   const hours = Math.floor((totalSeconds % 86400) / 3600);
@@ -40,7 +48,7 @@ function formatDuration(ticks: number): string {
   const seconds = totalSeconds % 60;
 
   if (days > 0) {
-    return `${days}天 ${hours}时 ${minutes}分`;
+    return t('player.buff.daysFormat', { d: days, h: hours, m: minutes });
   }
   if (hours > 0) {
     return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
@@ -100,7 +108,7 @@ function applyAllCombatBuffs() {
   }
 
   store.isModified = true;
-  showToast(`已成功配置常用战斗增益 (共 ${appliedCount} 种新填入，持续 1 小时)`);
+  showToast(t('player.buff.toastCombatApplied', { count: appliedCount }));
 }
 
 // 快捷操作：一键清除所有负面 Debuff
@@ -117,7 +125,7 @@ function clearAllDebuffs() {
   }
 
   store.isModified = true;
-  showToast(clearedCount > 0 ? `已清除 ${clearedCount} 个负面 Debuff` : '当前角色无负面 Debuff');
+  showToast(clearedCount > 0 ? t('player.buff.toastDebuffsCleared', { count: clearedCount }) : t('player.buff.toastNoDebuffs'));
 }
 
 // 快捷操作：清空全部 Buff
@@ -128,7 +136,7 @@ function clearAllBuffs() {
     b.time = 0;
   }
   store.isModified = true;
-  showToast('已清空全部 44 个状态增益槽位');
+  showToast(t('player.buff.toastAllCleared'));
 }
 
 // 选中槽位操作
@@ -169,7 +177,7 @@ function setSlotBuff(buff: BuffItem) {
     slot.time = 108000;
   }
   store.isModified = true;
-  showToast(`槽位 #${selectedSlotIndex.value + 1} 已设为: ${buff.name}`);
+  showToast(t('player.buff.toastSlotSet', { slot: selectedSlotIndex.value + 1, name: buff.name }));
 }
 
 function clearCurrentSlot() {
@@ -178,7 +186,7 @@ function clearCurrentSlot() {
   slot.type = 0;
   slot.time = 0;
   store.isModified = true;
-  showToast(`已清空槽位 #${selectedSlotIndex.value + 1}`);
+  showToast(t('player.buff.toastSlotCleared', { slot: selectedSlotIndex.value + 1 }));
 }
 
 // Terraria 底层 buffTime 为 32 位有符号整型 (Int32)，最大值 2,147,483,647 ticks (约 414 天 6 小时 3 分 14 秒)
@@ -252,6 +260,7 @@ const filteredBuffs = computed(() => {
     if (!q) return true;
     return (
       b.name.toLowerCase().includes(q) ||
+      Boolean(b.zh && b.zh.toLowerCase().includes(q)) ||
       b.en.toLowerCase().includes(q) ||
       b.py.includes(q) ||
       b.pys.includes(q) ||
@@ -269,7 +278,7 @@ const filteredBuffs = computed(() => {
         <div class="flex items-center gap-2">
           <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
             <span :style="getItemSpriteStyle(292, 14)"></span>
-            <span>状态增益</span>
+            <span>{{ t('player.buff.title') }}</span>
           </CardTitle>
           <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#FFF7F2] border border-[#EADFD9] text-[#739CBF]">
             {{ activeBuffsCount }} / 44
@@ -285,7 +294,7 @@ const filteredBuffs = computed(() => {
             @click="applyAllCombatBuffs"
           >
             <span :style="getItemSpriteStyle(292, 12)"></span>
-            <span>常用战斗增益</span>
+            <span>{{ t('player.buff.combatBuffs') }}</span>
           </Button>
 
           <Button
@@ -294,7 +303,7 @@ const filteredBuffs = computed(() => {
             class="h-6.5 text-xs font-semibold btn-danger-soft px-2"
             @click="clearAllDebuffs"
           >
-            清除减益
+            {{ t('player.buff.clearDebuffs') }}
           </Button>
 
           <Button
@@ -303,7 +312,7 @@ const filteredBuffs = computed(() => {
             class="h-6.5 text-xs font-semibold btn-danger-soft px-2"
             @click="clearAllBuffs"
           >
-            清空
+            {{ t('player.common.clear') }}
           </Button>
         </div>
       </CardHeader>
@@ -354,7 +363,7 @@ const filteredBuffs = computed(() => {
     <!-- 槽位修改与 Buff 搜索弹窗 -->
     <AppModal
       :open="selectedSlotIndex !== null"
-      :title="selectedSlotIndex !== null ? `配置槽位 #${selectedSlotIndex + 1}` : ''"
+      :title="selectedSlotIndex !== null ? t('player.buff.editSlotTitle', { slot: selectedSlotIndex + 1 }) : ''"
       max-width-class="max-w-xl"
       panel-class="max-h-[86dvh]"
       body-class="p-3 overflow-y-auto overscroll-contain flex-1 flex flex-col gap-2.5"
@@ -377,7 +386,7 @@ const filteredBuffs = computed(() => {
             </div>
             <div class="flex flex-col min-w-0">
               <span class="text-xs font-bold text-[#4A3F3D] truncate">
-                {{ buffs[selectedSlotIndex].type > 0 ? store.buffsMap.get(buffs[selectedSlotIndex].type)?.name : '未设置状态' }}
+                {{ buffs[selectedSlotIndex].type > 0 ? store.buffsMap.get(buffs[selectedSlotIndex].type)?.name : t('player.buff.emptySlot') }}
               </span>
               <span v-if="buffs[selectedSlotIndex].type > 0 && store.buffsMap.get(buffs[selectedSlotIndex].type)?.tip" class="text-[11px] text-[#8E807C] truncate">
                 {{ store.buffsMap.get(buffs[selectedSlotIndex].type)?.tip }}
@@ -393,40 +402,40 @@ const filteredBuffs = computed(() => {
             class="h-7 btn-danger-soft px-2.5 shrink-0"
             @click="clearCurrentSlot"
           >
-            清空该槽位
+            {{ t('player.buff.clearSlot') }}
           </Button>
         </div>
 
         <!-- 持续时间调节 -->
         <div v-if="buffs[selectedSlotIndex].type > 0" class="flex flex-col gap-2 p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-xs font-bold text-[#4A3F3D]">持续时间 (天/时/分/秒)</span>
+            <span class="text-xs font-bold text-[#4A3F3D]">{{ t('player.buff.durationLabel') }}</span>
             <!-- 快捷预设按钮: 5 分钟 / 1 小时 / 超长 / Ticks 切换 -->
             <div class="flex items-center gap-1 flex-wrap">
               <button
                 class="px-2 py-0.5 text-[11px] font-semibold rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2] cursor-pointer text-[#4A3F3D] shadow-2xs"
                 @click="setSlotTicks(18000)"
               >
-                5 分钟
+                {{ t('player.buff.preset5m') }}
               </button>
               <button
                 class="px-2 py-0.5 text-[11px] font-semibold rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2] cursor-pointer text-[#4A3F3D] shadow-2xs"
                 @click="setSlotTicks(216000)"
               >
-                1 小时
+                {{ t('player.buff.preset1h') }}
               </button>
               <button
                 class="px-2 py-0.5 text-[11px] font-semibold rounded-lg border border-[#C4D6E5] bg-[#EEF4F9] hover:bg-[#739CBF]/20 cursor-pointer text-[#2F658D] shadow-2xs"
                 @click="setSlotTicks(MAX_BUFF_TICKS)"
-                title="2,147,483,647 ticks (约 414 天/上限)"
+                :title="t('player.buff.presetMaxTitle')"
               >
-                超长
+                {{ t('player.buff.presetMax') }}
               </button>
               <button
                 type="button"
                 class="px-1.5 py-0.5 text-[10px] font-mono font-medium rounded-md border cursor-pointer transition-colors"
                 :class="showRawTicks ? 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D]' : 'border-transparent text-[#8E807C] hover:text-[#4A3F3D]'"
-                title="切换原始 Ticks 数值输入"
+                :title="t('player.buff.toggleTicksTitle')"
                 @click="showRawTicks = !showRawTicks"
               >
                 Ticks
@@ -444,7 +453,7 @@ const filteredBuffs = computed(() => {
                 max="414"
                 class="w-12 h-7 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
               />
-              <span class="text-xs text-[#8E807C]">天</span>
+              <span class="text-xs text-[#8E807C]">{{ t('player.buff.unitDay') }}</span>
             </div>
             <div class="flex items-center gap-1">
               <input
@@ -454,7 +463,7 @@ const filteredBuffs = computed(() => {
                 max="23"
                 class="w-11 h-7 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
               />
-              <span class="text-xs text-[#8E807C]">时</span>
+              <span class="text-xs text-[#8E807C]">{{ t('player.buff.unitHour') }}</span>
             </div>
             <div class="flex items-center gap-1">
               <input
@@ -464,7 +473,7 @@ const filteredBuffs = computed(() => {
                 max="59"
                 class="w-11 h-7 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
               />
-              <span class="text-xs text-[#8E807C]">分</span>
+              <span class="text-xs text-[#8E807C]">{{ t('player.buff.unitMinute') }}</span>
             </div>
             <div class="flex items-center gap-1">
               <input
@@ -474,7 +483,7 @@ const filteredBuffs = computed(() => {
                 max="59"
                 class="w-11 h-7 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
               />
-              <span class="text-xs text-[#8E807C]">秒</span>
+              <span class="text-xs text-[#8E807C]">{{ t('player.buff.unitSecond') }}</span>
             </div>
           </div>
 
@@ -489,21 +498,17 @@ const filteredBuffs = computed(() => {
               class="w-28 h-7 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
               @input="setSlotTicks(parseInt(($event.target as HTMLInputElement).value) || 0)"
             />
-            <span class="text-[10px] text-[#8E807C]">(60 ticks = 1 秒)</span>
+            <span class="text-[10px] text-[#8E807C]">{{ t('player.buff.ticksHint') }}</span>
           </div>
         </div>
 
         <!-- 搜索与筛选全部 Buff -->
         <div class="flex flex-col gap-1.5 pt-1 border-t border-[#EADFD9] flex-1 min-h-0">
           <div class="flex flex-wrap items-center justify-between gap-1.5">
-            <label class="text-xs font-semibold text-[#4A3F3D]">选择或替换状态效果</label>
-            <div class="flex items-center gap-1">
+            <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('player.buff.selectEffect') }}</label>
+            <div class="flex items-center gap-1 flex-wrap">
               <button
-                v-for="cat in [
-                  { id: 'all' as const, label: '全部' },
-                  { id: 'combat' as const, label: '常用战斗' },
-                  { id: 'debuff' as const, label: '减益' }
-                ]"
+                v-for="cat in buffCategories"
                 :key="cat.id"
                 :class="[
                   'text-[11px] px-2 py-0.5 rounded-lg font-semibold border transition-all cursor-pointer',
@@ -515,7 +520,7 @@ const filteredBuffs = computed(() => {
               >
                 {{ cat.label }}
               </button>
-              <span class="text-[11px] text-[#8E807C] ml-1">共 {{ filteredBuffs.length }} 种</span>
+              <span class="text-[11px] text-[#8E807C] ml-1">{{ t('player.buff.totalCount', { count: filteredBuffs.length }) }}</span>
             </div>
           </div>
 
@@ -523,7 +528,7 @@ const filteredBuffs = computed(() => {
             <Input
               v-model="buffSearchQuery"
               type="text"
-              placeholder="搜索 Buff 名称 / 拼音 / 英文 / ID (如 铁皮, tiepi, 5)..."
+              :placeholder="t('player.buff.searchPlaceholder')"
               class="h-8 text-xs bg-[#FFF7F2] border-[#EADFD9]"
             />
           </div>
@@ -565,7 +570,7 @@ const filteredBuffs = computed(() => {
             class="h-8 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-3"
             @click="cancelSlotEditor"
           >
-            取消
+            {{ t('player.common.cancel') }}
           </Button>
           <Button
             variant="default"
@@ -573,7 +578,7 @@ const filteredBuffs = computed(() => {
             class="h-8 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-4"
             @click="confirmSlotEditor"
           >
-            确认保存
+            {{ t('player.buff.confirmSave') }}
           </Button>
         </div>
       </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { X } from 'lucide-vue-next';
 import { store } from '@/store';
 import { getItemSpriteStyle } from '@/utils/sprite';
@@ -24,6 +25,8 @@ const emit = defineEmits<{
   (e: 'pick', itemId: number): void;
 }>();
 
+const { t } = useI18n();
+
 const searchQuery = ref('');
 const selectedCat = ref('all');
 const scrollAreaRef = ref<HTMLDivElement | null>(null);
@@ -33,16 +36,16 @@ const containerHeight = ref(380);
 const ROW_HEIGHT = 48;
 const BUFFER = 6;
 
-const categories = [
-  { id: 'all', label: '全部' },
-  { id: 'weapon', label: '武器' },
-  { id: 'armor', label: '护甲' },
-  { id: 'accessory', label: '饰品' },
-  { id: 'tool', label: '工具' },
-  { id: 'consumable', label: '消耗品' },
-  { id: 'block', label: '方块' },
-  { id: 'misc', label: '杂项' },
-];
+const categories = computed(() => [
+  { id: 'all', label: t('player.itemCat.all') },
+  { id: 'weapon', label: t('player.itemCat.weapon') },
+  { id: 'armor', label: t('player.itemCat.armor') },
+  { id: 'accessory', label: t('player.itemCat.accessory') },
+  { id: 'tool', label: t('player.itemCat.tool') },
+  { id: 'consumable', label: t('player.itemCat.consumable') },
+  { id: 'block', label: t('player.itemCat.block') },
+  { id: 'misc', label: t('player.itemCat.misc') },
+]);
 
 const filteredItems = computed(() => {
   const q = searchQuery.value.trim().toLowerCase();
@@ -61,6 +64,7 @@ const filteredItems = computed(() => {
   const list = store.itemsList.filter((it) => {
     if (cat !== 'all' && it.cat !== cat) return false;
     if (it.name.toLowerCase().includes(q) || it.name.includes(qZhAlias)) return true;
+    if (it.zh && (it.zh.toLowerCase().includes(q) || it.zh.includes(qZhAlias))) return true;
     if (it.py.includes(qNoSpace) || it.pys.includes(qNoSpace)) return true;
     const enLower = it.en.toLowerCase();
     const enNoSpace = enLower.replace(/[\s_\-\.]+/g, '');
@@ -151,7 +155,7 @@ onUnmounted(() => {
           class="inline-block shrink-0"
           :style="getItemSpriteStyle(48, 14)"
         ></span>
-        <span class="text-xs font-bold text-[#4A3F3D]">物品库</span>
+        <span class="text-xs font-bold text-[#4A3F3D]">{{ t('player.itemSearch.title') }}</span>
         <Badge variant="secondary" class="text-xs px-1.5 py-0 h-4 font-normal text-[#8E807C] bg-[#EFE7E2]">
           {{ filteredItems.length }}
         </Badge>
@@ -162,7 +166,7 @@ onUnmounted(() => {
       <Input
         v-model="searchQuery"
         type="text"
-        placeholder="搜索物品名称 / 英文 / 拼音 / ID..."
+        :placeholder="t('player.itemSearch.placeholder')"
         class="h-8 text-xs pr-7 bg-[#FFF7F2] border-[#EADFD9] text-[#4A3F3D]"
       />
       <button
@@ -233,7 +237,7 @@ onUnmounted(() => {
       </div>
 
       <div v-if="filteredItems.length === 0" class="py-12 text-center text-xs text-[#8E807C]">
-        未检索到匹配的物品
+        {{ t('player.itemSearch.empty') }}
       </div>
     </div>
   </div>

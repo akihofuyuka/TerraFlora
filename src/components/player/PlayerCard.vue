@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { ArchiveRestore, Heart, MoreHorizontal, Star } from 'lucide-vue-next';
 import {
   AVATAR_HEIGHT,
@@ -30,6 +31,8 @@ const emit = defineEmits<{
   (e: 'restore'): void;
 }>();
 
+const { t } = useI18n();
+
 const cardElRef = ref<HTMLElement | null>(null);
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 const cachedUrl = ref<string | null>(getCachedAvatar(props.summary.cacheKey));
@@ -58,14 +61,17 @@ const showFile = computed(() => Boolean(player.value && player.value.name !== pr
 
 const lifeMax = computed(() => player.value?.statLifeMax ?? 0);
 const manaMax = computed(() => player.value?.statManaMax ?? 0);
-const difficulty = computed(() => (player.value ? difficultyLabel(player.value.difficulty) : '未知'));
+const difficultyCode = computed(() => player.value?.difficulty ?? -1);
+const difficulty = computed(() =>
+  player.value ? difficultyLabel(player.value.difficulty) : t('player.difficulty.unknown')
+);
 const difficultyClass = computed(() => {
-  switch (difficulty.value) {
-    case '旅途':
+  switch (difficultyCode.value) {
+    case 3:
       return 'bg-[#EBF4FA] text-[#2F658D]';
-    case '大师':
+    case 2:
       return 'bg-[#FDEEEF] text-[#B84A5A]';
-    case '专家':
+    case 1:
       return 'bg-[#FEF5E7] text-[#A46016]';
     default:
       return 'bg-[#F5EFEA] text-[#6B5E5B]';
@@ -207,7 +213,7 @@ function cancelPress() {
         class="relative z-10 w-20 h-20 max-w-none shrink-0 -translate-x-[2px] -translate-y-[1px]"
         style="image-rendering: pixelated"
       ></canvas>
-      <span v-else class="text-[10px] text-[#8E807C]">无法解析</span>
+      <span v-else class="text-[10px] text-[#8E807C]">{{ t('common.status.parseFailed') }}</span>
     </div>
 
     <div class="flex flex-col flex-1 min-w-0 min-h-[54px] sm:min-h-[60px] justify-between">
@@ -230,16 +236,16 @@ function cancelPress() {
             v-if="isXindong"
             class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#F9D6DB]/55 text-[#9C3B4B] shrink-0"
           >
-            国服
+            {{ t('common.edition.xindong') }}
           </span>
           <button
             v-if="isOrphan"
             type="button"
             class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100 transition-colors cursor-pointer shrink-0"
-            title="主存档缺失，点击查看或恢复备份"
+            :title="t('common.status.backupOnlyTitle')"
             @click.stop="emit('open-backups')"
           >
-            仅存备份
+            {{ t('common.status.backupOnly') }}
           </button>
         </div>
 
@@ -249,7 +255,7 @@ function cancelPress() {
             type="button"
             class="p-1 rounded-lg hover:bg-[#F5EFEA] transition-colors cursor-pointer"
             :class="favorite ? 'opacity-100' : 'opacity-45 group-hover:opacity-100'"
-            :title="favorite ? '取消收藏' : '收藏'"
+            :title="favorite ? t('common.actions.unfavorite') : t('common.actions.favorite')"
             @click.stop="emit('toggle-favorite')"
           >
             <Star
@@ -260,7 +266,7 @@ function cancelPress() {
           <button
             type="button"
             class="p-1 rounded-lg hover:bg-[#F5EFEA] text-[#8E807C] opacity-60 group-hover:opacity-100 transition-all cursor-pointer"
-            title="更多"
+            :title="t('common.actions.more')"
             @click.stop="openMenu"
           >
             <MoreHorizontal class="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -272,11 +278,11 @@ function cancelPress() {
       <div class="flex items-center justify-between gap-1.5 pt-1.5 border-t border-[#F3ECE7] text-xs">
         <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
           <div class="flex items-center gap-1.5 sm:gap-2 text-[#4A3F3D] font-semibold tabular-nums min-w-0">
-            <span class="inline-flex items-center gap-1 min-w-0" :title="`生命 ${lifeMax}`">
+            <span class="inline-flex items-center gap-1 min-w-0" :title="t('player.stats.life', { value: lifeMax })">
               <Heart class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[#E25563] fill-[#E25563] shrink-0" />
               <span class="truncate max-w-[64px] sm:max-w-[84px] text-[11px] sm:text-xs">{{ lifeMax }}</span>
             </span>
-            <span class="inline-flex items-center gap-0.5 sm:gap-1 shrink-0" :title="`魔力 ${manaMax}`">
+            <span class="inline-flex items-center gap-0.5 sm:gap-1 shrink-0" :title="t('player.stats.mana', { value: manaMax })">
               <Star class="w-3 h-3 text-[#5B8DEF] fill-[#5B8DEF] shrink-0" />
               <span class="text-[11px] sm:text-xs">{{ manaMax }}</span>
             </span>
@@ -291,11 +297,11 @@ function cancelPress() {
           v-if="isOrphan"
           type="button"
           class="px-2 py-0.5 rounded-md border border-amber-300 bg-amber-50 hover:bg-amber-100 text-[10px] sm:text-[11px] font-semibold text-amber-900 inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
-          title="恢复最新备份为主存档"
+          :title="t('common.actions.restoreLatestBackupTitle')"
           @click.stop="emit('restore')"
         >
           <ArchiveRestore class="w-3 h-3" />
-          <span>恢复存档</span>
+          <span>{{ t('common.actions.restoreSave') }}</span>
         </button>
         <span v-else class="hidden sm:inline font-mono text-[11px] tabular-nums text-[#9A8E8A] shrink-0">
           {{ playtime }}

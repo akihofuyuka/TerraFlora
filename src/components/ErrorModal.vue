@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { store, clearError, showToast } from '@/store';
 import { formatDiagnosticReport } from '@/core/errors';
 import { copyText, canShareText, shareText } from '@/platform/clipboard';
@@ -7,6 +8,7 @@ import AppModal from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
 import { getItemSpriteStyle } from '@/utils/sprite';
 
+const { t } = useI18n();
 const showDetails = ref(false);
 const copied = ref(false);
 
@@ -25,20 +27,20 @@ const diagnosticText = computed(() => {
 
 async function copyReport() {
   if (!diagnosticText.value) return;
-  const ok = await copyText(diagnosticText.value, 'TerraFlora 诊断报告');
+  const ok = await copyText(diagnosticText.value, t('common.errorModal.reportLabel'));
   if (ok) {
     copied.value = true;
-    showToast('诊断报告已复制到剪贴板');
+    showToast(t('common.errorModal.copiedToast'));
   } else {
-    showToast('复制失败，请展开详情后手动复制');
+    showToast(t('common.errorModal.copyFailedToast'));
   }
 }
 
 async function shareReport() {
   if (!diagnosticText.value) return;
-  const result = await shareText(diagnosticText.value, 'TerraFlora 诊断报告');
+  const result = await shareText(diagnosticText.value, t('common.errorModal.reportLabel'));
   if (result === 'unsupported') {
-    showToast('当前环境不支持系统分享，请改用复制功能');
+    showToast(t('common.errorModal.shareUnsupportedToast'));
   }
 }
 
@@ -85,7 +87,7 @@ function handleRetry() {
           class="text-left text-[11px] text-[#739CBF] hover:underline font-medium w-fit cursor-pointer"
           @click="showDetails = !showDetails"
         >
-          {{ showDetails ? '收起技术详情 ▲' : '查看技术详情 ▼' }}
+          {{ showDetails ? t('common.errorModal.hideDetails') : t('common.errorModal.showDetails') }}
         </button>
 
         <pre
@@ -104,7 +106,7 @@ function handleRetry() {
             class="h-8 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-3"
             @click="copyReport"
           >
-            {{ copied ? '已复制报告' : '复制诊断报告' }}
+            {{ copied ? t('common.errorModal.copiedReport') : t('common.errorModal.copyReport') }}
           </Button>
           <Button
             v-if="canShare"
@@ -113,7 +115,7 @@ function handleRetry() {
             class="h-8 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5"
             @click="shareReport"
           >
-            分享
+            {{ t('common.actions.share') }}
           </Button>
         </div>
 
@@ -125,7 +127,7 @@ function handleRetry() {
             class="h-8 text-xs border-[#739CBF] bg-white text-[#2F658D] hover:bg-[#EEF4F9] px-3"
             @click="handleRetry"
           >
-            重试
+            {{ t('common.actions.retry') }}
           </Button>
           <Button
             variant="default"
@@ -133,7 +135,7 @@ function handleRetry() {
             class="h-8 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-4"
             @click="clearError"
           >
-            我知道了
+            {{ t('common.actions.gotIt') }}
           </Button>
         </div>
       </div>
