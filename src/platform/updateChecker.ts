@@ -70,14 +70,6 @@ async function fetchJsonWithTimeout(url: string, timeoutMs = 8000): Promise<any>
 }
 
 async function fetchLatestVersion(): Promise<string> {
-  try {
-    const data = await fetchJsonWithTimeout(`${UPDATE_CHECK_URL}?t=${Date.now()}`);
-    if (typeof data?.version === 'string' && parseSemver(data.version)) {
-      return data.version.trim().replace(/^v/i, '');
-    }
-  } catch {
-  }
-
   const releaseApiUrls = [
     ...(PROXY_LATEST_API_URL ? [PROXY_LATEST_API_URL] : []),
     GITHUB_LATEST_API_URL,
@@ -90,6 +82,14 @@ async function fetchLatestVersion(): Promise<string> {
       }
     } catch {
     }
+  }
+
+  try {
+    const data = await fetchJsonWithTimeout(`${UPDATE_CHECK_URL}?t=${Date.now()}`);
+    if (typeof data?.version === 'string' && parseSemver(data.version)) {
+      return data.version.trim().replace(/^v/i, '');
+    }
+  } catch {
   }
   throw new Error(t('errors.update.fetchLatestFailed'));
 }
