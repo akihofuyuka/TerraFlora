@@ -1,6 +1,6 @@
 # Crowdin GitHub Integration configuration for TerraFlora UI localization.
 # Only UI message bundles (src/i18n/messages/<locale>/*.json) are synced here;
-# official Terraria game data (public/data/locales/*.min.json) is extracted directly from Terraria.exe.
+# official Terraria game data (public/data/locales/*.min.json) is maintained separately.
 preserve_hierarchy: false
 
 files:

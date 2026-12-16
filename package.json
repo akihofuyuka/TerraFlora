@@ -16,11 +16,7 @@
     "version:sync": "node scripts/sync-version.mjs",
     "test": "vitest run",
     "i18n:check": "node scripts/i18n-check.mjs",
-    "preview": "vite preview",
-    "extract:build": "node scripts/extract/build-from-dump.mjs",
-    "extract:dump": "echo \"用法: dotnet run --project tools/gamedump -- textures <游戏安装路径> dump\"",
-    "extract:materials": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/extract/dump-materials.ps1",
-    "extract:locales": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/extract/dump-locales.ps1"
+    "preview": "vite preview"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",

@@ -92,8 +92,7 @@ export function getItemSpriteStyle(itemId: number, displaySize = 36): Record<str
 }
 
 /**
- * 发型总数。与 public/data/armor-data.json 的 hairCount、图集 player_hairs.png 的行列数保持一致，
- * 由 scripts/extract 管线从游戏内自动生成（1.4.6 为 228 款）。
+ * 发型总数。与 public/data/armor-data.json 的 hairCount、图集 player_hairs.png 的行列数保持一致（1.4.6 为 228 款）。
  */
 export const HAIR_COUNT = LATEST_HAIR_COUNT;
 export const HAIR_COLS = 16;
