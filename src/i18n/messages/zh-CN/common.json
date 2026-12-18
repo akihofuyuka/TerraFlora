@@ -339,6 +339,8 @@
     "maxStackBankToast": "当前仓库 {count} 格物品已一键满堆叠",
     "replacedItemToast": "已替换为: {name}",
     "inventoryFullToast": "背包已满！",
-    "addedItemToast": "已填入背包第 {slot} 格: {name}"
+    "addedItemToast": "已填入背包第 {slot} 格: {name}",
+    "targetBagFullToast": "{name} 已满，无法移入！",
+    "movedToBagToast": "已移入 {name} 第 {slot} 格"
   }
 }

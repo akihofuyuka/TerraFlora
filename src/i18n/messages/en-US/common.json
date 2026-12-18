@@ -339,6 +339,8 @@
     "maxStackBankToast": "Max-stacked {count} storage slot(s)",
     "replacedItemToast": "Replaced with: {name}",
     "inventoryFullToast": "Inventory is full!",
-    "addedItemToast": "Added to inventory slot {slot}: {name}"
+    "addedItemToast": "Added to inventory slot {slot}: {name}",
+    "targetBagFullToast": "{name} is full!",
+    "movedToBagToast": "Moved to {name} slot {slot}"
   }
 }
