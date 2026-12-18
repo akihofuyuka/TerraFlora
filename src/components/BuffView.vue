@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { store, showToast, type BuffItem } from '@/store';
+import { store, showToast, copyBuffSlot, clearCopiedBuff, type BuffItem } from '@/store';
+import { Copy, ClipboardPaste, Zap, X } from 'lucide-vue-next';
 import AppModal from '@/components/ui/AppModal.vue';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ const slotSnapshot = ref<{ type: number; time: number; wasModified: boolean } | 
 const buffSearchQuery = ref('');
 const selectedCategory = ref<'all' | 'combat' | 'utility' | 'debuff'>('all');
 const showRawTicks = ref(false);
+const quickPasteMode = ref(false);
 
 // 确保角色 buffs 数组至少有 44 个槽位
 const buffs = computed(() => {
@@ -139,8 +141,76 @@ function clearAllBuffs() {
   showToast(t('player.buff.toastAllCleared'));
 }
 
-// 选中槽位操作
+function getBuffDisplayName(type: number): string {
+  return store.buffsMap.get(type)?.name || `Buff #${type}`;
+}
+
+function copySlotBuff(idx: number) {
+  const slot = buffs.value[idx];
+  if (!slot || slot.type <= 0) return;
+  copyBuffSlot(slot);
+  showToast(
+    t('player.buff.toastCopiedSlot', {
+      slot: idx + 1,
+      name: getBuffDisplayName(slot.type),
+      duration: formatDuration(slot.time),
+    })
+  );
+}
+
+function pasteToSlot(idx: number) {
+  if (!store.copiedBuff) return;
+  const slot = buffs.value[idx];
+  slot.type = store.copiedBuff.type;
+  slot.time = store.copiedBuff.time;
+  store.isModified = true;
+  showToast(
+    t('player.buff.toastPastedSlot', {
+      slot: idx + 1,
+      name: getBuffDisplayName(slot.type),
+    })
+  );
+}
+
+function handleClearCopiedBuff() {
+  clearCopiedBuff();
+  quickPasteMode.value = false;
+}
+
+function onModalKeyDown(e: KeyboardEvent) {
+  if (selectedSlotIndex.value === null) return;
+  const target = e.target as HTMLElement | null;
+  if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+    const slot = buffs.value[selectedSlotIndex.value];
+    if (slot && slot.type > 0) {
+      e.preventDefault();
+      copySlotBuff(selectedSlotIndex.value);
+    }
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+    if (store.copiedBuff) {
+      e.preventDefault();
+      pasteToSlot(selectedSlotIndex.value);
+    }
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', onModalKeyDown);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onModalKeyDown);
+});
+
+// 选中槽位操作（连续粘贴模式下直接覆写，不弹窗）
 function selectSlot(idx: number) {
+  if (quickPasteMode.value && store.copiedBuff) {
+    pasteToSlot(idx);
+    return;
+  }
   const slot = buffs.value[idx];
   slotSnapshot.value = slot
     ? { type: slot.type, time: slot.time, wasModified: store.isModified }
@@ -318,6 +388,60 @@ const filteredBuffs = computed(() => {
       </CardHeader>
 
       <CardContent class="p-2.5 sm:p-3">
+        <!-- 单格 Buff 剪贴板与连续快速粘贴开关 -->
+        <div
+          v-if="store.copiedBuff"
+          :class="[
+            'mb-2.5 p-2 rounded-xl border flex items-center justify-between gap-2 flex-wrap transition-colors',
+            quickPasteMode ? 'bg-[#EEF4F9] border-[#739CBF]' : 'bg-[#FFF7F2] border-[#EADFD9]'
+          ]"
+        >
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 rounded-lg bg-white border border-[#EADFD9] flex items-center justify-center shrink-0">
+              <div :style="getBuffSpriteStyle(store.copiedBuff.type, 22)"></div>
+            </div>
+            <div class="flex flex-col min-w-0">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[11px] font-bold text-[#4A3F3D] truncate">
+                  {{ getBuffDisplayName(store.copiedBuff.type) }}
+                </span>
+                <span class="text-[10px] font-mono font-semibold text-[#2F658D] shrink-0">
+                  {{ formatDuration(store.copiedBuff.time) }}
+                </span>
+              </div>
+              <span class="text-[10px] text-[#8E807C] truncate">
+                {{ quickPasteMode ? t('player.buff.quickPasteHintOn') : t('player.buff.quickPasteHintOff') }}
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <Button
+              :variant="quickPasteMode ? 'default' : 'outline'"
+              size="xs"
+              :class="[
+                'h-7 text-xs font-semibold gap-1 px-2.5',
+                quickPasteMode
+                  ? 'bg-[#739CBF] hover:bg-[#5f87a8] text-white'
+                  : 'border-[#C4D6E5] bg-white text-[#2F658D] hover:bg-[#EEF4F9]'
+              ]"
+              @click="quickPasteMode = !quickPasteMode"
+            >
+              <Zap class="w-3.5 h-3.5" />
+              <span>{{ quickPasteMode ? t('player.buff.quickPasteActive') : t('player.buff.quickPasteStart') }}</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="xs"
+              class="h-7 w-7 p-0 text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]"
+              :title="t('player.buff.clearClipboard')"
+              @click="handleClearCopiedBuff"
+            >
+              <X class="w-3.5 h-3.5" />
+            </Button>
+          </div>
+        </div>
+
         <!-- 44 个 Buff 槽位 (暖灰实心圆角凹槽，手机端 4 列紧凑排布，桌面端 11 列) -->
         <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-11 gap-1.5 sm:gap-2">
           <div
@@ -327,9 +451,15 @@ const filteredBuffs = computed(() => {
               'p-1.5 rounded-lg border transition-all cursor-pointer flex flex-col items-center justify-between text-center relative group min-h-[68px] sm:min-h-[76px]',
               selectedSlotIndex === idx
                 ? 'bg-[#EEF4F9] border-[#739CBF] ring-2 ring-[#739CBF]/60 shadow-xs'
-                : slot.type > 0
-                  ? 'bg-[#FFF7F2] border-[#EADFD9] hover:bg-[#EFE7E2] hover:border-[#C4D6E5]'
-                  : 'bg-[#EFE7E2] border-[#EADFD9] hover:bg-[#E8DFD9]'
+                : [
+                    slot.type > 0 ? 'bg-[#FFF7F2]' : 'bg-[#EFE7E2]',
+                    'border-[#EADFD9]',
+                    quickPasteMode && store.copiedBuff
+                      ? 'hover:border-[#739CBF] hover:bg-[#EEF4F9]/75 hover:ring-1 hover:ring-[#739CBF]/50'
+                      : slot.type > 0
+                        ? 'hover:bg-[#EFE7E2] hover:border-[#C4D6E5]'
+                        : 'hover:bg-[#E8DFD9]',
+                  ]
             ]"
             @click="selectSlot(idx)"
           >
@@ -394,16 +524,40 @@ const filteredBuffs = computed(() => {
             </div>
           </div>
 
-          <!-- 清除当前槽位 -->
-          <Button
-            v-if="buffs[selectedSlotIndex].type > 0"
-            variant="outline"
-            size="xs"
-            class="h-7 btn-danger-soft px-2.5 shrink-0"
-            @click="clearCurrentSlot"
-          >
-            {{ t('player.buff.clearSlot') }}
-          </Button>
+          <!-- 复制 / 粘贴 / 清除当前槽位 -->
+          <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+            <Button
+              v-if="buffs[selectedSlotIndex].type > 0"
+              variant="outline"
+              size="xs"
+              class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+              :title="t('player.buff.copySlotTitle')"
+              @click="copySlotBuff(selectedSlotIndex)"
+            >
+              <Copy class="w-3.5 h-3.5" />
+              <span>{{ t('player.buff.copySlot') }}</span>
+            </Button>
+            <Button
+              v-if="store.copiedBuff"
+              variant="outline"
+              size="xs"
+              class="h-7 px-2 border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#739CBF]/20 gap-1"
+              :title="t('player.buff.pasteSlotTitle')"
+              @click="pasteToSlot(selectedSlotIndex)"
+            >
+              <ClipboardPaste class="w-3.5 h-3.5" />
+              <span>{{ t('player.buff.pasteSlot') }}</span>
+            </Button>
+            <Button
+              v-if="buffs[selectedSlotIndex].type > 0"
+              variant="outline"
+              size="xs"
+              class="h-7 btn-danger-soft px-2.5 shrink-0"
+              @click="clearCurrentSlot"
+            >
+              {{ t('player.buff.clearSlot') }}
+            </Button>
+          </div>
         </div>
 
         <!-- 持续时间调节 -->

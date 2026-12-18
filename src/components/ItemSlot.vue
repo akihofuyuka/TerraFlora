@@ -6,9 +6,6 @@ import {
   store,
   handleSlotClick,
   startDrag,
-  updateDragPosition,
-  endDrag,
-  cancelDrag
 } from "../store";
 import { getItemSpriteStyle } from "../utils/sprite";
 
@@ -74,7 +71,17 @@ let lastTouchTime = 0;
 let mouseStartX = 0;
 let mouseStartY = 0;
 let isMouseDown = false;
-let mouseMoved = false;
+
+function removeMousePreDragListeners() {
+  window.removeEventListener("mousemove", onMouseMove);
+  window.removeEventListener("mouseup", onMouseUp);
+}
+
+function removeTouchPreDragListeners() {
+  window.removeEventListener("touchmove", onWindowTouchMove);
+  window.removeEventListener("touchend", onWindowTouchEnd);
+  window.removeEventListener("touchcancel", onWindowTouchCancel);
+}
 
 function onMouseDown(e: MouseEvent) {
   // 屏蔽触屏触发的合成 mouse 事件
@@ -84,7 +91,6 @@ function onMouseDown(e: MouseEvent) {
   mouseStartX = e.clientX;
   mouseStartY = e.clientY;
   isMouseDown = true;
-  mouseMoved = false;
 
   window.addEventListener("mousemove", onMouseMove);
   window.addEventListener("mouseup", onMouseUp);
@@ -94,28 +100,21 @@ function onMouseMove(e: MouseEvent) {
   if (!isMouseDown) return;
   const dist = Math.hypot(e.clientX - mouseStartX, e.clientY - mouseStartY);
 
-  if (!mouseMoved && dist > 5 && props.item.id > 0) {
-    mouseMoved = true;
+  if (dist > 5 && props.item.id > 0) {
+    isMouseDown = false;
+    removeMousePreDragListeners();
     startDrag(props.slotType, props.index, props.item, props.loadoutIdx, e.clientX, e.clientY, false);
-  }
-
-  if (mouseMoved) {
-    updateDragPosition(e.clientX, e.clientY);
   }
 }
 
-function onMouseUp(e: MouseEvent) {
-  window.removeEventListener("mousemove", onMouseMove);
-  window.removeEventListener("mouseup", onMouseUp);
+function onMouseUp() {
+  removeMousePreDragListeners();
 
-  if (mouseMoved) {
-    endDrag(e.clientX, e.clientY);
-  } else if (isMouseDown) {
+  if (isMouseDown) {
     handleSlotClick(props.slotType, props.index, props.loadoutIdx);
   }
 
   isMouseDown = false;
-  mouseMoved = false;
 }
 
 // ---------- 手机触控交互 (Touch Events) ----------
@@ -124,7 +123,6 @@ let touchStartY = 0;
 let currentTouchX = 0;
 let currentTouchY = 0;
 let touchTimer: ReturnType<typeof setTimeout> | null = null;
-let isTouchDragging = false;
 let touchMovedFar = false;
 
 function onTouchStart(e: TouchEvent) {
@@ -135,29 +133,30 @@ function onTouchStart(e: TouchEvent) {
   touchStartY = touch.clientY;
   currentTouchX = touch.clientX;
   currentTouchY = touch.clientY;
-  isTouchDragging = false;
   touchMovedFar = false;
 
   if (touchTimer) clearTimeout(touchTimer);
 
-    // 若格子内有物品，长按 420ms 触发抓取（避免轻点快捷栏/背包时误触发拖拽）
-    if (props.item.id > 0) {
-      touchTimer = setTimeout(() => {
-        isTouchDragging = true;
-        if (typeof navigator !== "undefined" && navigator.vibrate) {
-          navigator.vibrate(30);
-        }
-        startDrag(
-          props.slotType,
-          props.index,
-          props.item,
-          props.loadoutIdx,
-          currentTouchX,
-          currentTouchY,
-          true
-        );
-      }, 420);
-    }
+  // 若格子内有物品，长按 420ms 触发抓取（避免轻点快捷栏/背包时误触发拖拽）
+  if (props.item.id > 0) {
+    touchTimer = setTimeout(() => {
+      touchTimer = null;
+      // 交由 store 全局接管拖拽事件，避免跨背包/跨页签卸载当前组件时中断拖拽
+      removeTouchPreDragListeners();
+      if (typeof navigator !== "undefined" && navigator.vibrate) {
+        navigator.vibrate(30);
+      }
+      startDrag(
+        props.slotType,
+        props.index,
+        props.item,
+        props.loadoutIdx,
+        currentTouchX,
+        currentTouchY,
+        true
+      );
+    }, 420);
+  }
 
   window.addEventListener("touchmove", onWindowTouchMove, { passive: false });
   window.addEventListener("touchend", onWindowTouchEnd, { passive: false });
@@ -172,39 +171,26 @@ function onWindowTouchMove(e: TouchEvent) {
 
   const dist = Math.hypot(currentTouchX - touchStartX, currentTouchY - touchStartY);
 
-  if (isTouchDragging) {
-    // 已经处于抓取拖拽状态中：必须阻止浏览器原生滚屏，并实时更新拖拽位置
-    if (e.cancelable) e.preventDefault();
-    updateDragPosition(currentTouchX, currentTouchY);
-  } else {
-    // 尚未触发抓取：手指移动超过 8px 说明用户是在上下滑动查看背包/仓库
-    if (dist > 8) {
-      if (touchTimer) {
-        clearTimeout(touchTimer);
-        touchTimer = null;
-      }
-      touchMovedFar = true;
-      // 绝不调用 e.preventDefault()，让原生页面平滑滚动！
+  // 尚未触发抓取：手指移动超过 8px 说明用户是在上下滑动查看背包/仓库
+  if (dist > 8) {
+    if (touchTimer) {
+      clearTimeout(touchTimer);
+      touchTimer = null;
     }
+    touchMovedFar = true;
+    // 绝不调用 e.preventDefault()，让原生页面平滑滚动！
   }
 }
 
 function onWindowTouchEnd(e: TouchEvent) {
-  window.removeEventListener("touchmove", onWindowTouchMove);
-  window.removeEventListener("touchend", onWindowTouchEnd);
-  window.removeEventListener("touchcancel", onWindowTouchCancel);
+  removeTouchPreDragListeners();
 
   if (touchTimer) {
     clearTimeout(touchTimer);
     touchTimer = null;
   }
 
-  if (isTouchDragging) {
-    if (e.cancelable) e.preventDefault();
-    const touch = e.changedTouches[0] || { clientX: currentTouchX, clientY: currentTouchY };
-    endDrag(touch.clientX, touch.clientY);
-    isTouchDragging = false;
-  } else if (!touchMovedFar) {
+  if (!touchMovedFar) {
     // 阻止手机浏览器在打开弹窗后补发合成 click 误点到下方物品库
     if (e.cancelable) e.preventDefault();
     // 未拖拽且未滑动页面，判定为轻触点击（查看/编辑属性）
@@ -215,29 +201,20 @@ function onWindowTouchEnd(e: TouchEvent) {
 }
 
 function onWindowTouchCancel() {
-  window.removeEventListener("touchmove", onWindowTouchMove);
-  window.removeEventListener("touchend", onWindowTouchEnd);
-  window.removeEventListener("touchcancel", onWindowTouchCancel);
+  removeTouchPreDragListeners();
 
   if (touchTimer) {
     clearTimeout(touchTimer);
     touchTimer = null;
   }
 
-  if (isTouchDragging) {
-    cancelDrag();
-    isTouchDragging = false;
-  }
   touchMovedFar = false;
 }
 
 onUnmounted(() => {
   if (touchTimer) clearTimeout(touchTimer);
-  window.removeEventListener("mousemove", onMouseMove);
-  window.removeEventListener("mouseup", onMouseUp);
-  window.removeEventListener("touchmove", onWindowTouchMove);
-  window.removeEventListener("touchend", onWindowTouchEnd);
-  window.removeEventListener("touchcancel", onWindowTouchCancel);
+  removeMousePreDragListeners();
+  removeTouchPreDragListeners();
 });
 </script>
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { showToast, store } from '@/store';
+import { setEquipmentSubTab, showToast, store } from '@/store';
 import { exportFile, formatExportToast } from '@/platform/exportFile';
 import {
   AVATAR_HEIGHT,
@@ -41,7 +41,7 @@ const armorMeta = ref<ArmorDataFile | null>(null);
 const activeLoadoutIdx = computed({
   get: () => store.loadoutTab ?? store.player?.currentLoadoutIndex ?? 0,
   set: (val: number) => {
-    store.loadoutTab = val;
+    setEquipmentSubTab(val as 0 | 1 | 2);
   }
 });
 

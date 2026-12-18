@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { ArrowLeft, FolderUp } from 'lucide-vue-next';
-import { loadPlrFile, requestClosePlrFile, showToast, store } from '@/store';
+import { isDragHoverNav, loadPlrFile, requestClosePlrFile, showToast, store } from '@/store';
 import { getStorageAdapter, hasNativeLibrary, hasNativeWriteBack, pickSaveFile } from '@/platform/saveStorage';
 import { getItemSpriteStyle } from '@/utils/sprite';
 
@@ -104,11 +104,15 @@ async function handleFileChange(e: Event) {
         v-for="tab in tabs"
         :key="tab.id"
         type="button"
+        :data-drag-nav="tab.id === 'inventory' || tab.id === 'equipment' ? 'main-tab' : undefined"
+        :data-drag-tab="tab.id === 'inventory' || tab.id === 'equipment' ? tab.id : undefined"
         :class="[
           'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer select-none border shrink-0',
-          store.activeTab === tab.id
-            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-            : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]/70'
+          isDragHoverNav('main-tab', tab.id)
+            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#739CBF] font-bold ring-2 ring-inset ring-[#739CBF]/65'
+            : store.activeTab === tab.id
+              ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
+              : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]/70'
         ]"
         @click="store.activeTab = tab.id"
       >

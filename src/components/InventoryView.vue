@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { store, maxStackAllInventory, maxStackCurrentBank } from '@/store';
+import { store, isDragHoverNav, maxStackAllInventory, maxStackCurrentBank } from '@/store';
 import ItemSlot from './ItemSlot.vue';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -42,11 +42,15 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
         <button
           v-for="st in subTabs"
           :key="st.id"
+          data-drag-nav="inventory-sub"
+          :data-drag-tab="st.id"
           :class="[
             'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
-            store.inventorySubTab === st.id
-              ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
-              : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40'
+            isDragHoverNav('inventory-sub', st.id)
+              ? 'border-[#739CBF] text-[#2F658D] bg-[#EEF4F9] font-bold ring-2 ring-inset ring-[#739CBF]/65'
+              : store.inventorySubTab === st.id
+                ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
+                : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40'
           ]"
           @click="store.inventorySubTab = st.id"
         >
