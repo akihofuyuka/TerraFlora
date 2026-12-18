@@ -1,0 +1,436 @@
+{
+  "copy": {
+    "title": "Copiar",
+    "copied": "Copiado: {text}",
+    "failed": "Falha ao copiar, selecione e copie manualmente",
+    "failedShort": "Falha ao copiar"
+  },
+  "quick": {
+    "tabs": {
+      "pc": "PC",
+      "extras": "Mods / Pacotes",
+      "android": "Android",
+      "ios": "iOS",
+      "all": "Tudo"
+    },
+    "faq": "FAQ",
+    "saveLabel": "Saves",
+    "patchLabel": "Patch",
+    "copy": "Copiar",
+    "pcPaths": {
+      "windows": {
+        "display": "Documentos \\ My Games \\ Terraria",
+        "shortcut": "Abra Documentos -> My Games -> Terraria, ou execute abaixo no Win + R"
+      },
+      "macos": {
+        "shortcut": "Pressione ⌘⇧G no Finder (exiba arquivos ocultos antes)"
+      },
+      "linux": {
+        "shortcut": "Pressione Ctrl + L no gerenciador de arquivos (exiba ocultos antes)"
+      }
+    },
+    "entries": {
+      "pcWin": {
+        "title": "Windows · Steam",
+        "savePath": "Documentos \\ My Games \\ Terraria",
+        "copyLabel": "Copiar Win+R",
+        "tip": "Abra Documentos ou execute shell:Personal via Win + R"
+      },
+      "pcMac": {
+        "title": "macOS · Steam",
+        "tip": "Finder -> ⌘⇧G"
+      },
+      "pcLinux": {
+        "title": "Linux · Steam",
+        "tip": "Gerenciador -> Ctrl + L"
+      },
+      "extrasMods": {
+        "title": "tModLoader · Mods",
+        "primaryLabel": "Local",
+        "savePath": "Documentos \\ My Games \\ Terraria \\ tModLoader \\ Mods",
+        "secondaryLabel": "Oficina",
+        "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "copyLabel": "Copiar ID",
+        "tip": ".tmod manual em Local; Oficina Steam em 1281930"
+      },
+      "extrasResourcepacks": {
+        "title": "Pacotes de Recursos",
+        "primaryLabel": "Local",
+        "savePath": "Documentos \\ My Games \\ Terraria \\ ResourcePacks",
+        "secondaryLabel": "Oficina",
+        "patchPath": "<Steam>\\steamapps\\workshop\\content\\105600",
+        "copyLabel": "Copiar ID",
+        "tip": "zip/pasta manual em Local; Oficina Steam em 105600"
+      },
+      "androidXd": {
+        "title": "Android · XD",
+        "savePath": "Android/data/com.xd.terraria/[ID Numérico]",
+        "copyLabel": "Copiar pct",
+        "tip": "Baixe os saves da nuvem localmente primeiro"
+      },
+      "androidGlobal": {
+        "title": "Android · Global",
+        "copyLabel": "Copiar pct",
+        "tip": "No Android 11+ Web, copie para Download primeiro"
+      },
+      "iosXd": {
+        "title": "iOS · XD",
+        "savePath": "App Arquivos / No Meu iPhone / Terraria / [ID Numérico]",
+        "tip": "Evite OldSaves; baixe saves da nuvem antes"
+      },
+      "iosGlobal": {
+        "title": "iOS · Global",
+        "savePath": "App Arquivos / No Meu iPhone / Terraria",
+        "tip": "Evite OldSaves"
+      }
+    },
+    "faqItems": {
+      "xdId": {
+        "title": "Não encontra a pasta numérica do ID XD? (Ou sem pasta numérica na edição Global?)",
+        "body": "• Edição XD: Abra o jogo, faça login e baixe um save da nuvem para local (ou crie um save local) para gerar a pasta numérica.\n• Edição Global: Por padrão NÃO há pasta numérica; Players e Worlds ficam direto na pasta do pacote."
+      },
+      "notShowing": {
+        "title": "Colocou os saves mas eles não aparecem no jogo?",
+        "body": "Verifique 3 pontos: ① Nunca coloque em OldSaves; ② .wld -> Worlds e .plr -> Players; ③ Volte ao menu principal do jogo e abra a lista novamente. Para mundos entre edições XD/Global, converta a assinatura na aba Mundos."
+      },
+      "pcUsbEmpty": {
+        "title": "Conectou o celular ao PC via USB e Android/data aparece vazia?",
+        "body": "O Android 11+ bloqueia o acesso USB do PC a Android/data. Copie os arquivos para Download no celular e use o MT Manager (com Shizuku, se preciso) para movê-los."
+      },
+      "iosCable": {
+        "title": "Conectou o iPhone ao PC, mas Terraria não aparece no Finder / iTunes?",
+        "body": "Desbloqueie o iPhone e toque em Confiar. No macOS abra Finder -> aba Arquivos; no Windows abra iTunes / Dispositivos Apple -> Compartilhamento de Arquivos."
+      },
+      "patchCrash": {
+        "title": "O jogo fecha sozinho ou dá tela preta após aplicar patches?",
+        "body": "Causado por incompatibilidade entre a versão do patch e a versão do jogo. Confira a versão suportada ou reinstale o Terraria para restaurar os arquivos originais."
+      },
+      "fileExt": {
+        "title": "Como identificar arquivos de save pela extensão?",
+        "body": "• .wld = Save de mundo (Worlds)\n• .plr = Save de personagem (Players)\n• .bak / .bak2 = Backup automático (remova o sufixo .bak para restaurar)\n• global-metadata.dat = Patch do núcleo (apenas Android)"
+      }
+    }
+  },
+  "detected": {
+    "desktopTitle": "Pastas Locais",
+    "androidTitle": "Pastas do Celular (Shizuku)",
+    "androidNeedShizukuTitle": "Pastas do Celular",
+    "androidNeedShizukuDesc": "Autorize o Shizuku para localizar e abrir pastas",
+    "authorizeShizuku": "Autorizar Shizuku",
+    "shizukuGranted": "Shizuku autorizado, atualizando...",
+    "shizukuFailed": "Falha na autorização do Shizuku",
+    "refresh": "Atualizar",
+    "openFolder": "Abrir",
+    "browseHere": "Explorar",
+    "openExternal": "Abrir Com",
+    "openExternalTitle": "Abrir pasta com",
+    "openedExternalSystem": "Seletor do sistema aberto (caminho copiado)",
+    "openExternalFallback": "Nenhum gerenciador externo disponível; caminho copiado",
+    "openFailed": "Falha ao abrir: {detail}",
+    "sourceGlobal": "Global",
+    "sourceXd": "CN",
+    "sourceXdAccount": "CN {accountId}",
+    "labels": {
+      "saves_root": "Raiz dos Saves",
+      "players": "Personagens (Players)",
+      "worlds": "Mundos (Worlds)",
+      "resource_packs_local": "Pacotes · Local",
+      "resource_packs_steam": "Pacotes · Steam",
+      "mods_local": "Mods tModLoader · Local",
+      "mods_steam": "Mods tModLoader · Steam",
+      "game_install": "Instalação do Jogo",
+      "android_saves": "Pasta de Saves",
+      "android_patch": "Pasta de Patch"
+    }
+  },
+  "editions": {
+    "xd": "Edição XD",
+    "global": "Edição Global"
+  },
+  "steps": {
+    "start": "Plataforma",
+    "select_os": "Sistema",
+    "select_goal": "Objetivo",
+    "pc_goal": "Objetivo",
+    "pc_final": "Concluir",
+    "android_prep": "Preparo",
+    "android_check_perm": "Permissão",
+    "shizuku_guide": "Shizuku",
+    "android_final": "Concluir",
+    "ios_final": "Guia iOS"
+  },
+  "crumbs": {
+    "pcSteam": "PC Steam",
+    "mobileXd": "Celular (XD)",
+    "mobileGlobal": "Celular (Global)",
+    "android": "Android",
+    "ios": "iOS",
+    "goalSave": "Saves",
+    "goalPatch": "Patch",
+    "goalEditor": "Editor",
+    "goalMod": "Mods",
+    "goalResourcepack": "Pacotes"
+  },
+  "wizard": {
+    "stepWizard": "Assistente",
+    "quickPaths": "Caminhos Rápidos",
+    "faq": "FAQ",
+    "resetToast": "Assistente reiniciado",
+    "pcGoalResourcePack": "Pacotes de Recursos (Texturas)",
+    "pcGoalResourcePackDesc": "Pasta local ResourcePacks e Oficina Steam",
+    "pcGoalModDesc": "Instalação do tModLoader e pastas local / Oficina Steam",
+    "pcFinalResourcePackBadge": "Passo Final · Pacotes de Recursos no PC",
+    "pcFinalResourcePackTitle": "Pacotes de Recursos Usam Duas Pastas (Local + Oficina Steam)",
+    "pcDualPathTitle": "Por Que Existem Duas Pastas?",
+    "pcDualPathLocal": "1. Pasta local do jogo: coloque arquivos .zip ou pastas extraídas aqui para uso imediato no jogo.",
+    "pcDualPathSteam": "2. Pasta da Oficina Steam: gerenciada pelo Steam ao se inscrever em itens da Oficina (organizada por ID numérico).",
+    "actions": {
+      "back": "Voltar",
+      "copyGuide": "Copiar Guia",
+      "restart": "Reiniciar",
+      "shareBarHint": "Compartilhe o guia completo com amigos:",
+      "faqTitle": "Solução de Problemas",
+      "openWorldTool": "Abrir Mundos →",
+      "worldMismatchHint": "Edição do mapa incompatível? Converta a assinatura.",
+      "openEditor": "Abrir Editor"
+    },
+    "start": {
+      "title": "Qual edição do Terraria você está jogando?",
+      "mobileXdTitle": "Celular: Edição XD",
+      "mobileXdDesc": "Versão XD da China no Android / iOS",
+      "mobileGlobalTitle": "Celular: Edição Global",
+      "mobileGlobalDesc": "App Store ou Google Play (505 Games)",
+      "pcTitle": "PC: Edição Steam",
+      "pcDesc": "Windows / macOS / Linux via Steam"
+    },
+    "os": {
+      "title": "Qual sistema seu celular usa?",
+      "androidTitle": "Android / HarmonyOS",
+      "androidDesc": "Samsung, Xiaomi, Pixel, Motorola, Huawei, etc.",
+      "iosTitle": "Apple (iOS / iPadOS)",
+      "iosDesc": "iPhone ou iPad"
+    },
+    "goal": {
+      "mobileBadge": "{edition} · Passo 3",
+      "pcBadge": "PC Steam · Passo 2",
+      "title": "O que você deseja fazer?",
+      "saveTitle": "Importar / Exportar Saves (Mundos e Personagens)",
+      "mobileSaveDesc": "Mapas com todos os itens, personagens, backups",
+      "pcSaveDesc": "Adicionar ou extrair arquivos de mundo e personagem",
+      "editorTitle": "Usar Editor de Saves (Itens e Atributos)",
+      "editorDescAndroid": "Editor Web TerraFlora ou app Android",
+      "editorDescIos": "Editor web no navegador (sem jailbreak)",
+      "pcEditorDesc": "Modificar atributos de personagem ou mundos",
+      "patchTitle": "Instalar Patches do Jogo (First Fractal, etc.)",
+      "patchAndroidOnly": "Apenas Android",
+      "patchDescAndroid": "Substituir arquivos de metadados do núcleo",
+      "patchDescIos": "Não suportado no iOS; toque para ver alternativas",
+      "pcModTitle": "Instalar Mods (tModLoader)"
+    },
+    "pcFinal": {
+      "winRLabel": "Win + R:",
+      "editorBadge": "Passo Final · Editor de Saves no PC",
+      "editorTitle": "Editar Saves de Personagem e Mundo",
+      "editorPathIntro": "Deixe o jogo no {mainMenu} e abra ({players} / {worlds}):",
+      "mainMenuText": "menu principal",
+      "method1Title": "Método 1: TerraFlora / Terrasavr (Personagens)",
+      "method1Step1": "1. Abra {charEditor} e carregue seu {plr} da pasta {players}.",
+      "charEditorText": "Editor de Personagens",
+      "method1Step2": "2. Exporte {exportBtn}, substitua o arquivo original e abra a lista de personagens pelo menu principal.",
+      "exportBtnText": ".plr",
+      "method2Title": "Método 2: TEdit Desktop (Mundos)",
+      "method2Desc": "Execute o TEdit para abrir e editar mapas .wld da pasta Worlds e salve.",
+      "backupTitle": "Faça Backup Antes de Editar",
+      "backupDesc": "Copie seu arquivo .plr ou .wld original para outra pasta antes de editar.",
+      "modBadge": "Passo Final · Mods no PC",
+      "modTitle": "Iniciar pelo tModLoader e Ativar Mods",
+      "modStep1": "Instale o tModLoader gratuito na Loja Steam (exige possuir o Terraria).",
+      "modStep2": "Encontre mods na Oficina Steam, clique em {subscribe} e aguarde o download.",
+      "subscribeText": "Inscrever-se",
+      "modStep3": "Inicie o {tml} pelo Steam, abra {manageMods}, ative-os e clique em {reloadMods}.",
+      "manageModsText": "Gerenciar Mods",
+      "reloadModsText": "Recarregar Mods",
+      "modTipTitle": "Multijogador e Versões",
+      "modTipDesc": "Todos no multijogador precisam dos mesmos mods ativos; verifique a compatibilidade de versão se ocorrerem travamentos.",
+      "resourcePackDesc": "Após colocar os arquivos ou se inscrever na Steam, abra Oficina -> Usar Pacotes de Recursos no menu principal para ativar e ordenar.",
+      "saveBadge": "Passo Final · Importar / Exportar Saves no PC",
+      "saveTitle": "Coloque os Saves nas Pastas Worlds / Players",
+      "savePathIntro": "Volte ao {mainMenu} do jogo primeiro e depois abra:",
+      "worldFolderTitle": "Pasta de Mundos",
+      "playerFolderTitle": "Pasta de Personagens",
+      "folderPrefix": "Pasta:",
+      "worldHint": "Coloque arquivos .wld aqui",
+      "playerHint": "Coloque arquivos .plr aqui",
+      "tagIn": "Ent",
+      "tagOut": "Saí",
+      "importLabel": "Importar:",
+      "importDesc": "Coloque .wld em Worlds e .plr em Players, depois abra a lista pelo menu principal.",
+      "exportLabel": "Exportar:",
+      "exportDesc": "Copie .wld ou .plr diretamente dessas pastas para compartilhar ou fazer backup.",
+      "cloudTitle": "Steam Cloud e Backups",
+      "cloudDesc": "Desative o Steam Cloud temporariamente se saves substituídos voltarem ao antigo; remova .bak / .bak2 para restaurar backups.",
+      "xdWorldMismatchHint": "Mundo da edição XD não carrega? Converta a assinatura."
+    },
+    "androidPrep": {
+      "badge": "{edition} · Preparação",
+      "titleEditor": "Preparar Gerenciador de Arquivos e Editor",
+      "titleSave": "Baixar Save e Gerenciador de Arquivos",
+      "titlePatch": "Baixar Patch e Gerenciador de Arquivos",
+      "step1": "Instale um gerenciador que suporte {dataDir}, como {mt} ({mtLink}) ou {za}, abra-o uma vez e conceda permissões de armazenamento.",
+      "mtName": "MT Manager",
+      "mtLinkText": "Site Oficial",
+      "zaName": "ZArchiver",
+      "step2Editor": "Para editar personagens ({plr}), use o TerraFlora diretamente; caso contrário instale e abra seu app editor de saves.",
+      "step2Patch": "Baixe o patch no celular e localize-o em um painel do MT Manager (geralmente em Download).",
+      "step2Save": "Localize o arquivo de save baixado em um painel do MT Manager (pule se for apenas exportar).",
+      "dualPaneTitle": "Dica de Painel Duplo",
+      "dualPaneDesc": "Deixe o arquivo baixado em um painel do MT Manager e abra {dataDir} no outro. Vamos checar o acesso a seguir.",
+      "permTipTitle": "Permissão e Backup",
+      "permTipDesc": "O Android 11+ restringe Android/data. Verificaremos o acesso a seguir; sempre faça backup dos arquivos originais antes de editar.",
+      "nextBtn": "Pronto, Verificar Acesso a Android/data"
+    },
+    "androidPerm": {
+      "badge": "Android / HarmonyOS · Verificação de Acesso",
+      "title": "Verificar Permissão de Acesso a Android/data",
+      "desc": "No {otherPane} do MT Manager, navegue até: {android} → {data}",
+      "otherPaneText": "outro painel",
+      "folderNoteTitle": "Confira o Nome da Pasta",
+      "folderNoteDesc": "Toque em {plainAndroid} sem ponto inicial (evite {dotAndroid}), quando as duas pastas {android} aparecerem.",
+      "question": "O que acontece ao abrir a pasta data?",
+      "okTitle": "Consigo ver as pastas dos apps normalmente",
+      "okDesc": "Pular autorização do Shizuku",
+      "deniedTitle": "Mostra \"Acesso Negado\" ou vazia",
+      "deniedDesc": "Desbloquear via Shizuku"
+    },
+    "shizuku": {
+      "badge": "Android / HarmonyOS · Desbloquear Data",
+      "title": "Desbloquear Android/data Usando Shizuku",
+      "wirelessDesc": "No Android 11+, inicie o Shizuku sem PC pela Depuração sem Fio:",
+      "guideBtn": "Guia de Depuração sem Fio →",
+      "guideUrl": "https://shizuku.rikka.app/guide/setup/#start-via-wireless-debugging",
+      "downloadBtn": "Baixar Shizuku",
+      "downloadUrl": "https://shizuku.rikka.app/download/",
+      "step1": "Pareie e inicie o Shizuku até exibir {status}.",
+      "statusText": "Shizuku está em execução",
+      "step2": "Abra Aplicativos Autorizados e ative o {mt} (e o Editor de Saves, se instalado).",
+      "mtName": "MT Manager",
+      "step3": "{forceClose}, depois navegue até {android} → {data}.",
+      "forceCloseText": "Force o fechamento e reabra o gerenciador",
+      "nextBtn": "Pasta data acessível, continuar"
+    },
+    "androidFinal": {
+      "patchBadge": "Passo Final · Patch {edition}",
+      "patchTitle": "Substituir Arquivos de Patch do Núcleo",
+      "patchOpenData": "No painel Android/data do MT Manager, abra:",
+      "patchNoIdHint": "Não há pasta de ID numérico para patches em nenhuma edição; abra files / il2cpp / Metadata direto na pasta do pacote.",
+      "patchStep1": "Encontre {dat} dentro de {metadata} e faça uma cópia de backup antes.",
+      "patchStep2": "{copyMove} seu arquivo de patch de Download para Metadata, escolha {replace} e reinicie o Terraria.",
+      "copyMoveText": "Copiar / Mover",
+      "replaceText": "Substituir",
+      "crashTitle": "Prevenção de Travamentos",
+      "crashDesc": "Se o Terraria fechar ao abrir, a versão do patch não corresponde à versão do jogo.",
+      "editorBadge": "Passo Final · Editor {edition}",
+      "editorTitle": "Editar Saves de Personagem e Mundo no Android",
+      "gamePathLabel": "Caminho do jogo:",
+      "xdSubdirDesc": "Abra a {xdId} para ver {worlds} e {players}.",
+      "xdIdLabel": "pasta numérica do ID XD",
+      "globalSubdirDesc": "Dentro dela ficam diretamente {worlds} e {players}.",
+      "method1Title": "Método 1: Editor Web TerraFlora (Recomendado)",
+      "method1Step1": "1. Copie seu {plr} para {download} usando o MT Manager.",
+      "method1Step2": "2. Edite no TerraFlora, exporte o {plr} de volta para {playerDir} e abra a lista no menu principal.",
+      "method2Title": "Método 2: App Editor de Saves Mobile",
+      "method2Desc": "Abra seu app Editor de Saves (permita o Shizuku se solicitado), selecione o save no caminho acima, salve e abra a lista no menu principal.",
+      "saveBadge": "Passo Final · Importar / Exportar {edition}",
+      "saveTitle": "Colocar Saves na Pasta Worlds / Players",
+      "openDataHint": "Navegue no painel Android/data do MT Manager:",
+      "step1Pkg": "1. Abra a pasta do pacote:",
+      "step2Xd": "2. Abra a pasta numérica de conta {xdId}.",
+      "xdIdShort": "ID XD numérico",
+      "step2Global": "2. A edição Global NÃO tem pasta numérica; {worlds} e {players} ficam logo dentro.",
+      "worldFolderTitle": "Pasta de Mundos",
+      "playerFolderTitle": "Pasta de Personagens",
+      "folderPrefix": "Nome:",
+      "worldHint": "Coloque arquivos .wld aqui",
+      "playerHint": "Coloque arquivos .plr aqui",
+      "importDesc": "Copie/mova os saves baixados para {worldDir} ou {playerDir}, depois abra a lista no menu principal.",
+      "exportDesc": "Pressione e segure qualquer .wld ou .plr e escolha Compartilhar para enviar ou fazer backup.",
+      "cloudBackupTitleXd": "Saves na Nuvem e Backups .bak",
+      "cloudBackupTitleGlobal": "Recuperação de Backup .bak",
+      "xdCloudRule": "① {downloadLocal} no jogo primeiro para que a pasta numérica apareça;",
+      "downloadLocalText": "Baixe saves da nuvem XD para local",
+      "bakRule": "Remova o sufixo {bakExt} para restaurar backups automáticos."
+    },
+    "iosFinal": {
+      "patchBadge": "Apple iOS · Aviso sobre Patch",
+      "patchTitle": "Patches do Núcleo Não Suportados no iOS",
+      "patchDesc": "A sandbox do iOS bloqueia o acesso ao código interno do app (sem pasta il2cpp/Metadata), impedindo a instalação de patches binários.",
+      "altTitle": "Alternativas Suportadas:",
+      "altStep1": "1. {title}: saves {wld} e {plr} funcionam nativamente no iOS.",
+      "altStep1Title": "Importar Saves com Todos os Itens",
+      "altStep2": "2. {title}: abra o TerraFlora no Safari para editar seu inventário diretamente.",
+      "altStep2Title": "Usar Editor de Saves Web",
+      "btnSaveGuide": "Ver Guia de Saves",
+      "btnEditorGuide": "Ver Guia do Editor",
+      "editorBadge": "Apple {edition} · Editor de Saves",
+      "editorTitle": "Modificar Itens e Atributos (Sem Jailbreak)",
+      "method1Title": "Método 1: TerraFlora / Terrasavr",
+      "recommendedBadge": "Recomendado",
+      "method1Step1": "1. Abra o TerraFlora no Safari e carregue seu {plr} de {path}.",
+      "method1Step2": "2. Edite e exporte o {plr}, mova de volta para sobrescrever em Players e abra a lista no menu principal.",
+      "xdPlayersPath": "No Meu iPhone / Terraria / [ID XD] / Players",
+      "globalPlayersPath": "No Meu iPhone / Terraria / Players",
+      "method2Title": "Método 2: Editor da App Store",
+      "method2Desc": "Busque TR Save Editor na App Store; note que editores de app costumam ter recursos limitados.",
+      "backupTitle": "Faça Backup Primeiro",
+      "backupDesc": "Duplique seu .plr original no app Arquivos da Apple antes de editar.",
+      "saveBadge": "Apple {edition} · Importar e Exportar",
+      "saveTitle": "Gerenciar Saves pelo App \"Arquivos\" da Apple",
+      "tabImport": "Importar",
+      "tabExport": "Exportar",
+      "tabCable": "Cabo USB",
+      "importStep1": "1. Baixe o save ({wld} / {plr}) -> Compartilhar -> {saveFiles}.",
+      "saveFilesText": "Salvar em Arquivos",
+      "importStep2Xd": "2. Abra {browse} → {onMyIphone} → {appName} → {xdId}.",
+      "importStep2Global": "2. Abra {browse} → {onMyIphone} → {appName} (sem pasta numérica).",
+      "browseText": "Explorar",
+      "onMyIphoneText": "No Meu iPhone",
+      "xdAppNameText": "Terraria",
+      "xdIdText": "ID XD Numérico",
+      "importStep3": "3. Coloque mundos em {worlds} e personagens em {players}, toque em Salvar e abra a lista no menu principal.",
+      "exportDesc": "Abra Arquivos da Apple, vá até {worlds} ou {players}, toque e segure {wld} / {plr} e escolha Compartilhar.",
+      "cableStep1": "1. Conecte o iPhone via USB e toque em {trust}.",
+      "trustText": "Confiar",
+      "cableStep2": "2. macOS: Finder -> aba Arquivos. Windows: iTunes / Dispositivos Apple -> Compartilhamento de Arquivos.",
+      "cableStep3": "3. Abra {terraria}{xdSuffix}, arraste {wld} para {worlds} e {plr} para {players}, e abra a lista no menu principal.",
+      "cableXdSuffix": " -> ID XD numérico",
+      "noticeTitle": "Aviso iOS",
+      "xdCloudRule": "① {downloadLocal} no jogo primeiro;",
+      "downloadLocalText": "Baixe saves da nuvem XD para local",
+      "oldSavesRule": "Nunca coloque arquivos em {oldSaves}."
+    }
+  },
+  "summary": {
+    "copiedToast": "Guia da rota copiado — pronto para compartilhar ou colar",
+    "pcMod": "【Guia de Mods Terraria PC Steam】\n1. Busque e instale o tModLoader gratuito no Steam.\n2. Inscreva-se nos mods desejados na Oficina Steam e aguarde o download.\n3. Dois caminhos de Mods:\n   - Local do jogo: Documentos / My Games / Terraria / tModLoader / Mods\n   - Oficina Steam: <Steam>/steamapps/workshop/content/1281930\n4. Inicie o tModLoader pela biblioteca Steam, abra Gerenciar Mods, ative-os e clique em Recarregar Mods.",
+    "pcResourcepack": "【Guia de Pacotes de Recursos Terraria PC】\n1. Pasta local do jogo (para .zip / pastas manuais):\n   Windows: Documentos / My Games / Terraria / ResourcePacks\n   macOS: ~/Library/Application Support/Terraria/ResourcePacks\n   Linux: ~/.local/share/Terraria/ResourcePacks\n2. Pasta da Oficina Steam (para pacotes inscritos):\n   <Steam>/steamapps/workshop/content/105600\n3. Ative no jogo em Oficina -> Usar Pacotes de Recursos.",
+    "pcEditor": "【Guia do Editor de Saves Terraria PC Steam】\n1. Pasta de saves: Documentos / My Games / Terraria (Personagens em Players, Mundos em Worlds).\n2. Editar personagens: Abra TerraFlora / Terrasavr no navegador, carregue .plr, edite e salve sobrescrevendo na pasta Players.\n3. Editar mundos: Abra o TEdit no desktop, carregue .wld, edite e salve (faça backup dos originais antes!).",
+    "pcSave": "【Guia de Importar/Exportar Saves Terraria PC Steam】\n1. Fique no menu principal do jogo e abra o caminho:\nWindows: Documentos -> My Games -> Terraria (Win + R -> shell:Personal abre sua pasta Documentos real)\nmacOS: ⌘⇧G para ~/Library/Application Support/Terraria\nLinux: ~/.local/share/Terraria\n2. Mundos (.wld) vão em Worlds; Personagens (.plr) vão em Players. Reabra a lista pelo menu principal.\n3. Para exportar, copie os arquivos diretamente. Arquivos terminados em .bak são backups automáticos (apague .bak para restaurar). Desative o Steam Cloud temporariamente se os arquivos forem sobrescritos.",
+    "iosDirXd": "Explorar -> No Meu iPhone -> Terraria -> [ID XD Numérico]",
+    "iosDirGlobal": "Explorar -> No Meu iPhone -> Terraria",
+    "iosPlayersXd": "No Meu iPhone / Terraria / [ID XD Numérico] / Players",
+    "iosPlayersGlobal": "No Meu iPhone / Terraria / Players",
+    "iosPatch": "【Aviso Apple iOS {edition} Terraria】\nA sandbox do iOS impede acesso às pastas internas de código do app (sem il2cpp/Metadata). Patches do núcleo não podem ser instalados.\nAlternativas: ① Importe diretamente saves de mundo/personagem com todos os itens (.wld / .plr); ② Abra TerraFlora ou Terrasavr no Safari para editar o inventário.",
+    "iosEditor": "【Guia do Editor de Saves Apple iOS {edition} Terraria】\n1. Abra o Safari e acesse TerraFlora ou Terrasavr (grátis e sem instalação).\n2. Carregue seu arquivo .plr: {playersPath}.\n3. Edite itens/atributos, salve/exporte para baixar, mova de volta para Players sobrescrevendo e abra a lista no menu principal (faça backup antes!).\n(Editores da App Store podem ter recursos limitados)",
+    "iosSave": "【Guia de Saves Apple iOS {edition} Terraria】\n1. Baixe o arquivo de save (.wld mundo / .plr personagem) -> Compartilhar -> Salvar em \"Arquivos\".\n2. Caminho: {dirText} (Nunca coloque em OldSaves).\n3. Mundos em Worlds, personagens em Players. Volte ao menu principal e reabra a lista.\n(Se estiverem no PC: cabo USB no iPhone, Finder ou iTunes -> Compartilhamento de Arquivos -> Terraria, arraste para Worlds / Players)",
+    "androidSubPathXd": "[ID XD Numérico] -> Worlds ou Players",
+    "androidSubPathGlobal": "Worlds ou Players",
+    "androidIdLayerXd": " -> [ID XD Numérico]",
+    "androidPatch": "【Guia de Patch Android / HarmonyOS {edition}】\n1. Instale um gerenciador: MT Manager (mt2.cn) ou ZArchiver. Baixe o arquivo de patch no celular.\n2. Abra o MT Manager e vá em Android -> data -> {pkg} -> files -> il2cpp -> Metadata. (Se data estiver bloqueada, autorize o MT Manager via Shizuku em shizuku.rikka.app).\n3. Copie/Mova o arquivo de patch para Metadata e selecione \"Substituir\".",
+    "androidEditor": "【Guia do Editor de Saves Android / HarmonyOS {edition}】\n1. Instale o MT Manager (mt2.cn) e o app Editor de Saves (ou use o TerraFlora no navegador). (No Android 11+, instale e pareie o Shizuku em shizuku.rikka.app).\n2. Abra o editor, carregue o save: Android -> data -> {pkg} -> {subPath}.\n3. Edite e salve, depois abra a lista pelo menu principal do jogo (sempre faça backup antes!).",
+    "androidSave": "【Guia de Saves Android / HarmonyOS {edition}】\n1. Instale o MT Manager (mt2.cn) ou ZArchiver. Baixe o save no celular.\n2. Abra o MT Manager e vá em Android -> data -> {pkg}{idLayer} (contém {worldDir} e {playerDir}). (Se data estiver bloqueada, autorize via Shizuku em shizuku.rikka.app).\n3. Coloque mundos (.wld) em {worldDir} e personagens (.plr) em {playerDir}. Arquivos com .bak podem ser restaurados removendo .bak. Volte ao menu principal e reabra a lista."
+  },
+  "allGuide": {
+    "copiedToast": "Guia completo copiado — pronto para compartilhar ou colar",
+    "text": "【Referência Completa de Saves e Patches do Terraria】\n\n## Regras Gerais\n- Saves de mundo (.wld) -> Worlds | Saves de personagem (.plr) -> Players | Backups automáticos (.bak / .bak2) -> remova .bak para restaurar.\n- Atualizando saves: Fique no menu principal do jogo ao copiar/sobrescrever arquivos e abra a lista de personagens/mundos pelo menu principal (não precisa fechar o Terraria à força).\n- Mundos entre edições: As assinaturas .wld XD e Global diferem (`xindong` vs `relogic`); converta a assinatura na ferramenta Mundos do TerraFlora se o mundo não aparecer.\n\n## PC Steam\n- Windows: Documentos -> My Games -> Terraria (Win + R -> shell:Personal abre sua pasta Documentos real)\n- macOS: ~/Library/Application Support/Terraria (Finder -> ⌘⇧G)\n- Linux: ~/.local/share/Terraria (Gerenciador de Arquivos -> Ctrl + L)\n- Mods (tModLoader): Local -> Terraria/tModLoader/Mods | Oficina Steam -> <Steam>/steamapps/workshop/content/1281930\n- Pacotes de Recursos: Local -> Terraria/ResourcePacks | Oficina Steam -> <Steam>/steamapps/workshop/content/105600\n- Desative o Steam Cloud temporariamente se saves substituídos voltarem ao estado anterior; mods rodam via tModLoader.\n\n## Android / HarmonyOS\n- Saves Edição XD: Android/data/com.xd.terraria/[ID XD Numérico] (Worlds / Players)\n- Saves Edição Global: Android/data/com.and.games505.TerrariaPaid (Worlds / Players, SEM pasta numérica)\n- Patches do Núcleo (global-metadata.dat): Android/data/<pacote>/files/il2cpp/Metadata (SEM pasta numérica em ambas edições; reinicie o jogo após substituir)\n- Acesso Android 11+: Use MT Manager (mt2.cn) + Shizuku (shizuku.rikka.app); para edição no navegador, copie .plr/.wld para Download antes.\n- Saves da nuvem na Edição XD devem ser baixados localmente no jogo antes que a pasta numérica apareça.\n\n## Apple iOS / iPadOS\n- Edição XD: App Arquivos -> No Meu iPhone -> Terraria -> [ID XD Numérico] -> Worlds / Players\n- Edição Global: App Arquivos -> No Meu iPhone -> Terraria -> Worlds / Players\n- Nunca coloque saves dentro de OldSaves. A sandbox do iOS bloqueia patches binários (use .wld/.plr ou editores web).\n- Transferência USB pelo PC: Finder (macOS) ou iTunes / Dispositivos Apple (Windows) -> Compartilhamento de Arquivos -> Terraria."
+  }
+}

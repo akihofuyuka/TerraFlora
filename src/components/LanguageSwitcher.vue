@@ -74,7 +74,7 @@ onBeforeUnmount(() => {
       v-if="open"
       role="listbox"
       :aria-label="t('common.language.label')"
-      class="absolute right-0 mt-1.5 min-w-[148px] rounded-xl border border-[#EADFD9] bg-white shadow-lg py-1 z-50"
+      class="absolute right-0 mt-1.5 min-w-[200px] max-w-[260px] max-h-[min(60vh,320px)] overflow-y-auto overscroll-contain rounded-xl border border-[#EADFD9] bg-white shadow-lg py-1 z-50"
     >
       <button
         v-for="item in SUPPORTED_LOCALES"
@@ -94,6 +94,7 @@ onBeforeUnmount(() => {
         <span class="flex items-center gap-1 shrink-0">
           <span class="text-[10px] font-mono opacity-60">{{ item.code }}</span>
           <Check v-if="item.code === activeDef.code" class="w-3.5 h-3.5 text-[#2F658D]" />
+          <span v-else class="w-3.5 h-3.5" aria-hidden="true"></span>
         </span>
       </button>
     </div>

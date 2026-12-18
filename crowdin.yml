@@ -1,22 +1,46 @@
 # Crowdin GitHub Integration configuration for TerraFlora UI localization.
 # Only UI message bundles (src/i18n/messages/<locale>/*.json) are synced here;
 # official Terraria game data (public/data/locales/*.min.json) is maintained separately.
+#
+# Keep in sync with src/i18n/locales.ts (SUPPORTED_LOCALES):
+#   source:  zh-CN
+#   targets: en-US, de-DE, es-ES, fr-FR, it-IT, pl-PL, pt-BR, ru-RU
 preserve_hierarchy: false
+
+# Only export the locales that are actually enabled in the app. Target locales
+# that exist in Crowdin but are not yet registered in SUPPORTED_LOCALES (e.g.
+# ja, ko, zh-TW) must not be exported, otherwise unsupported folders and
+# extra languages would be written back to the repository.
+export_languages:
+  - en
+  - de
+  - es-ES
+  - fr
+  - it
+  - pl
+  - pt-BR
+  - ru
 
 files:
   - source: /src/i18n/messages/zh-CN/*.json
     translation: /src/i18n/messages/%locale%/%original_file_name%
+    type: json
+    # Preserve existing translations when a source string changes; mark them
+    # as unapproved so reviewers can re-verify instead of losing the text.
+    update_option: update_as_unapproved
+    # Never export untranslated keys as empty strings or as zh-CN source text.
+    # Omitted keys fall back per-key to en-US -> zh-CN at runtime via
+    # vue-i18n (see buildFallbackLocaleMap), keeping every exported bundle
+    # valid for scripts/i18n-check.mjs (no empty translations, no mixed source
+    # language text in translated files).
+    skip_untranslated_strings: true
     languages_mapping:
       locale:
         en: en-US
-        zh-TW: zh-TW
-        zh-HK: zh-HK
-        ja: ja-JP
-        ko: ko-KR
         de: de-DE
-        fr: fr-FR
         es-ES: es-ES
+        fr: fr-FR
         it: it-IT
+        pl: pl-PL
         pt-BR: pt-BR
         ru: ru-RU
-        pl: pl-PL

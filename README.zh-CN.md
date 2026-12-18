@@ -25,7 +25,7 @@
 
 - **纯本地离线** — 所有存档读写与图片计算都在设备本地完成，不上传服务器；网页版可离线使用（PWA）。
 - **网页 / Windows / macOS / Linux / Android** — 浏览器打开就能用，也提供三端桌面版与安卓原生版；安卓端支持 **Shizuku**，免 Root 直连读写 `Android/data` 存档。
-- **中英文 & 路径自动识别** — 内置中英文界面与官方游戏译名，电脑与安卓端均可自动识别常见游戏目录。
+- **9 语种 & 路径自动识别** — 内置简体中文、English、Deutsch、Español、Français、Italiano、Polski、Português (Brasil)、Русский 界面与官方游戏译名，电脑与安卓端均可自动识别常见游戏目录。
 
 ---
 
@@ -80,7 +80,7 @@
 npm install
 npm run dev           # 启动网页开发服务器
 npm test              # 运行单元测试
-npm run i18n:check    # 校验多语言词条一致性
+npm run i18n:check    # 校验多语言词条一致性（加 --strict 可将缺失 key 视为错误）
 npm run build         # 打包 Web 生产产物
 npm run desktop:build # 构建桌面端 (Tauri: Windows / macOS / Linux)
 npm run mobile:sync   # 构建并同步 Android 工程 (Capacitor)
