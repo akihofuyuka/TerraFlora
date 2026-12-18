@@ -1,0 +1,1247 @@
+{
+  "size": {
+    "small": "Mały świat",
+    "medium": "Średni świat",
+    "large": "Duży świat",
+    "custom": "Własny",
+    "smallShort": "Mały",
+    "mediumShort": "Średni",
+    "largeShort": "Duży",
+    "customShort": "Własny",
+    "unknown": "Nieznany"
+  },
+  "mode": {
+    "classic": "Tryb klasyczny",
+    "expert": "Tryb eksperta",
+    "master": "Tryb mistrza",
+    "journey": "Tryb podróży",
+    "classicShort": "Klasyczny",
+    "expertShort": "Ekspert",
+    "masterShort": "Mistrz",
+    "journeyShort": "Podróż",
+    "unknown": "Nieznany"
+  },
+  "evil": {
+    "corruption": "Zepsucie",
+    "crimson": "Szkarłat",
+    "drunk": "Pijany"
+  },
+  "hardMode": "Hardmode",
+  "select": {
+    "refreshTitle": "Odśwież listę światów",
+    "searchPlaceholder": "Szukaj nazwy świata lub pliku",
+    "clearSearch": "Wyczyść wyszukiwanie",
+    "sort": {
+      "favorite": "Ulubione",
+      "recent": "Ostatnie",
+      "name": "Nazwa"
+    },
+    "loading": "Wczytywanie światów...",
+    "emptySearch": "Brak pasujących światów",
+    "emptyDir": "Brak zapisów światów lub kopii w tym folderze",
+    "androidAuth": {
+      "title": "Autoryzuj folder zapisów światów",
+      "desc": "Użyj Shizuku do automatycznego wykrycia światów Globalnych i CN, albo ręcznie autoryzuj folder lub otwórz plik.",
+      "shizuku": "Autoryzuj przez Shizuku",
+      "global": "Folder Globalny",
+      "cn": "Folder CN",
+      "addFolder": "Dodaj folder",
+      "openFile": "Otwórz plik"
+    },
+    "renameModal": {
+      "title": "Zmień nazwę świata",
+      "placeholder": "Wpisz nową nazwę",
+      "cancel": "Anuluj",
+      "confirm": "Potwierdź"
+    },
+    "deleteModal": {
+      "title": "Usuń świat",
+      "orphanTitle": "Usuń osierocone kopie",
+      "confirm": "Usunąć {name}? Tej operacji nie można cofnąć.",
+      "confirmOrphan": "Usunąć wszystkie {count} pliki kopii dla {name}? Tej operacji nie można cofnąć.",
+      "cancel": "Anuluj",
+      "delete": "Usuń"
+    },
+    "toast": {
+      "readDirFailed": "Nie udało się odczytać folderu światów",
+      "shizukuDenied": "Odmówiono uprawnień Shizuku",
+      "shizukuNoSaves": "Nie wykryto standardowych folderów zapisów. Kliknij „Dodaj folder”, aby wybrać ręcznie.",
+      "shizukuFailed": "Autoryzacja Shizuku nie powiodła się",
+      "authFailed": "Autoryzacja nie powiodła się: {error}",
+      "addFolderFailed": "Nie udało się dodać folderu: {error}",
+      "loadFailed": "Nie udało się wczytać świata: {error}",
+      "backupCopyOpened": "Otwarto kopię zapasową (zapis poprosi o wybór miejsca, bez nadpisywania oryginalnej kopii)",
+      "readBackupFailed": "Nie udało się odczytać kopii: {error}",
+      "openFileFailed": "Nie udało się otworzyć pliku: {error}",
+      "renameFailed": "Zmiana nazwy nie powiodła się: {error}",
+      "shareTitle": "Udostępnij zapis świata {name}",
+      "shareUnsupported": "Udostępnianie systemowe nie jest obsługiwane w tym środowisku",
+      "shareFailed": "Udostępnianie nie powiodło się: {error}",
+      "backupCreated": "Utworzono migawkę kopii (.terraflora.wld.bak)",
+      "backupFailed": "Tworzenie kopii nie powiodło się: {error}",
+      "restored": "Przywrócono jako główny zapis: {name}",
+      "restoredWithBackup": "Przywrócono jako główny zapis: {name} (poprzedni plik zarchiwizowano)",
+      "restoreFailed": "Przywracanie nie powiodło się: {error}",
+      "revealFailed": "Nie udało się otworzyć folderu: {error}",
+      "deleteFailed": "Usuwanie nie powiodło się: {error}",
+      "unknownError": "Nieznany błąd"
+    }
+  },
+  "view": {
+    "tabs": {
+      "basic": "Ogólne i ziarna",
+      "environment": "Czas i świat",
+      "bosses": "Bossy i bestiariusz",
+      "npcs": "NPC w mieście",
+      "journey": "Moce Podróży",
+      "containers": "Skrzynie i znaki",
+      "tools": "Narzędzia"
+    },
+    "uploadHint": "Kliknij lub upuść plik .wld",
+    "backToList": "Powrót do listy",
+    "back": "Wstecz",
+    "unsaved": "Niezapisane",
+    "unexported": "Zmienione",
+    "saved": "Zapisano",
+    "notSaved": "Niezapisano",
+    "changeWorld": "Zmień świat",
+    "oversizedChests": {
+      "detected": "Wykryto {count} powiększonych skrzyń (maks. {maxSlots} pól, ~{bytes} do odzyskania)",
+      "repairBtn": "Napraw do 40 pól",
+      "repaired": "Naprawiono {count} powiększonych skrzyń",
+      "repairedRescued": "Naprawiono {count} powiększonych skrzyń, uratowano {rescued} przedmiotów",
+      "repairedDropped": "Naprawiono {count} powiększonych skrzyń (nie zmieszczono {dropped} nadmiarowych przedmiotów)",
+      "repairedRescuedDropped": "Naprawiono {count} powiększonych skrzyń, uratowano {rescued} przedmiotów (nie zmieszczono {dropped} nadmiarowych)"
+    },
+    "mapModalTitle": "Interaktywna mapa · Radar i punkty",
+    "toastOpenFailed": "Nie udało się otworzyć pliku: {error}",
+    "editDisabled": {
+      "unsupportedVersion": "Edycja właściwości jest obsługiwana tylko dla światów 1.3.0.1+; włączono tryb konwersji sygnatury.",
+      "invalidSections": "Nieprawidłowe wskaźniki sekcji; włączono tryb konwersji sygnatury.",
+      "truncatedHeader": "Ucięty nagłówek świata; włączono tryb konwersji sygnatury.",
+      "invalidOffsets": "Nieprawidłowe przesunięcia sekcji; włączono tryb konwersji sygnatury.",
+      "headerVerifyFailed": "Weryfikacja sekcji nagłówka nie powiodła się; włączono tryb konwersji sygnatury.",
+      "incompatibleHeader": "Niezgodny format sekcji nagłówka; włączono tryb konwersji sygnatury.",
+      "invalidFooterOffset": "Nieprawidłowe przesunięcie stopki weryfikacyjnej; włączono tryb konwersji sygnatury.",
+      "footerMismatch": "Niezgodność stopki weryfikacyjnej; włączono tryb konwersji sygnatury."
+    }
+  },
+  "basic": {
+    "subTabs": {
+      "info": "Ogólne i wersja",
+      "seeds": "Ziarna świata"
+    },
+    "compatHints": {
+      "xdToRelogic": "Konwersja na wersję Globalną automatycznie usunie kafelki, style mebli i przedmioty dostępne tylko w CN.",
+      "upgrade": "Aktualizacja zachowuje istniejący teren i przedmioty.",
+      "downgradeTo144": "Obniżenie do 1.4.4.9 automatycznie usunie kafelki, przedmioty, NPC, byty kafelków i sekretne ziarna z wersji 1.4.5+.",
+      "downgradeBelow325": "Obniżenie wersji automatycznie usunie nowsze przedmioty i modyfikatory.",
+      "downgradeGeneric": "Obniżenie wersji automatycznie usunie dane nieobsługiwane przez wersję docelową."
+    },
+    "cardTitle": "Podstawowe dane i wersja",
+    "worldName": "Nazwa świata",
+    "gameMode": "Poziom trudności",
+    "worldId": "ID świata",
+    "seed": "Ziarno świata",
+    "copySeedTitle": "Kopiuj ziarno świata",
+    "clickCopySeedTitle": "Kliknij, aby skopiować ziarno",
+    "fullSeed": "Pełne: {seed}",
+    "fullSeedTitle": "Kliknij, aby skopiować pełne ziarno udostępniania (rozmiar, tryb, zło i flagi)",
+    "fullSeedLabel": "Pełne ziarno udostępniania",
+    "worldSize": "Rozmiar świata",
+    "versionSectionTitle": "Wersja zapisu i edycja",
+    "toggleTargetVersion": "Wersja docelowa",
+    "editions": {
+      "relogic": {
+        "label": "Globalna (Re-Logic)",
+        "desc": "Oficjalna edycja Steam / GOG Globalna"
+      },
+      "xindong": {
+        "label": "CN (XD Network)",
+        "desc": "Oficjalna edycja Chin kontynentalnych"
+      }
+    },
+    "targetProtocol": "Protokół docelowy:",
+    "originalVersion": "(Źródło {version})",
+    "restoreOriginalVersion": "Resetuj",
+    "convertRangeHint": "Konwersja wersji obsługuje {min}–{max}; obecna wersja eksportuje się bez zmian.",
+    "xindongLockedHint": "Edycja CN wymaga najnowszej wersji; cel jest blokowany automatycznie (obsługuje konwersję nowszych światów Globalnych).",
+    "evilType": "Zło świata",
+    "corruptionBiome": "Zepsucie",
+    "crimsonBiome": "Szkarłat",
+    "hardModeLabel": "Hardmode",
+    "favoriteWorld": "Ulubiony świat",
+    "afterPartyOfDoom": "Napisy końcowe odtworzone",
+    "afterPartyOfDoomTitle": "Zaznaczane automatycznie po pierwszym pokonaniu Księżycowego Władcy",
+    "creationTime": "Utworzono",
+    "lastPlayed": "Ostatnia gra",
+    "setNow": "Ustaw teraz",
+    "worldGuid": "GUID świata",
+    "guidInvalidHint": "Oczekiwany format hex 8-4-4-4-12",
+    "randomize": "Losuj",
+    "copy": "Kopiuj",
+    "toastGuidRandomized": "Wygenerowano nowy losowy GUID świata",
+    "toastCopied": "Skopiowano {label}: {text}",
+    "toastCopyFailed": "Kopiowanie nie powiodło się, skopiuj ręcznie",
+    "seedsCardTitle": "Specjalne i sekretne ziarna świata",
+    "allSeedsBtn": "Wszystkie 37 sekretnych ziaren",
+    "specialSeedsTitle": "Specjalne ziarna",
+    "specialSeedsHint": "Zmienia tylko flagi; nie generuje terenu od nowa",
+    "secretSeedsTitle": "Sekretne ziarna (1.4.5+)",
+    "secretSeedsHint": "Efekty zapisywane w pliku świata",
+    "seedTooltip": "{label} ({code}) · Wymaga {minGameVersion} (v{minVersion}+)",
+    "requiresVersion": "Wym. {version}",
+    "rainsForAYearLabel": "Rok deszczu",
+    "rainsForAYearTitle": "Rok deszczu (bring a towel) · Nieustanny deszcz",
+    "allSeedsModalTitle": "Wszystkie 37 sekretnych ziaren świata (1.4.5+)",
+    "allSeedsModalSubtitle": "Ziarna ignorują wielkość liter, spacje i interpunkcję. Pozycje z etykietą „Przełączalne” można edytować tutaj.",
+    "allSeedsSearchPlaceholder": "Szukaj nazwy ziarna, frazy lub efektu...",
+    "editableBadge": "Przełączalne",
+    "special": {
+      "drunkWorld": "Pijany świat",
+      "getGoodWorld": "Dla godnych (For the Worthy)",
+      "tenthAnniversaryWorld": "Celebrationmk10",
+      "dontStarveWorld": "Stała (The Constant)",
+      "notTheBeesWorld": "Nie pszczoły (Not the Bees)",
+      "remixWorld": "Nie kop w górę (Don't Dig Up)",
+      "noTrapsWorld": "Bez pułapek",
+      "zenithWorld": "Get Fixed Boi",
+      "skyblockWorld": "Skyblock"
+    },
+    "secret": {
+      "forceHalloweenForever": "Wieczne Halloween",
+      "forceXMasForever": "Wieczne Boże Narodzenie",
+      "vampireSeed": "Wampiryzm",
+      "infectedSeed": "Zainfekowany świat",
+      "teamBasedSpawnsSeed": "Drużynowe odrodzenie",
+      "dualDungeonsSeed": "Podwójne lochy",
+      "moreLightningSeed": "Więcej piorunów",
+      "noLightningSeed": "Bez piorunów",
+      "noSpidersSeed": "Bez jaskiń pająków"
+    }
+  },
+  "seeds": {
+    "categories": {
+      "paint": {
+        "title": "Malowanie świata",
+        "summary": "Maluje lub pokrywa powłoką cały świat podczas generowania; ręcznie stawiane bloki nie są zmieniane"
+      },
+      "worldgen": {
+        "title": "Generowanie świata",
+        "summary": "Zmienia kształt terenu, wysokość powierzchni oraz rozkład cieczy"
+      },
+      "biome": {
+        "title": "Generowanie biomów",
+        "summary": "Zmienia początkowy rozkład biomów; niektóre zapisują trwałe flagi"
+      },
+      "structure": {
+        "title": "Generowanie struktur",
+        "summary": "Modyfikuje podziemne chatki, Żywe Drzewa, Latające Wyspy, pułapki i zawartość skrzyń"
+      },
+      "passive": {
+        "title": "Efekty pasywne",
+        "summary": "Trwale aktywuje reguły pogody, świąt sezonowych i burz z piorunami"
+      },
+      "spawn": {
+        "title": "Punkt odrodzenia",
+        "summary": "Modyfikuje początkowe miejsca pojawiania się graczy w świecie"
+      },
+      "misc": {
+        "title": "Różne",
+        "summary": "Podwójne lochy, Świat błędów, start w Cmentarzu i Krwawym Księżycu, start w Hardmode i Wampiryzm"
+      }
+    },
+    "items": {
+      "coatEverythingEcho": {
+        "label": "Świat echa",
+        "desc": "Ukryte na widoku. (Cały świat pokryty Powłoką echa)"
+      },
+      "paintEverythingGray": {
+        "label": "Świat monochromatyczny",
+        "desc": "Powrót do prostszych czasów bez tych irytujących kolorów! (Świat pomalowany na szaro)"
+      },
+      "paintEverythingNegative": {
+        "label": "Świat negatywowy",
+        "desc": "Dobra, odwróćmy to. (Świat pomalowany Farbą zaprzeczającą)"
+      },
+      "coatEverythingIlluminant": {
+        "label": "Świat świetlny",
+        "desc": "Czemu tu jest tak jasno? (Świat pokryty Powłoką świetlną)"
+      },
+      "digExtraHoles": {
+        "label": "Postrzępione skały",
+        "desc": "Patrz pod nogi! (Świat generuje się z dodatkowymi rozpadlinami i dołami)"
+      },
+      "noSurface": {
+        "label": "Brak powierzchni",
+        "desc": "Powierzchnia i tak jest przereklamowana... (Świat bez warstwy powierzchniowej)"
+      },
+      "roundLandmasses": {
+        "label": "Planetoidy",
+        "desc": "Ojej, wyglądają jak maleńkie planety! (Świat składa się z małych okrągłych lądów)"
+      },
+      "surfaceIsInSpace": {
+        "label": "Powierzchnia w kosmosie",
+        "desc": "W kosmosie nikt nie usłyszy twojego krzyku. (Powierzchnia jest znacznie wyżej)"
+      },
+      "extraLiquid": {
+        "label": "Park wodny",
+        "desc": "Poszukiwania Atlantydy czas zacząć! (Świat zalany dodatkową wodą)"
+      },
+      "noSpiderCaves": {
+        "label": "Bez jaskiń pająków",
+        "desc": "Osiem nóg to stanowczo za dużo. (Świat bez gniazd pająków)"
+      },
+      "hallowOnTheSurface": {
+        "label": "Bajkowa powierzchnia",
+        "desc": "Tęcze, kotki i śmierć. (Świat zaczyna się z Bajkową krainą na powierzchni)"
+      },
+      "noInfection": {
+        "label": "Brak infekcji",
+        "desc": "Wreszcie znaleźliśmy lekarstwo! (Świat zaczyna bez Zepsucia i Szkarłatu)"
+      },
+      "worldIsInfected": {
+        "label": "Zainfekowany świat",
+        "desc": "Teraz mamy poważne kłopoty! (Cały świat opanowany przez Zepsucie lub Szkarłat)"
+      },
+      "surfaceIsDesert": {
+        "label": "Pustynna powierzchnia",
+        "desc": "Jak na plaży, tylko znacznie mniej wody. (Powierzchnia pokryta Pustynią)"
+      },
+      "surfaceIsMushrooms": {
+        "label": "Grzybowa powierzchnia",
+        "desc": "Podobno Trufla to równy grzyb. (Powierzchnia pokryta świecącymi grzybami)"
+      },
+      "worldIsFrozen": {
+        "label": "Zamarznięty świat",
+        "desc": "Niektórzy zawsze próbują jeździć na łyżwach pod górkę... (Świat ze Śniegu i Lodu)"
+      },
+      "biggerAbandonedHouses": {
+        "label": "Opuszczone dwory",
+        "desc": "Jaka zaginiona cywilizacja to zbudowała? (Większe podziemne chatki)"
+      },
+      "addTeleporters": {
+        "label": "Teleportery wszędzie",
+        "desc": "Chodzenie jest dla słabych. (Teleportery rozsiane po całym świecie)"
+      },
+      "actuallyNoTraps": {
+        "label": "Naprawdę bez pułapek",
+        "desc": "Nie, serio. Tym razem mówimy poważnie, słowo! (Świat bez pułapek)"
+      },
+      "halloweenGen": {
+        "label": "Sezon dyniowy",
+        "desc": "Brakuje tylko labiryntu z kukurydzy. (Świat zaczyna pokryty dyniami)"
+      },
+      "rainbowStuff": {
+        "label": "Tęczowa droga",
+        "desc": "Byliśmy tu wszystkimi kolorami tęczy. (Świat zawiera tęczowe bloki i inne)"
+      },
+      "extraLivingTrees": {
+        "label": "Więcej Żywych Drzew",
+        "desc": "Co jest lepsze od jednego radosnego drzewka? Cały las wielkich Żywych Drzew!"
+      },
+      "extraFloatingIslands": {
+        "label": "Więcej Latających Wysp",
+        "desc": "Zawsze bujasz z głową w chmurach. (Więcej Latających Wysp)"
+      },
+      "pooEverywhere": {
+        "label": "Guano wszędzie",
+        "desc": "Sprzątanie w alejce nr 6! (Świat zasypany blokami guana)"
+      },
+      "portalGunInChests": {
+        "label": "Pistolet portalu w skrzyniach",
+        "desc": "Wyniki testu są jednoznaczne: „Jesteś okropnym człowiekiem.” (Pistolet portalu może pojawić się w każdej skrzyni)"
+      },
+      "rainsForAYear": {
+        "label": "Rok deszczu",
+        "desc": "Będziesz potrzebować większej łodzi. (W świecie pada bez przerwy)"
+      },
+      "endlessHalloween": {
+        "label": "Wieczne Halloween",
+        "desc": "Cukierek albo psikus! (Wydarzenie Halloween jest zawsze aktywne)"
+      },
+      "endlessChristmas": {
+        "label": "Wieczne Boże Narodzenie",
+        "desc": "Zobaczmy, co jest pod choinką... (Święta są zawsze aktywne)"
+      },
+      "moreLightning": {
+        "label": "Więcej piorunów",
+        "desc": "Zeus jest niezadowolony. (Częstsze uderzenia piorunów)"
+      },
+      "noLightning": {
+        "label": "Bez piorunów",
+        "desc": "Zeus się uspokoił. (Wyłącza uderzenia piorunów)"
+      },
+      "randomSpawn": {
+        "label": "Losowe odrodzenie",
+        "desc": "Gdzie my właściwie jesteśmy? (Początkowy punkt odrodzenia jest losowy)"
+      },
+      "teamBasedSpawns": {
+        "label": "Drużynowe odrodzenie",
+        "desc": "Zejdź z naszego terenu! (Gracze pojawiają się zależnie od koloru drużyny)"
+      },
+      "dualDungeons": {
+        "label": "Podwójne lochy",
+        "desc": "Kup jeden, drugi gratis! (Dwa lochy do zbadania)"
+      },
+      "errorWorld": {
+        "label": "Świat błędów",
+        "desc": "Psy i koty razem, masowa histeria! (Chaotyczny, zglitchowany świat)"
+      },
+      "graveyardBloodmoonStart": {
+        "label": "Cmentarny Krwawy Księżyc",
+        "desc": "Noc żywych trupów! (Świat pełen cmentarzy i start w Krwawy Księżyc)"
+      },
+      "startInHardmode": {
+        "label": "Start w Hardmode",
+        "desc": "Więc wybrałeś cierpienie... (Świat zaczyna się w trybie Hardmode)"
+      },
+      "vampirism": {
+        "label": "Wampiryzm",
+        "desc": "Przyda się krem z filtrem SPF 9000. (Gracze są wampirami — unikaj słońca za wszelką cenę)"
+      }
+    }
+  },
+  "styles": {
+    "bg": {
+      "forest": "Tło lasu 1",
+      "forest2": "Tło lasu 2",
+      "forest3": "Tło lasu 3",
+      "forest4": "Tło lasu 4",
+      "corrupt": "Tło Zepsucia",
+      "jungle": "Tło Dżungli",
+      "snow": "Tło Śnieżne",
+      "hallow": "Tło Bajkowe",
+      "crimson": "Tło Szkarłatu",
+      "desert": "Tło Pustyni",
+      "ocean": "Tło Oceanu",
+      "mushroom": "Tło Grzybowe",
+      "underworld": "Tło Piekła",
+      "iceBack": "Podziemne tło lodu",
+      "jungleBack": "Podziemne tło dżungli",
+      "hellBack": "Tło ścian Piekła"
+    },
+    "teamSpawn": {
+      "0": "Drużyna 1 (Biała)",
+      "1": "Drużyna 2 (Czerwona)",
+      "2": "Drużyna 3 (Zielona)",
+      "3": "Drużyna 4 (Niebieska)",
+      "4": "Drużyna 5 (Żółta)",
+      "5": "Drużyna 6 (Różowa)"
+    }
+  },
+  "bosses": {
+    "subTabs": {
+      "boss": "Bossy",
+      "events": "Wydarzenia i Filary",
+      "kills": "Zabójstwa i sztandary",
+      "bestiary": "Bestiariusz"
+    },
+    "titles": {
+      "boss": "Postęp bossów",
+      "events": "Wydarzenia i Niebiańskie Filary",
+      "kills": "Zabójstwa wrogów i sztandary",
+      "bestiary": "Bestiariusz świata"
+    },
+    "actions": {
+      "allPreHardmode": "Przed-HM",
+      "defeatAll": "Pokonaj wszystkich",
+      "resetAll": "Resetuj wszystko",
+      "clearLunar": "Zakończ Księżycowe"
+    },
+    "sections": {
+      "preHardmode": "Bossy przed Hardmode",
+      "hardmode": "Bossy Hardmode",
+      "invasions": "Inwazje i wydarzenia sezonowe",
+      "pillars": "Niebiańskie Filary i Wydarzenie Księżycowe"
+    },
+    "pillarStatus": {
+      "defeated": "Pokonany",
+      "active": "Aktywny",
+      "lunarActive": "Aktywne Wydarzenie Księżycowe"
+    },
+    "pre": {
+      "slimeKing": "Król Szlamów",
+      "eyeOfCthulhu": "Oko Cthulhu",
+      "brainOfCthulhu": "Mózg Cthulhu",
+      "eaterOfWorlds": "Pożeracz Światów",
+      "queenBee": "Królowa Pszczół",
+      "skeletron": "Szkieletron",
+      "deerclops": "Jeleniocyklop",
+      "wallOfFlesh": "Ściana Mięcha (Hardmode)"
+    },
+    "hard": {
+      "queenSlime": "Królowa Szlamów",
+      "destroyer": "Niszczyciel",
+      "twins": "Bliźnięta",
+      "skeletronPrime": "Szkieletron Prime",
+      "anyMech": "Dowolny mechaniczny boss",
+      "plantera": "Plantera",
+      "golem": "Golem",
+      "dukeFishron": "Książę Rybok",
+      "empressOfLight": "Cesarzowa Światła",
+      "lunaticCultist": "Obłąkany kultysta",
+      "moonLord": "Księżycowy Władca"
+    },
+    "events": {
+      "goblins": "Armia goblinów",
+      "frostLegion": "Mroźny Legion",
+      "pirates": "Inwazja piratów",
+      "clown": "Klaun (Krwawy Księżyc)",
+      "martians": "Marsjańskie Szaleństwo",
+      "mourningWood": "Drzewo Żałobne",
+      "pumpking": "Dyniokról",
+      "everscream": "Ciągłokrzyk",
+      "santaNk1": "Czołgołaj-NK1",
+      "iceQueen": "Lodowa Królowa",
+      "dd2T1": "Armia Starszego P1",
+      "dd2T2": "Armia Starszego P2",
+      "dd2T3": "Armia Starszego P3"
+    },
+    "pillars": {
+      "solar": "Filar słońca",
+      "vortex": "Filar wiru",
+      "nebula": "Filar mgławicy",
+      "stardust": "Filar pyłu gwiezdnego"
+    },
+    "toast": {
+      "preHardmodeMarked": "Oznaczono wszystkich bossów przed Hardmode jako pokonanych",
+      "allMarked": "Oznaczono wszystkich bossów i wydarzenia jako pokonane",
+      "allReset": "Zresetowano postęp wszystkich bossów i Niebiańskich Filarów",
+      "lunarCleared": "Wyczyszczono aktywne Niebiańskie Filary i Wydarzenie Księżycowe"
+    }
+  },
+  "npcs": {
+    "subTabs": {
+      "town": "Uratowani i Wędkarz",
+      "unlocks": "Odblokowania miasta",
+      "live": "NPC w mieście ({count})"
+    },
+    "titles": {
+      "town": "Uratowani NPC, wzmocnienia świata i zadanie Wędkarza",
+      "unlocks": "Miejskie szlamy i odblokowania pojawiania NPC",
+      "live": "Aktywni NPC w mieście"
+    },
+    "actions": {
+      "unlockAll": "Odblokuj wszystko",
+      "resetAll": "Resetuj wszystko",
+      "clearToday": "Wyczyść dziś",
+      "clearMobs": "Usuń wczytane moby"
+    },
+    "sections": {
+      "rescued": "Uratowani uwięzieni NPC",
+      "buffsAndPets": "Wzmocnienia świata i zwierzęta miejskie",
+      "anglerQuest": "Dzisiejsza ryba zadania Wędkarza",
+      "slimes": "Odblokowane miejskie szlamy",
+      "spawns": "Odblokowania pojawiania się NPC"
+    },
+    "requires144": "1.4.4+",
+    "rescued": {
+      "goblin": "Goblin Majsterkowicz",
+      "mech": "Mechanik",
+      "wizard": "Czarodziej",
+      "angler": "Wędkarz",
+      "stylist": "Stylistka",
+      "taxCollector": "Poborca podatkowy",
+      "tavernkeep": "Karczmarz",
+      "golfer": "Golfista"
+    },
+    "buffs": {
+      "combatBook": "Zaawansowane techniki bojowe",
+      "combatBook2": "Zaawansowane techniki bojowe: tom drugi",
+      "peddlersSatchel": "Torba handlarza ulicznego",
+      "catLicense": "Pozwolenie na kota",
+      "dogLicense": "Pozwolenie na psa",
+      "bunnyLicense": "Pozwolenie na króliczka"
+    },
+    "slimes": {
+      "blue": "Szlam nerd (Niebieski)",
+      "green": "Odlotowy szlam (Zielony)",
+      "old": "Starszy szlamów (Stary)",
+      "purple": "Niezdarny szlam (Fioletowy)",
+      "rainbow": "Szlam diwa (Tęczowy)",
+      "red": "Gburowaty szlam (Czerwony)",
+      "yellow": "Mistyczny szlam (Żółty)",
+      "copper": "Szlam giermek (Miedziany)"
+    },
+    "spawns": {
+      "merchant": "Kupiec",
+      "demolitionist": "Dewastator",
+      "partyGirl": "Imprezowiczka",
+      "dyeTrader": "Handlarz barwnikami",
+      "truffle": "Trufla",
+      "armsDealer": "Handlarz bronią",
+      "nurse": "Pielęgniarka",
+      "princess": "Księżniczka"
+    },
+    "angler": {
+      "customId": "Własne ID zadania",
+      "emptyToday": "Żaden gracz nie ukończył dzisiejszego zadania",
+      "modalTitle": "Wybierz rybę zadania Wędkarza",
+      "searchPlaceholder": "Szukaj nazwy ryby lub ID..."
+    },
+    "questFish": {
+      "0": "Batryba",
+      "1": "Tuńczyk trzmielowy",
+      "2": "Sum",
+      "3": "Ryba-chmura",
+      "4": "Przeklęta ryba",
+      "5": "Brudna ryba",
+      "6": "Dynamiczna ryba",
+      "7": "Pożeracz planktonu",
+      "8": "Spadająca rozgwiazda",
+      "9": "Ryba Cthulhu",
+      "10": "Rybotron",
+      "11": "Ryba-harpia",
+      "12": "Żarłok",
+      "13": "Ichoryba",
+      "14": "Klejnoryba",
+      "15": "Rybomorgana",
+      "16": "Zmutowany flinx",
+      "17": "Ryba-pingwin",
+      "18": "Rybowróżka",
+      "19": "Rybająk",
+      "20": "Pstrąg z tundry",
+      "21": "Jednorybożec",
+      "22": "Ryba-voodoo",
+      "23": "Ogon wywerny",
+      "24": "Ryba-zombie",
+      "25": "Grzybopław-amanita",
+      "26": "Rybanioł",
+      "27": "Krwawa wojennica",
+      "28": "Ościotrup",
+      "29": "Królicza ryba",
+      "30": "Kapiratka",
+      "31": "Ryba-klaun",
+      "32": "Demoniczna ryba z piekła",
+      "33": "Derpryba",
+      "34": "Rybok",
+      "35": "Zakażona rybochwa",
+      "36": "Błotniak",
+      "37": "Ryboszlama",
+      "38": "Tropikalna barakuda",
+      "39": "Ryba skarabeuszowa",
+      "40": "Skorpioryba"
+    },
+    "town": {
+      "activeTitle": "Aktywni NPC w mieście",
+      "totalCount": "łącznie {count}",
+      "loadedMobs": "wczytanych mobów: {count}",
+      "empty": "Brak zapisanych aktywnych NPC w tym świecie",
+      "position": "Poz. ({x}, {y})",
+      "shimmered": "Po Blasku",
+      "nameLabel": "Imię NPC",
+      "homeCoords": "Współrzędne domu (X / Y)",
+      "homeless": "Bezdomny",
+      "variation": "Wariant",
+      "homelessDespawn": "Znika bez domu",
+      "fallbackName": "NPC #{id}"
+    },
+    "townMeta": {
+      "17": "Kupiec",
+      "18": "Pielęgniarka",
+      "19": "Handlarz bronią",
+      "20": "Driada",
+      "22": "Przewodnik",
+      "37": "Starzec",
+      "38": "Dewastator",
+      "54": "Kuśnierz",
+      "107": "Goblin Majsterkowicz",
+      "108": "Czarodziej",
+      "124": "Mechanik",
+      "142": "Święty Mikołaj",
+      "160": "Trufla",
+      "178": "Steampunkówa",
+      "207": "Handlarz barwnikami",
+      "208": "Imprezowiczka",
+      "209": "Cyborg",
+      "227": "Malarz",
+      "228": "Szaman",
+      "229": "Pirat",
+      "353": "Stylistka",
+      "368": "Wędrowny kupiec",
+      "369": "Wędkarz",
+      "441": "Poborca podatkowy",
+      "453": "Szkielet kupiec",
+      "550": "Karczmarz",
+      "588": "Golfista",
+      "633": "Zoolożka",
+      "637": "Kot",
+      "638": "Pies",
+      "656": "Króliczek",
+      "663": "Księżniczka",
+      "670": "Szlam nerd",
+      "678": "Odlotowy szlam",
+      "679": "Starszy szlamów",
+      "680": "Niezdarny szlam",
+      "681": "Szlam diwa",
+      "682": "Gburowaty szlam",
+      "683": "Mistyczny szlam",
+      "684": "Szlam giermek"
+    },
+    "toast": {
+      "allUnlocked": "Odblokowano wszystkich NPC i wzmocnienia świata",
+      "allReset": "Zresetowano wszystkie odblokowania NPC i miasta",
+      "todayCleared": "Wyczyszczono dzisiejszą listę ukończenia zadania Wędkarza",
+      "mobsCleared": "Usunięto zapisane dzikie moby ze świata"
+    }
+  },
+  "env": {
+    "subTabs": {
+      "time": "Czas i Księżyc",
+      "weather": "Pogoda i zdarzenia",
+      "world": "Współrz. i rudy",
+      "appearance": "Wygląd"
+    },
+    "titles": {
+      "time": "Czas, faza Księżyca i zegary",
+      "weather": "Pogoda, zdarzenia i inwazje",
+      "world": "Kluczowe współrzędne, postęp i poziomy rud",
+      "appearance": "Tła świata i style"
+    },
+    "time": {
+      "day": "Dzień",
+      "night": "Noc",
+      "moonPhase": "Faza Księżyca",
+      "moonStyle": "Styl Księżyca",
+      "sundialCooldown": "Odnowienie Zegara słonecznego (dni)",
+      "moondialCooldown": "Odnowienie Zegara księżycowego (dni)",
+      "resetZero": "Resetuj",
+      "fastForward": "Przyspieszanie",
+      "moonPhaseFallback": "Faza #{id}",
+      "moonStyleFallback": "Styl #{id}",
+      "moonPhaseModalTitle": "Wybierz fazę Księżyca",
+      "moonStyleModalTitle": "Wybierz styl Księżyca"
+    },
+    "timePresets": {
+      "dawn": "Świt 04:30",
+      "noon": "Południe 12:00",
+      "dusk": "Zmierzch 19:30",
+      "midnight": "Północ 00:00"
+    },
+    "moonPhases": {
+      "0": "Pełnia",
+      "1": "Ubywający garb",
+      "2": "Trzecia kwadra",
+      "3": "Ubywający sierp",
+      "4": "Nów",
+      "5": "Przybywający sierp",
+      "6": "Pierwsza kwadra",
+      "7": "Przybywający garb"
+    },
+    "moonStyles": {
+      "0": "Klasyczny szary",
+      "1": "Rdzawoczerwony",
+      "2": "Planeta z pierścieniem",
+      "3": "Niebieski marmur",
+      "4": "Lodowa biel",
+      "5": "Zielony gaz",
+      "6": "Różowy Księżyc",
+      "7": "Pomarańczowa Wenus",
+      "8": "Potrójny fiolet"
+    },
+    "weather": {
+      "eventsTitle": "Wydarzenia nocne i miejskie",
+      "bloodMoon": "Krwawy Księżyc",
+      "eclipse": "Zaćmienie Słońca",
+      "raining": "Deszcz",
+      "sandstorm": "Burza piaskowa",
+      "party": "Aktywne przyjęcie",
+      "lanternNight": "Noc lampionów",
+      "holidaysTitle": "Wymuszone wydarzenia sezonowe",
+      "halloweenToday": "Halloween dziś",
+      "xmasToday": "Boże Narodzenie dziś",
+      "halloweenForever": "Wieczne Halloween",
+      "xmasForever": "Wieczne Boże Narodzenie",
+      "rainDurationIntensity": "Czas i siła deszczu",
+      "permanentActive": "Stały",
+      "setPermanent": "Stały",
+      "minutes": "min",
+      "slimeRain": "Deszcz szlamów",
+      "start": "Rozpocznij",
+      "stop": "Zatrzymaj",
+      "slimeStatusOff": "Nieaktywny",
+      "slimeStatusCooldown": "Odnowienie",
+      "slimeStatusActive": "Aktywny · ~{mins} min",
+      "cooldownTitle": "Odnowienie Przyjęcia / Nocy lampionów (dni)",
+      "partyShort": "Przyjęcie",
+      "lanternShort": "Lampiony",
+      "nextNightLantern": "Naturalna Noc lampionów następnej nocy",
+      "nextNightLanternTitle": "Natywne pole zapisu (v207+): ustawiane po pierwszym pokonaniu Bossa/Inwazji, aby wywołać Noc lampionów o zmierzchu",
+      "clouds": "Liczba chmur",
+      "windSpeed": "Docelowy wiatr",
+      "windCalm": "0 mph (Cisza)",
+      "windEast": "{mph} mph (Wsch.)",
+      "windWest": "{mph} mph (Zach.)",
+      "currentInvasion": "Aktywna inwazja",
+      "change": "Zmień",
+      "clearInvasion": "Usuń inwazję",
+      "invasionRemaining": "Pozostali wrogowie",
+      "invasionDelay": "Opóźnienie inwazji",
+      "invasionCenterX": "Środek inwazji X",
+      "invasionFallback": "Inwazja #{id}",
+      "invasionModalTitle": "Wybierz inwazję",
+      "sandstormDuration": "Czas i siła burzy piaskowej",
+      "extraEvents": "Dodatkowe liczniki zdarzeń",
+      "partyingNpcs": "Świętujący NPC: {count}",
+      "clear": "Wyczyść",
+      "meteorShower": "Deszcz meteorów",
+      "coinRain": "Deszcz monet",
+      "extraEventsRequires": "Deszcz meteorów i Deszcz monet wymagają 1.4.5+"
+    },
+    "invasions": {
+      "0": "Brak",
+      "1": "Armia goblinów",
+      "2": "Mroźny Legion",
+      "3": "Inwazja piratów",
+      "4": "Marsjańskie Szaleństwo"
+    },
+    "world": {
+      "spawnPoint": "Punkt odrodzenia (X / Y)",
+      "pickOnMap": "Wybierz na mapie",
+      "pickSpawnTitle": "Kliknij na interaktywnej mapie, aby ustawić punkt odrodzenia",
+      "dungeonEntrance": "Punkt lochów (X / Y)",
+      "pickDungeonTitle": "Kliknij na interaktywnej mapie, aby ustawić współrzędne lochów",
+      "layerHeights": "Głębokość Powierzchni / Jaskiń",
+      "surface": "Powierzchnia {value}",
+      "cavern": "Jaskinie {value}",
+      "shadowOrbSmashed": "Rozbita Kula / Serce",
+      "spawnMeteor": "Oczekujący meteor",
+      "orbCount": "Kule",
+      "orbCountTitle": "Licznik cyklu Kuli cienia / Szkarłatnego serca (0–2)",
+      "altarCount": "Ołtarze",
+      "altarCountTitle": "Łącznie rozbitych Demonicznych / Szkarłatnych ołtarzy",
+      "cultistDelay": "Opóźnienie kultysty",
+      "resetCultist": "Resetuj",
+      "preHardmodeOres": "Rudy przed Hardmode",
+      "hardmodeOres": "Rudy Hardmode",
+      "teamSpawnsTitle": "Drużynowe punkty odrodzenia (1.4.5+)",
+      "addTeamSpawn": "Dodaj punkt",
+      "noTeamSpawns": "Brak własnych punktów drużynowych",
+      "teamFallback": "Drużyna {index}"
+    },
+    "oreTiers": {
+      "savedOreTiersCopper": "Ruda poz. 1",
+      "savedOreTiersIron": "Ruda poz. 2",
+      "savedOreTiersSilver": "Ruda poz. 3",
+      "savedOreTiersGold": "Ruda poz. 4",
+      "savedOreTiersCobalt": "Hardmode poz. 1",
+      "savedOreTiersMythril": "Hardmode poz. 2",
+      "savedOreTiersAdamantite": "Hardmode poz. 3"
+    },
+    "ores": {
+      "none": "Brak",
+      "t7": "Miedź",
+      "t166": "Cyna",
+      "t6": "Żelazo",
+      "t167": "Ołów",
+      "t9": "Srebro",
+      "t168": "Wolfram",
+      "t8": "Złoto",
+      "t169": "Platyna",
+      "t107": "Kobalt",
+      "t221": "Pallad",
+      "t108": "Mithril",
+      "t222": "Orichalcum",
+      "t111": "Adamantyt",
+      "t223": "Tytan"
+    },
+    "appearance": {
+      "surfaceBg": "Tła powierzchni i biomów",
+      "undergroundBg": "Tła podziemi i chmury",
+      "cloudBg": "Wartość tła chmur",
+      "treePartitions": "Style drzew leśnych",
+      "cavePartitions": "Style tła jaskiń",
+      "boundaryX": "Podział X: {values}",
+      "partition": "Strefa {index}",
+      "styleModalDefault": "Wybierz styl",
+      "styleModalBgTitle": "Wybierz styl: {label}",
+      "styleModalTreeTitle": "Wybierz strefę drzew leśnych #{index}",
+      "styleModalCaveTitle": "Wybierz strefę tła jaskiń #{index}",
+      "styleOption": "Styl #{index}"
+    },
+    "toast": {
+      "invasionCleared": "Usunięto aktywną inwazję ze świata",
+      "slimeRainStarted": "Rozpoczęto Deszcz szlamów",
+      "slimeRainStopped": "Zatrzymano Deszcz szlamów",
+      "cultistReset": "Zresetowano czas odrodzenia Obłąkanego kultysty"
+    }
+  },
+  "journey": {
+    "title": "Moce świata trybu Podróży",
+    "envSection": "Przełączniki środowiska i rozprzestrzeniania",
+    "powers": {
+      "freezeTime": "Zatrzymaj czas",
+      "freezeBiomeSpread": "Wyłącz rozprzestrzenianie biomów",
+      "freezeRain": "Zatrzymaj deszcz i pogodę",
+      "freezeWind": "Zatrzymaj prędkość i kierunek wiatru"
+    },
+    "timeSpeed": "Prędkość czasu ({value}x)",
+    "difficultyMultiplier": "Trudność ({value}x)",
+    "difficultyPresets": {
+      "journey": "Podróż 0.5x",
+      "classic": "Klasyczny 1.0x",
+      "expert": "Ekspert 2.0x",
+      "master": "Mistrz 3.0x"
+    }
+  },
+  "kills": {
+    "titleBanner": "Zabójstwa i sztandary do odbioru (1.4.5+)",
+    "titleLegacy": "Liczniki zabójstw wrogów",
+    "recorded": "Zapisano {killed} / {total}",
+    "claimableCount": "Do odbioru: {count}",
+    "setAll50": "Wszystkim ≥50",
+    "clearKills": "Wyczyść zabójstwa",
+    "claimableAtLeast1": "Sztandary ≥1",
+    "clearClaimable": "Wyczyść sztandary",
+    "searchPlaceholder": "Szukaj nazwy wroga lub ID...",
+    "filters": {
+      "all": "Wszystkie",
+      "killed": "Zabici",
+      "claimable": "Do odbioru"
+    },
+    "empty": "Brak pasujących wpisów",
+    "killLabel": "Zabójstwa",
+    "add50Title": "Dodaj 50 zabójstw",
+    "bannerShort": "Szt.",
+    "bannerFallback": "Sztandar #{id}",
+    "npcFallback": "NPC #{id}",
+    "toast": {
+      "set50": "Ustawiono wszystkie wpisy na co najmniej 50 zabójstw",
+      "clearedKills": "Wyczyszczono wszystkie liczniki zabójstw",
+      "setBanner1": "Ustawiono co najmniej 1 sztandar do odbioru dla wszystkich",
+      "clearedClaimable": "Wyczyszczono wszystkie sztandary do odbioru"
+    }
+  },
+  "bestiary": {
+    "title": "Postęp bestiariusza",
+    "unlockAll": "Odblokuj wszystko",
+    "maxDiscovered": "Uzupełnij odkryte",
+    "clearAll": "Wyczyść wszystko",
+    "searchPlaceholder": "Szukaj nazwy lub klucza wpisu...",
+    "filters": {
+      "all": "Wszystkie",
+      "unlocked": "Odblokowane",
+      "locked": "Zablokowane",
+      "e": "Wrogowie",
+      "b": "Bossy",
+      "c": "Zwierzęta",
+      "t": "NPC miasta"
+    },
+    "cats": {
+      "e": "Wróg",
+      "b": "Boss",
+      "c": "Zwierzę",
+      "t": "NPC miasta"
+    },
+    "empty": "Brak pasujących wpisów w bestiariuszu",
+    "maxKillsTitle": "Ustaw pełne odblokowanie ({max})",
+    "sighted": "Widziany",
+    "chatted": "Rozmowa",
+    "toast": {
+      "unlockedAll": "Odblokowano wszystkie {count} wpisów bestiariusza",
+      "maxedDiscovered": "Uzupełniono wszystkie odkryte wpisy bestiariusza do 100%",
+      "cleared": "Wyczyszczono wszystkie dane bestiariusza"
+    }
+  },
+  "tombstoneStyles": {
+    "0": "Nagrobek",
+    "1": "Tablica nagrobkowa",
+    "2": "Płyta nagrobkowa",
+    "3": "Krzyż nagrobkowy",
+    "4": "Obelisk",
+    "5": "Złoty krzyż nagrobkowy",
+    "6": "Złoty kamień nagrobkowy",
+    "7": "Złota płyta nagrobkowa",
+    "8": "Złoty obelisk",
+    "9": "Złoty nagrobek",
+    "10": "Złota macewa",
+    "fallback": "Styl nagrobka #{style}"
+  },
+  "containers": {
+    "subTabs": {
+      "chests": "Skrzynie ({count})",
+      "signs": "Znaki ({count})"
+    },
+    "chests": {
+      "title": "Skrzynie i edytor zawartości",
+      "matched": "Pasuje {matched} / {total}",
+      "searchPlaceholder": "Szukaj nazwy skrzyni, przedmiotów, ID lub współrzędnych...",
+      "filters": {
+        "nonEmpty": "Niepuste",
+        "all": "Wszystkie",
+        "named": "Nazwane"
+      },
+      "empty": "Nie znaleziono pasujących skrzyń",
+      "unnamed": "Nienazwana skrzynia",
+      "locateTitle": "Znajdź tę skrzynię na interaktywnej mapie",
+      "focusLabel": "Skrzynia #{index}",
+      "emptyBadge": "Pusta",
+      "modalTitle": "Edytuj skrzynię #{index}",
+      "modalTitleDefault": "Edytuj skrzynię",
+      "modalSubtitle": "Kafel ({x}, {y}) · {max} pól",
+      "nameLabel": "Nazwa skrzyni",
+      "namePlaceholder": "Nienazwana skrzynia",
+      "clearAll": "Opróżnij skrzynię",
+      "emptySlotTitle": "Puste pole #{index}",
+      "emptySlotShort": "Puste",
+      "slotEmpty": "Pole #{index} (Puste)",
+      "slotInfo": "Pole #{index} · ID #{id}",
+      "slotPickHint": "Pole #{index} · Wybierz przedmiot po prawej",
+      "smartGodPrefix": "Najl. modyfikator",
+      "maxStack": "Maks. stos",
+      "clearSlot": "Wyczyść pole",
+      "stackCount": "Ilość",
+      "prefixLabel": "Modyfikator",
+      "noPrefix": "Brak modyfikatora",
+      "quickPrefixes": "Szybkie modyfikatory",
+      "unknownItem": "Przedmiot #{id}",
+      "unknownPrefix": "Modyfikator #{id}",
+      "toast": {
+        "cleared": "Usunięto wszystkie przedmioty z tej skrzyni",
+        "stackMaxed": "Ustawiono maksymalny stos ({max})",
+        "smartPrefixApplied": "Nadano najlepszy modyfikator: {name}",
+        "prefixApplied": "Nadano modyfikator: {name}",
+        "prefixCleared": "Usunięto modyfikator przedmiotu",
+        "slotFilled": "Umieszczono w polu #{index}: {name}"
+      }
+    },
+    "signs": {
+      "title": "Tekst znaków i nagrobków",
+      "classifying": "Rozpoznawanie typów...",
+      "matched": "Pasuje {matched} / {total}",
+      "searchPlaceholder": "Szukaj tekstu znaku, nagrobka, ogłoszenia, typu lub współrzędnych...",
+      "filters": {
+        "all": "Wszystkie ({count})",
+        "sign": "Znaki ({count})",
+        "announcementBox": "Ogłoszenia ({count})",
+        "tombstone": "Nagrobki ({count})",
+        "unknown": "Niepowiązane ({count})"
+      },
+      "emptyWorld": "Brak wpisów znaków ani nagrobków w tym świecie",
+      "emptyFilter": "Nie znaleziono pasujących wpisów znaków",
+      "locateTitle": "Znajdź ten znak na interaktywnej mapie",
+      "defaultLabel": "Znak",
+      "kinds": {
+        "sign": "Znak",
+        "tatteredSign": "Wysłużony drewniany znak",
+        "announcementBox": "Automat ogłoszeniowy",
+        "tombstone": "Nagrobek",
+        "unknown": "Niepowiązany kafel"
+      }
+    }
+  },
+  "tools": {
+    "subTabs": {
+      "tombstones": "Nagrobki ({count})",
+      "purify": "Oczyść świat",
+      "purifyCount": "Oczyść świat ({count})",
+      "radar": "Radar kafelków"
+    },
+    "tombstones": {
+      "title": "Usuwanie nagrobków",
+      "toClear": "Do usunięcia: {count}",
+      "undo": "Cofnij",
+      "clear": "Usuń",
+      "scanning": "Skanowanie...",
+      "retry": "Ponów",
+      "deathTitle": "Nagrobki śmierci",
+      "customTitle": "Własne nagrobki",
+      "countUnit": "{count}",
+      "excludePlaceholder": "Wyklucz regexem (np. Księżycowy Władca|Gracz)",
+      "ignoreCase": "Ignoruj wielkość liter",
+      "filters": {
+        "all": "Wszystkie ({count})",
+        "clear": "Do usunięcia ({count})",
+        "kept": "Zachowane ({count})"
+      },
+      "regexError": "Błąd regexu: {error}",
+      "emptyWorld": "Nie znaleziono nagrobków",
+      "emptyFilter": "Brak pasujących nagrobków",
+      "noText": "(Brak tekstu)",
+      "badges": {
+        "clear": "Usuń",
+        "regexExcluded": "Wykluczone",
+        "kept": "Zachowane"
+      },
+      "toast": {
+        "scanFailed": "Nie udało się przeskanować nagrobków",
+        "noneToClear": "Brak pasujących kafelków nagrobków do usunięcia",
+        "cleared": "Usunięto {count} nagrobków ({tiles} kafli, {signs} wpisów znaków)",
+        "clearFailed": "Nie udało się usunąć nagrobków: {error}",
+        "undone": "Cofnięto ostatnie czyszczenie nagrobków (przywrócono {count})"
+      }
+    },
+    "purify": {
+      "title": "Oczyszczanie świata",
+      "toPurify": "{count} kafli/ścian",
+      "undo": "Cofnij",
+      "purifyBtn": "Oczyść",
+      "scanning": "Skanowanie...",
+      "retry": "Ponów",
+      "biomes": {
+        "corruption": "Zepsucie",
+        "crimson": "Szkarłat",
+        "hallow": "Bajkowa kraina"
+      },
+      "stats": "Kafle {tiles} · Ściany {walls}",
+      "locateTitle": "Znajdź pozostałe zainfekowane kafle na interaktywnym radarze",
+      "locateBtn": "Radar",
+      "toast": {
+        "scanFailed": "Nie udało się przeskanować zainfekowanych kafelków",
+        "noneToPurify": "Nie znaleziono zainfekowanych kafelków ani ścian do oczyszczenia",
+        "completed": "Oczyszczono świat ({details})",
+        "listSeparator": ", ",
+        "partTilesConverted": "przekształcono {count} kafli",
+        "partTilesCleared": "usunięto {count} cierni/pnączy",
+        "partWallsConverted": "oczyszczono {count} ścian",
+        "failed": "Nie udało się oczyścić świata: {error}",
+        "undone": "Cofnięto ostatnie oczyszczanie (przywrócono {count} zmian)"
+      }
+    }
+  },
+  "mapExport": {
+    "title": "Eksport odkrycia mapy (.map)",
+    "unavailable": "Niedostępne w trybie zgodności lub brak danych sekcji kafelków.",
+    "editionAuto": "Auto",
+    "versionLabel": "Wer.: {version}",
+    "versionAuto": "Auto",
+    "versionXindong": "Wer.: {version} (obecna CN)",
+    "exporting": "Generowanie...",
+    "exportBtn": "Eksportuj .map",
+    "writeToPlayersTitle": "Zapisz w folderze minimap postaci",
+    "selectAll": "Zaznacz wszystko",
+    "clearSelection": "Wyczyść",
+    "refreshTitle": "Odśwież",
+    "allSources": "Wszystkie ({count})",
+    "addFolder": "Dodaj folder",
+    "searchPlaceholder": "Filtruj postacie...",
+    "scanning": "Skanowanie...",
+    "emptyNoPlayers": "Brak dostępnych zapisów postaci",
+    "emptyNoMatch": "Brak pasujących postaci",
+    "writing": "Zapisywanie...",
+    "writeBtn": "Zapisz dla wybranych ({count})",
+    "exportLabel": "Pełna mapa (.map)",
+    "toast": {
+      "addFolderFailed": "Nie udało się dodać folderu: {error}",
+      "readTilesFailed": "Nie udało się odczytać danych kafelków świata",
+      "buildFailed": "Nie udało się wygenerować pliku .map",
+      "writeSuccess": "Zapisano {fileName} w folderach minimap {count} postaci",
+      "writePartial": "Zapisano dla {success} postaci, niepowodzenie dla {failed} ({names})",
+      "writeFailed": "Nie udało się zapisać w folderach minimap postaci ({names})",
+      "exportWriteFailed": "Eksport i zapis nie powiódł się",
+      "nameSeparator": ", "
+    }
+  },
+  "map": {
+    "compactTitle": "Podgląd mapy świata",
+    "radarAndPick": "Radar i punkty",
+    "exportingPng": "Eksportowanie...",
+    "downloadPng": "Pobierz PNG",
+    "playerMapBtn": "Minimapa .map",
+    "compactCanvasTitle": "Kliknij, aby otworzyć interaktywną mapę, radar kafelków i wybieranie punktów",
+    "compactOverlayHint": "Otwórz radar / ustaw odrodzenie",
+    "generating": "Generowanie podglądu mapy...",
+    "retry": "Ponów",
+    "fullTitle": "Pełny podgląd mapy świata",
+    "markersBtn": "Odrodz./Lochy",
+    "npcsBtn": "NPC",
+    "pickSpawn": "Ustaw odrodzenie",
+    "cancelPickSpawn": "Anuluj odrodzenie",
+    "pickDungeon": "Ustaw lochy",
+    "cancelPickDungeon": "Anuluj lochy",
+    "zoomOut": "Pomniejsz",
+    "fit": "Dopasuj",
+    "fitTitle": "Dopasuj do widoku",
+    "zoomIn": "Powiększ",
+    "exportPng": "Eksportuj PNG",
+    "exportMap": "Eksportuj .map",
+    "expand": "Powiększ okno",
+    "expandTitle": "Otwórz w pełnym oknie",
+    "pickSpawnBanner": "Tryb wyboru: kliknij/stuknij dowolne miejsce na mapie, aby ustawić odrodzenie świata (przybliżanie i przesuwanie nadal działa)",
+    "pickDungeonBanner": "Tryb wyboru: kliknij/stuknij dowolne miejsce na mapie, aby ustawić punkt lochów (przybliżanie i przesuwanie nadal działa)",
+    "exitPick": "Wyjdź",
+    "rendering": "Dekodowanie i renderowanie mapy świata...",
+    "retryRender": "Ponów render",
+    "statusHint": "Przeciągnij, aby przesunąć · Kółko, aby przybliżyć · Najedź lub stuknij, aby sprawdzić",
+    "statusZoomRender": "Powiększenie {zoom}% · Render {ms}ms",
+    "spawnMarker": "Odrodzenie",
+    "dungeonMarker": "Lochy",
+    "newSpawnMarker": "Nowe odrodzenie",
+    "newDungeonMarker": "Nowe lochy",
+    "targetFallback": "Cel",
+    "pngExportLabel": "Mapa świata PNG",
+    "liquids": {
+      "0": "Woda",
+      "1": "Lawa",
+      "2": "Miód",
+      "3": "Blask"
+    },
+    "depth": {
+      "space": "Kosmos",
+      "surface": "Powierzchnia",
+      "underground": "Podziemia",
+      "cavern": "Jaskinie",
+      "underworld": "Piekło"
+    },
+    "cell": {
+      "air": "Powietrze",
+      "tile": "Kafel #{id}",
+      "wall": "Ściana #{id}",
+      "liquid": "Ciecz"
+    },
+    "error": {
+      "paletteLoadFailed": "Nie udało się wczytać palety mapy (map-palette.min.json)",
+      "canvasUnsupported": "Canvas 2D nie jest obsługiwany w tej przeglądarce",
+      "renderFailed": "Nie udało się wyrenderować mapy",
+      "workerReset": "Zresetowano Workera",
+      "workerError": "Błąd Workera"
+    },
+    "toast": {
+      "radarFailed": "Skanowanie radaru nie powiodło się: {error}",
+      "spawnSet": "Ustawiono punkt odrodzenia świata na ({x}, {y})",
+      "spawnSetSolidWarning": "Ustawiono punkt odrodzenia świata na ({x}, {y}) (Uwaga: pełny blok bezpośrednio nad punktem może blokować pojawianie)",
+      "dungeonSet": "Ustawiono współrzędne lochów na ({x}, {y})",
+      "pngFailed": "Nie udało się wyeksportować mapy świata PNG"
+    }
+  },
+  "radar": {
+    "title": "Radar kafelków",
+    "searchPlaceholder": "Szukaj kafli / cieczy / ścian (np. Owoc życia, Chlorofit, Kapliczka)",
+    "clearSearch": "Wyczyść wyszukiwanie",
+    "dropdownHint": "Wybierz cel do skanowania ({count} poz.)",
+    "onlyExisting": "Tylko w świecie",
+    "emptySearch": "Brak pasujących kafelków. Odznacz „Tylko w świecie” lub wpisz TileID",
+    "exactScan": "Dokładny skan",
+    "tileCount": "{count} kafli",
+    "clearBtn": "Wyczyść",
+    "scanning": "Skanowanie świata...",
+    "matchedTiles": "{count} kafli",
+    "clustersSummary": "· {count}{plus} miejsc · {ms}ms",
+    "highlightLayer": "Podświetlenie",
+    "dimTerrain": "Przyciemnij mapę",
+    "distanceTiles": "{distance} kafli",
+    "truncatedHint": "Pokazano {count} najbliższych miejsc od odrodzenia; użyj warstwy podświetlenia dla całej mapy",
+    "noResults": "Nie znaleziono „{label}” w tym świecie.",
+    "presets": {
+      "shimmer": "Blask",
+      "planteraBulb": "Cebulka Plantery"
+    },
+    "special": {
+      "swordShrine": "Kapliczka Zaklętego Miecza (dokładna ramka)",
+      "corruption": "Kafelki Zepsucia (wszystkie zainfekowane)",
+      "crimson": "Kafelki Szkarłatu (wszystkie zainfekowane)",
+      "hallow": "Kafelki Bajkowej krainy (wszystkie zainfekowane)"
+    },
+    "specialShort": {
+      "swordShrine": "Kapliczka Zaklętego Miecza",
+      "corruption": "Kafelki Zepsucia",
+      "crimson": "Kafelki Szkarłatu",
+      "hallow": "Kafelki Bajkowej krainy"
+    },
+    "biomeGroupSub": "Grupa biomu",
+    "liquidLabel": "{name} (Ciecz)",
+    "tileFallback": "Kafel #{id}",
+    "wallFallback": "Ściana #{id}"
+  }
+}

@@ -1,0 +1,1247 @@
+{
+  "size": {
+    "small": "Mundo Pequeno",
+    "medium": "Mundo Médio",
+    "large": "Mundo Grande",
+    "custom": "Personalizado",
+    "smallShort": "Pequeno",
+    "mediumShort": "Médio",
+    "largeShort": "Grande",
+    "customShort": "Custom",
+    "unknown": "Desconhecido"
+  },
+  "mode": {
+    "classic": "Modo Clássico",
+    "expert": "Modo Perito",
+    "master": "Modo Mestre",
+    "journey": "Modo Jornada",
+    "classicShort": "Clássico",
+    "expertShort": "Perito",
+    "masterShort": "Mestre",
+    "journeyShort": "Jornada",
+    "unknown": "Desconhecido"
+  },
+  "evil": {
+    "corruption": "Corrupção",
+    "crimson": "Carmim",
+    "drunk": "Bêbado"
+  },
+  "hardMode": "Modo Difícil",
+  "select": {
+    "refreshTitle": "Atualizar lista de mundos",
+    "searchPlaceholder": "Buscar nome do mundo ou arquivo",
+    "clearSearch": "Limpar busca",
+    "sort": {
+      "favorite": "Favoritos",
+      "recent": "Recentes",
+      "name": "Nome"
+    },
+    "loading": "Carregando mundos...",
+    "emptySearch": "Nenhum mundo correspondente",
+    "emptyDir": "Nenhum save de mundo ou backup nesta pasta",
+    "androidAuth": {
+      "title": "Autorizar Pasta de Mundos",
+      "desc": "Use o Shizuku para detectar automaticamente mundos Global e CN, ou autorize uma pasta / abra um arquivo manualmente.",
+      "shizuku": "Autorizar via Shizuku",
+      "global": "Pasta Global",
+      "cn": "Pasta CN",
+      "addFolder": "Adicionar Pasta",
+      "openFile": "Abrir Arquivo"
+    },
+    "renameModal": {
+      "title": "Renomear Mundo",
+      "placeholder": "Digite o novo nome",
+      "cancel": "Cancelar",
+      "confirm": "Confirmar"
+    },
+    "deleteModal": {
+      "title": "Excluir Mundo",
+      "orphanTitle": "Excluir Save Apenas Backup",
+      "confirm": "Excluir {name}? Esta ação não pode ser desfeita.",
+      "confirmOrphan": "Excluir todos os {count} arquivos de backup de {name}? Esta ação não pode ser desfeita.",
+      "cancel": "Cancelar",
+      "delete": "Excluir"
+    },
+    "toast": {
+      "readDirFailed": "Falha ao ler pasta de mundos",
+      "shizukuDenied": "Permissão do Shizuku não concedida",
+      "shizukuNoSaves": "Nenhuma pasta padrão de saves detectada. Clique em \"Adicionar Pasta\" para selecionar manualmente.",
+      "shizukuFailed": "Falha na autorização do Shizuku",
+      "authFailed": "Falha na autorização: {error}",
+      "addFolderFailed": "Falha ao adicionar pasta: {error}",
+      "loadFailed": "Falha ao carregar mundo: {error}",
+      "backupCopyOpened": "Cópia de backup aberta (ao salvar, você escolherá o local sem sobrescrever o backup original)",
+      "readBackupFailed": "Falha ao ler backup: {error}",
+      "openFileFailed": "Falha ao abrir arquivo: {error}",
+      "renameFailed": "Falha ao renomear: {error}",
+      "shareTitle": "Compartilhar save de mundo {name}",
+      "shareUnsupported": "Compartilhamento do sistema não suportado neste ambiente",
+      "shareFailed": "Falha ao compartilhar: {error}",
+      "backupCreated": "Backup instantâneo criado (.terraflora.wld.bak)",
+      "backupFailed": "Falha no backup: {error}",
+      "restored": "Restaurado como save principal: {name}",
+      "restoredWithBackup": "Restaurado como save principal: {name} (arquivo anterior salvo em backup)",
+      "restoreFailed": "Falha ao restaurar: {error}",
+      "revealFailed": "Falha ao abrir pasta: {error}",
+      "deleteFailed": "Falha ao excluir: {error}",
+      "unknownError": "Erro desconhecido"
+    }
+  },
+  "view": {
+    "tabs": {
+      "basic": "Básico e Seeds",
+      "environment": "Tempo e Amb.",
+      "bosses": "Chefes e Best.",
+      "npcs": "NPCs",
+      "journey": "Jornada",
+      "containers": "Baús e Placas",
+      "tools": "Ferramentas"
+    },
+    "uploadHint": "Clique ou arraste um arquivo .wld",
+    "backToList": "Voltar à Lista",
+    "back": "Voltar",
+    "unsaved": "Não salvo",
+    "unexported": "Modificado",
+    "saved": "Salvo",
+    "notSaved": "Não Salvo",
+    "changeWorld": "Trocar Mundo",
+    "oversizedChests": {
+      "detected": "{count} baú(s) superdimensionado(s) detectado(s) (máx. {maxSlots} espaços, ~{bytes} recuperáveis)",
+      "repairBtn": "Corrigir p/ 40",
+      "repaired": "{count} baú(s) superdimensionado(s) reparado(s)",
+      "repairedRescued": "{count} baú(s) reparado(s), {rescued} item(ns) resgatado(s)",
+      "repairedDropped": "{count} baú(s) reparado(s) ({dropped} item(ns) excedente(s) não couberam)",
+      "repairedRescuedDropped": "{count} baú(s) reparado(s), {rescued} item(ns) resgatado(s) ({dropped} excedente(s) não couberam)"
+    },
+    "mapModalTitle": "Mapa Interativo · Radar e Marcação",
+    "toastOpenFailed": "Falha ao abrir arquivo: {error}",
+    "editDisabled": {
+      "unsupportedVersion": "Edição de propriedades suportada apenas em mundos 1.3.0.1+; modo de conversão de assinatura ativado.",
+      "invalidSections": "Ponteiros de seção inválidos; modo de conversão de assinatura ativado.",
+      "truncatedHeader": "Cabeçalho do mundo truncado; modo de conversão de assinatura ativado.",
+      "invalidOffsets": "Deslocamentos de seção inválidos; modo de conversão de assinatura ativado.",
+      "headerVerifyFailed": "Falha na verificação do cabeçalho; modo de conversão de assinatura ativado.",
+      "incompatibleHeader": "Formato do cabeçalho incompatível; modo de conversão de assinatura ativado.",
+      "invalidFooterOffset": "Deslocamento de verificação do rodapé inválido; modo de conversão de assinatura ativado.",
+      "footerMismatch": "Incompatibilidade na verificação do rodapé; modo de conversão de assinatura ativado."
+    }
+  },
+  "basic": {
+    "subTabs": {
+      "info": "Básico e Versão",
+      "seeds": "Seeds do Mundo"
+    },
+    "compatHints": {
+      "xdToRelogic": "Converter para Global limpará automaticamente blocos, estilos de móveis e itens exclusivos da versão CN.",
+      "upgrade": "A atualização preserva o terreno e os itens existentes.",
+      "downgradeTo144": "Fazer downgrade para 1.4.4.9 limpará automaticamente blocos, itens, NPCs, entidades e seeds secretas da 1.4.5+.",
+      "downgradeBelow325": "O downgrade limpará automaticamente itens e prefixos mais recentes.",
+      "downgradeGeneric": "O downgrade limpará automaticamente dados não suportados pela versão de destino."
+    },
+    "cardTitle": "Informações Básicas e Versão",
+    "worldName": "Nome do Mundo",
+    "gameMode": "Dificuldade",
+    "worldId": "ID do Mundo",
+    "seed": "Seed do Mundo",
+    "copySeedTitle": "Copiar seed do mundo",
+    "clickCopySeedTitle": "Clique para copiar a seed",
+    "fullSeed": "Completa: {seed}",
+    "fullSeedTitle": "Clique para copiar a seed completa (tamanho, modo, mal e flags)",
+    "fullSeedLabel": "Seed Completa",
+    "worldSize": "Tamanho do Mundo",
+    "versionSectionTitle": "Versão do Save e Edição",
+    "toggleTargetVersion": "Versão Alvo",
+    "editions": {
+      "relogic": {
+        "label": "Global (Re-Logic)",
+        "desc": "Edição Global Oficial Steam / GOG"
+      },
+      "xindong": {
+        "label": "CN (XD Network)",
+        "desc": "Edição Oficial da China Continental"
+      }
+    },
+    "targetProtocol": "Protocolo Alvo:",
+    "originalVersion": "(Origem {version})",
+    "restoreOriginalVersion": "Redefinir",
+    "convertRangeHint": "A conversão suporta {min}–{max}; a versão atual é exportada como está.",
+    "xindongLockedHint": "A edição CN exige a versão mais recente; o alvo é travado automaticamente (suporta converter mundos Global mais novos).",
+    "evilType": "Mal do Mundo",
+    "corruptionBiome": "Corrupção",
+    "crimsonBiome": "Carmim",
+    "hardModeLabel": "Modo Difícil",
+    "favoriteWorld": "Favoritar Mundo",
+    "afterPartyOfDoom": "Créditos Exibidos",
+    "afterPartyOfDoomTitle": "Marcado automaticamente após derrotar o Senhor da Lua pela primeira vez",
+    "creationTime": "Criado em",
+    "lastPlayed": "Último Jogo",
+    "setNow": "Agora",
+    "worldGuid": "GUID do Mundo",
+    "guidInvalidHint": "Formato hex esperado: 8-4-4-4-12",
+    "randomize": "Aleatório",
+    "copy": "Copiar",
+    "toastGuidRandomized": "Novo GUID aleatório do mundo gerado",
+    "toastCopied": "{label} copiado: {text}",
+    "toastCopyFailed": "Falha ao copiar, copie manualmente",
+    "seedsCardTitle": "Seeds Especiais e Secretas do Mundo",
+    "allSeedsBtn": "Todas as 37 Seeds Secretas",
+    "specialSeedsTitle": "Seeds Especiais",
+    "specialSeedsHint": "Modifica apenas flags; não regenera o terreno",
+    "secretSeedsTitle": "Seeds Secretas (1.4.5+)",
+    "secretSeedsHint": "Efeitos de execução salvos no arquivo do mundo",
+    "seedTooltip": "{label} ({code}) · Requer {minGameVersion} (v{minVersion}+)",
+    "requiresVersion": "Req. {version}",
+    "rainsForAYearLabel": "Chove por um Ano",
+    "rainsForAYearTitle": "Chove por um Ano (bring a towel) · Chuva permanente",
+    "allSeedsModalTitle": "Todas as 37 Seeds Secretas (1.4.5+)",
+    "allSeedsModalSubtitle": "Seeds ignoram maiúsculas, espaços e pontuação. Itens marcados como 'Alternável' podem ser editados aqui.",
+    "allSeedsSearchPlaceholder": "Buscar nome da seed, frase ou efeito...",
+    "editableBadge": "Alternável",
+    "special": {
+      "drunkWorld": "Mundo Bêbado",
+      "getGoodWorld": "For the Worthy",
+      "tenthAnniversaryWorld": "Celebrationmk10",
+      "dontStarveWorld": "The Constant",
+      "notTheBeesWorld": "Not the Bees",
+      "remixWorld": "Don't Dig Up",
+      "noTrapsWorld": "Sem Armadilhas",
+      "zenithWorld": "Get Fixed Boi",
+      "skyblockWorld": "Skyblock"
+    },
+    "secret": {
+      "forceHalloweenForever": "Halloween Infinito",
+      "forceXMasForever": "Natal Infinito",
+      "vampireSeed": "Vampirismo",
+      "infectedSeed": "Mundo Infectado",
+      "teamBasedSpawnsSeed": "Spawns de Equipe",
+      "dualDungeonsSeed": "Masmorras Duplas",
+      "moreLightningSeed": "Mais Raios",
+      "noLightningSeed": "Sem Raios",
+      "noSpidersSeed": "Sem Cavernas de Aranha"
+    }
+  },
+  "seeds": {
+    "categories": {
+      "paint": {
+        "title": "Pintura do Mundo",
+        "summary": "Pinta ou reveste o mundo inteiro na geração; blocos colocados depois não são afetados"
+      },
+      "worldgen": {
+        "title": "Geração do Mundo",
+        "summary": "Altera forma do terreno, elevação da superfície e distribuição de líquidos"
+      },
+      "biome": {
+        "title": "Geração de Biomas",
+        "summary": "Muda a distribuição inicial de biomas; alguns deixam flags persistentes no save"
+      },
+      "structure": {
+        "title": "Geração de Estruturas",
+        "summary": "Modifica cabanas subterrâneas, Árvores Vivas, Ilhas Flutuantes, armadilhas e baús"
+      },
+      "passive": {
+        "title": "Efeitos Passivos",
+        "summary": "Ativa permanentemente clima, eventos sazonais e regras de raios"
+      },
+      "spawn": {
+        "title": "Ponto de Surgimento",
+        "summary": "Modifica os pontos iniciais de surgimento dos jogadores no mundo"
+      },
+      "misc": {
+        "title": "Diversos",
+        "summary": "Masmorras Duplas, Mundo Erro, Lua de Sangue no Cemitério, Início no Modo Difícil e Vampirismo"
+      }
+    },
+    "items": {
+      "coatEverythingEcho": {
+        "label": "Mundo Eco",
+        "desc": "Oculto à vista de todos. (O mundo inteiro é revestido com Revestimento Eco)"
+      },
+      "paintEverythingGray": {
+        "label": "Mundo Monocromático",
+        "desc": "De volta a tempos simples sem essas cores chatas! (O mundo é pintado de cinza)"
+      },
+      "paintEverythingNegative": {
+        "label": "Mundo Negativo",
+        "desc": "Tudo bem, vamos inverter. (O mundo é pintado com Tinta Negativa)"
+      },
+      "coatEverythingIlluminant": {
+        "label": "Mundo Luminoso",
+        "desc": "Por que está tão claro aqui? (O mundo é revestido com Revestimento Luminoso)"
+      },
+      "digExtraHoles": {
+        "label": "Rochas Irregulares",
+        "desc": "Olhe onde pisa! (O mundo gera com abismos e buracos extras)"
+      },
+      "noSurface": {
+        "label": "Sem Superfície",
+        "desc": "A superfície é superestimada mesmo... (O mundo não tem camada de superfície)"
+      },
+      "roundLandmasses": {
+        "label": "Planetoides",
+        "desc": "Own, parecem pequenos planetinhas! (O mundo consiste em pequenas massas redondas)"
+      },
+      "surfaceIsInSpace": {
+        "label": "Superfície no Espaço",
+        "desc": "No espaço, ninguém ouve você gritar. (A camada de superfície fica muito mais alta)"
+      },
+      "extraLiquid": {
+        "label": "Parque Aquático",
+        "desc": "Começa a busca por Atlântida! (O mundo é inundado com água extra)"
+      },
+      "noSpiderCaves": {
+        "label": "Sem Cavernas de Aranha",
+        "desc": "Oito pernas já são demais. (O mundo não tem Ninhos de Aranhas)"
+      },
+      "hallowOnTheSurface": {
+        "label": "Consagração na Superfície",
+        "desc": "Arco-íris, gatinhos e morte. (O mundo começa com superfície Consagrada)"
+      },
+      "noInfection": {
+        "label": "Sem Infecção",
+        "desc": "Enfim encontramos a cura! (O mundo começa sem Corrupção ou Carmim)"
+      },
+      "worldIsInfected": {
+        "label": "Mundo Infectado",
+        "desc": "Agora estamos em apuros! (Todo o mundo é tomado pela Corrupção ou Carmim)"
+      },
+      "surfaceIsDesert": {
+        "label": "Superfície Desértica",
+        "desc": "Igual a uma praia, com bem menos água. (A superfície é coberta de Deserto)"
+      },
+      "surfaceIsMushrooms": {
+        "label": "Superfície de Cogumelos",
+        "desc": "Ouvi dizer que o Trufa é um cara legal. (Superfície coberta por Cogumelos Brilhantes)"
+      },
+      "worldIsFrozen": {
+        "label": "Mundo Congelado",
+        "desc": "Tem gente que sempre tenta patinar morro acima... (Mundo feito de Neve e Gelo)"
+      },
+      "biggerAbandonedHouses": {
+        "label": "Mansões Abandonadas",
+        "desc": "Que civilização perdida construiu tudo isso? (Cabanas subterrâneas maiores)"
+      },
+      "addTeleporters": {
+        "label": "Teleportadores por Toda Parte",
+        "desc": "Andar é para os fracos. (Teleportadores espalhados pelo mundo)"
+      },
+      "actuallyNoTraps": {
+        "label": "Sem Armadilhas de Verdade",
+        "desc": "Não, sério. Desta vez é verdade, prometemos! (O mundo não tem armadilhas)"
+      },
+      "halloweenGen": {
+        "label": "Temporada de Abóboras",
+        "desc": "Só falta um labirinto de milho. (O mundo começa coberto de abóboras)"
+      },
+      "rainbowStuff": {
+        "label": "Estrada Arco-íris",
+        "desc": "As cores do arco-íris passaram por aqui. (O mundo contém blocos de arco-íris e mais)"
+      },
+      "extraLivingTrees": {
+        "label": "Mais Árvores Vivas",
+        "desc": "O que é melhor que uma árvore feliz? Uma floresta inteira de Árvores Vivas gigantes!"
+      },
+      "extraFloatingIslands": {
+        "label": "Mais Ilhas Flutuantes",
+        "desc": "Sempre sonhando acordado com a cabeça nas nuvens. (Mais Ilhas Flutuantes)"
+      },
+      "pooEverywhere": {
+        "label": "Caca por Toda Parte",
+        "desc": "Limpeza no corredor 6! (O mundo está cheio de Blocos de Caca)"
+      },
+      "portalGunInChests": {
+        "label": "Pistola do Portal em Baús",
+        "desc": "Os resultados saíram: 'Você é uma pessoa horrível.' (Pistolas do Portal em qualquer baú)"
+      },
+      "rainsForAYear": {
+        "label": "Chove por um Ano",
+        "desc": "Você vai precisar de um barco maior. (Chove sem parar no mundo)"
+      },
+      "endlessHalloween": {
+        "label": "Halloween Infinito",
+        "desc": "Gostosuras ou travessuras! (O evento de Halloween fica ativo o tempo todo)"
+      },
+      "endlessChristmas": {
+        "label": "Natal Infinito",
+        "desc": "Vamos ver o que há debaixo da árvore... (O evento de Natal fica ativo o tempo todo)"
+      },
+      "moreLightning": {
+        "label": "Mais Raios",
+        "desc": "Zeus está descontente. (Raios caem com mais frequência)"
+      },
+      "noLightning": {
+        "label": "Sem Raios",
+        "desc": "Zeus se acalmou. (Desativa a queda de raios)"
+      },
+      "randomSpawn": {
+        "label": "Spawn Aleatório",
+        "desc": "Onde diabos nós estamos? (O ponto de surgimento inicial é aleatório)"
+      },
+      "teamBasedSpawns": {
+        "label": "Spawns de Equipe",
+        "desc": "Fique fora do nosso território! (Jogadores surgem conforme a cor da equipe)"
+      },
+      "dualDungeons": {
+        "label": "Masmorras Duplas",
+        "desc": "Leve uma, ganhe outra! (Duas Masmorras para explorar)"
+      },
+      "errorWorld": {
+        "label": "Mundo Erro",
+        "desc": "Cães e gatos vivendo juntos, histeria em massa! (Mundo caótico com falhas)"
+      },
+      "graveyardBloodmoonStart": {
+        "label": "Lua de Sangue no Cemitério",
+        "desc": "Noite dos mortos-vivos! (Mundo cheio de Cemitérios começando em Lua de Sangue)"
+      },
+      "startInHardmode": {
+        "label": "Iniciar no Modo Difícil",
+        "desc": "Então você escolheu a dor... (O mundo já começa no Modo Difícil)"
+      },
+      "vampirism": {
+        "label": "Vampirismo",
+        "desc": "Você vai precisar de protetor solar FPS 9000. (Jogadores são vampiros — evite o sol)"
+      }
+    }
+  },
+  "styles": {
+    "bg": {
+      "forest": "Fundo Floresta 1",
+      "forest2": "Fundo Floresta 2",
+      "forest3": "Fundo Floresta 3",
+      "forest4": "Fundo Floresta 4",
+      "corrupt": "Fundo Corrupção",
+      "jungle": "Fundo Selva",
+      "snow": "Fundo Neve",
+      "hallow": "Fundo Consagração",
+      "crimson": "Fundo Carmim",
+      "desert": "Fundo Deserto",
+      "ocean": "Fundo Oceano",
+      "mushroom": "Fundo Cogumelo",
+      "underworld": "Fundo Submundo",
+      "iceBack": "Fundo Gelo Subterrâneo",
+      "jungleBack": "Fundo Selva Subterrânea",
+      "hellBack": "Fundo Parede Submundo"
+    },
+    "teamSpawn": {
+      "0": "Equipe 1 (Branca)",
+      "1": "Equipe 2 (Vermelha)",
+      "2": "Equipe 3 (Verde)",
+      "3": "Equipe 4 (Azul)",
+      "4": "Equipe 5 (Amarela)",
+      "5": "Equipe 6 (Rosa)"
+    }
+  },
+  "bosses": {
+    "subTabs": {
+      "boss": "Chefes",
+      "events": "Eventos e Colunas",
+      "kills": "Abates e Bandeiras",
+      "bestiary": "Bestiário"
+    },
+    "titles": {
+      "boss": "Progresso de Chefes",
+      "events": "Eventos e Colunas Celestiais",
+      "kills": "Abates de Inimigos e Bandeiras",
+      "bestiary": "Bestiário do Mundo"
+    },
+    "actions": {
+      "allPreHardmode": "Pré-Difícil",
+      "defeatAll": "Derrotar Tudo",
+      "resetAll": "Redefinir Tudo",
+      "clearLunar": "Encerrar Evento Lunar"
+    },
+    "sections": {
+      "preHardmode": "Chefes Pré-Modo Difícil",
+      "hardmode": "Chefes do Modo Difícil",
+      "invasions": "Invasões e Eventos Sazonais",
+      "pillars": "Colunas Celestiais e Eventos Lunares"
+    },
+    "pillarStatus": {
+      "defeated": "Derrotada",
+      "active": "Ativa",
+      "lunarActive": "Eventos Lunares Ativos"
+    },
+    "pre": {
+      "slimeKing": "Geleia Rei",
+      "eyeOfCthulhu": "Olho de Cthulhu",
+      "brainOfCthulhu": "Cérebro de Cthulhu",
+      "eaterOfWorlds": "Devorador de Mundos",
+      "queenBee": "Abelha Rainha",
+      "skeletron": "Esqueletron",
+      "deerclops": "Cervoclope",
+      "wallOfFlesh": "Parede de Carne (Modo Difícil)"
+    },
+    "hard": {
+      "queenSlime": "Geleia Rainha",
+      "destroyer": "O Destruidor",
+      "twins": "Os Gêmeos",
+      "skeletronPrime": "Esqueletron Alfa",
+      "anyMech": "Qualquer Chefe Mecânico",
+      "plantera": "Plantera",
+      "golem": "Golem",
+      "dukeFishron": "Duque Peixe-dragão",
+      "empressOfLight": "Imperatriz da Luz",
+      "lunaticCultist": "Cultista Lunático",
+      "moonLord": "Senhor da Lua"
+    },
+    "events": {
+      "goblins": "Exército Goblin",
+      "frostLegion": "Legião Congelada",
+      "pirates": "Invasão Pirata",
+      "clown": "Palhaço (Lua de Sangue)",
+      "martians": "Loucura de Marte",
+      "mourningWood": "Árvore da Morte",
+      "pumpking": "Reibóbora",
+      "everscream": "Everscream",
+      "santaNk1": "Papai-Noel-NK1",
+      "iceQueen": "Rainha do Gelo",
+      "dd2T1": "Exército do Ancião N1",
+      "dd2T2": "Exército do Ancião N2",
+      "dd2T3": "Exército do Ancião N3"
+    },
+    "pillars": {
+      "solar": "Coluna do Sol",
+      "vortex": "Coluna do Vórtice",
+      "nebula": "Coluna de Nébula",
+      "stardust": "Coluna de Pó das Estrelas"
+    },
+    "toast": {
+      "preHardmodeMarked": "Todos os chefes pré-Modo Difícil marcados como derrotados",
+      "allMarked": "Todos os chefes e eventos marcados como derrotados",
+      "allReset": "Todo o progresso de chefes e Colunas Celestiais foi redefinido",
+      "lunarCleared": "Colunas Celestiais e Evento Lunar ativos encerrados"
+    }
+  },
+  "npcs": {
+    "subTabs": {
+      "town": "Resgatados e Pescador",
+      "unlocks": "Desbloqueios",
+      "live": "NPCs na Cidade ({count})"
+    },
+    "titles": {
+      "town": "NPCs Resgatados, Buffs do Mundo e Missão do Pescador",
+      "unlocks": "Geleias da Cidade e Desbloqueios de NPCs",
+      "live": "NPCs Ativos na Cidade"
+    },
+    "actions": {
+      "unlockAll": "Desbloquear Tudo",
+      "resetAll": "Redefinir Tudo",
+      "clearToday": "Limpar Hoje",
+      "clearMobs": "Limpar Monstros"
+    },
+    "sections": {
+      "rescued": "NPCs Presos Resgatados",
+      "buffsAndPets": "Buffs do Mundo e Mascotes da Cidade",
+      "anglerQuest": "Peixe da Missão de Hoje do Pescador",
+      "slimes": "Geleias da Cidade Desbloqueadas",
+      "spawns": "Desbloqueios de Surgimento de NPCs"
+    },
+    "requires144": "1.4.4+",
+    "rescued": {
+      "goblin": "Inventor Goblin",
+      "mech": "Mecânica",
+      "wizard": "Feiticeiro",
+      "angler": "Pescador",
+      "stylist": "Cabeleireira",
+      "taxCollector": "Cobrador de Impostos",
+      "tavernkeep": "Taberneiro",
+      "golfer": "Golfista"
+    },
+    "buffs": {
+      "combatBook": "Filosofia de Combate",
+      "combatBook2": "Técnica de Combate Avançada: Vol. 2",
+      "peddlersSatchel": "Bolsa de Ambulante",
+      "catLicense": "Autorização para Gato",
+      "dogLicense": "Autorização para Cachorro",
+      "bunnyLicense": "Autorização para Coelhinho"
+    },
+    "slimes": {
+      "blue": "Geleia Nerdy (Azul)",
+      "green": "Geleia Legal (Verde)",
+      "old": "Geleia Antiga (Velha)",
+      "purple": "Geleia Desajeitada (Roxa)",
+      "rainbow": "Geleia Diva (Arco-íris)",
+      "red": "Geleia Rude (Vermelha)",
+      "yellow": "Geleia Mística (Amarela)",
+      "copper": "Geleia Escudeira (Cobre)"
+    },
+    "spawns": {
+      "merchant": "Comerciante",
+      "demolitionist": "Especialista em Demolição",
+      "partyGirl": "Garota da Festa",
+      "dyeTrader": "Comerciante de Tinturas",
+      "truffle": "Trufa",
+      "armsDealer": "Comerciante de Armas",
+      "nurse": "Enfermeira",
+      "princess": "Princesa"
+    },
+    "angler": {
+      "customId": "ID de Missão Custom",
+      "emptyToday": "Nenhum jogador concluiu a missão de hoje",
+      "modalTitle": "Selecionar Peixe da Missão do Pescador",
+      "searchPlaceholder": "Buscar nome do peixe ou ID..."
+    },
+    "questFish": {
+      "0": "Peixe-morcego",
+      "1": "Atum Abelha",
+      "2": "Peixe-gato",
+      "3": "Peixe-nuvem",
+      "4": "Peixe Amaldiçoado",
+      "5": "Peixe-terra",
+      "6": "Peixe Dinamite",
+      "7": "Devorador de Plankton",
+      "8": "Estrela-caída-do-mar",
+      "9": "O Peixe de Cthulhu",
+      "10": "Peixo-tron",
+      "11": "Peixe-harpia",
+      "12": "Peixe-fome",
+      "13": "Peixe-ichor",
+      "14": "Peixe-joia",
+      "15": "Peixe Miragem",
+      "16": "Flinxfin Mutante",
+      "17": "Peixe-pinguim",
+      "18": "Peixe-pixie",
+      "19": "Peixe-aranha",
+      "20": "Truta da Tundra",
+      "21": "Peixe Unicórnio",
+      "22": "Peixe de Vodu Guia",
+      "23": "Cauda de Serpe",
+      "24": "Peixe Zumbi",
+      "25": "Peixe-fungo Amanita",
+      "26": "Peixe-anjo",
+      "27": "Caravela Sangrenta",
+      "28": "Peixe-osso",
+      "29": "Peixe-coelho",
+      "30": "Capitão Barba de Atum",
+      "31": "Peixe-palhaço",
+      "32": "Peixe-infernal Demoníaco",
+      "33": "Derpeixe",
+      "34": "Peixe-dragão",
+      "35": "Peixe-espada Infectado",
+      "36": "Peixe-lama",
+      "37": "Peixe-geleia",
+      "38": "Barracuda Tropical",
+      "39": "Peixe Escaravelho",
+      "40": "Peixe Escorpião"
+    },
+    "town": {
+      "activeTitle": "NPCs Ativos na Cidade",
+      "totalCount": "{count} no total",
+      "loadedMobs": "{count} monstros carregados",
+      "empty": "Nenhum NPC ativo da cidade salvo neste mundo",
+      "position": "Pos ({x}, {y})",
+      "shimmered": "No Brilho",
+      "nameLabel": "Nome do NPC",
+      "homeCoords": "Coord. Casa (X / Y)",
+      "homeless": "Sem-teto",
+      "variation": "Variante",
+      "homelessDespawn": "Desaparece",
+      "fallbackName": "NPC #{id}"
+    },
+    "townMeta": {
+      "17": "Comerciante",
+      "18": "Enfermeira",
+      "19": "Comerciante de Armas",
+      "20": "Dríade",
+      "22": "Guia",
+      "37": "Velho",
+      "38": "Especialista em Demolição",
+      "54": "Alfaiate",
+      "107": "Inventor Goblin",
+      "108": "Feiticeiro",
+      "124": "Mecânica",
+      "142": "Papai Noel",
+      "160": "Trufa",
+      "178": "Steampunker",
+      "207": "Comerciante de Tinturas",
+      "208": "Garota da Festa",
+      "209": "Ciborgue",
+      "227": "Pintor",
+      "228": "Médico Bruxo",
+      "229": "Pirata",
+      "353": "Cabeleireira",
+      "368": "Caixeiro-viajante",
+      "369": "Pescador",
+      "441": "Cobrador de Impostos",
+      "453": "Comerciante Esqueleto",
+      "550": "Taberneiro",
+      "588": "Golfista",
+      "633": "Zoóloga",
+      "637": "Gato da Cidade",
+      "638": "Cão da Cidade",
+      "656": "Coelhinho da Cidade",
+      "663": "Princesa",
+      "670": "Geleia Nerdy",
+      "678": "Geleia Legal",
+      "679": "Geleia Antiga",
+      "680": "Geleia Desajeitada",
+      "681": "Geleia Diva",
+      "682": "Geleia Rude",
+      "683": "Geleia Mística",
+      "684": "Geleia Escudeira"
+    },
+    "toast": {
+      "allUnlocked": "Todos os NPCs e buffs do mundo desbloqueados",
+      "allReset": "Todos os desbloqueios de NPCs e da cidade foram redefinidos",
+      "todayCleared": "Lista de conclusão da missão do Pescador de hoje limpa",
+      "mobsCleared": "Monstros selvagens salvos removidos do mundo"
+    }
+  },
+  "env": {
+    "subTabs": {
+      "time": "Tempo e Lua",
+      "weather": "Clima e Eventos",
+      "world": "Coord. e Minérios",
+      "appearance": "Aparência"
+    },
+    "titles": {
+      "time": "Tempo, Fase da Lua e Relógios",
+      "weather": "Clima, Eventos e Invasões",
+      "world": "Coordenadas, Progresso e Minérios",
+      "appearance": "Fundos e Estilos do Mundo"
+    },
+    "time": {
+      "day": "Dia",
+      "night": "Noite",
+      "moonPhase": "Fase da Lua",
+      "moonStyle": "Estilo da Lua",
+      "sundialCooldown": "Recarga Relógio de Sol (dias)",
+      "moondialCooldown": "Recarga Relógio Lunar (dias)",
+      "resetZero": "Zerar",
+      "fastForward": "Avançar",
+      "moonPhaseFallback": "Fase #{id}",
+      "moonStyleFallback": "Estilo #{id}",
+      "moonPhaseModalTitle": "Selecionar Fase da Lua",
+      "moonStyleModalTitle": "Selecionar Estilo da Lua"
+    },
+    "timePresets": {
+      "dawn": "Amanhecer 04:30",
+      "noon": "Meio-dia 12:00",
+      "dusk": "Anoitecer 19:30",
+      "midnight": "Meia-noite 00:00"
+    },
+    "moonPhases": {
+      "0": "Lua Cheia",
+      "1": "Gibosa Minguante",
+      "2": "Quarto Minguante",
+      "3": "Minguante",
+      "4": "Lua Nova",
+      "5": "Crescente",
+      "6": "Quarto Crescente",
+      "7": "Gibosa Crescente"
+    },
+    "moonStyles": {
+      "0": "Cinza Clássica",
+      "1": "Vermelha Ferrugem",
+      "2": "Planeta com Anéis",
+      "3": "Mármore Azul",
+      "4": "Branca Glacial",
+      "5": "Gás Verde",
+      "6": "Lua Rosa",
+      "7": "Vênus Laranja",
+      "8": "Tripla Roxa"
+    },
+    "weather": {
+      "eventsTitle": "Eventos Noturnos e da Cidade",
+      "bloodMoon": "Lua de Sangue",
+      "eclipse": "Eclipse Solar",
+      "raining": "Chovendo",
+      "sandstorm": "Tempestade de Areia",
+      "party": "Festa Ativa",
+      "lanternNight": "Noite das Lanternas",
+      "holidaysTitle": "Eventos Sazonais Forçados",
+      "halloweenToday": "Halloween Hoje",
+      "xmasToday": "Natal Hoje",
+      "halloweenForever": "Halloween Infinito",
+      "xmasForever": "Natal Infinito",
+      "rainDurationIntensity": "Duração e Intensidade da Chuva",
+      "permanentActive": "Permanente",
+      "setPermanent": "Permanente",
+      "minutes": "min",
+      "slimeRain": "Chuva de Geleias",
+      "start": "Iniciar",
+      "stop": "Parar",
+      "slimeStatusOff": "Inativa",
+      "slimeStatusCooldown": "Recarga",
+      "slimeStatusActive": "Ativa · ~{mins} min",
+      "cooldownTitle": "Recarga de Festa / Noite das Lanternas (dias)",
+      "partyShort": "Festa",
+      "lanternShort": "Lanternas",
+      "nextNightLantern": "Noite das Lanternas Natural a Seguir",
+      "nextNightLanternTitle": "Campo nativo do save (v207+): definido após derrotar um Chefe/Invasão pela 1ª vez para ativar Noite das Lanternas ao anoitecer",
+      "clouds": "Quantidade de Nuvens",
+      "windSpeed": "Vento Alvo",
+      "windCalm": "0 mph (Calmo)",
+      "windEast": "{mph} mph (L)",
+      "windWest": "{mph} mph (O)",
+      "currentInvasion": "Invasão Ativa",
+      "change": "Trocar",
+      "clearInvasion": "Limpar Invasão",
+      "invasionRemaining": "Inimigos Restantes",
+      "invasionDelay": "Atraso da Invasão",
+      "invasionCenterX": "Centro X da Invasão",
+      "invasionFallback": "Invasão #{id}",
+      "invasionModalTitle": "Selecionar Invasão",
+      "sandstormDuration": "Tempo e Severidade da Tempestade",
+      "extraEvents": "Contadores Extras de Eventos",
+      "partyingNpcs": "NPCs em Festa: {count}",
+      "clear": "Limpar",
+      "meteorShower": "Chuva de Meteoros",
+      "coinRain": "Chuva de Moedas",
+      "extraEventsRequires": "Chuva de Meteoros e Chuva de Moedas exigem 1.4.5+"
+    },
+    "invasions": {
+      "0": "Nenhuma",
+      "1": "Exército Goblin",
+      "2": "Legião Congelada",
+      "3": "Invasão Pirata",
+      "4": "Loucura de Marte"
+    },
+    "world": {
+      "spawnPoint": "Ponto de Surgimento (X / Y)",
+      "pickOnMap": "Marcar no Mapa",
+      "pickSpawnTitle": "Clique no mapa interativo para definir o ponto de surgimento",
+      "dungeonEntrance": "Ponto da Masmorra (X / Y)",
+      "pickDungeonTitle": "Clique no mapa interativo para definir as coordenadas da Masmorra",
+      "layerHeights": "Profundidade Superfície / Cavernas",
+      "surface": "Superfície {value}",
+      "cavern": "Cavernas {value}",
+      "shadowOrbSmashed": "Orbe / Coração Quebrado",
+      "spawnMeteor": "Meteoro Pendente",
+      "orbCount": "Orbes",
+      "orbCountTitle": "Ciclo de Orbe das Sombras / Coração de Carmim (0–2)",
+      "altarCount": "Altares",
+      "altarCountTitle": "Total de Altares Demoníacos / de Carmim destruídos",
+      "cultistDelay": "Atraso do Cultista",
+      "resetCultist": "Redefinir",
+      "preHardmodeOres": "Minérios Pré-Modo Difícil",
+      "hardmodeOres": "Minérios do Modo Difícil",
+      "teamSpawnsTitle": "Pontos de Surgimento de Equipe (1.4.5+)",
+      "addTeamSpawn": "Adicionar Ponto",
+      "noTeamSpawns": "Nenhum ponto de equipe personalizado ainda",
+      "teamFallback": "Equipe {index}"
+    },
+    "oreTiers": {
+      "savedOreTiersCopper": "Minério Nível 1",
+      "savedOreTiersIron": "Minério Nível 2",
+      "savedOreTiersSilver": "Minério Nível 3",
+      "savedOreTiersGold": "Minério Nível 4",
+      "savedOreTiersCobalt": "Difícil Nível 1",
+      "savedOreTiersMythril": "Difícil Nível 2",
+      "savedOreTiersAdamantite": "Difícil Nível 3"
+    },
+    "ores": {
+      "none": "Nenhum",
+      "t7": "Cobre",
+      "t166": "Estanho",
+      "t6": "Ferro",
+      "t167": "Chumbo",
+      "t9": "Prata",
+      "t168": "Tungstênio",
+      "t8": "Ouro",
+      "t169": "Platina",
+      "t107": "Cobalto",
+      "t221": "Paládio",
+      "t108": "Mithril",
+      "t222": "Oricalco",
+      "t111": "Adamantina",
+      "t223": "Titânio"
+    },
+    "appearance": {
+      "surfaceBg": "Fundos de Superfície e Biomas",
+      "undergroundBg": "Fundo Subterrâneo e Nuvens",
+      "cloudBg": "Valor de Fundo de Nuvens",
+      "treePartitions": "Estilos de Árvore da Floresta",
+      "cavePartitions": "Estilos de Fundo de Caverna",
+      "boundaryX": "Divisão X: {values}",
+      "partition": "Zona {index}",
+      "styleModalDefault": "Selecionar Estilo",
+      "styleModalBgTitle": "Selecionar Estilo de {label}",
+      "styleModalTreeTitle": "Selecionar Zona de Árvore da Floresta #{index}",
+      "styleModalCaveTitle": "Selecionar Zona de Fundo de Caverna #{index}",
+      "styleOption": "Estilo #{index}"
+    },
+    "toast": {
+      "invasionCleared": "Invasão ativa do mundo limpa",
+      "slimeRainStarted": "Chuva de Geleias iniciada",
+      "slimeRainStopped": "Chuva de Geleias parada",
+      "cultistReset": "Atraso de ressurgimento do Cultista Lunático redefinido"
+    }
+  },
+  "journey": {
+    "title": "Poderes do Modo Jornada",
+    "envSection": "Opções de Ambiente e Propagação",
+    "powers": {
+      "freezeTime": "Congelar Tempo",
+      "freezeBiomeSpread": "Desativar Propagação de Biomas",
+      "freezeRain": "Congelar Chuva e Clima",
+      "freezeWind": "Congelar Velocidade e Direção do Vento"
+    },
+    "timeSpeed": "Taxa de Tempo ({value}x)",
+    "difficultyMultiplier": "Dificuldade ({value}x)",
+    "difficultyPresets": {
+      "journey": "Jornada 0.5x",
+      "classic": "Clássico 1.0x",
+      "expert": "Perito 2.0x",
+      "master": "Mestre 3.0x"
+    }
+  },
+  "kills": {
+    "titleBanner": "Abates para Bandeiras e Resgatáveis (1.4.5+)",
+    "titleLegacy": "Contagem de Abates de Inimigos",
+    "recorded": "Registrados {killed} / {total}",
+    "claimableCount": "{count} resgatáveis",
+    "setAll50": "Tudo ≥50 Abates",
+    "clearKills": "Limpar Abates",
+    "claimableAtLeast1": "Todas Bandeiras ≥1",
+    "clearClaimable": "Limpar Bandeiras",
+    "searchPlaceholder": "Buscar nome do inimigo ou ID...",
+    "filters": {
+      "all": "Todos",
+      "killed": "Abatidos",
+      "claimable": "Resgatáveis"
+    },
+    "empty": "Nenhum registro correspondente",
+    "killLabel": "Abates",
+    "add50Title": "Adicionar 50 abates",
+    "bannerShort": "Band",
+    "bannerFallback": "Bandeira #{id}",
+    "npcFallback": "NPC #{id}",
+    "toast": {
+      "set50": "Todas as entradas definidas para pelo menos 50 abates",
+      "clearedKills": "Todas as contagens de abates foram limpas",
+      "setBanner1": "Todas as bandeiras definidas para pelo menos 1 resgatável",
+      "clearedClaimable": "Todas as bandeiras resgatáveis foram limpas"
+    }
+  },
+  "bestiary": {
+    "title": "Progresso do Bestiário",
+    "unlockAll": "Desbloquear Tudo",
+    "maxDiscovered": "Completar Descobertos",
+    "clearAll": "Limpar Tudo",
+    "searchPlaceholder": "Buscar nome da entrada ou chave...",
+    "filters": {
+      "all": "Todos",
+      "unlocked": "Desbloqueados",
+      "locked": "Bloqueados",
+      "e": "Inimigos",
+      "b": "Chefes",
+      "c": "Criaturas",
+      "t": "NPCs da Cidade"
+    },
+    "cats": {
+      "e": "Inimigo",
+      "b": "Chefe",
+      "c": "Criatura",
+      "t": "NPC da Cidade"
+    },
+    "empty": "Nenhuma entrada do Bestiário correspondente",
+    "maxKillsTitle": "Definir para desbloqueio total ({max})",
+    "sighted": "Visto",
+    "chatted": "Conversou",
+    "toast": {
+      "unlockedAll": "Todas as {count} entradas do Bestiário desbloqueadas",
+      "maxedDiscovered": "Todas as entradas descobertas do Bestiário completadas em 100%",
+      "cleared": "Todos os dados do Bestiário foram limpos"
+    }
+  },
+  "tombstoneStyles": {
+    "0": "Lápide",
+    "1": "Marcador de Cova",
+    "2": "Lápide com Cruz Grande",
+    "3": "Marcador de Cova com Cruz",
+    "4": "Obelisco",
+    "5": "Marcador de Cova com Cruz Dourada",
+    "6": "Lápide com Cruz Grande Dourada",
+    "7": "Marcador de Cova Dourada",
+    "8": "Obelisco Dourado",
+    "9": "Lápide Dourada",
+    "10": "Lápide com Cruz Dourada",
+    "fallback": "Estilo de Lápide #{style}"
+  },
+  "containers": {
+    "subTabs": {
+      "chests": "Baús ({count})",
+      "signs": "Placas ({count})"
+    },
+    "chests": {
+      "title": "Baús e Editor de Itens",
+      "matched": "Encontrados {matched} / {total}",
+      "searchPlaceholder": "Buscar nome do baú, itens, ID ou coordenadas...",
+      "filters": {
+        "nonEmpty": "Não Vazios",
+        "all": "Todos",
+        "named": "Nomeados"
+      },
+      "empty": "Nenhum baú correspondente encontrado",
+      "unnamed": "Baú Sem Nome",
+      "locateTitle": "Localizar este baú no mapa interativo",
+      "focusLabel": "Baú #{index}",
+      "emptyBadge": "Vazio",
+      "modalTitle": "Editar Baú #{index}",
+      "modalTitleDefault": "Editar Baú",
+      "modalSubtitle": "Bloco ({x}, {y}) · {max} espaços",
+      "nameLabel": "Nome do Baú",
+      "namePlaceholder": "Baú Sem Nome",
+      "clearAll": "Esvaziar Baú",
+      "emptySlotTitle": "Espaço Vazio #{index}",
+      "emptySlotShort": "Vazio",
+      "slotEmpty": "Espaço #{index} (Vazio)",
+      "slotInfo": "Espaço #{index} · ID #{id}",
+      "slotPickHint": "Espaço #{index} · Escolha um item à direita",
+      "smartGodPrefix": "Melhor Prefixo",
+      "maxStack": "Pilha Máx.",
+      "clearSlot": "Limpar Espaço",
+      "stackCount": "Quantidade",
+      "prefixLabel": "Modificador",
+      "noPrefix": "Sem Prefixo",
+      "quickPrefixes": "Modificadores Rápidos",
+      "unknownItem": "Item #{id}",
+      "unknownPrefix": "Prefixo #{id}",
+      "toast": {
+        "cleared": "Todos os itens deste baú foram removidos",
+        "stackMaxed": "Quantidade definida para o máximo ({max})",
+        "smartPrefixApplied": "Melhor modificador aplicado: {name}",
+        "prefixApplied": "Modificador aplicado: {name}",
+        "prefixCleared": "Modificador do item removido",
+        "slotFilled": "Colocado no espaço #{index}: {name}"
+      }
+    },
+    "signs": {
+      "title": "Texto de Placas e Lápides",
+      "classifying": "Identificando tipos...",
+      "matched": "Encontrados {matched} / {total}",
+      "searchPlaceholder": "Buscar placa, lápide, caixa de anúncios, tipo ou coord...",
+      "filters": {
+        "all": "Tudo ({count})",
+        "sign": "Placas ({count})",
+        "announcementBox": "Anúncios ({count})",
+        "tombstone": "Lápides ({count})",
+        "unknown": "Sem Vínculo ({count})"
+      },
+      "emptyWorld": "Nenhum registro de placa ou lápide neste mundo",
+      "emptyFilter": "Nenhum registro de placa correspondente encontrado",
+      "locateTitle": "Localizar esta placa no mapa interativo",
+      "defaultLabel": "Placa",
+      "kinds": {
+        "sign": "Placa",
+        "tatteredSign": "Placa de Madeira Esfarrapada",
+        "announcementBox": "Caixa de Anúncios",
+        "tombstone": "Lápide",
+        "unknown": "Bloco Sem Vínculo"
+      }
+    }
+  },
+  "tools": {
+    "subTabs": {
+      "tombstones": "Lápides ({count})",
+      "purify": "Purificar Mundo",
+      "purifyCount": "Purificar ({count})",
+      "radar": "Radar"
+    },
+    "tombstones": {
+      "title": "Limpar Lápides",
+      "toClear": "{count} para limpar",
+      "undo": "Desfazer",
+      "clear": "Limpar",
+      "scanning": "Verificando...",
+      "retry": "Tentar novamente",
+      "deathTitle": "Lápides de Morte",
+      "customTitle": "Lápides Personalizadas",
+      "countUnit": "{count}",
+      "excludePlaceholder": "Regex de exclusão (ex.: Senhor da Lua|Nome)",
+      "ignoreCase": "Ignorar Maiúsc./Minúsc.",
+      "filters": {
+        "all": "Todas ({count})",
+        "clear": "A Limpar ({count})",
+        "kept": "Mantidas ({count})"
+      },
+      "regexError": "Erro de regex: {error}",
+      "emptyWorld": "Nenhuma lápide encontrada",
+      "emptyFilter": "Nenhuma lápide correspondente",
+      "noText": "(Sem texto)",
+      "badges": {
+        "clear": "Limpar",
+        "regexExcluded": "Excluída",
+        "kept": "Mantida"
+      },
+      "toast": {
+        "scanFailed": "Falha ao verificar lápides",
+        "noneToClear": "Nenhum bloco de lápide correspondente para limpar",
+        "cleared": "{count} lápide(s) limpa(s) ({tiles} blocos, {signs} registro(s) de texto removidos)",
+        "clearFailed": "Falha ao limpar lápides: {error}",
+        "undone": "Última limpeza de lápides desfeita ({count} restauradas)"
+      }
+    },
+    "purify": {
+      "title": "Purificar Mundo",
+      "toPurify": "{count} blocos/paredes",
+      "undo": "Desfazer",
+      "purifyBtn": "Purificar",
+      "scanning": "Verificando...",
+      "retry": "Tentar novamente",
+      "biomes": {
+        "corruption": "Corrupção",
+        "crimson": "Carmim",
+        "hallow": "Consagração"
+      },
+      "stats": "Blocos {tiles} · Paredes {walls}",
+      "locateTitle": "Localizar blocos infectados restantes no radar interativo",
+      "locateBtn": "Radar",
+      "toast": {
+        "scanFailed": "Falha ao verificar blocos infectados",
+        "noneToPurify": "Nenhum bloco ou parede infectado encontrado para purificar",
+        "completed": "Mundo purificado ({details})",
+        "listSeparator": ", ",
+        "partTilesConverted": "{count} blocos convertidos",
+        "partTilesCleared": "{count} espinhos/vinhas limpos",
+        "partWallsConverted": "{count} paredes purificadas",
+        "failed": "Falha ao purificar mundo: {error}",
+        "undone": "Última purificação desfeita ({count} alterações revertidas)"
+      }
+    }
+  },
+  "mapExport": {
+    "title": "Exportar Revelação do Mapa (.map)",
+    "unavailable": "Indisponível em modo de compatibilidade ou sem dados de seção de blocos.",
+    "editionAuto": "Auto",
+    "versionLabel": "Ver: {version}",
+    "versionAuto": "Auto",
+    "versionXindong": "Ver: {version} (CN Atual)",
+    "exporting": "Gerando...",
+    "exportBtn": "Exportar .map",
+    "writeToPlayersTitle": "Gravar na Pasta de Minimapa do Jogador",
+    "selectAll": "Selecionar Tudo",
+    "clearSelection": "Limpar",
+    "refreshTitle": "Atualizar",
+    "allSources": "Todos ({count})",
+    "addFolder": "Adicionar Pasta",
+    "searchPlaceholder": "Filtrar jogadores...",
+    "scanning": "Verificando...",
+    "emptyNoPlayers": "Nenhum save de personagem disponível",
+    "emptyNoMatch": "Nenhum personagem correspondente",
+    "writing": "Gravando...",
+    "writeBtn": "Gravar nos Selecionados ({count})",
+    "exportLabel": "Mapa Completo (.map)",
+    "toast": {
+      "addFolderFailed": "Falha ao adicionar pasta: {error}",
+      "readTilesFailed": "Falha ao ler dados de blocos do mundo",
+      "buildFailed": "Falha ao gerar arquivo .map",
+      "writeSuccess": "{fileName} gravado em {count} pasta(s) de minimapa de jogador",
+      "writePartial": "Gravado em {success} jogador(es), {failed} falharam ({names})",
+      "writeFailed": "Falha ao gravar na(s) pasta(s) de minimapa ({names})",
+      "exportWriteFailed": "Falha ao exportar e gravar",
+      "nameSeparator": ", "
+    }
+  },
+  "map": {
+    "compactTitle": "Prévia do Mapa do Mundo",
+    "radarAndPick": "Radar e Marcação",
+    "exportingPng": "Exportando...",
+    "downloadPng": "Baixar PNG",
+    "playerMapBtn": "Minimapa .map",
+    "compactCanvasTitle": "Clique para abrir mapa interativo, radar de blocos e marcação",
+    "compactOverlayHint": "Abrir radar interativo / definir spawn",
+    "generating": "Gerando prévia do mapa...",
+    "retry": "Tentar novamente",
+    "fullTitle": "Prévia Completa do Mapa do Mundo",
+    "markersBtn": "Spawn/Masmorra",
+    "npcsBtn": "NPCs",
+    "pickSpawn": "Definir Spawn",
+    "cancelPickSpawn": "Cancelar Spawn",
+    "pickDungeon": "Definir Masmorra",
+    "cancelPickDungeon": "Cancelar Masmorra",
+    "zoomOut": "Diminuir zoom",
+    "fit": "Ajustar",
+    "fitTitle": "Ajustar à janela",
+    "zoomIn": "Aumentar zoom",
+    "exportPng": "Exportar PNG",
+    "exportMap": "Exportar .map",
+    "expand": "Expandir",
+    "expandTitle": "Abrir em modal completo",
+    "pickSpawnBanner": "Modo Marcação: Clique/toque em qualquer ponto do mapa para definir o Spawn do Mundo (zoom e arrasto continuam funcionando)",
+    "pickDungeonBanner": "Modo Marcação: Clique/toque em qualquer ponto do mapa para definir a Masmorra (zoom e arrasto continuam funcionando)",
+    "exitPick": "Sair",
+    "rendering": "Decodificando e renderizando mapa do mundo...",
+    "retryRender": "Renderizar Novamente",
+    "statusHint": "Arraste para mover · Roda para zoom · Passe ou toque para inspecionar",
+    "statusZoomRender": "Zoom {zoom}% · Render {ms}ms",
+    "spawnMarker": "Spawn",
+    "dungeonMarker": "Masmorra",
+    "newSpawnMarker": "Novo Spawn",
+    "newDungeonMarker": "Nova Masmorra",
+    "targetFallback": "Alvo",
+    "pngExportLabel": "Mapa do Mundo PNG",
+    "liquids": {
+      "0": "Água",
+      "1": "Lava",
+      "2": "Mel",
+      "3": "Brilho"
+    },
+    "depth": {
+      "space": "Espaço",
+      "surface": "Superfície",
+      "underground": "Subterrâneo",
+      "cavern": "Cavernas",
+      "underworld": "Submundo"
+    },
+    "cell": {
+      "air": "Ar",
+      "tile": "Bloco #{id}",
+      "wall": "Parede #{id}",
+      "liquid": "Líquido"
+    },
+    "error": {
+      "paletteLoadFailed": "Falha ao carregar paleta do mapa (map-palette.min.json)",
+      "canvasUnsupported": "Canvas 2D não é suportado neste navegador",
+      "renderFailed": "Falha ao renderizar mapa",
+      "workerReset": "Worker redefinido",
+      "workerError": "Erro no Worker"
+    },
+    "toast": {
+      "radarFailed": "Falha na varredura do radar: {error}",
+      "spawnSet": "Spawn do mundo definido para ({x}, {y})",
+      "spawnSetSolidWarning": "Spawn do mundo definido para ({x}, {y}) (Nota: bloco sólido logo acima pode obstruir o surgimento)",
+      "dungeonSet": "Coordenadas da Masmorra definidas para ({x}, {y})",
+      "pngFailed": "Falha ao exportar PNG do mapa do mundo"
+    }
+  },
+  "radar": {
+    "title": "Radar de Blocos",
+    "searchPlaceholder": "Buscar blocos / líquidos / paredes (ex.: Fruta da Vida, Clorofita, Espada Encantada)",
+    "clearSearch": "Limpar busca",
+    "dropdownHint": "Selecione um alvo para buscar ({count} itens)",
+    "onlyExisting": "Apenas no mundo",
+    "emptySearch": "Nenhum bloco correspondente. Desmarque 'Apenas no mundo' ou digite um TileID",
+    "exactScan": "Busca Exata",
+    "tileCount": "{count} blocos",
+    "clearBtn": "Limpar",
+    "scanning": "Varrendo o mundo...",
+    "matchedTiles": "{count} blocos",
+    "clustersSummary": "· {count}{plus} pontos · {ms}ms",
+    "highlightLayer": "Destacar",
+    "dimTerrain": "Escurecer Mapa",
+    "distanceTiles": "{distance} blocos",
+    "truncatedHint": "Mostrando os {count} pontos mais próximos do spawn; veja a camada de destaque para o mapa todo",
+    "noResults": "Nenhum '{label}' encontrado neste mundo.",
+    "presets": {
+      "shimmer": "Brilho",
+      "planteraBulb": "Bulbo da Plantera"
+    },
+    "special": {
+      "swordShrine": "Santuário da Espada Encantada (Quadro Exato)",
+      "corruption": "Blocos da Corrupção (Todos Infectados)",
+      "crimson": "Blocos do Carmim (Todos Infectados)",
+      "hallow": "Blocos da Consagração (Todos Infectados)"
+    },
+    "specialShort": {
+      "swordShrine": "Santuário da Espada Encantada",
+      "corruption": "Blocos da Corrupção",
+      "crimson": "Blocos do Carmim",
+      "hallow": "Blocos da Consagração"
+    },
+    "biomeGroupSub": "Grupo de Bioma",
+    "liquidLabel": "{name} (Líquido)",
+    "tileFallback": "Bloco #{id}",
+    "wallFallback": "Parede #{id}"
+  }
+}

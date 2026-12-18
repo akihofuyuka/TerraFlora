@@ -25,7 +25,7 @@ Edit characters, explore & purify worlds, turn images into in-game pixel art, an
 
 - **100% Local & Private** — Everything runs directly on your device. Your saves and images are never uploaded to any server, and the web app works offline (PWA).
 - **Web · Windows · macOS · Linux · Android** — Open right in your browser, install the lightweight desktop app (Windows / macOS / Linux), or use the native Android app with **Shizuku** to edit `Android/data` saves directly without root.
-- **Multi-Language Ready** — Built-in English & Simplified Chinese UI with official *Terraria* game item/NPC/buff translations.
+- **Multi-Language Ready** — 9 UI languages (简体中文, English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Русский) with official *Terraria* game item/NPC/buff translations.
 
 ---
 
@@ -80,7 +80,7 @@ Edit characters, explore & purify worlds, turn images into in-game pixel art, an
 npm install
 npm run dev           # Start web dev server
 npm test              # Run unit tests
-npm run i18n:check    # Verify locale dictionary parity
+npm run i18n:check    # Verify locale dictionary parity (add --strict to fail on missing keys)
 npm run build         # Production web build
 npm run desktop:build # Build desktop Tauri app (Windows / macOS / Linux)
 npm run mobile:sync   # Build & sync Android Capacitor project

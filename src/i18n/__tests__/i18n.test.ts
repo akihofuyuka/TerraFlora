@@ -1,14 +1,31 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   DEFAULT_LOCALE,
+  SUPPORTED_LOCALES,
   getActiveLocale,
+  getLocaleDefinition,
   matchSupportedLocale,
   setLocale,
   t,
 } from '../index';
 import { translateNativeErrorMessage } from '../nativeErrors';
-import { localizeRawMaterials, type GameLocaleOverlay } from '../gameData';
+import {
+  getGameCultureForLocale,
+  localizeRawMaterials,
+  resolveGameLocaleDataUrl,
+  type GameLocaleOverlay,
+} from '../gameData';
 import { formatPrefixStats, isNegativePrefix } from '@/data/prefixes';
+
+const NEW_LOCALES = [
+  { code: 'de-DE', nativeName: 'Deutsch', shortLabel: 'DE', navPlayer: 'Charaktere' },
+  { code: 'es-ES', nativeName: 'Español', shortLabel: 'ES', navPlayer: 'Personajes' },
+  { code: 'fr-FR', nativeName: 'Français', shortLabel: 'FR', navPlayer: 'Personnages' },
+  { code: 'it-IT', nativeName: 'Italiano', shortLabel: 'IT', navPlayer: 'Giocatori' },
+  { code: 'pl-PL', nativeName: 'Polski', shortLabel: 'PL', navPlayer: 'Postacie' },
+  { code: 'pt-BR', nativeName: 'Português (Brasil)', shortLabel: 'PT', navPlayer: 'Personagens' },
+  { code: 'ru-RU', nativeName: 'Русский', shortLabel: 'RU', navPlayer: 'Персонажи' },
+] as const;
 
 describe('i18n foundation', () => {
   afterEach(async () => {
@@ -22,6 +39,49 @@ describe('i18n foundation', () => {
     expect(matchSupportedLocale('en')).toBe('en-US');
     expect(matchSupportedLocale('en-GB')).toBe('en-US');
     expect(matchSupportedLocale('ja-JP')).toBeNull();
+
+    // 新增 7 个语种：精确匹配与同语言区域变体回退
+    expect(matchSupportedLocale('de-DE')).toBe('de-DE');
+    expect(matchSupportedLocale('de-AT')).toBe('de-DE');
+    expect(matchSupportedLocale('es-ES')).toBe('es-ES');
+    expect(matchSupportedLocale('es-419')).toBe('es-ES');
+    expect(matchSupportedLocale('fr-FR')).toBe('fr-FR');
+    expect(matchSupportedLocale('fr_CA')).toBe('fr-FR');
+    expect(matchSupportedLocale('it-IT')).toBe('it-IT');
+    expect(matchSupportedLocale('it-CH')).toBe('it-IT');
+    expect(matchSupportedLocale('pl-PL')).toBe('pl-PL');
+    expect(matchSupportedLocale('pt-BR')).toBe('pt-BR');
+    expect(matchSupportedLocale('pt-PT')).toBe('pt-BR');
+    expect(matchSupportedLocale('ru-RU')).toBe('ru-RU');
+    expect(matchSupportedLocale('ru-BY')).toBe('ru-RU');
+    expect(matchSupportedLocale('  de_DE ')).toBe('de-DE');
+    expect(matchSupportedLocale('')).toBeNull();
+    expect(matchSupportedLocale(null)).toBeNull();
+  });
+
+  it('registers all 9 supported locales with aligned game cultures and fallbacks', () => {
+    expect(SUPPORTED_LOCALES.map((loc) => loc.code)).toEqual([
+      'zh-CN',
+      'en-US',
+      ...NEW_LOCALES.map((loc) => loc.code),
+    ]);
+
+    for (const expected of NEW_LOCALES) {
+      const def = getLocaleDefinition(expected.code);
+      expect(def.code).toBe(expected.code);
+      expect(def.nativeName).toBe(expected.nativeName);
+      expect(def.shortLabel).toBe(expected.shortLabel);
+      expect(def.gameCulture).toBe(expected.code);
+      expect(def.fallback).toEqual(['en-US', 'zh-CN']);
+      expect(getGameCultureForLocale(expected.code)).toBe(expected.code);
+      const dataUrl = resolveGameLocaleDataUrl(def.gameCulture);
+      expect(dataUrl).toMatch(/^(\.\/|\/)data\/locales\//);
+      expect(dataUrl.endsWith(`data/locales/${expected.code}.min.json`)).toBe(true);
+    }
+
+    expect(getLocaleDefinition('zh-CN').gameCulture).toBe('zh-Hans');
+    expect(getLocaleDefinition('zh-CN').fallback).toEqual([]);
+    expect(getGameCultureForLocale('en-US')).toBe('en-US');
   });
 
   it('lazy-loads en-US messages and switches translations dynamically', async () => {
@@ -32,6 +92,18 @@ describe('i18n foundation', () => {
     expect(getActiveLocale()).toBe('en-US');
     expect(t('common.nav.player')).toBe('Players');
     expect(t('common.nav.newVersion', { version: '1.2.0' })).toBe('New version v1.2.0 available');
+  });
+
+  it('lazy-loads each newly added locale bundle and resolves its translations', async () => {
+    for (const { code, navPlayer } of NEW_LOCALES) {
+      await setLocale(code, { persist: false });
+      expect(getActiveLocale()).toBe(code);
+      expect(t('common.nav.player')).toBe(navPlayer);
+      expect(t('common.language.label')).not.toBe('');
+      expect(t('common.language.label')).not.toBe(t('common.nav.player'));
+      // 占位符插值在各语言包中均生效
+      expect(t('common.nav.newVersion', { version: '1.2.0' })).toContain('1.2.0');
+    }
   });
 
   it('decodes structured native [TF_ERR:...] error messages across locales', async () => {

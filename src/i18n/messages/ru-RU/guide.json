@@ -1,0 +1,436 @@
+{
+  "copy": {
+    "title": "Копировать",
+    "copied": "Скопировано: {text}",
+    "failed": "Ошибка копирования, выделите и скопируйте вручную",
+    "failedShort": "Ошибка"
+  },
+  "quick": {
+    "tabs": {
+      "pc": "ПК",
+      "extras": "Моды и паки",
+      "android": "Android",
+      "ios": "iOS",
+      "all": "Все"
+    },
+    "faq": "FAQ",
+    "saveLabel": "Сейв",
+    "patchLabel": "Патч",
+    "copy": "Копир.",
+    "pcPaths": {
+      "windows": {
+        "display": "Документы \\ My Games \\ Terraria",
+        "shortcut": "Откройте Документы -> My Games -> Terraria или выполните в Win + R:"
+      },
+      "macos": {
+        "shortcut": "Нажмите ⌘⇧G в Finder (включите показ скрытых файлов)"
+      },
+      "linux": {
+        "shortcut": "Нажмите Ctrl + L в файловом менеджере (включите скрытые файлы)"
+      }
+    },
+    "entries": {
+      "pcWin": {
+        "title": "Windows · Steam",
+        "savePath": "Документы \\ My Games \\ Terraria",
+        "copyLabel": "Коп. Win+R",
+        "tip": "Откройте Документы или введите shell:Personal в Win + R"
+      },
+      "pcMac": {
+        "title": "macOS · Steam",
+        "tip": "Finder -> ⌘⇧G"
+      },
+      "pcLinux": {
+        "title": "Linux · Steam",
+        "tip": "Файловый менеджер -> Ctrl + L"
+      },
+      "extrasMods": {
+        "title": "tModLoader · Моды",
+        "primaryLabel": "Локально",
+        "savePath": "Документы \\ My Games \\ Terraria \\ tModLoader \\ Mods",
+        "secondaryLabel": "Мастерская",
+        "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "copyLabel": "Коп. ID",
+        "tip": "Ручные .tmod — в Локально; подписки Steam Workshop — в 1281930"
+      },
+      "extrasResourcepacks": {
+        "title": "Наборы ресурсов",
+        "primaryLabel": "Локально",
+        "savePath": "Документы \\ My Games \\ Terraria \\ ResourcePacks",
+        "secondaryLabel": "Мастерская",
+        "patchPath": "<Steam>\\steamapps\\workshop\\content\\105600",
+        "copyLabel": "Коп. ID",
+        "tip": "Ручные zip/папки — в Локально; Steam Workshop — в 105600"
+      },
+      "androidXd": {
+        "title": "Android · XD",
+        "savePath": "Android/data/com.xd.terraria/[Числовой ID]",
+        "copyLabel": "Коп. пакет",
+        "tip": "Сначала скачайте облачные сохранения локально"
+      },
+      "androidGlobal": {
+        "title": "Android · Глобал",
+        "copyLabel": "Коп. пакет",
+        "tip": "На Android 11+ в браузере сначала скопируйте в Download"
+      },
+      "iosXd": {
+        "title": "iOS · XD",
+        "savePath": "Файлы / На моём iPhone / Terraria / [Числовой ID]",
+        "tip": "Не кладите в OldSaves; сначала скачайте из облака"
+      },
+      "iosGlobal": {
+        "title": "iOS · Глобал",
+        "savePath": "Файлы / На моём iPhone / Terraria",
+        "tip": "Не кладите в OldSaves"
+      }
+    },
+    "faqItems": {
+      "xdId": {
+        "title": "Не могу найти числовую папку ID XD (или нет числовой папки в Global)?",
+        "body": "• Издание XD: запустите игру, войдите в аккаунт и скачайте облачное сохранение локально (или создайте новое локальное), чтобы появилась папка с числовым ID.\n• Издание Global: числовой папки ID нет по задумке; Players и Worlds находятся прямо в папке пакета."
+      },
+      "notShowing": {
+        "title": "Скопировал файлы, но они не видны в игре?",
+        "body": "Проверьте 3 пункта: ① Не кладите файлы в OldSaves; ② .wld -> Worlds, а .plr -> Players; ③ Выйдите в главное меню игры и заново откройте список. Для миров XD/Global сначала сконвертируйте подпись в редакторе миров."
+      },
+      "pcUsbEmpty": {
+        "title": "Подключил телефон к ПК по USB, но Android/data пустая?",
+        "body": "Android 11+ блокирует доступ к Android/data с ПК по USB. Сначала скопируйте файлы в папку Download на телефоне, затем переместите их через MT Manager (при необходимости с Shizuku)."
+      },
+      "iosCable": {
+        "title": "Подключил iPhone к ПК, но Terraria не видна в Finder / iTunes?",
+        "body": "Разблокируйте iPhone и нажмите «Доверять». На macOS откройте Finder -> вкладка «Файлы»; на Windows откройте iTunes / Apple Devices -> Общие файлы."
+      },
+      "patchCrash": {
+        "title": "Игра вылетает или чёрный экран после замены файлов патча?",
+        "body": "Версия патча не совпадает со сборкой игры. Проверьте поддерживаемую версию патча или переустановите Terraria для восстановления исходных файлов."
+      },
+      "fileExt": {
+        "title": "Как различать файлы сохранений по расширению?",
+        "body": "• .wld = Сохранение мира (Worlds)\n• .plr = Сохранение персонажа (Players)\n• .bak / .bak2 = Автокопия (удалите суффикс .bak для восстановления)\n• global-metadata.dat = Патч движка игры (только Android)"
+      }
+    }
+  },
+  "detected": {
+    "desktopTitle": "Локальные папки",
+    "androidTitle": "Папки телефона (Shizuku)",
+    "androidNeedShizukuTitle": "Папки телефона",
+    "androidNeedShizukuDesc": "Разрешите Shizuku для поиска и открытия папок",
+    "authorizeShizuku": "Разрешить Shizuku",
+    "shizukuGranted": "Shizuku разрешён, обновление...",
+    "shizukuFailed": "Ошибка авторизации Shizuku",
+    "refresh": "Обновить",
+    "openFolder": "Открыть",
+    "browseHere": "Обзор",
+    "openExternal": "Открыть в",
+    "openExternalTitle": "Открыть папку через",
+    "openedExternalSystem": "Открыт системный выбор (путь скопирован)",
+    "openExternalFallback": "Нет внешнего файлового менеджера; путь скопирован",
+    "openFailed": "Не удалось открыть: {detail}",
+    "sourceGlobal": "Глобал",
+    "sourceXd": "CN",
+    "sourceXdAccount": "CN {accountId}",
+    "labels": {
+      "saves_root": "Корень сохранений",
+      "players": "Персонажи (Players)",
+      "worlds": "Миры (Worlds)",
+      "resource_packs_local": "Наборы ресурсов · Локально",
+      "resource_packs_steam": "Наборы ресурсов · Steam",
+      "mods_local": "Моды tModLoader · Локально",
+      "mods_steam": "Моды tModLoader · Steam",
+      "game_install": "Папка игры",
+      "android_saves": "Папка сохранений",
+      "android_patch": "Папка патча"
+    }
+  },
+  "editions": {
+    "xd": "Издание XD",
+    "global": "Глобал"
+  },
+  "steps": {
+    "start": "Платформа",
+    "select_os": "ОС",
+    "select_goal": "Цель",
+    "pc_goal": "Цель",
+    "pc_final": "Готово",
+    "android_prep": "Подготовка",
+    "android_check_perm": "Доступ",
+    "shizuku_guide": "Shizuku",
+    "android_final": "Готово",
+    "ios_final": "Гид iOS"
+  },
+  "crumbs": {
+    "pcSteam": "ПК Steam",
+    "mobileXd": "Моб. (XD)",
+    "mobileGlobal": "Моб. (Глобал)",
+    "android": "Android",
+    "ios": "iOS",
+    "goalSave": "Сейвы",
+    "goalPatch": "Патч",
+    "goalEditor": "Редактор",
+    "goalMod": "Моды",
+    "goalResourcepack": "Паки"
+  },
+  "wizard": {
+    "stepWizard": "Пошаговый гид",
+    "quickPaths": "Быстрые пути",
+    "faq": "FAQ",
+    "resetToast": "Мастер сброшен",
+    "pcGoalResourcePack": "Наборы ресурсов (текстур-паки)",
+    "pcGoalResourcePackDesc": "Два пути: локальная папка ResourcePacks и Мастерская Steam",
+    "pcGoalModDesc": "Установка tModLoader, локальная папка и Мастерская Steam",
+    "pcFinalResourcePackBadge": "Финал · Наборы ресурсов на ПК",
+    "pcFinalResourcePackTitle": "Наборы ресурсов используют две папки (Локально + Мастерская Steam)",
+    "pcDualPathTitle": "Почему две папки?",
+    "pcDualPathLocal": "1. Локальная папка игры: сюда вручную кладутся .zip или распакованные папки для мгновенной загрузки в игре.",
+    "pcDualPathSteam": "2. Папка Мастерской Steam: управляется Steam автоматически при подписке в Мастерской (по числовым ID).",
+    "actions": {
+      "back": "Назад",
+      "copyGuide": "Копировать гид",
+      "restart": "Сначала",
+      "shareBarHint": "Отправить полный гид по путям друзьям:",
+      "faqTitle": "Частые проблемы",
+      "openWorldTool": "Открыть редактор миров →",
+      "worldMismatchHint": "Несовпадение издания карты? Сконвертируйте подпись.",
+      "openEditor": "Открыть редактор"
+    },
+    "start": {
+      "title": "В какое издание Terraria вы играете?",
+      "mobileXdTitle": "Мобильная: издание XD",
+      "mobileXdDesc": "Китайский релиз XD на Android / iOS",
+      "mobileGlobalTitle": "Мобильная: издание Global",
+      "mobileGlobalDesc": "App Store или Google Play (505 Games)",
+      "pcTitle": "ПК: издание Steam",
+      "pcDesc": "Windows / macOS / Linux в Steam"
+    },
+    "os": {
+      "title": "Какая ОС на вашем мобильном устройстве?",
+      "androidTitle": "Android / HarmonyOS",
+      "androidDesc": "Samsung, Xiaomi, Pixel, OnePlus, Huawei и др.",
+      "iosTitle": "Apple (iOS / iPadOS)",
+      "iosDesc": "iPhone или iPad"
+    },
+    "goal": {
+      "mobileBadge": "{edition} · Шаг 3",
+      "pcBadge": "ПК Steam · Шаг 2",
+      "title": "Что вы хотите сделать?",
+      "saveTitle": "Импорт / экспорт сохранений (миры и персонажи)",
+      "mobileSaveDesc": "Карты со всеми предметами, персонажи, копии",
+      "pcSaveDesc": "Добавить или извлечь файлы миров и персонажей",
+      "editorTitle": "Использовать редактор (предметы и статы)",
+      "editorDescAndroid": "Веб-редактор TerraFlora или приложение Android",
+      "editorDescIos": "Веб-редактор сохранений (без джейлбрейка)",
+      "pcEditorDesc": "Изменение характеристик персонажа или карты мира",
+      "patchTitle": "Установить патчи игры (First Fractal и др.)",
+      "patchAndroidOnly": "Только Android",
+      "patchDescAndroid": "Замена базовых файлов метаданных",
+      "patchDescIos": "Не поддерживается на iOS; нажмите для альтернатив",
+      "pcModTitle": "Установить моды (tModLoader)"
+    },
+    "pcFinal": {
+      "winRLabel": "Win + R:",
+      "editorBadge": "Финал · Редактор сохранений на ПК",
+      "editorTitle": "Редактирование персонажей и миров",
+      "editorPathIntro": "Оставайтесь в {mainMenu} игры, затем откройте ({players} / {worlds}):",
+      "mainMenuText": "главном меню",
+      "method1Title": "Способ 1: TerraFlora / Terrasavr (персонажи)",
+      "method1Step1": "1. Откройте {charEditor} и загрузите файл {plr} из {players}.",
+      "charEditorText": "Редактор персонажей",
+      "method1Step2": "2. Экспортируйте {exportBtn}, замените исходный файл и откройте список персонажей из главного меню.",
+      "exportBtnText": ".plr",
+      "method2Title": "Способ 2: Программа TEdit (миры)",
+      "method2Desc": "Запустите TEdit, откройте и отредактируйте карту .wld из Worlds, затем сохраните.",
+      "backupTitle": "Сделайте резервную копию",
+      "backupDesc": "Перед правкой скопируйте исходный файл .plr или .wld в другую папку.",
+      "modBadge": "Финал · Установка модов на ПК",
+      "modTitle": "Запуск через tModLoader и включение модов",
+      "modStep1": "Установите бесплатный tModLoader из магазина Steam (требуется купленная Terraria).",
+      "modStep2": "Найдите моды в Мастерской Steam, нажмите {subscribe} и дождитесь загрузки.",
+      "subscribeText": "Подписаться",
+      "modStep3": "Запустите {tml} из Steam, откройте {manageMods}, включите моды и нажмите {reloadMods}.",
+      "manageModsText": "Управление модами",
+      "reloadModsText": "Перезагрузить моды",
+      "modTipTitle": "Мультиплеер и версии",
+      "modTipDesc": "У всех игроков в мультиплеере должен быть одинаковый набор модов; при вылетах проверьте совместимость версий.",
+      "resourcePackDesc": "После размещения файлов или подписки в Steam откройте «Мастерская → Использовать наборы ресурсов» в главном меню, чтобы включить и упорядочить их.",
+      "saveBadge": "Финал · Импорт / экспорт сохранений на ПК",
+      "saveTitle": "Поместите файлы в папки Worlds / Players",
+      "savePathIntro": "Сначала вернитесь в {mainMenu} игры, затем откройте:",
+      "worldFolderTitle": "Папка миров",
+      "playerFolderTitle": "Папка персонажей",
+      "folderPrefix": "Папка:",
+      "worldHint": "Сюда кладутся файлы .wld",
+      "playerHint": "Сюда кладутся файлы .plr",
+      "tagIn": "Ввод",
+      "tagOut": "Выв.",
+      "importLabel": "Импорт:",
+      "importDesc": "Поместите .wld в Worlds, а .plr в Players, затем откройте список из главного меню.",
+      "exportLabel": "Экспорт:",
+      "exportDesc": "Скопируйте .wld или .plr прямо из этих папок для отправки или копии.",
+      "cloudTitle": "Steam Cloud и копии .bak",
+      "cloudDesc": "Отключите Steam Cloud на время, если заменённые файлы перезаписываются; удалите суффикс .bak / .bak2 для восстановления.",
+      "xdWorldMismatchHint": "Мир издания XD не загружается? Сконвертируйте его подпись."
+    },
+    "androidPrep": {
+      "badge": "{edition} · Подготовка",
+      "titleEditor": "Подготовка файлового менеджера и редактора",
+      "titleSave": "Скачивание сейва и файлового менеджера",
+      "titlePatch": "Скачивание патча и файлового менеджера",
+      "step1": "Установите файловый менеджер с поддержкой {dataDir}, например {mt} ({mtLink}) или {za}, запустите его один раз и выдайте права на хранилище.",
+      "mtName": "MT Manager",
+      "mtLinkText": "Офиц. сайт",
+      "zaName": "ZArchiver",
+      "step2Editor": "Для правки персонажей ({plr}) используйте TerraFlora напрямую; иначе установите и один раз запустите мобильный редактор.",
+      "step2Patch": "Скачайте патч на телефон и найдите его в одной панели MT Manager (обычно в Download).",
+      "step2Save": "Найдите скачанное сохранение в одной панели MT Manager (пропустите, если только экспортируете).",
+      "dualPaneTitle": "Совет по двум панелям",
+      "dualPaneDesc": "Откройте скачанный файл в одной панели MT Manager, а во второй перейдите в {dataDir}. Далее проверим доступ к data.",
+      "permTipTitle": "Доступ и резервная копия",
+      "permTipDesc": "Android 11+ ограничивает Android/data. Далее проверим права; всегда копируйте исходные файлы перед правкой.",
+      "nextBtn": "Готово, проверить доступ к Android/data"
+    },
+    "androidPerm": {
+      "badge": "Android / HarmonyOS · Проверка доступа",
+      "title": "Проверка доступа к Android/data",
+      "desc": "В {otherPane} MT Manager перейдите в: {android} → {data}",
+      "otherPaneText": "целевой панели",
+      "folderNoteTitle": "Проверьте имя папки",
+      "folderNoteDesc": "Нажимайте {plainAndroid} без точки в начале (не {dotAndroid}), если видны обе папки {android}.",
+      "question": "Что происходит при открытии data?",
+      "okTitle": "Вижу папки приложений как обычно",
+      "okDesc": "Пропустить авторизацию Shizuku",
+      "deniedTitle": "Пишет «Нет доступа» или папка пуста",
+      "deniedDesc": "Разблокировать через Shizuku"
+    },
+    "shizuku": {
+      "badge": "Android / HarmonyOS · Доступ к data",
+      "title": "Разблокировка Android/data через Shizuku",
+      "wirelessDesc": "На Android 11+ запустите Shizuku без ПК через беспроводную отладку:",
+      "guideBtn": "Инструкция беспроводной отладки →",
+      "guideUrl": "https://shizuku.rikka.app/guide/setup/#start-via-wireless-debugging",
+      "downloadBtn": "Скачать Shizuku",
+      "downloadUrl": "https://shizuku.rikka.app/download/",
+      "step1": "Выполните сопряжение и запустите Shizuku до статуса {status}.",
+      "statusText": "Shizuku запущен",
+      "step2": "Откройте «Авторизованные приложения» и включите {mt} (и редактор, если установлен).",
+      "mtName": "MT Manager",
+      "step3": "{forceClose}, затем откройте {android} → {data}.",
+      "forceCloseText": "Полностью закройте и перезапустите файловый менеджер",
+      "nextBtn": "Папка data доступна, далее"
+    },
+    "androidFinal": {
+      "patchBadge": "Финал · Патч {edition}",
+      "patchTitle": "Замена базовых файлов патча",
+      "patchOpenData": "На панели Android/data в MT Manager откройте:",
+      "patchNoIdHint": "Для патчей в обоих изданиях нет числовой папки ID; откройте files / il2cpp / Metadata прямо в папке пакета.",
+      "patchStep1": "Найдите {dat} внутри {metadata} и сначала сделайте резервную копию.",
+      "patchStep2": "{copyMove} файл патча из Download в Metadata, выберите {replace} и перезапустите Terraria.",
+      "copyMoveText": "Копируйте / Переместите",
+      "replaceText": "Заменить",
+      "crashTitle": "Предотвращение вылетов",
+      "crashDesc": "Если Terraria вылетает при запуске, версия патча не соответствует сборке игры.",
+      "editorBadge": "Финал · Редактор {edition}",
+      "editorTitle": "Редактирование персонажей и миров на Android",
+      "gamePathLabel": "Путь игры:",
+      "xdSubdirDesc": "Откройте {xdId}, где находятся {worlds} и {players}.",
+      "xdIdLabel": "числовую папку ID XD",
+      "globalSubdirDesc": "Внутри сразу находятся {worlds} и {players}.",
+      "method1Title": "Способ 1: Веб-редактор TerraFlora (рекомендуется)",
+      "method1Step1": "1. Скопируйте файл {plr} в {download} через MT Manager.",
+      "method1Step2": "2. Отредактируйте в TerraFlora, экспортируйте {plr} обратно в {playerDir} и откройте список из главного меню.",
+      "method2Title": "Способ 2: Мобильный редактор сохранений",
+      "method2Desc": "Откройте приложение редактора (разрешите Shizuku при запросе), выберите файл по пути выше, сохраните и откройте список из главного меню.",
+      "saveBadge": "Финал · Импорт / экспорт {edition}",
+      "saveTitle": "Поместите файлы в папку Worlds / Players",
+      "openDataHint": "Перейдите на панели Android/data в MT Manager:",
+      "step1Pkg": "1. Откройте папку пакета:",
+      "step2Xd": "2. Откройте папку ID аккаунта {xdId}.",
+      "xdIdShort": "числовой XD",
+      "step2Global": "2. В издании Global НЕТ числовой папки; {worlds} и {players} находятся прямо внутри.",
+      "worldFolderTitle": "Папка миров",
+      "playerFolderTitle": "Папка персонажей",
+      "folderPrefix": "Имя:",
+      "worldHint": "Сюда кладутся файлы .wld",
+      "playerHint": "Сюда кладутся файлы .plr",
+      "importDesc": "Скопируйте/переместите скачанные файлы в {worldDir} или {playerDir}, затем откройте список из главного меню.",
+      "exportDesc": "Удерживайте любой файл .wld или .plr и выберите «Поделиться» для отправки или копии.",
+      "cloudBackupTitleXd": "Облачные сохранения и копии .bak",
+      "cloudBackupTitleGlobal": "Восстановление копий .bak",
+      "xdCloudRule": "① Сначала {downloadLocal} в игре, чтобы появилась числовая папка;",
+      "downloadLocalText": "Скачайте облачные сейвы XD локально",
+      "bakRule": "Удалите суффикс {bakExt} для восстановления автокопии."
+    },
+    "iosFinal": {
+      "patchBadge": "Apple iOS · Памятка о патчах",
+      "patchTitle": "Базовые патчи не поддерживаются на iOS",
+      "patchDesc": "Песочница iOS блокирует доступ к внутреннему коду приложений (нет папки il2cpp/Metadata), поэтому бинарные патчи установить нельзя.",
+      "altTitle": "Доступные альтернативы:",
+      "altStep1": "1. {title}: сохранения {wld} и {plr} работают на iOS без ограничений.",
+      "altStep1Title": "Импорт сейвов со всеми предметами",
+      "altStep2": "2. {title}: откройте TerraFlora в Safari для прямого редактирования инвентаря персонажа.",
+      "altStep2Title": "Веб-редактор сохранений",
+      "btnSaveGuide": "Гид по импорту",
+      "btnEditorGuide": "Гид по редактору",
+      "editorBadge": "Apple {edition} · Редактор сохранений",
+      "editorTitle": "Изменение предметов и статов (без джейлбрейка)",
+      "method1Title": "Способ 1: TerraFlora / Terrasavr",
+      "recommendedBadge": "Рекомендуется",
+      "method1Step1": "1. Откройте TerraFlora в Safari и загрузите {plr} из {path}.",
+      "method1Step2": "2. Отредактируйте и экспортируйте {plr}, переместите обратно в Players с заменой и откройте список из главного меню.",
+      "xdPlayersPath": "На моём iPhone / Terraria / [ID XD] / Players",
+      "globalPlayersPath": "На моём iPhone / Terraria / Players",
+      "method2Title": "Способ 2: Редактор из App Store",
+      "method2Desc": "Найдите TR Save Editor в App Store; учтите, что у мобильных приложений часто ограничены функции.",
+      "backupTitle": "Сначала сделайте копию",
+      "backupDesc": "Перед редактированием дублируйте исходный .plr в приложении «Файлы».",
+      "saveBadge": "Apple {edition} · Импорт и экспорт",
+      "saveTitle": "Управление сейвами через приложение «Файлы»",
+      "tabImport": "Импорт",
+      "tabExport": "Экспорт",
+      "tabCable": "USB-кабель",
+      "importStep1": "1. Скачайте файл ({wld} / {plr}) -> Поделиться -> {saveFiles}.",
+      "saveFilesText": "Сохранить в Файлы",
+      "importStep2Xd": "2. Откройте {browse} → {onMyIphone} → {appName} → {xdId}.",
+      "importStep2Global": "2. Откройте {browse} → {onMyIphone} → {appName} (без числовой папки ID).",
+      "browseText": "Обзор",
+      "onMyIphoneText": "На моём iPhone",
+      "xdAppNameText": "Terraria",
+      "xdIdText": "Числовой ID XD",
+      "importStep3": "3. Кладите миры в {worlds}, а персонажей в {players}, сохраните и откройте список из главного меню.",
+      "exportDesc": "Откройте «Файлы», перейдите в {worlds} или {players}, удерживайте {wld} / {plr} и нажмите «Поделиться».",
+      "cableStep1": "1. Подключите iPhone по USB и нажмите {trust}.",
+      "trustText": "Доверять",
+      "cableStep2": "2. macOS: Finder -> вкладка «Файлы». Windows: iTunes / Apple Devices -> Общие файлы.",
+      "cableStep3": "3. Откройте {terraria}{xdSuffix}, перетащите {wld} в {worlds} и {plr} в {players}, затем откройте список из главного меню.",
+      "cableXdSuffix": " -> числовой ID XD",
+      "noticeTitle": "Памятка для iOS",
+      "xdCloudRule": "① Сначала {downloadLocal} в игре;",
+      "downloadLocalText": "Скачайте облачные сейвы XD локально",
+      "oldSavesRule": "Никогда не кладите файлы в {oldSaves}."
+    }
+  },
+  "summary": {
+    "copiedToast": "Краткая инструкция скопирована — можно отправить друзьям или ИИ",
+    "pcMod": "【Гайд по установке модов Terraria (ПК Steam)】\n1. Найдите и установите бесплатный tModLoader в Steam.\n2. Подпишитесь на нужные моды в Мастерской Steam и дождитесь загрузки.\n3. Два пути модов:\n   - Локальный: Документы / My Games / Terraria / tModLoader / Mods\n   - Мастерская Steam: <Steam>/steamapps/workshop/content/1281930\n4. Запустите tModLoader из библиотеки Steam, откройте «Управление модами», включите их и нажмите «Перезагрузить моды».",
+    "pcResourcepack": "【Гайд по путям наборов ресурсов Terraria (ПК)】\n1. Локальная папка игры (для ручных .zip / папок):\n   Windows: Документы / My Games / Terraria / ResourcePacks\n   macOS: ~/Library/Application Support/Terraria/ResourcePacks\n   Linux: ~/.local/share/Terraria/ResourcePacks\n2. Папка Мастерской Steam (для подписок):\n   <Steam>/steamapps/workshop/content/105600\n3. Включите паки в игре: Мастерская -> Использовать наборы ресурсов.",
+    "pcEditor": "【Гайд по редактору сохранений Terraria (ПК Steam)】\n1. Папка сохранений: Документы / My Games / Terraria (персонажи в Players, миры в Worlds).\n2. Персонажи: откройте TerraFlora / Terrasavr в браузере, загрузите .plr, отредактируйте и сохраните с заменой в Players.\n3. Миры: откройте TEdit на ПК, загрузите .wld, отредактируйте и сохраните (всегда делайте копию исходников!).",
+    "pcSave": "【Гайд по импорту/экспорту сохранений Terraria (ПК Steam)】\n1. Оставайтесь в главном меню игры и откройте папку сохранений:\nWindows: Документы -> My Games -> Terraria (Win + R -> shell:Personal откроет реальную папку Документов)\nmacOS: ⌘⇧G -> ~/Library/Application Support/Terraria\nLinux: ~/.local/share/Terraria\n2. Миры (.wld) кладите в Worlds, персонажей (.plr) — в Players. Откройте список из главного меню.\n3. Для экспорта просто скопируйте файлы. Файлы .bak — автокопии (удалите .bak для восстановления). Временно отключите Steam Cloud, если файлы перезаписываются.",
+    "iosDirXd": "Обзор -> На моём iPhone -> Terraria -> [Числовой ID XD]",
+    "iosDirGlobal": "Обзор -> На моём iPhone -> Terraria",
+    "iosPlayersXd": "На моём iPhone / Terraria / [Числовой ID XD] / Players",
+    "iosPlayersGlobal": "На моём iPhone / Terraria / Players",
+    "iosPatch": "【Памятка для Apple iOS ({edition})】\nПесочница iOS блокирует доступ к внутренним каталогам кода (il2cpp/Metadata). Базовые патчи установить нельзя.\nАльтернативы: ① Прямой импорт миров/персонажей со всеми предметами (.wld / .plr); ② Откройте TerraFlora или Terrasavr в Safari для правки инвентаря.",
+    "iosEditor": "【Гайд по редактору сохранений iOS ({edition})】\n1. Откройте Safari и перейдите в TerraFlora или Terrasavr (бесплатно и без установки).\n2. Загрузите файл .plr: {playersPath}.\n3. Отредактируйте предметы/характеристики, экспортируйте, переместите файл обратно в Players с заменой и откройте список из главного меню (сначала сделайте копию!).\n(Приложения из App Store часто ограничены в функциях)",
+    "iosSave": "【Гайд по сохранениям iOS ({edition})】\n1. Скачайте сохранение (.wld мир / .plr персонаж) -> Поделиться -> Сохранить в «Файлы».\n2. Путь: {dirText} (не кладите в OldSaves).\n3. Миры — в Worlds, персонажи — в Players. Выйдите в главное меню и откройте список заново.\n(Если файлы на ПК: подключите iPhone по USB, Finder или iTunes -> Общие файлы -> Terraria, перетащите в Worlds / Players)",
+    "androidSubPathXd": "[Числовой ID XD] -> Worlds или Players",
+    "androidSubPathGlobal": "Worlds или Players",
+    "androidIdLayerXd": " -> [Числовой ID XD]",
+    "androidPatch": "【Гайд по патчам Android / HarmonyOS ({edition})】\n1. Установите файловый менеджер: MT Manager (mt2.cn) или ZArchiver. Скачайте файл патча на телефон.\n2. Откройте MT Manager: Android -> data -> {pkg} -> files -> il2cpp -> Metadata. (Если data закрыта, выдайте права MT Manager через Shizuku: shizuku.rikka.app).\n3. Скопируйте/переместите файл патча в Metadata и выберите «Заменить».",
+    "androidEditor": "【Гайд по редактору сохранений Android / HarmonyOS ({edition})】\n1. Установите MT Manager (mt2.cn) и приложение редактора (или используйте TerraFlora в браузере). На Android 11+ настройте Shizuku (shizuku.rikka.app).\n2. Откройте редактор, выберите сохранение: Android -> data -> {pkg} -> {subPath}.\n3. Отредактируйте и нажмите «Сохранить», затем откройте список из главного меню игры (всегда делайте копию!).",
+    "androidSave": "【Гайд по сохранениям Android / HarmonyOS ({edition})】\n1. Установите файловый менеджер: MT Manager (mt2.cn) или ZArchiver. Скачайте сохранение на телефон.\n2. Откройте MT Manager: Android -> data -> {pkg}{idLayer} (внутри {worldDir} и {playerDir}). (Если data закрыта, разрешите через Shizuku: shizuku.rikka.app).\n3. Миры (.wld) кладите в {worldDir}, персонажей (.plr) — в {playerDir}. Для восстановления .bak удалите суффикс .bak. Выйдите в главное меню и откройте список заново."
+  },
+  "allGuide": {
+    "copiedToast": "Полная справка скопирована — можно отправить друзьям или ИИ",
+    "text": "【Полный справочник по сохранениям и патчам Terraria】\n\n## Общие правила\n- Миры (.wld) -> Worlds | Персонажи (.plr) -> Players | Автокопии (.bak / .bak2) -> удалите .bak для восстановления.\n- Обновление списка: при копировании/замене файлов оставайтесь в главном меню игры, затем откройте список заново (перезапускать Terraria не нужно).\n- Межизданные миры: подписи .wld в XD и Global различаются (`xindong` и `relogic`); сконвертируйте подпись в инструменте миров TerraFlora, если мир не отображается.\n\n## ПК Steam\n- Windows: Документы -> My Games -> Terraria (Win + R -> shell:Personal откроет реальную папку Документов)\n- macOS: ~/Library/Application Support/Terraria (Finder -> ⌘⇧G)\n- Linux: ~/.local/share/Terraria (Файловый менеджер -> Ctrl + L)\n- Моды (tModLoader): Локально -> Terraria/tModLoader/Mods | Мастерская Steam -> <Steam>/steamapps/workshop/content/1281930\n- Наборы ресурсов: Локально -> Terraria/ResourcePacks | Мастерская Steam -> <Steam>/steamapps/workshop/content/105600\n- Временно отключите Steam Cloud, если заменённые файлы перезаписываются; моды запускаются через tModLoader.\n\n## Android / HarmonyOS\n- Сохранения XD: Android/data/com.xd.terraria/[Числовой ID XD] (Worlds / Players)\n- Сохранения Global: Android/data/com.and.games505.TerrariaPaid (Worlds / Players, БЕЗ числовой папки ID)\n- Базовые патчи (global-metadata.dat): Android/data/<пакет>/files/il2cpp/Metadata (без числовой папки в обоих изданиях; перезапустите игру после замены)\n- Доступ на Android 11+: используйте MT Manager (mt2.cn) + Shizuku (shizuku.rikka.app); для редактирования в браузере сначала скопируйте .plr/.wld в Download.\n- Облачные сохранения XD нужно сначала скачать локально в игре, чтобы появилась числовая папка ID.\n\n## Apple iOS / iPadOS\n- Издание XD: Файлы -> На моём iPhone -> Terraria -> [Числовой ID XD] -> Worlds / Players\n- Издание Global: Файлы -> На моём iPhone -> Terraria -> Worlds / Players\n- Никогда не кладите файлы в OldSaves. Песочница iOS блокирует бинарные патчи (используйте .wld/.plr или веб-редактор).\n- Передача с ПК по USB: Finder (macOS) или iTunes / Apple Devices (Windows) -> Общие файлы -> Terraria."
+  }
+}
