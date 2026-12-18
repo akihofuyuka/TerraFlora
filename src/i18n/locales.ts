@@ -27,7 +27,8 @@ export const LOCALE_STORAGE_KEY = 'terraflora.locale';
 
 /**
  * 已启用的 UI 语言清单。
- * 后续通过 Crowdin 新增语种（如 zh-TW、ja-JP、ru-RU）时，只需在 src/i18n/messages/<code/> 下放入 JSON 并在此注册一项。
+ * 后续通过 Crowdin 新增语种（如 zh-TW、ja-JP、ko-KR）时，只需在 src/i18n/messages/<code/> 下放入 JSON 并在此注册一项。
+ * 新增语种时请同步更新 crowdin.yml 的 languages_mapping / export_languages。
  */
 export const SUPPORTED_LOCALES: readonly LocaleDefinition[] = [
   {
@@ -43,6 +44,55 @@ export const SUPPORTED_LOCALES: readonly LocaleDefinition[] = [
     shortLabel: 'EN',
     gameCulture: 'en-US',
     fallback: ['zh-CN'],
+  },
+  {
+    code: 'de-DE',
+    nativeName: 'Deutsch',
+    shortLabel: 'DE',
+    gameCulture: 'de-DE',
+    fallback: ['en-US', 'zh-CN'],
+  },
+  {
+    code: 'es-ES',
+    nativeName: 'Español',
+    shortLabel: 'ES',
+    gameCulture: 'es-ES',
+    fallback: ['en-US', 'zh-CN'],
+  },
+  {
+    code: 'fr-FR',
+    nativeName: 'Français',
+    shortLabel: 'FR',
+    gameCulture: 'fr-FR',
+    fallback: ['en-US', 'zh-CN'],
+  },
+  {
+    code: 'it-IT',
+    nativeName: 'Italiano',
+    shortLabel: 'IT',
+    gameCulture: 'it-IT',
+    fallback: ['en-US', 'zh-CN'],
+  },
+  {
+    code: 'pl-PL',
+    nativeName: 'Polski',
+    shortLabel: 'PL',
+    gameCulture: 'pl-PL',
+    fallback: ['en-US', 'zh-CN'],
+  },
+  {
+    code: 'pt-BR',
+    nativeName: 'Português (Brasil)',
+    shortLabel: 'PT',
+    gameCulture: 'pt-BR',
+    fallback: ['en-US', 'zh-CN'],
+  },
+  {
+    code: 'ru-RU',
+    nativeName: 'Русский',
+    shortLabel: 'RU',
+    gameCulture: 'ru-RU',
+    fallback: ['en-US', 'zh-CN'],
   },
 ] as const;
 
