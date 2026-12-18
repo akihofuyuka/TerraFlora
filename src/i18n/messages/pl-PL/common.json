@@ -339,6 +339,8 @@
     "maxStackBankToast": "Uzupełniono maks. stos w {count} polach schowka",
     "replacedItemToast": "Zastąpiono przez: {name}",
     "inventoryFullToast": "Ekwipunek jest pełny!",
-    "addedItemToast": "Dodano do pola {slot} ekwipunku: {name}"
+    "addedItemToast": "Dodano do pola {slot} ekwipunku: {name}",
+    "targetBagFullToast": "{name} 已满，无法移入！",
+    "movedToBagToast": "已移入 {name} 第 {slot} 格"
   }
 }
