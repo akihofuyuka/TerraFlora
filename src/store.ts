@@ -1494,7 +1494,7 @@ export function setActiveLoadout(targetIdx: number) {
   }
 
   store.player.currentLoadoutIndex = targetIdx;
-  store.loadoutTab = targetIdx;
+  setEquipmentSubTab(targetIdx as 0 | 1 | 2);
 
   // 同步 hideVisual1 位掩码
   if (tgtLoadout?.hide) {
@@ -1636,7 +1636,15 @@ export function getTargetItemRef(slotType: SelectedSlotInfo["slotType"], index: 
 }
 
 function supportsFavorited(slotType: SelectedSlotInfo["slotType"]): boolean {
-  return slotType === "inventory" || slotType === "bank4";
+  if (slotType === "inventory" || slotType === "bank4") return true;
+  // 1.4.6 (协议 >= 322) 起防具/时装/染料槽也支持序列化 favorited
+  if (
+    store.targetVersion >= 322 &&
+    (slotType === "armor" || slotType === "armorVanity" || slotType === "armorDye")
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function normalizeItemForSlot(item: ItemData, slotType: SelectedSlotInfo["slotType"]): ItemData {
@@ -1974,9 +1982,9 @@ export function endDrag(x: number, y: number) {
     }
   } else if (hit?.kind === "nav") {
     const { kind, tab } = hit.nav;
-    if (kind === "inventory-sub" && store.inventorySubTab !== tab) {
+    if (kind === "inventory-sub") {
       moveSlotToInventoryBag(srcType, srcIdx, srcLoadoutIdx, tab as InventorySubTab);
-    } else if (kind === "main-tab" && tab === "inventory" && store.activeTab !== "inventory") {
+    } else if (kind === "main-tab" && tab === "inventory") {
       moveSlotToInventoryBag(srcType, srcIdx, srcLoadoutIdx, "main");
     }
   }

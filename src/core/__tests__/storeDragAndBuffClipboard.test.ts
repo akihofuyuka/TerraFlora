@@ -8,6 +8,7 @@ import {
   copyBuffSlot,
   clearCopiedBuff,
   closePlrFile,
+  createNewPlayer,
 } from '@/store';
 
 describe('Cross-bag drag & single-slot buff clipboard', () => {
@@ -15,6 +16,7 @@ describe('Cross-bag drag & single-slot buff clipboard', () => {
     clearCopiedBuff();
     closePlrFile();
     store.player = createDefaultPlayer('BagTester', 329);
+    store.targetVersion = 329;
     store.isModified = false;
   });
 
@@ -55,11 +57,25 @@ describe('Cross-bag drag & single-slot buff clipboard', () => {
     expect(p.inventory[50].id).toBe(0);
   });
 
-  it('swaps equipment slots across different loadouts cleanly', () => {
+  it('moves even after hover-switch already activated the target sub-tab, and ignores same-bag drops', () => {
+    const p = store.player!;
+    p.inventory[1] = { id: 29, stack: 5, prefix: 0 };
+    store.inventorySubTab = 'piggy';
+
+    expect(moveSlotToInventoryBag('inventory', 1, 0, 'piggy')).toBe(true);
+    expect(p.inventory[1].id).toBe(0);
+    expect(p.bank[0]).toEqual({ id: 29, stack: 5, prefix: 0 });
+
+    // Dropping a bank item back onto the piggy tab is a no-op
+    expect(moveSlotToInventoryBag('bank', 0, 0, 'piggy')).toBe(false);
+    expect(p.bank[0]).toEqual({ id: 29, stack: 5, prefix: 0 });
+  });
+
+  it('swaps equipment slots across different loadouts preserving stack and v322+ favorited', () => {
     const p = store.player!;
     // currentLoadoutIndex 默认为 0，因此配置 1 的装备存放在 p.armor，配置 2 存放在 p.loadouts[1].armor
-    p.armor[3] = { id: 4989, stack: 1, prefix: 65 };
-    p.loadouts[1].armor[3] = { id: 1131, stack: 1, prefix: 66 };
+    p.armor[3] = { id: 4989, stack: 2, prefix: 65, favorited: true };
+    p.loadouts[1].armor[3] = { id: 1131, stack: 5, prefix: 66 };
 
     setEquipmentSubTab(1);
     expect(store.equipmentSubTab).toBe(1);
@@ -67,15 +83,29 @@ describe('Cross-bag drag & single-slot buff clipboard', () => {
 
     const ok = swapSlots('armor', 3, 0, 'armor', 3, 1);
     expect(ok).toBe(true);
-    expect(p.armor[3]).toMatchObject({ id: 1131, prefix: 66 });
-    expect(p.loadouts[1].armor[3]).toMatchObject({ id: 4989, prefix: 65 });
+    expect(p.armor[3]).toEqual({ id: 1131, stack: 5, prefix: 66 });
+    expect(p.loadouts[1].armor[3]).toEqual({ id: 4989, stack: 2, prefix: 65, favorited: true });
   });
 
-  it('copies and clears single-slot buff across player close/reload', () => {
-    copyBuffSlot({ type: 5, time: 216000 });
+  it('strips favorited on equipment swaps when targetVersion is below 322', () => {
+    const p = store.player!;
+    store.targetVersion = 279;
+    p.inventory[0] = { id: 4989, stack: 1, prefix: 65, favorited: true };
+    p.armor[3] = { id: 1131, stack: 1, prefix: 66 };
+
+    expect(swapSlots('inventory', 0, 0, 'armor', 3, 0)).toBe(true);
+    expect(p.armor[3]).toEqual({ id: 4989, stack: 1, prefix: 65 });
+  });
+
+  it('retains a snapshot and keeps single-slot buff across player close and new player load', async () => {
+    const source = { type: 5, time: 216000 };
+    copyBuffSlot(source);
+    source.type = 99;
+    source.time = 1;
     expect(store.copiedBuff).toEqual({ type: 5, time: 216000 });
 
     closePlrFile();
+    await createNewPlayer('SecondHero', 'relogic');
     expect(store.copiedBuff).toEqual({ type: 5, time: 216000 });
 
     clearCopiedBuff();
