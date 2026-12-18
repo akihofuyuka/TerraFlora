@@ -112,6 +112,11 @@ export interface SelectedSlotInfo {
   loadoutIdx?: number; // 0, 1, 2
 }
 
+export interface DragNavTarget {
+  kind: "main-tab" | "inventory-sub" | "equipment-sub";
+  tab: string;
+}
+
 export interface DragState {
   isDragging: boolean;
   sourceSlotType: SelectedSlotInfo["slotType"] | null;
@@ -126,6 +131,7 @@ export interface DragState {
     index: number;
     loadoutIdx?: number;
   } | null;
+  hoverNavTarget: DragNavTarget | null;
 }
 
 export type ActiveTool = "plr" | "wld" | "pixelart" | "guide" | "about";
@@ -179,9 +185,11 @@ export interface StoreState {
   isModified: boolean;
   activeTab: "inventory" | "equipment" | "character" | "research" | "buff" | "about";
   inventorySubTab: "main" | "piggy" | "safe" | "forge" | "void";
+  equipmentSubTab: 0 | 1 | 2 | "misc";
   characterSubTab: "base" | "appearance" | "permanent" | "archive";
   loadoutTab: number; // 当前在装备页面查看的配置 (0, 1, 2)
   selectedSlot: SelectedSlotInfo | null;
+  copiedBuff: { type: number; time: number } | null;
   dragState: DragState;
   targetEdition: EditionType;
   targetVersion: number;
@@ -230,9 +238,11 @@ export const store = reactive<StoreState>({
   isModified: false,
   activeTab: "character",
   inventorySubTab: "main",
+  equipmentSubTab: 0,
   characterSubTab: "base",
   loadoutTab: 0,
   selectedSlot: null,
+  copiedBuff: null,
   dragState: {
     isDragging: false,
     sourceSlotType: null,
@@ -243,6 +253,7 @@ export const store = reactive<StoreState>({
     y: 0,
     isTouch: false,
     hoverTarget: null,
+    hoverNavTarget: null,
   },
   targetEdition: "relogic",
   targetVersion: 279,
@@ -647,7 +658,9 @@ export async function loadPlrFile(file: File, options?: { sourcePath?: string | 
     store.plrTargetDir = null;
     store.isModified = false;
     store.selectedSlot = null;
-    store.loadoutTab = player.currentLoadoutIndex || 0;
+    const initLoadout = (player.currentLoadoutIndex || 0) as 0 | 1 | 2;
+    store.loadoutTab = initLoadout;
+    store.equipmentSubTab = initLoadout;
 
     // 根据识别到的魔数与版本号自动对齐当前服类型与版本
     const magicStr = new TextDecoder().decode(player.magic);
@@ -695,6 +708,7 @@ export async function createNewPlayer(
     store.isModified = true;
     store.selectedSlot = null;
     store.loadoutTab = 0;
+    store.equipmentSubTab = 0;
     store.targetEdition = edition;
     store.targetVersion = initVersion;
     store.activeTab = "character";
@@ -980,6 +994,7 @@ export function closePlrFile() {
   store.selectedSlot = null;
   store.itemPickerOpen = false;
   store.loadoutTab = 0;
+  store.equipmentSubTab = 0;
   store.activeTab = 'character';
   store.inventorySubTab = 'main';
   store.characterSubTab = 'base';
@@ -1620,6 +1635,42 @@ export function getTargetItemRef(slotType: SelectedSlotInfo["slotType"], index: 
   return { arr, realIdx: index };
 }
 
+function supportsFavorited(slotType: SelectedSlotInfo["slotType"]): boolean {
+  return slotType === "inventory" || slotType === "bank4";
+}
+
+function normalizeItemForSlot(item: ItemData, slotType: SelectedSlotInfo["slotType"]): ItemData {
+  const copy: ItemData = { ...item };
+  if (!supportsFavorited(slotType)) {
+    delete copy.favorited;
+  }
+  return copy;
+}
+
+/**
+ * 复制单个 Buff 槽位到全局剪贴板（跨角色保留）
+ */
+export function copyBuffSlot(buff: { type: number; time: number }) {
+  store.copiedBuff = { type: buff.type, time: buff.time };
+}
+
+/**
+ * 清空全局 Buff 剪贴板
+ */
+export function clearCopiedBuff() {
+  store.copiedBuff = null;
+}
+
+/**
+ * 切换装备页面当前查看的子标签（配置 1/2/3 或 特殊装备）
+ */
+export function setEquipmentSubTab(tab: 0 | 1 | 2 | "misc") {
+  store.equipmentSubTab = tab;
+  if (typeof tab === "number") {
+    store.loadoutTab = tab;
+  }
+}
+
 /**
  * 执行两个槽位间的数据互换/移动
  */
@@ -1639,9 +1690,10 @@ export function swapSlots(
 
   if (!srcRef || !tgtRef || !srcRef.arr[srcRef.realIdx] || !tgtRef.arr[tgtRef.realIdx]) return false;
 
-  const temp = { ...srcRef.arr[srcRef.realIdx] };
-  srcRef.arr[srcRef.realIdx] = { ...tgtRef.arr[tgtRef.realIdx] };
-  tgtRef.arr[tgtRef.realIdx] = temp;
+  const srcItem = srcRef.arr[srcRef.realIdx];
+  const tgtItem = tgtRef.arr[tgtRef.realIdx];
+  srcRef.arr[srcRef.realIdx] = normalizeItemForSlot(tgtItem, srcType);
+  tgtRef.arr[tgtRef.realIdx] = normalizeItemForSlot(srcItem, tgtType);
 
   srcRef.commit?.();
   if (tgtRef !== srcRef && tgtRef.commit !== srcRef.commit) {
@@ -1652,7 +1704,199 @@ export function swapSlots(
   return true;
 }
 
+export type InventorySubTab = StoreState["inventorySubTab"];
+
+const INVENTORY_BAG_SLOT_MAP: Record<InventorySubTab, { slotType: SelectedSlotInfo["slotType"]; labelKey: string }> = {
+  main: { slotType: "inventory", labelKey: "player.inventory.tabMain" },
+  piggy: { slotType: "bank", labelKey: "player.inventory.tabPiggy" },
+  safe: { slotType: "bank2", labelKey: "player.inventory.tabSafe" },
+  forge: { slotType: "bank3", labelKey: "player.inventory.tabForge" },
+  void: { slotType: "bank4", labelKey: "player.inventory.tabVoid" },
+};
+
+/**
+ * 将正在拖拽（或指定的）物品移动到目标背包/仓库的第一个空格子
+ */
+export function moveSlotToInventoryBag(
+  srcType: SelectedSlotInfo["slotType"],
+  srcIndex: number,
+  srcLoadoutIdx: number,
+  targetBag: InventorySubTab
+): boolean {
+  if (!store.player) return false;
+  const targetMeta = INVENTORY_BAG_SLOT_MAP[targetBag];
+  const targetSlotType = targetMeta.slotType;
+  if (srcType === targetSlotType) return false;
+
+  const targetArr = getSlotArray(targetSlotType, srcLoadoutIdx);
+  // 随身背包仅搜寻快捷栏与主背包 (0~49)，避免自动塞进钱币或弹药专槽
+  const searchLimit = targetSlotType === "inventory" ? Math.min(50, targetArr.length) : targetArr.length;
+  let emptyIdx = -1;
+  for (let i = 0; i < searchLimit; i++) {
+    if (!targetArr[i] || targetArr[i].id <= 0) {
+      emptyIdx = i;
+      break;
+    }
+  }
+
+  const bagName = t(targetMeta.labelKey);
+  if (emptyIdx === -1) {
+    showToast(t('common.store.targetBagFullToast', { name: bagName }));
+    return false;
+  }
+
+  const ok = swapSlots(srcType, srcIndex, srcLoadoutIdx, targetSlotType, emptyIdx, store.loadoutTab);
+  if (ok) {
+    vibrate(25);
+    showToast(t('common.store.movedToBagToast', { name: bagName, slot: emptyIdx + 1 }));
+  }
+  return ok;
+}
+
 // ----------------- 拖拽（Drag & Drop）逻辑 -----------------
+let hoverSwitchTimer: ReturnType<typeof setTimeout> | null = null;
+let hoverSwitchKey: string | null = null;
+let globalDragListenersAttached = false;
+
+function vibrate(ms: number) {
+  if (typeof navigator !== "undefined" && navigator.vibrate) {
+    navigator.vibrate(ms);
+  }
+}
+
+export function isDragHoverNav(kind: DragNavTarget["kind"], tab: string): boolean {
+  return (
+    store.dragState.isDragging &&
+    store.dragState.hoverNavTarget?.kind === kind &&
+    store.dragState.hoverNavTarget?.tab === tab
+  );
+}
+
+type DragHitResult =
+  | { kind: "slot"; slotType: SelectedSlotInfo["slotType"]; index: number; loadoutIdx: number }
+  | { kind: "nav"; nav: DragNavTarget }
+  | null;
+
+function hitTestDragTarget(x: number, y: number): DragHitResult {
+  if (typeof document === "undefined") return null;
+  const targetElement = document.elementFromPoint(x, y);
+  const slotEl = targetElement?.closest('[data-slot-type]');
+  if (slotEl) {
+    const slotType = slotEl.getAttribute('data-slot-type') as SelectedSlotInfo['slotType'];
+    const index = parseInt(slotEl.getAttribute('data-slot-index') || '0', 10);
+    const loadoutStr = slotEl.getAttribute('data-loadout-idx');
+    const loadoutIdx = loadoutStr !== null && loadoutStr !== undefined ? parseInt(loadoutStr, 10) : store.loadoutTab;
+    return { kind: "slot", slotType, index, loadoutIdx };
+  }
+  const navEl = targetElement?.closest('[data-drag-nav]');
+  if (navEl) {
+    const kind = navEl.getAttribute('data-drag-nav') as DragNavTarget['kind'] | null;
+    const tab = navEl.getAttribute('data-drag-tab');
+    if (kind && tab !== null) {
+      return { kind: "nav", nav: { kind, tab } };
+    }
+  }
+  return null;
+}
+
+function clearHoverSwitchTimer() {
+  if (hoverSwitchTimer) {
+    clearTimeout(hoverSwitchTimer);
+    hoverSwitchTimer = null;
+  }
+  hoverSwitchKey = null;
+}
+
+function isNavTargetAlreadyActive(nav: DragNavTarget): boolean {
+  if (nav.kind === "main-tab") return store.activeTab === nav.tab;
+  if (nav.kind === "inventory-sub") return store.activeTab === "inventory" && store.inventorySubTab === nav.tab;
+  if (nav.kind === "equipment-sub") return store.activeTab === "equipment" && String(store.equipmentSubTab) === nav.tab;
+  return false;
+}
+
+function applyNavSwitch(nav: DragNavTarget) {
+  if (nav.kind === "main-tab") {
+    if (nav.tab === "inventory" || nav.tab === "equipment") {
+      store.activeTab = nav.tab;
+    }
+  } else if (nav.kind === "inventory-sub") {
+    store.activeTab = "inventory";
+    store.inventorySubTab = nav.tab as InventorySubTab;
+  } else if (nav.kind === "equipment-sub") {
+    store.activeTab = "equipment";
+    setEquipmentSubTab(nav.tab === "misc" ? "misc" : (Number(nav.tab) as 0 | 1 | 2));
+  }
+}
+
+function updateHoverNavTarget(nav: DragNavTarget | null) {
+  if (!nav || isNavTargetAlreadyActive(nav)) {
+    clearHoverSwitchTimer();
+    store.dragState.hoverNavTarget = null;
+    return;
+  }
+
+  store.dragState.hoverNavTarget = nav;
+  const key = `${nav.kind}:${nav.tab}`;
+  if (hoverSwitchKey === key) return;
+
+  clearHoverSwitchTimer();
+  hoverSwitchKey = key;
+  hoverSwitchTimer = setTimeout(() => {
+    hoverSwitchTimer = null;
+    hoverSwitchKey = null;
+    if (!store.dragState.isDragging) return;
+    applyNavSwitch(nav);
+    store.dragState.hoverNavTarget = null;
+    vibrate(15);
+  }, 350);
+}
+
+function onGlobalMouseMove(e: MouseEvent) {
+  updateDragPosition(e.clientX, e.clientY);
+}
+
+function onGlobalMouseUp(e: MouseEvent) {
+  endDrag(e.clientX, e.clientY);
+}
+
+function onGlobalTouchMove(e: TouchEvent) {
+  if (!store.dragState.isDragging || e.touches.length < 1) return;
+  if (e.cancelable) e.preventDefault();
+  const touch = e.touches[0];
+  updateDragPosition(touch.clientX, touch.clientY);
+}
+
+function onGlobalTouchEnd(e: TouchEvent) {
+  if (!store.dragState.isDragging) return;
+  if (e.cancelable) e.preventDefault();
+  const touch = e.changedTouches[0];
+  endDrag(touch ? touch.clientX : store.dragState.x, touch ? touch.clientY : store.dragState.y);
+}
+
+function onGlobalTouchCancel() {
+  cancelDrag();
+}
+
+function attachGlobalDragListeners() {
+  if (typeof window === "undefined" || globalDragListenersAttached) return;
+  globalDragListenersAttached = true;
+  window.addEventListener("mousemove", onGlobalMouseMove);
+  window.addEventListener("mouseup", onGlobalMouseUp);
+  window.addEventListener("touchmove", onGlobalTouchMove, { passive: false });
+  window.addEventListener("touchend", onGlobalTouchEnd, { passive: false });
+  window.addEventListener("touchcancel", onGlobalTouchCancel);
+}
+
+function detachGlobalDragListeners() {
+  if (typeof window === "undefined" || !globalDragListenersAttached) return;
+  globalDragListenersAttached = false;
+  window.removeEventListener("mousemove", onGlobalMouseMove);
+  window.removeEventListener("mouseup", onGlobalMouseUp);
+  window.removeEventListener("touchmove", onGlobalTouchMove);
+  window.removeEventListener("touchend", onGlobalTouchEnd);
+  window.removeEventListener("touchcancel", onGlobalTouchCancel);
+}
+
 export function startDrag(
   slotType: SelectedSlotInfo["slotType"],
   index: number,
@@ -1673,6 +1917,9 @@ export function startDrag(
   store.dragState.y = y;
   store.dragState.isTouch = isTouch;
   store.dragState.hoverTarget = null;
+  store.dragState.hoverNavTarget = null;
+  clearHoverSwitchTimer();
+  attachGlobalDragListeners();
 }
 
 export function updateDragPosition(x: number, y: number) {
@@ -1680,29 +1927,30 @@ export function updateDragPosition(x: number, y: number) {
   store.dragState.x = x;
   store.dragState.y = y;
 
-  const targetElement = document.elementFromPoint(x, y);
-  const slotEl = targetElement?.closest('[data-slot-type]');
-  if (slotEl) {
-    const targetType = slotEl.getAttribute('data-slot-type') as SelectedSlotInfo['slotType'];
-    const targetIdx = parseInt(slotEl.getAttribute('data-slot-index') || '0', 10);
-    const targetLoadoutStr = slotEl.getAttribute('data-loadout-idx');
-    const targetLoadoutIdx = targetLoadoutStr !== null && targetLoadoutStr !== undefined ? parseInt(targetLoadoutStr, 10) : store.loadoutTab;
+  const hit = hitTestDragTarget(x, y);
+  if (hit?.kind === "slot") {
     store.dragState.hoverTarget = {
-      slotType: targetType,
-      index: targetIdx,
-      loadoutIdx: targetLoadoutIdx
+      slotType: hit.slotType,
+      index: hit.index,
+      loadoutIdx: hit.loadoutIdx,
     };
-  } else {
-    store.dragState.hoverTarget = null;
+    updateHoverNavTarget(null);
+    return;
   }
+
+  store.dragState.hoverTarget = null;
+  updateHoverNavTarget(hit?.kind === "nav" ? hit.nav : null);
 }
 
 export function cancelDrag() {
+  clearHoverSwitchTimer();
+  detachGlobalDragListeners();
   store.dragState.isDragging = false;
   store.dragState.sourceSlotType = null;
   store.dragState.sourceIndex = -1;
   store.dragState.item = null;
   store.dragState.hoverTarget = null;
+  store.dragState.hoverNavTarget = null;
 }
 
 export function endDrag(x: number, y: number) {
@@ -1711,27 +1959,25 @@ export function endDrag(x: number, y: number) {
     return;
   }
 
-  const targetElement = document.elementFromPoint(x, y);
-  const slotEl = targetElement?.closest('[data-slot-type]');
+  const srcType = store.dragState.sourceSlotType;
+  const srcIdx = store.dragState.sourceIndex;
+  const srcLoadoutIdx = store.dragState.sourceLoadoutIdx ?? store.loadoutTab;
 
-  if (slotEl) {
-    const targetType = slotEl.getAttribute('data-slot-type') as SelectedSlotInfo['slotType'];
-    const targetIdx = parseInt(slotEl.getAttribute('data-slot-index') || '0', 10);
-    const targetLoadoutStr = slotEl.getAttribute('data-loadout-idx');
-    const targetLoadoutIdx = targetLoadoutStr !== null && targetLoadoutStr !== undefined ? parseInt(targetLoadoutStr, 10) : store.loadoutTab;
-
-    const srcType = store.dragState.sourceSlotType;
-    const srcIdx = store.dragState.sourceIndex;
-    const srcLoadoutIdx = store.dragState.sourceLoadoutIdx ?? store.loadoutTab;
-
-    if (srcType !== targetType || srcIdx !== targetIdx || srcLoadoutIdx !== targetLoadoutIdx) {
-      const ok = swapSlots(srcType, srcIdx, srcLoadoutIdx, targetType, targetIdx, targetLoadoutIdx);
+  const hit = hitTestDragTarget(x, y);
+  if (hit?.kind === "slot") {
+    if (srcType !== hit.slotType || srcIdx !== hit.index || srcLoadoutIdx !== hit.loadoutIdx) {
+      const ok = swapSlots(srcType, srcIdx, srcLoadoutIdx, hit.slotType, hit.index, hit.loadoutIdx);
       if (ok) {
-        if (typeof navigator !== 'undefined' && navigator.vibrate) {
-          navigator.vibrate(25);
-        }
+        vibrate(25);
         showToast(t('common.store.swappedSlotsToast'));
       }
+    }
+  } else if (hit?.kind === "nav") {
+    const { kind, tab } = hit.nav;
+    if (kind === "inventory-sub" && store.inventorySubTab !== tab) {
+      moveSlotToInventoryBag(srcType, srcIdx, srcLoadoutIdx, tab as InventorySubTab);
+    } else if (kind === "main-tab" && tab === "inventory" && store.activeTab !== "inventory") {
+      moveSlotToInventoryBag(srcType, srcIdx, srcLoadoutIdx, "main");
     }
   }
 

@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
   store,
   getLoadoutArmor,
   getLoadoutDye,
   setActiveLoadout,
+  setEquipmentSubTab,
+  isDragHoverNav,
   isSlotHidden,
   toggleSlotVisibility,
   isMiscHidden,
@@ -30,8 +32,8 @@ const equipmentTabs = computed<{ id: EquipmentTabKey; label: string; itemId: num
   { id: 'misc', label: t('player.equipment.miscGear'), itemId: 84 },        // 抓钩
 ]);
 
-// 当前正在查看的标签
-const currentTab = ref<EquipmentTabKey>(store.loadoutTab ?? 0);
+// 当前正在查看的标签（由 store 管理，支持拖拽悬停跨配置切换）
+const currentTab = computed(() => store.equipmentSubTab);
 
 const armorLabels = computed(() => [
   t('player.equipment.armorHelmet'),
@@ -73,7 +75,7 @@ const miscDyeSlots = computed(() => (store.player ? store.player.miscDyes : []))
 // 顶部 Tab 点击事件处理（支持二次点击设为生效）
 function handleTabClick(tabKey: EquipmentTabKey) {
   if (tabKey === 'misc') {
-    currentTab.value = 'misc';
+    setEquipmentSubTab('misc');
     return;
   }
 
@@ -88,8 +90,7 @@ function handleTabClick(tabKey: EquipmentTabKey) {
     }
   } else {
     // 首次点击未选中的配置：仅切换查看与编辑
-    currentTab.value = tabKey;
-    store.loadoutTab = tabKey;
+    setEquipmentSubTab(tabKey);
     if (gameActiveIdx !== tabKey) {
       showToast(t('player.equipment.toastViewingLoadout', { n: tabKey + 1 }), 2200);
     }
@@ -104,11 +105,15 @@ function handleTabClick(tabKey: EquipmentTabKey) {
       <button
         v-for="tab in equipmentTabs"
         :key="tab.id"
+        data-drag-nav="equipment-sub"
+        :data-drag-tab="String(tab.id)"
         :class="[
           'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
-          currentTab === tab.id
-            ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
-            : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40'
+          isDragHoverNav('equipment-sub', String(tab.id))
+            ? 'border-[#739CBF] text-[#2F658D] bg-[#EEF4F9] font-bold ring-2 ring-inset ring-[#739CBF]/65'
+            : currentTab === tab.id
+              ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
+              : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40'
         ]"
         @click="handleTabClick(tab.id)"
       >
