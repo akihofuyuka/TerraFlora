@@ -339,6 +339,8 @@
     "maxStackBankToast": "Apilado al máximo en {count} ranura(s) del almacén",
     "replacedItemToast": "Reemplazado por: {name}",
     "inventoryFullToast": "¡El inventario está lleno!",
-    "addedItemToast": "Añadido a la ranura {slot}: {name}"
+    "addedItemToast": "Añadido a la ranura {slot}: {name}",
+    "targetBagFullToast": "{name} 已满，无法移入！",
+    "movedToBagToast": "已移入 {name} 第 {slot} 格"
   }
 }

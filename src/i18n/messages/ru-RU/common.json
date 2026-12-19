@@ -339,6 +339,8 @@
     "maxStackBankToast": "Макс. стек установлен для {count} ячеек хранилища",
     "replacedItemToast": "Заменено на: {name}",
     "inventoryFullToast": "Инвентарь полон!",
-    "addedItemToast": "Добавлено в ячейку {slot}: {name}"
+    "addedItemToast": "Добавлено в ячейку {slot}: {name}",
+    "targetBagFullToast": "{name} 已满，无法移入！",
+    "movedToBagToast": "已移入 {name} 第 {slot} 格"
   }
 }
