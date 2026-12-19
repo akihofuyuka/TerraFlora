@@ -339,6 +339,8 @@
     "maxStackBankToast": "{count} espaço(s) do armazenamento no máximo",
     "replacedItemToast": "Substituído por: {name}",
     "inventoryFullToast": "Inventário cheio!",
-    "addedItemToast": "Adicionado ao espaço {slot}: {name}"
+    "addedItemToast": "Adicionado ao espaço {slot}: {name}",
+    "targetBagFullToast": "{name} 已满，无法移入！",
+    "movedToBagToast": "已移入 {name} 第 {slot} 格"
   }
 }

@@ -339,6 +339,8 @@
     "maxStackBankToast": "Massimizzate {count} pile nel deposito attuale",
     "replacedItemToast": "Sostituito con: {name}",
     "inventoryFullToast": "Inventario pieno!",
-    "addedItemToast": "Aggiunto allo slot {slot} dell'inventario: {name}"
+    "addedItemToast": "Aggiunto allo slot {slot} dell'inventario: {name}",
+    "targetBagFullToast": "{name} 已满，无法移入！",
+    "movedToBagToast": "已移入 {name} 第 {slot} 格"
   }
 }
