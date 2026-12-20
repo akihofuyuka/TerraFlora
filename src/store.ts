@@ -16,6 +16,10 @@ import {
   createDefaultPlayer,
   unpackTempSlots,
   packTempSlots,
+  isArmorSlotHidden,
+  setArmorSlotHidden,
+  unpackHiddenAccessories,
+  packHiddenAccessories,
 } from "./core/plr";
 import { AppError, toAppError } from "./core/errors";
 import {
@@ -1496,14 +1500,25 @@ export function setActiveLoadout(targetIdx: number) {
   store.player.currentLoadoutIndex = targetIdx;
   setEquipmentSubTab(targetIdx as 0 | 1 | 2);
 
-  // 同步 hideVisual1 位掩码
-  if (tgtLoadout?.hide) {
-    let mask = 0;
-    for (let i = 3; i < 10; i++) {
-      if (tgtLoadout.hide[i]) mask |= (1 << (i - 3));
+  // 同步 hideVisibleAccessory 位掩码：与游戏 TrySwitchingLoadout 中两次 EquipmentLoadout.Swap 一致
+  const activeHide = unpackHiddenAccessories(store.player.hideVisual1 ?? 0, store.player.hideVisual2 ?? 0);
+  if (curLoadout?.hide) {
+    for (let i = 0; i < 10; i++) {
+      const temp = curLoadout.hide[i] ?? false;
+      curLoadout.hide[i] = activeHide[i];
+      activeHide[i] = temp;
     }
-    store.player.hideVisual1 = mask;
   }
+  if (tgtLoadout?.hide) {
+    for (let i = 0; i < 10; i++) {
+      const temp = tgtLoadout.hide[i] ?? false;
+      tgtLoadout.hide[i] = activeHide[i];
+      activeHide[i] = temp;
+    }
+  }
+  const packedHide = packHiddenAccessories(activeHide);
+  store.player.hideVisual1 = packedHide.hideVisual1;
+  store.player.hideVisual2 = packedHide.hideVisual2;
 
   store.isModified = true;
   store.selectedSlot = null;
@@ -1512,27 +1527,31 @@ export function setActiveLoadout(targetIdx: number) {
 
 /**
  * 检查指定配装下的槽位外观是否隐藏
+ * - 当前生效配装：hideVisibleAccessory 已随存档写入 hideVisual1 / hideVisual2，是唯一权威来源
+ *   （loadouts[current].hide 在游戏内切换配装后可能是旧值）
+ * - 未生效配装：使用各自 loadout.hide 中保存的状态
  */
 export function isSlotHidden(loadoutIdx: number, slotIdx: number): boolean {
   if (!store.player) return false;
-  const ld = store.player.loadouts?.[loadoutIdx];
-  if (ld?.hide && ld.hide[slotIdx] !== undefined) {
-    return Boolean(ld.hide[slotIdx]);
+  if (loadoutIdx === (store.player.currentLoadoutIndex ?? 0)) {
+    return isArmorSlotHidden(store.player.hideVisual1 ?? 0, store.player.hideVisual2 ?? 0, slotIdx);
   }
-  if (slotIdx >= 3 && slotIdx <= 9) {
-    const accIdx = slotIdx - 3;
-    if (store.player.hideVisual1 !== undefined) {
-      return ((store.player.hideVisual1 >> accIdx) & 1) === 1;
-    }
-  }
-  return false;
+  return Boolean(store.player.loadouts?.[loadoutIdx]?.hide?.[slotIdx]);
 }
 
 /**
- * 切换指定配装下的槽位外观隐藏状态 (同步 loadouts 与 hideVisual1)
+ * 切换指定配装下的槽位外观隐藏状态
+ * 当前生效配装仅改动 player.hideVisibleAccessory（与游戏内点击眼睛按钮一致）
  */
 export function toggleSlotVisibility(loadoutIdx: number, slotIdx: number) {
   if (!store.player) return;
+
+  if (loadoutIdx === (store.player.currentLoadoutIndex ?? 0)) {
+    const nextVal = !isArmorSlotHidden(store.player.hideVisual1 ?? 0, store.player.hideVisual2 ?? 0, slotIdx);
+    setArmorSlotHidden(store.player, slotIdx, nextVal);
+    store.isModified = true;
+    return;
+  }
 
   if (!store.player.loadouts) store.player.loadouts = [];
   while (store.player.loadouts.length <= loadoutIdx) {
@@ -1545,18 +1564,7 @@ export function toggleSlotVisibility(loadoutIdx: number, slotIdx: number) {
 
   const ld = store.player.loadouts[loadoutIdx];
   if (!ld.hide) ld.hide = Array(10).fill(false);
-  const nextVal = !ld.hide[slotIdx];
-  ld.hide[slotIdx] = nextVal;
-
-  if (loadoutIdx === (store.player.currentLoadoutIndex ?? 0) && slotIdx >= 3 && slotIdx <= 9) {
-    const accIdx = slotIdx - 3;
-    if (store.player.hideVisual1 === undefined) store.player.hideVisual1 = 0;
-    if (nextVal) {
-      store.player.hideVisual1 |= (1 << accIdx);
-    } else {
-      store.player.hideVisual1 &= ~(1 << accIdx);
-    }
-  }
+  ld.hide[slotIdx] = !ld.hide[slotIdx];
 
   store.isModified = true;
 }

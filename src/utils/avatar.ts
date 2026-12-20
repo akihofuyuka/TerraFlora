@@ -1,4 +1,5 @@
 import type { PlayerData, ColorData } from '@/core/plr';
+import { isArmorSlotHidden } from '@/core/plr';
 import { ATLAS_VERSION } from './sprite';
 import {
   drawDyedSprite,
@@ -669,13 +670,13 @@ export function buildDrawSet(
     dyes.cLegs = resolveDye(dyeSlots[2]?.id);
 
     // 2. Visible Accessories Settlement (UpdateVisibleAccessories)
+    // 当前生效配装的外观可见性以 hideVisibleAccessory（hideVisual1/2，按 armor 槽位下标存放）为准；
+    // 未生效配装沿用其 loadout.hide。
     for (let i = 3; i < 10; i++) {
-      const accIdx = i - 3;
       const isHidden =
-        player.loadouts?.[loadoutIdx]?.hide?.[i] === true ||
-        (loadoutIdx === (player.currentLoadoutIndex ?? 0) &&
-          player.hideVisual1 !== undefined &&
-          ((player.hideVisual1 >> accIdx) & 1) === 1);
+        loadoutIdx === currentLoadoutIdx
+          ? isArmorSlotHidden(player.hideVisual1 ?? 0, player.hideVisual2 ?? 0, i)
+          : player.loadouts?.[loadoutIdx]?.hide?.[i] === true;
 
       if (isHidden) continue;
       const item = armorSlots[i];

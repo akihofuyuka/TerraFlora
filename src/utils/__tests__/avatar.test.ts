@@ -84,7 +84,8 @@ describe('avatar outfit & accessory layering', () => {
     expect(angelSet.angelHalo).toBe(true);
     expect(collectDrawData(angelSet, armorData).some((c) => c.layerName === '22_AngelHalo')).toBe(true);
 
-    angel.loadouts[0].hide[3] = true;
+    // 当前生效配装的外观可见性来自 hideVisibleAccessory 位：槽位 3 -> hideVisual1 bit 3
+    angel.hideVisual1 |= 1 << 3;
     const hiddenSet = buildDrawSet(angel, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
     expect(hiddenSet.angelHalo).toBe(false);
 
@@ -147,6 +148,39 @@ describe('avatar outfit & accessory layering', () => {
       expect(dx + cmd.srcRect.w).toBeLessThanOrEqual(AVATAR_WIDTH);
       expect(dy + cmd.srcRect.h).toBeLessThanOrEqual(AVATAR_HEIGHT);
     }
+  });
+
+  it('reads current accessory visibility from hideVisual1/hideVisual2 and inactive visibility from loadout.hide', () => {
+    const p = createDefaultPlayer('HiddenBits', 329);
+    p.armor[3] = { id: 1987, stack: 1, prefix: 0 }; // Angel Halo (slot 3)
+    p.armor[8] = { id: 3470, stack: 1, prefix: 0 }; // Nebula Wings (slot 8)
+    // 当前配装 loadout.hide 可能是陈旧数据，不应覆盖 hideVisibleAccessory 位
+    p.loadouts[0].hide[3] = true;
+    p.hideVisual1 = 1 << 3; // 隐藏槽位 3；hideVisual1 位序 = armor 槽位下标
+    p.hideVisual2 = 0;
+
+    let ds = buildDrawSet(p, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
+    expect(ds.angelHalo).toBe(false);
+    expect(ds.slots.wings).toBeGreaterThan(0);
+
+    p.hideVisual1 = 0;
+    p.hideVisual2 = 1; // hideVisual2 bit 0 -> 隐藏槽位 8
+    ds = buildDrawSet(p, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
+    expect(ds.angelHalo).toBe(true);
+    expect(ds.slots.wings).toBe(0);
+
+    p.hideVisual2 = 0;
+    ds = buildDrawSet(p, { showGear: true, loadoutIndex: 0 }, armorData, dyesData);
+    expect(ds.angelHalo).toBe(true);
+    expect(ds.slots.wings).toBeGreaterThan(0);
+
+    // 未生效配装以自身 loadout.hide 为准
+    p.loadouts[1].armor[3] = { id: 1987, stack: 1, prefix: 0 };
+    p.loadouts[1].armor[8] = { id: 3470, stack: 1, prefix: 0 };
+    p.loadouts[1].hide[8] = true;
+    ds = buildDrawSet(p, { showGear: true, loadoutIndex: 1 }, armorData, dyesData);
+    expect(ds.angelHalo).toBe(true);
+    expect(ds.slots.wings).toBe(0);
   });
 
   it('resolves rich DyeShaderMeta across basic, noise, prismatic, invert, and reflective dyes', () => {

@@ -5,6 +5,9 @@ import {
   swapSlots,
   moveSlotToInventoryBag,
   setEquipmentSubTab,
+  setActiveLoadout,
+  isSlotHidden,
+  toggleSlotVisibility,
   closePlrFile,
 } from '@/store';
 
@@ -61,5 +64,56 @@ describe('Cross-bag & loadout slot operations', () => {
     p.inventory[0] = { id: 4989, stack: 1, prefix: 65, favorited: true };
     expect(swapSlots('inventory', 0, 0, 'armor', 3, 0)).toBe(true);
     expect(p.armor[3]).toEqual({ id: 4989, stack: 1, prefix: 65 });
+  });
+
+  it('mirrors hideVisibleAccessory bit layout and swaps visibility like in-game loadout switching', () => {
+    const p = store.player!;
+    p.currentLoadoutIndex = 0;
+    // 游戏位序：槽位 3..7 -> hideVisual1 第 3..7 位，槽位 8..9 -> hideVisual2 第 0..1 位
+    p.hideVisual1 = (1 << 3) | (1 << 7);
+    p.hideVisual2 = 1 << 1;
+    // 当前配装 loadout.hide 是陈旧数据，不应影响显示
+    p.loadouts[0].hide[4] = true;
+
+    expect(isSlotHidden(0, 3)).toBe(true);
+    expect(isSlotHidden(0, 4)).toBe(false);
+    expect(isSlotHidden(0, 7)).toBe(true);
+    expect(isSlotHidden(0, 8)).toBe(false);
+    expect(isSlotHidden(0, 9)).toBe(true);
+
+    // 当前配装切换可见性只改 hideVisual 位
+    toggleSlotVisibility(0, 4);
+    expect(isSlotHidden(0, 4)).toBe(true);
+    expect(p.hideVisual1).toBe((1 << 3) | (1 << 4) | (1 << 7));
+    toggleSlotVisibility(0, 4);
+    expect(p.hideVisual1).toBe((1 << 3) | (1 << 7));
+    toggleSlotVisibility(0, 8);
+    expect(isSlotHidden(0, 8)).toBe(true);
+    expect(p.hideVisual2).toBe((1 << 0) | (1 << 1));
+
+    // 未生效配装读写自身 loadout.hide
+    p.loadouts[1].hide[5] = true;
+    expect(isSlotHidden(1, 5)).toBe(true);
+    toggleSlotVisibility(1, 6);
+    expect(p.loadouts[1].hide[6]).toBe(true);
+    expect(isSlotHidden(1, 6)).toBe(true);
+
+    // 激活配置 1：与游戏 TrySwitchingLoadout 两次 Swap 一致
+    // activeHide = {3,7,8,9}；先与 loadout0.hide({4}) 交换，再与 loadout1.hide({5,6}) 交换
+    setActiveLoadout(1);
+    expect(p.currentLoadoutIndex).toBe(1);
+    expect(p.hideVisual1).toBe((1 << 5) | (1 << 6));
+    expect(p.hideVisual2).toBe(0);
+    expect(isSlotHidden(1, 5)).toBe(true);
+    expect(isSlotHidden(1, 6)).toBe(true);
+    expect(isSlotHidden(1, 3)).toBe(false);
+    // loadout0.hide = 原 activeHide；loadout1.hide = 原 loadout0.hide
+    expect(isSlotHidden(0, 3)).toBe(true);
+    expect(isSlotHidden(0, 4)).toBe(false);
+    expect(isSlotHidden(0, 7)).toBe(true);
+    expect(isSlotHidden(0, 8)).toBe(true);
+    expect(isSlotHidden(0, 9)).toBe(true);
+    expect(p.loadouts[1].hide[4]).toBe(true);
+    expect(p.loadouts[1].hide[5]).toBe(false);
   });
 });

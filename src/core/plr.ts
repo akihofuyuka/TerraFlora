@@ -348,6 +348,50 @@ export interface PlayerData {
 }
 
 /**
+ * 读取玩家外观可见性 (hideVisibleAccessory[slot])，槽位下标与 armor 数组一致：
+ * 0-2 为护甲、3-9 为饰品。序列化时第 0..7 位存于 hideVisual1、第 8..9 位存于 hideVisual2，
+ * 与 Terraria Player.SavePlayer / Deserialize 的 BitsByte 位序一致。
+ */
+export function isArmorSlotHidden(hideVisual1: number, hideVisual2: number, slotIdx: number): boolean {
+  if (slotIdx < 0 || slotIdx > 9) return false;
+  return slotIdx < 8
+    ? ((hideVisual1 >> slotIdx) & 1) === 1
+    : ((hideVisual2 >> (slotIdx - 8)) & 1) === 1;
+}
+
+/** 修改指定槽位的外观可见性并同步到 hideVisual1 / hideVisual2 */
+export function setArmorSlotHidden(player: Pick<PlayerData, 'hideVisual1' | 'hideVisual2'>, slotIdx: number, hidden: boolean): void {
+  if (slotIdx < 0 || slotIdx > 9) return;
+  if (slotIdx < 8) {
+    player.hideVisual1 = hidden
+      ? (player.hideVisual1 ?? 0) | (1 << slotIdx)
+      : (player.hideVisual1 ?? 0) & ~(1 << slotIdx);
+  } else {
+    const bit = slotIdx - 8;
+    player.hideVisual2 = hidden
+      ? (player.hideVisual2 ?? 0) | (1 << bit)
+      : (player.hideVisual2 ?? 0) & ~(1 << bit);
+  }
+}
+
+/** 将 hideVisibleAccessory 的 10 位解码为布尔数组（供当前生效配装与 loadout 互换） */
+export function unpackHiddenAccessories(hideVisual1: number, hideVisual2: number): boolean[] {
+  return Array.from({ length: 10 }, (_, i) => isArmorSlotHidden(hideVisual1, hideVisual2, i));
+}
+
+/** 将 hideVisibleAccessory 布尔数组打包回 hideVisual1 / hideVisual2 */
+export function packHiddenAccessories(hide: boolean[]): { hideVisual1: number; hideVisual2: number } {
+  let hideVisual1 = 0;
+  let hideVisual2 = 0;
+  for (let i = 0; i < 10; i++) {
+    if (!hide?.[i]) continue;
+    if (i < 8) hideVisual1 |= 1 << i;
+    else hideVisual2 |= 1 << (i - 8);
+  }
+  return { hideVisual1, hideVisual2 };
+}
+
+/**
  * 将解密后的二进制 Uint8Array 解析为类型化的 PlayerData
  */
 export function parsePlr(buffer: Uint8Array): PlayerData {
