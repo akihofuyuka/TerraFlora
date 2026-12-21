@@ -108,6 +108,7 @@ describe('i18n foundation', () => {
       expect(t('common.language.label')).not.toBe(t('common.nav.player'));
       // 占位符插值在各语言包中均生效
       expect(t('common.nav.newVersion', { version: '1.2.0' })).toContain('1.2.0');
+      expect(t('common.nav.newVersion', { version: '9.9.9' })).toContain('9.9.9');
     }
   });
 
