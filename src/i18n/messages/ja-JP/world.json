@@ -1,0 +1,1247 @@
+{
+  "size": {
+    "small": "小サイズ",
+    "medium": "中サイズ",
+    "large": "大サイズ",
+    "custom": "カスタム",
+    "smallShort": "小",
+    "mediumShort": "中",
+    "largeShort": "大",
+    "customShort": "カスタム",
+    "unknown": "不明"
+  },
+  "mode": {
+    "classic": "クラシックモード",
+    "expert": "エキスパートモード",
+    "master": "マスターモード",
+    "journey": "ジャーニーモード",
+    "classicShort": "クラシック",
+    "expertShort": "エキスパート",
+    "masterShort": "マスター",
+    "journeyShort": "ジャーニー",
+    "unknown": "不明"
+  },
+  "evil": {
+    "corruption": "不浄",
+    "crimson": "真紅",
+    "drunk": "ドランク"
+  },
+  "hardMode": "ハードモード",
+  "select": {
+    "refreshTitle": "ワールド一覧を更新",
+    "searchPlaceholder": "ワールド名またはファイル名で検索",
+    "clearSearch": "検索をクリア",
+    "sort": {
+      "favorite": "お気に入り",
+      "recent": "更新日時",
+      "name": "名前"
+    },
+    "loading": "ワールドを読み込み中...",
+    "emptySearch": "一致するワールドがありません",
+    "emptyDir": "このフォルダにはワールドセーブやバックアップがありません",
+    "androidAuth": {
+      "title": "ワールドセーブフォルダを許可",
+      "desc": "Shizuku を使用してグローバル版と中国版のワールドを自動検出するか、手動でフォルダを許可・単一ファイルを開きます。",
+      "shizuku": "Shizuku で許可",
+      "global": "グローバル版フォルダ",
+      "cn": "中国版フォルダ",
+      "addFolder": "フォルダを追加",
+      "openFile": "ファイルを開く"
+    },
+    "renameModal": {
+      "title": "ワールド名を変更",
+      "placeholder": "新しい名前を入力",
+      "cancel": "キャンセル",
+      "confirm": "確定"
+    },
+    "deleteModal": {
+      "title": "ワールドを削除",
+      "orphanTitle": "バックアップのみのセーブを削除",
+      "confirm": "{name} を削除しますか？この操作は取り消せません。",
+      "confirmOrphan": "{name} のバックアップ {count} 件をすべて削除しますか？この操作は取り消せません。",
+      "cancel": "キャンセル",
+      "delete": "削除"
+    },
+    "toast": {
+      "readDirFailed": "ワールドディレクトリの読み込みに失敗しました",
+      "shizukuDenied": "Shizuku の権限が許可されていません",
+      "shizukuNoSaves": "標準のセーブフォルダが見つかりませんでした。「フォルダを追加」から手動で選択してください。",
+      "shizukuFailed": "Shizuku の認証に失敗しました",
+      "authFailed": "許可に失敗しました：{error}",
+      "addFolderFailed": "フォルダの追加に失敗しました：{error}",
+      "loadFailed": "読み込みに失敗しました：{error}",
+      "backupCopyOpened": "バックアップのコピーを開きました（保存時に保存先を選択し、元のバックアップは上書きされません）",
+      "readBackupFailed": "バックアップの読み込みに失敗しました：{error}",
+      "openFileFailed": "ファイルを開けませんでした：{error}",
+      "renameFailed": "名前の変更に失敗しました：{error}",
+      "shareTitle": "ワールドセーブ {name} を共有",
+      "shareUnsupported": "この環境ではシステム共有がサポートされていません",
+      "shareFailed": "共有に失敗しました：{error}",
+      "backupCreated": "スナップショットバックアップを作成しました (.terraflora.wld.bak)",
+      "backupFailed": "バックアップに失敗しました：{error}",
+      "restored": "メインセーブとして復元しました：{name}",
+      "restoredWithBackup": "メインセーブとして復元しました：{name}（元のファイルをバックアップ済み）",
+      "restoreFailed": "復元に失敗しました：{error}",
+      "revealFailed": "フォルダを開けませんでした：{error}",
+      "deleteFailed": "削除に失敗しました：{error}",
+      "unknownError": "不明なエラー"
+    }
+  },
+  "view": {
+    "tabs": {
+      "basic": "基本・シード",
+      "environment": "時間・環境",
+      "bosses": "ボス・図鑑",
+      "npcs": "町の NPC",
+      "journey": "ジャーニー権限",
+      "containers": "宝箱・看板",
+      "tools": "ツール"
+    },
+    "uploadHint": ".wld ファイルをクリックまたはドロップ",
+    "backToList": "一覧に戻る",
+    "back": "戻る",
+    "unsaved": "未保存の変更",
+    "unexported": "変更あり",
+    "saved": "保存済み",
+    "notSaved": "未保存",
+    "changeWorld": "ワールド切替",
+    "oversizedChests": {
+      "detected": "{count} 個の異常容量の宝箱を検出しました（最大 {maxSlots} 枠、約 {bytes} 節約可能）",
+      "repairBtn": "40 枠に修復",
+      "repaired": "{count} 個の異常な宝箱を修復しました",
+      "repairedRescued": "{count} 個の異常な宝箱を修復し、{rescued} 個のアイテムを救出しました",
+      "repairedDropped": "{count} 個の異常な宝箱を修復しました（{dropped} 個の超過アイテムは空き枠不足のため移動できませんでした）",
+      "repairedRescuedDropped": "{count} 個の異常な宝箱を修復し、{rescued} 個のアイテムを救出しました（{dropped} 個の超過アイテムは空き枠不足のため移動できませんでした）"
+    },
+    "mapModalTitle": "インタラクティブマップ · レーダー＆座標指定",
+    "toastOpenFailed": "ファイルを開けませんでした：{error}",
+    "editDisabled": {
+      "unsupportedVersion": "1.3.0.1 以降の正式版のみプロパティ編集に対応しています。署名変換モードを有効にしました。",
+      "invalidSections": "セクションポインタが無効です。署名変換モードを有効にしました。",
+      "truncatedHeader": "ファイルヘッダが不完全です。署名変換モードを有効にしました。",
+      "invalidOffsets": "セクションオフセットが無効です。署名変換モードを有効にしました。",
+      "headerVerifyFailed": "ヘッダセクションの検証に失敗しました。署名変換モードを有効にしました。",
+      "incompatibleHeader": "ヘッダセクションの形式に互換性がありません。署名変換モードを有効にしました。",
+      "invalidFooterOffset": "フッタ検証オフセットが無効です。署名変換モードを有効にしました。",
+      "footerMismatch": "フッタ検証が一致しません。署名変換モードを有効にしました。"
+    }
+  },
+  "basic": {
+    "subTabs": {
+      "info": "基本・バージョン",
+      "seeds": "ワールドシード"
+    },
+    "compatHints": {
+      "xdToRelogic": "グローバル版への変換時、中国版専用のタイル・家具スタイル・アイテムは自動的に削除されます。",
+      "upgrade": "アップグレード出力時は既存の地形とアイテムが保持されます。",
+      "downgradeTo144": "1.4.4.9 へのダウングレード時、1.4.5 以降で追加されたタイル・アイテム・NPC・エンティティ・シークレットシードは自動的に削除されます。",
+      "downgradeBelow325": "ダウングレード時、対象バージョン以降のアイテムや修飾語は自動的に削除されます。",
+      "downgradeGeneric": "ダウングレード時、対象バージョンで未対応のデータは自動的に削除されます。"
+    },
+    "cardTitle": "基本情報・バージョン署名",
+    "worldName": "ワールド名",
+    "gameMode": "難易度",
+    "worldId": "ワールド ID",
+    "seed": "ワールドシード",
+    "copySeedTitle": "ワールドシードをコピー",
+    "clickCopySeedTitle": "クリックしてシードをコピー",
+    "fullSeed": "完全：{seed}",
+    "fullSeedTitle": "クリックして完全な共有シード（サイズ・難易度・邪悪・特殊フラグ含む）をコピー",
+    "fullSeedLabel": "完全共有シード",
+    "worldSize": "ワールドサイズ",
+    "versionSectionTitle": "セーブバージョン・エディション",
+    "toggleTargetVersion": "ターゲットバージョン",
+    "editions": {
+      "relogic": {
+        "label": "グローバル版 (Re-Logic)",
+        "desc": "Steam / GOG 公式グローバル版"
+      },
+      "xindong": {
+        "label": "中国版 (XD Network)",
+        "desc": "中国本土公式代理版"
+      }
+    },
+    "targetProtocol": "ターゲットプロトコル:",
+    "originalVersion": "(元データ {version})",
+    "restoreOriginalVersion": "元に戻す",
+    "convertRangeHint": "バージョン変換は {min} ～ {max} のみ対応しています。現在のバージョンはそのまま出力されます。",
+    "xindongLockedHint": "中国版は最新バージョンが必須のため、ターゲットバージョンが自動的にロックされます（新しいグローバル版からのダウングレード変換に対応）。",
+    "evilType": "邪悪なバイオーム",
+    "corruptionBiome": "不浄の地",
+    "crimsonBiome": "真紅の地",
+    "hardModeLabel": "ハードモード (肉壁後)",
+    "favoriteWorld": "お気に入りワールド",
+    "afterPartyOfDoom": "エンディング再生済み",
+    "afterPartyOfDoomTitle": "ムーンロード初回撃破後に自動でチェックされます",
+    "creationTime": "作成日時",
+    "lastPlayed": "最終プレイ日時",
+    "setNow": "現在時刻に設定",
+    "worldGuid": "ワールド GUID",
+    "guidInvalidHint": "8-4-4-4-12 の 16 進数形式で入力してください",
+    "randomize": "ランダム生成",
+    "copy": "コピー",
+    "toastGuidRandomized": "新しいランダムなワールド GUID を生成しました",
+    "toastCopied": "{label}をコピーしました：{text}",
+    "toastCopyFailed": "コピーに失敗しました。手動で選択してコピーしてください",
+    "seedsCardTitle": "特殊・シークレットワールドシード設定",
+    "allSeedsBtn": "全 37 種のシークレットシード一覧",
+    "specialSeedsTitle": "特殊ワールドシード",
+    "specialSeedsHint": "ルールフラグのみを変更し、地形は再生成されません",
+    "secretSeedsTitle": "シークレットシード (1.4.5+)",
+    "secretSeedsHint": "セーブデータに保存されるランタイム効果",
+    "seedTooltip": "{label} ({code}) · ゲームバージョン {minGameVersion} 以降が必要 (内部プロトコル v{minVersion}+)",
+    "requiresVersion": "{version} 必須",
+    "rainsForAYearLabel": "一年中雨",
+    "rainsForAYearTitle": "一年中雨 (bring a towel) · 永続的な雨状態に対応",
+    "allSeedsModalTitle": "全 37 種のシークレットワールドシード図鑑 (1.4.5+)",
+    "allSeedsModalSubtitle": "シード入力は大文字・小文字・スペース・記号を区別しません。「切替可能」マークの項目はこのページで直接変更できます",
+    "allSeedsSearchPlaceholder": "シード名、英語フレーズ、または効果で検索...",
+    "editableBadge": "切替可能",
+    "special": {
+      "drunkWorld": "ドランクワールド",
+      "getGoodWorld": "For the Worthy",
+      "tenthAnniversaryWorld": "10周年記念",
+      "dontStarveWorld": "ザ・コンスタント",
+      "notTheBeesWorld": "Not the Bees",
+      "remixWorld": "Don't Dig Up",
+      "noTrapsWorld": "ノートラップ",
+      "zenithWorld": "Get Fixed Boi",
+      "skyblockWorld": "スカイブロック"
+    },
+    "secret": {
+      "forceHalloweenForever": "永続ハロウィン",
+      "forceXMasForever": "永続クリスマス",
+      "vampireSeed": "吸血鬼症",
+      "infectedSeed": "感染ワールド",
+      "teamBasedSpawnsSeed": "チーム別スポーン",
+      "dualDungeonsSeed": "デュアルダンジョン",
+      "moreLightningSeed": "落雷増加",
+      "noLightningSeed": "落雷無効",
+      "noSpidersSeed": "クモの巣なし"
+    }
+  },
+  "seeds": {
+    "categories": {
+      "paint": {
+        "title": "ワールドペイント",
+        "summary": "生成時に世界全体を塗装・コーティングします（後から手動で置いたブロックには影響しません）"
+      },
+      "worldgen": {
+        "title": "ワールド生成",
+        "summary": "地形の形状、地表の高さ、液体の分布を変更する生成ルール"
+      },
+      "biome": {
+        "title": "バイオーム生成",
+        "summary": "初期バイオームの配置を変更します（一部は永続フラグを伴います）"
+      },
+      "structure": {
+        "title": "構造物生成",
+        "summary": "地下の小屋、大樹、浮島、トラップ、宝箱の中身を変更します"
+      },
+      "passive": {
+        "title": "パッシブ効果",
+        "summary": "天候・季節イベント・落雷などの環境効果を永続的に有効化します"
+      },
+      "spawn": {
+        "title": "スポーン地点",
+        "summary": "ワールド内のプレイヤー初期スポーン位置を変更します"
+      },
+      "misc": {
+        "title": "その他",
+        "summary": "デュアルダンジョン、エラーワールド、墓地ブラッドムーン開始、ハードモード開始、吸血鬼ルール"
+      }
+    },
+    "items": {
+      "coatEverythingEcho": {
+        "label": "エコーワールド",
+        "desc": "目の前にあるのに誰にも見えない。（世界全体がエコーコーティングで覆われる）"
+      },
+      "paintEverythingGray": {
+        "label": "モノクロワールド",
+        "desc": "煩わしい色のない、シンプルだったあの頃へ！（世界が灰色に塗られる）"
+      },
+      "paintEverythingNegative": {
+        "label": "ネガティブワールド",
+        "desc": "よし、反転させよう。（世界がネガティブペイントで塗られる）"
+      },
+      "coatEverythingIlluminant": {
+        "label": "発光ワールド",
+        "desc": "どうしてこんなに明るいんだ？（世界がイルミナントコーティングで覆われる）"
+      },
+      "digExtraHoles": {
+        "label": "ギザギザの岩場",
+        "desc": "足元に注意！（追加の裂け目や深い穴が生成される）"
+      },
+      "noSurface": {
+        "label": "地表なし",
+        "desc": "地表なんて過大評価だよ……（世界に地表層が存在しない）"
+      },
+      "roundLandmasses": {
+        "label": "プラネトイド",
+        "desc": "わあ、小さな惑星の赤ちゃんみたい！（世界が丸い小惑星群で構成される）"
+      },
+      "surfaceIsInSpace": {
+        "label": "宇宙の地表",
+        "desc": "宇宙では誰にもあなたの悲鳴は聞こえない。（地表層が非常に高い位置になる）"
+      },
+      "extraLiquid": {
+        "label": "ウォーターパーク",
+        "desc": "アトランティスを探す旅が始まる！（世界が大量の水で満たされる）"
+      },
+      "noSpiderCaves": {
+        "label": "クモの巣なし",
+        "desc": "8本足は多すぎる。（世界にクモの巣バイオームが生成されない）"
+      },
+      "hallowOnTheSurface": {
+        "label": "地表の聖域",
+        "desc": "虹と子猫と死。（初期状態の地表が聖域になる）"
+      },
+      "noInfection": {
+        "label": "汚染なし",
+        "desc": "ついに治療薬を見つけた！（不浄の地も真紅の地もない状態で開始）"
+      },
+      "worldIsInfected": {
+        "label": "感染ワールド",
+        "desc": "おいおい、大変なことになったぞ！（世界全体が不浄または真紅に侵食される）"
+      },
+      "surfaceIsDesert": {
+        "label": "砂漠の地表",
+        "desc": "ビーチみたいだけど水がずっと少ない。（地表が砂漠で覆われる）"
+      },
+      "surfaceIsMushrooms": {
+        "label": "キノコの地表",
+        "desc": "トリュフは楽しいヤツらしい。（地表が光るキノコバイオームになる）"
+      },
+      "worldIsFrozen": {
+        "label": "氷結ワールド",
+        "desc": "上り坂でアイススケートをしようとする人もいる……（世界が雪と氷で構成される）"
+      },
+      "biggerAbandonedHouses": {
+        "label": "巨大な廃屋",
+        "desc": "どの失われた文明がこれを建てたのか？（地下の小屋がより大きくなる）"
+      },
+      "addTeleporters": {
+        "label": "各地にテレポーター",
+        "desc": "歩くのは弱者のすること。（世界各地にテレポーターが配置される）"
+      },
+      "actuallyNoTraps": {
+        "label": "本当にトラップなし",
+        "desc": "いや、本当に。今回は本気だよ、約束する！（トラップが一切ない）"
+      },
+      "halloweenGen": {
+        "label": "カボチャの季節",
+        "desc": "あとはトウモロコシ迷路があれば完璧だ。（世界がカボチャだらけで開始）"
+      },
+      "rainbowStuff": {
+        "label": "レインボーロード",
+        "desc": "赤橙黄緑青藍紫がやってきた。（虹色のブロックなどが生成される）"
+      },
+      "extraLivingTrees": {
+        "label": "大樹の森",
+        "desc": "幸せな小さな木が1本あるより素敵なものは？巨大な大樹の森だ！（大樹がより多く大きくなる）"
+      },
+      "extraFloatingIslands": {
+        "label": "浮島増加",
+        "desc": "いつも雲の上を夢見ている。（より多くの浮島が生成される）"
+      },
+      "pooEverywhere": {
+        "label": "至る所にウンチ",
+        "desc": "6番通路の清掃をお願いします！（世界にウンチブロックが散乱する）"
+      },
+      "portalGunInChests": {
+        "label": "宝箱にポータルガン",
+        "desc": "テスト結果が出ました：「あなたはひどい人間です。」（どの宝箱からもポータルガンが出現しうる）"
+      },
+      "rainsForAYear": {
+        "label": "一年中雨",
+        "desc": "もっと大きな船が必要になりそうだ。（世界中で絶え間なく雨が降り続ける）"
+      },
+      "endlessHalloween": {
+        "label": "永続ハロウィン",
+        "desc": "トリック・オア・トリート！（ハロウィンイベントが常時有効）"
+      },
+      "endlessChristmas": {
+        "label": "永続クリスマス",
+        "desc": "ツリーの下に何があるか見てみよう……（クリスマスイベントが常時有効）"
+      },
+      "moreLightning": {
+        "label": "落雷増加",
+        "desc": "ゼウスはお怒りだ。（落雷の頻度が増加）"
+      },
+      "noLightning": {
+        "label": "落雷無効",
+        "desc": "ゼウスの怒りが収まった。（落雷を無効化）"
+      },
+      "randomSpawn": {
+        "label": "ランダムスポーン",
+        "desc": "ここは一体どこだ？（初期スポーン地点がランダムになる）"
+      },
+      "teamBasedSpawns": {
+        "label": "チーム別スポーン",
+        "desc": "俺たちの縄張りに近づくな！（チームカラーに応じてスポーン地点が分かれる）"
+      },
+      "dualDungeons": {
+        "label": "デュアルダンジョン",
+        "desc": "1つ買うと1つ無料！（2つのダンジョンを探索できる）"
+      },
+      "errorWorld": {
+        "label": "エラーワールド",
+        "desc": "犬と猫が一緒に暮らす大混乱！（カオスなバグ風ワールド）"
+      },
+      "graveyardBloodmoonStart": {
+        "label": "墓地ブラッドムーン開始",
+        "desc": "ナイト・オブ・ザ・リビングデッド！（墓地だらけで最初からブラッドムーン）"
+      },
+      "startInHardmode": {
+        "label": "ハードモード開始",
+        "desc": "どうやら苦痛の道を選んだようだ……（最初からハードモードで開始）"
+      },
+      "vampirism": {
+        "label": "吸血鬼症",
+        "desc": "SPF9000の日焼け止めが必要だ。（プレイヤーは吸血鬼となり、日光を何としても避ける必要がある）"
+      }
+    }
+  },
+  "styles": {
+    "bg": {
+      "forest": "森林背景 1",
+      "forest2": "森林背景 2",
+      "forest3": "森林背景 3",
+      "forest4": "森林背景 4",
+      "corrupt": "不浄の地背景",
+      "jungle": "ジャングル背景",
+      "snow": "雪原背景",
+      "hallow": "聖域背景",
+      "crimson": "真紅の地背景",
+      "desert": "砂漠背景",
+      "ocean": "海背景",
+      "mushroom": "光るキノコ背景",
+      "underworld": "地底世界遠景",
+      "iceBack": "地下雪原背景",
+      "jungleBack": "地下ジャングル背景",
+      "hellBack": "地底世界の壁スタイル"
+    },
+    "teamSpawn": {
+      "0": "チーム 1 (白)",
+      "1": "チーム 2 (赤)",
+      "2": "チーム 3 (緑)",
+      "3": "チーム 4 (青)",
+      "4": "チーム 5 (黄)",
+      "5": "チーム 6 (ピンク)"
+    }
+  },
+  "bosses": {
+    "subTabs": {
+      "boss": "ボス",
+      "events": "イベント・ピラー",
+      "kills": "討伐数・バナー",
+      "bestiary": "モンスター図鑑"
+    },
+    "titles": {
+      "boss": "ボス討伐状況",
+      "events": "イベント進捗・天界の柱",
+      "kills": "敵の討伐数・バナー記録",
+      "bestiary": "ワールドモンスター図鑑編集"
+    },
+    "actions": {
+      "allPreHardmode": "ハード前全討伐",
+      "defeatAll": "すべて討伐済みに",
+      "resetAll": "すべてリセット",
+      "clearLunar": "ルナイベント終了"
+    },
+    "sections": {
+      "preHardmode": "ハードモード前ボス",
+      "hardmode": "ハードモードボス",
+      "invasions": "襲撃・季節イベント",
+      "pillars": "天界の柱・ルナイベント"
+    },
+    "pillarStatus": {
+      "defeated": "討伐済み",
+      "active": "出現中",
+      "lunarActive": "ルナイベント進行中"
+    },
+    "pre": {
+      "slimeKing": "キングスライム",
+      "eyeOfCthulhu": "クトゥルフの目",
+      "brainOfCthulhu": "クトゥルフの脳みそ",
+      "eaterOfWorlds": "イーター・オブ・ワールド",
+      "queenBee": "クイーンビー",
+      "skeletron": "スケルトロン",
+      "deerclops": "ディアクロップス",
+      "wallOfFlesh": "ウォールオブフレッシュ (ハードモード解放)"
+    },
+    "hard": {
+      "queenSlime": "クイーンスライム",
+      "destroyer": "デストロイヤー",
+      "twins": "ツインズ",
+      "skeletronPrime": "スケルトロン・プライム",
+      "anyMech": "いずれかの機械ボス",
+      "plantera": "プランテラ",
+      "golem": "ゴーレム",
+      "dukeFishron": "フィッシュロン公爵",
+      "empressOfLight": "光の女帝",
+      "lunaticCultist": "ルナティックカルト教団員",
+      "moonLord": "ムーンロード"
+    },
+    "events": {
+      "goblins": "ゴブリン軍団",
+      "frostLegion": "フロストレギオン",
+      "pirates": "海賊の襲撃",
+      "clown": "ピエロ (ブラッドムーン)",
+      "martians": "火星人の狂気",
+      "mourningWood": "モーニングウッド (パンプキンムーン)",
+      "pumpking": "パンプキング (パンプキンムーン)",
+      "everscream": "エバースクリーム",
+      "santaNk1": "サンタNK1",
+      "iceQueen": "アイスクイーン",
+      "dd2T1": "旧き者の軍団 T1",
+      "dd2T2": "旧き者の軍団 T2",
+      "dd2T3": "旧き者の軍団 T3"
+    },
+    "pillars": {
+      "solar": "ソーラーピラー",
+      "vortex": "ボルテックスピラー",
+      "nebula": "ネビュラピラー",
+      "stardust": "スターダストピラー"
+    },
+    "toast": {
+      "preHardmodeMarked": "ハードモード前の全ボスを討伐済みにしました",
+      "allMarked": "すべてのボスとイベントを討伐済みにしました",
+      "allReset": "すべてのボスと天界の柱の進捗をリセットしました",
+      "lunarCleared": "出現中の天界の柱とルナイベントを解除しました"
+    }
+  },
+  "npcs": {
+    "subTabs": {
+      "town": "救出済み・釣り人",
+      "unlocks": "町の解放",
+      "live": "現在の町の NPC ({count})"
+    },
+    "titles": {
+      "town": "救出済み NPC・ワールドバフ・釣り人クエスト",
+      "unlocks": "町のスライム・NPC 入居解放",
+      "live": "現在ワールドにいる町の NPC"
+    },
+    "actions": {
+      "unlockAll": "すべて解放",
+      "resetAll": "すべてリセット",
+      "clearToday": "本日のリストをクリア",
+      "clearMobs": "読み込み済みモブを削除"
+    },
+    "sections": {
+      "rescued": "救出済みの捕縛 NPC",
+      "buffsAndPets": "永続ワールドバフ・町のペット",
+      "anglerQuest": "本日の釣り人クエスト魚",
+      "slimes": "町のスライム解放",
+      "spawns": "町の NPC 入居条件解放"
+    },
+    "requires144": "1.4.4+ 必須",
+    "rescued": {
+      "goblin": "ゴブリンのよろず屋",
+      "mech": "メカニック",
+      "wizard": "魔法使い",
+      "angler": "釣り人",
+      "stylist": "スタイリスト",
+      "taxCollector": "徴税人",
+      "tavernkeep": "居酒屋の店主",
+      "golfer": "ゴルファー"
+    },
+    "buffs": {
+      "combatBook": "高度な戦闘技術",
+      "combatBook2": "高度な戦闘技術：第2巻",
+      "peddlersSatchel": "行商人のサッチェル",
+      "catLicense": "ネコのライセンス",
+      "dogLicense": "イヌのライセンス",
+      "bunnyLicense": "ウサギのライセンス"
+    },
+    "slimes": {
+      "blue": "オタクなスライム (青)",
+      "green": "クールなスライム (緑)",
+      "old": "長老スライム (老)",
+      "purple": "おっちょこちょいなスライム (紫)",
+      "rainbow": "ディーバスライム (虹)",
+      "red": "不機嫌なスライム (赤)",
+      "yellow": "ミスティックスライム (黄)",
+      "copper": "従者スライム (銅)"
+    },
+    "spawns": {
+      "merchant": "商人",
+      "demolitionist": "爆破技師",
+      "partyGirl": "パーティガール",
+      "dyeTrader": "染料商人",
+      "truffle": "トリュフ",
+      "armsDealer": "武器商人",
+      "nurse": "ナース",
+      "princess": "プリンセス"
+    },
+    "angler": {
+      "customId": "カスタムクエスト ID",
+      "emptyToday": "本日クエストを完了したプレイヤーはいません",
+      "modalTitle": "本日の釣り人クエスト魚を選択",
+      "searchPlaceholder": "クエスト魚の名前または ID で検索..."
+    },
+    "questFish": {
+      "0": "コウモリウオ",
+      "1": "マルハナバチマグロ",
+      "2": "ナマズ",
+      "3": "クラウドフィッシュ",
+      "4": "カースドフィッシュ",
+      "5": "ダートフィッシュ",
+      "6": "ダイナマイトフィッシュ",
+      "7": "プランクトンイーター",
+      "8": "フォーレンスターフィッシュ",
+      "9": "クトゥルフの魚",
+      "10": "フィッショトロン",
+      "11": "ハーピーフィッシュ",
+      "12": "ハンガーフィッシュ",
+      "13": "イコルフィッシュ",
+      "14": "ジュエルフィッシュ",
+      "15": "ミラージュフィッシュ",
+      "16": "ミュータントフリンクスフィン",
+      "17": "ペンフィッシュ",
+      "18": "ピクシーフィッシュ",
+      "19": "スパイダーフィッシュ",
+      "20": "ツンドラトラウト",
+      "21": "ユニコーンフィッシュ",
+      "22": "ガイドブードゥーフィッシュ",
+      "23": "ワイバーンテイル",
+      "24": "ゾンビフィッシュ",
+      "25": "ベニテングファンギフィン",
+      "26": "エンゼルフィッシュ",
+      "27": "ブラッディマノウォー",
+      "28": "ボーンフィッシュ",
+      "29": "バニーフィッシュ",
+      "30": "ツナヒゲ船長",
+      "31": "カクレクマノミ",
+      "32": "デモニックヘルフィッシュ",
+      "33": "ダープフィッシュ",
+      "34": "フィッシュロン",
+      "35": "感染したタチウオ",
+      "36": "マッドフィッシュ",
+      "37": "スライムフィッシュ",
+      "38": "トロピカルバラクーダ",
+      "39": "スカラベフィッシュ",
+      "40": "スコルピオフィッシュ"
+    },
+    "town": {
+      "activeTitle": "現在の町の NPC",
+      "totalCount": "合計 {count} 人",
+      "loadedMobs": "読み込み済みモブ {count}",
+      "empty": "このワールドにはアクティブな町の NPC が保存されていません",
+      "position": "位置 ({x}, {y})",
+      "shimmered": "シマー形態",
+      "nameLabel": "NPC 名",
+      "homeCoords": "住居座標 (X / Y)",
+      "homeless": "ホームレス",
+      "variation": "外観バリエーション",
+      "homelessDespawn": "ホームレス時デスポーン",
+      "fallbackName": "NPC #{id}"
+    },
+    "townMeta": {
+      "17": "商人",
+      "18": "ナース",
+      "19": "武器商人",
+      "20": "ドライアド",
+      "22": "ガイド",
+      "37": "老人",
+      "38": "爆破技師",
+      "54": "仕立て屋",
+      "107": "ゴブリンのよろず屋",
+      "108": "魔法使い",
+      "124": "メカニック",
+      "142": "サンタクロース",
+      "160": "トリュフ",
+      "178": "スチームパンカー",
+      "207": "染料商人",
+      "208": "パーティガール",
+      "209": "サイボーグ",
+      "227": "ペインター",
+      "228": "ウィッチドクター",
+      "229": "海賊",
+      "353": "スタイリスト",
+      "368": "旅商人",
+      "369": "釣り人",
+      "441": "徴税人",
+      "453": "スケルトン商人",
+      "550": "居酒屋の店主",
+      "588": "ゴルファー",
+      "633": "動物学者",
+      "637": "町のネコ",
+      "638": "町のイヌ",
+      "656": "町のウサギ",
+      "663": "プリンセス",
+      "670": "オタクなスライム",
+      "678": "クールなスライム",
+      "679": "長老スライム",
+      "680": "おっちょこちょいなスライム",
+      "681": "ディーバスライム",
+      "682": "不機嫌なスライム",
+      "683": "ミスティックスライム",
+      "684": "従者スライム"
+    },
+    "toast": {
+      "allUnlocked": "すべての NPC とワールドバフを解放しました",
+      "allReset": "NPC と町の解放状態をリセットしました",
+      "todayCleared": "本日の釣り人クエスト完了リストをクリアしました",
+      "mobsCleared": "ワールドに保存されていた野生モブのリストを削除しました"
+    }
+  },
+  "env": {
+    "subTabs": {
+      "time": "時間・月相",
+      "weather": "天候・襲撃",
+      "world": "座標・鉱石",
+      "appearance": "外観スタイル"
+    },
+    "titles": {
+      "time": "時間・月相・日時計/月時計",
+      "weather": "天候・イベント・襲撃",
+      "world": "重要座標・ワールド進行・鉱石ティア",
+      "appearance": "ワールド背景・外観スタイル"
+    },
+    "time": {
+      "day": "昼",
+      "night": "夜",
+      "moonPhase": "現在の月相",
+      "moonStyle": "月の見た目スタイル",
+      "sundialCooldown": "魔法の日時計クールダウン (日)",
+      "moondialCooldown": "魔法の月時計クールダウン (日)",
+      "resetZero": "0 にリセット",
+      "fastForward": "早送り中",
+      "moonPhaseFallback": "月相 #{id}",
+      "moonStyleFallback": "スタイル #{id}",
+      "moonPhaseModalTitle": "現在の月相を選択",
+      "moonStyleModalTitle": "月の見た目スタイルを選択"
+    },
+    "timePresets": {
+      "dawn": "夜明け 04:30",
+      "noon": "正午 12:00",
+      "dusk": "夕暮れ 19:30",
+      "midnight": "深夜 00:00"
+    },
+    "moonPhases": {
+      "0": "満月",
+      "1": "更待月",
+      "2": "下弦の月",
+      "3": "有明の月",
+      "4": "新月",
+      "5": "三日月",
+      "6": "上弦の月",
+      "7": "十三夜月"
+    },
+    "moonStyles": {
+      "0": "クラシックグレー",
+      "1": "赤錆色の月",
+      "2": "環のある惑星",
+      "3": "青い大理石",
+      "4": "白い氷の月",
+      "5": "緑のガス惑星",
+      "6": "ピンクの月",
+      "7": "オレンジの金星",
+      "8": "三重の紫の月"
+    },
+    "weather": {
+      "eventsTitle": "夜空・町のイベント",
+      "bloodMoon": "ブラッドムーン",
+      "eclipse": "日食",
+      "raining": "雨天",
+      "sandstorm": "砂嵐",
+      "party": "パーティ開催中",
+      "lanternNight": "ランタンナイト",
+      "holidaysTitle": "強制季節イベント",
+      "halloweenToday": "本日ハロウィン",
+      "xmasToday": "本日クリスマス",
+      "halloweenForever": "永続ハロウィン",
+      "xmasForever": "永続クリスマス",
+      "rainDurationIntensity": "降雨時間と強さ",
+      "permanentActive": "永続中",
+      "setPermanent": "永続にする",
+      "minutes": "分",
+      "slimeRain": "スライムレイン",
+      "start": "開始",
+      "stop": "終了",
+      "slimeStatusOff": "未発生",
+      "slimeStatusCooldown": "クールダウン中",
+      "slimeStatusActive": "発生中 · 約 {mins} 分",
+      "cooldownTitle": "パーティ / ランタンナイト クールダウン (日)",
+      "partyShort": "パーティ",
+      "lanternShort": "ランタン",
+      "nextNightLantern": "翌夜に自然なランタンナイト",
+      "nextNightLanternTitle": "ゲームのネイティブセーブ項目 (v207+)：ボスまたは襲撃の初討伐後に有効になり、夜になると自動でランタンナイトが発生します",
+      "clouds": "雲の量",
+      "windSpeed": "目標風速",
+      "windCalm": "0 mph (無風)",
+      "windEast": "{mph} mph (東風)",
+      "windWest": "{mph} mph (西風)",
+      "currentInvasion": "現在の襲撃イベント",
+      "change": "変更",
+      "clearInvasion": "襲撃を解除",
+      "invasionRemaining": "残りの敵数",
+      "invasionDelay": "襲撃開始遅延",
+      "invasionCenterX": "襲撃中心 X 座標",
+      "invasionFallback": "襲撃 #{id}",
+      "invasionModalTitle": "現在の襲撃イベントを選択",
+      "sandstormDuration": "砂嵐の残り時間と強さ",
+      "extraEvents": "追加イベントカウンター",
+      "partyingNpcs": "パーティ中の NPC {count}",
+      "clear": "クリア",
+      "meteorShower": "流星群",
+      "coinRain": "コインの雨",
+      "extraEventsRequires": "流星群とコインの雨のカウントは 1.4.5+ が必要です"
+    },
+    "invasions": {
+      "0": "なし",
+      "1": "ゴブリン軍団",
+      "2": "フロストレギオン",
+      "3": "海賊の襲撃",
+      "4": "火星人の狂気"
+    },
+    "world": {
+      "spawnPoint": "スポーン地点 (X / Y)",
+      "pickOnMap": "マップで指定",
+      "pickSpawnTitle": "インタラクティブマップをクリックしてスポーン地点を設定",
+      "dungeonEntrance": "ダンジョン入口 (X / Y)",
+      "pickDungeonTitle": "インタラクティブマップをクリックしてダンジョン座標を設定",
+      "layerHeights": "地表 / 洞窟の深さ",
+      "surface": "地表 {value}",
+      "cavern": "洞窟 {value}",
+      "shadowOrbSmashed": "シャドウオーブ/真紅の心臓 破壊済み",
+      "spawnMeteor": "メテオライト落下待ち",
+      "orbCount": "オーブ数",
+      "orbCountTitle": "現在のシャドウオーブ/真紅の心臓の周期カウント (0～2)",
+      "altarCount": "祭壇",
+      "altarCountTitle": "破壊したデーモン/真紅の祭壇の合計数",
+      "cultistDelay": "カルト教団員リスポーン遅延",
+      "resetCultist": "リセット",
+      "preHardmodeOres": "ハードモード前の鉱石",
+      "hardmodeOres": "ハードモードの鉱石",
+      "teamSpawnsTitle": "チーム別スポーン座標 (1.4.5+)",
+      "addTeamSpawn": "スポーン追加",
+      "noTeamSpawns": "追加のチーム別スポーン地点はありません",
+      "teamFallback": "チーム {index}"
+    },
+    "oreTiers": {
+      "savedOreTiersCopper": "ティア 1 鉱石",
+      "savedOreTiersIron": "ティア 2 鉱石",
+      "savedOreTiersSilver": "ティア 3 鉱石",
+      "savedOreTiersGold": "ティア 4 鉱石",
+      "savedOreTiersCobalt": "ハードティア 1",
+      "savedOreTiersMythril": "ハードティア 2",
+      "savedOreTiersAdamantite": "ハードティア 3"
+    },
+    "ores": {
+      "none": "未生成",
+      "t7": "銅鉱石",
+      "t166": "スズ鉱石",
+      "t6": "鉄鉱石",
+      "t167": "鉛鉱石",
+      "t9": "銀鉱石",
+      "t168": "タングステン鉱石",
+      "t8": "金鉱石",
+      "t169": "プラチナ鉱石",
+      "t107": "コバルト鉱石",
+      "t221": "パラジウム鉱石",
+      "t108": "ミスリル鉱石",
+      "t222": "オリハルコン鉱石",
+      "t111": "アダマンタイト鉱石",
+      "t223": "チタン鉱石"
+    },
+    "appearance": {
+      "surfaceBg": "地表・バイオーム背景",
+      "undergroundBg": "地下背景・雲",
+      "cloudBg": "雲背景の値",
+      "treePartitions": "森林の樹冠エリアスタイル",
+      "cavePartitions": "洞窟背景エリアスタイル",
+      "boundaryX": "境界 X: {values}",
+      "partition": "エリア {index}",
+      "styleModalDefault": "スタイルを選択",
+      "styleModalBgTitle": "{label}スタイルを選択",
+      "styleModalTreeTitle": "森林の樹冠エリア #{index} を選択",
+      "styleModalCaveTitle": "洞窟背景エリア #{index} を選択",
+      "styleOption": "スタイル #{index}"
+    },
+    "toast": {
+      "invasionCleared": "現在のワールド襲撃を解除しました",
+      "slimeRainStarted": "スライムレインを開始しました",
+      "slimeRainStopped": "スライムレインを終了しました",
+      "cultistReset": "ルナティックカルト教団員のリスポーン遅延をリセットしました"
+    }
+  },
+  "journey": {
+    "title": "ジャーニーモード権限",
+    "envSection": "環境・感染拡大スイッチ",
+    "powers": {
+      "freezeTime": "時間の経過を停止",
+      "freezeBiomeSpread": "バイオームの感染拡大を無効化",
+      "freezeRain": "雨と天候の変化を固定",
+      "freezeWind": "風向きと風速を固定"
+    },
+    "timeSpeed": "時間経過速度 ({value}x)",
+    "difficultyMultiplier": "難易度倍率 ({value}x)",
+    "difficultyPresets": {
+      "journey": "ジャーニー 0.5x",
+      "classic": "クラシック 1.0x",
+      "expert": "エキスパート 2.0x",
+      "master": "マスター 3.0x"
+    }
+  },
+  "kills": {
+    "titleBanner": "バナー討伐数・受取可能数 (1.4.5+)",
+    "titleLegacy": "敵の討伐数",
+    "recorded": "記録済み {killed} / {total}",
+    "claimableCount": "受取可能 {count} 枚",
+    "setAll50": "すべて 50 討伐以上に",
+    "clearKills": "討伐数をクリア",
+    "claimableAtLeast1": "すべて受取可能 ≥1",
+    "clearClaimable": "受取可能数をクリア",
+    "searchPlaceholder": "敵の名前または ID で検索...",
+    "filters": {
+      "all": "すべて",
+      "killed": "討伐済み",
+      "claimable": "受取可能バナーあり"
+    },
+    "empty": "条件に一致する記録がありません",
+    "killLabel": "討伐",
+    "add50Title": "討伐数を 50 追加",
+    "bannerShort": "旗",
+    "bannerFallback": "バナー #{id}",
+    "npcFallback": "NPC #{id}",
+    "toast": {
+      "set50": "すべての項目の討伐数を 50 以上に設定しました",
+      "clearedKills": "すべての討伐数カウントをクリアしました",
+      "setBanner1": "すべてのバナーを受取可能数 1 以上に設定しました",
+      "clearedClaimable": "受取可能なバナーをすべてクリアしました"
+    }
+  },
+  "bestiary": {
+    "title": "モンスター図鑑の進捗",
+    "unlockAll": "すべて解放",
+    "maxDiscovered": "発見済みを 100% に",
+    "clearAll": "図鑑をクリア",
+    "searchPlaceholder": "図鑑名または識別キーで検索...",
+    "filters": {
+      "all": "すべて",
+      "unlocked": "解放済み",
+      "locked": "未解放",
+      "e": "敵",
+      "b": "ボス",
+      "c": "小動物",
+      "t": "町の NPC"
+    },
+    "cats": {
+      "e": "敵",
+      "b": "ボス",
+      "c": "小動物",
+      "t": "町の NPC"
+    },
+    "empty": "条件に一致する図鑑項目がありません",
+    "maxKillsTitle": "完全解放に設定 ({max})",
+    "sighted": "目撃",
+    "chatted": "会話",
+    "toast": {
+      "unlockedAll": "{count} 件のモンスター図鑑記録をすべて解放しました",
+      "maxedDiscovered": "発見済みの図鑑項目をすべて 100% 詳細に補完しました",
+      "cleared": "モンスター図鑑データをすべてクリアしました"
+    }
+  },
+  "tombstoneStyles": {
+    "0": "墓石 (Tombstone)",
+    "1": "墓標 (Grave Marker)",
+    "2": "墓碑 (Gravestone)",
+    "3": "十字の墓標",
+    "4": "オベリスク",
+    "5": "金の十字の墓標",
+    "6": "金の墓碑",
+    "7": "金の墓標",
+    "8": "金のオベリスク",
+    "9": "金の墓石",
+    "10": "金のヘッドストーン",
+    "fallback": "墓石スタイル #{style}"
+  },
+  "containers": {
+    "subTabs": {
+      "chests": "宝箱 ({count})",
+      "signs": "看板類 ({count})"
+    },
+    "chests": {
+      "title": "宝箱検索・アイテム編集",
+      "matched": "一致 {matched} / {total}",
+      "searchPlaceholder": "宝箱名、中身アイテム名/ID、または座標で検索...",
+      "filters": {
+        "nonEmpty": "空以外",
+        "all": "すべて",
+        "named": "名前付き"
+      },
+      "empty": "条件に一致する宝箱が見つかりません",
+      "unnamed": "名称未設定の宝箱",
+      "locateTitle": "インタラクティブマップでこの宝箱の位置を表示",
+      "focusLabel": "宝箱 #{index}",
+      "emptyBadge": "空",
+      "modalTitle": "宝箱 #{index} を編集",
+      "modalTitleDefault": "宝箱を編集",
+      "modalSubtitle": "タイル座標 ({x}, {y}) · 全 {max} 枠",
+      "nameLabel": "宝箱の名前",
+      "namePlaceholder": "名称未設定の宝箱",
+      "clearAll": "中身をすべて空に",
+      "emptySlotTitle": "空きスロット #{index}",
+      "emptySlotShort": "空",
+      "slotEmpty": "スロット #{index} (空)",
+      "slotInfo": "スロット #{index} · ID #{id}",
+      "slotPickHint": "スロット #{index} · 右側のアイテム一覧から選択して配置",
+      "smartGodPrefix": "最強修飾語",
+      "maxStack": "最大スタック",
+      "clearSlot": "スロットを空に",
+      "stackCount": "スタック数",
+      "prefixLabel": "修飾語 (Modifier)",
+      "noPrefix": "修飾語なし",
+      "quickPrefixes": "クイック修飾語",
+      "unknownItem": "アイテム #{id}",
+      "unknownPrefix": "修飾語 #{id}",
+      "toast": {
+        "cleared": "この宝箱内のすべてのアイテムを削除しました",
+        "stackMaxed": "スタック数を最大 ({max}) に設定しました",
+        "smartPrefixApplied": "最強の修飾語を付与しました: {name}",
+        "prefixApplied": "修飾語を付与しました: {name}",
+        "prefixCleared": "アイテムの修飾語を解除しました",
+        "slotFilled": "スロット #{index} に配置しました: {name}"
+      }
+    },
+    "signs": {
+      "title": "看板・墓石テキスト編集",
+      "classifying": "種類を判別中...",
+      "matched": "一致 {matched} / {total}",
+      "searchPlaceholder": "看板、墓石、アナウンスボックスのテキスト・種類・座標で検索...",
+      "filters": {
+        "all": "すべて ({count})",
+        "sign": "看板 ({count})",
+        "announcementBox": "アナウンスボックス ({count})",
+        "tombstone": "墓石 ({count})",
+        "unknown": "未紐付け ({count})"
+      },
+      "emptyWorld": "このワールドには看板や墓石のテキスト記録がありません",
+      "emptyFilter": "一致する看板類の記録が見つかりません",
+      "locateTitle": "インタラクティブマップでこの看板の位置を表示",
+      "defaultLabel": "看板",
+      "kinds": {
+        "sign": "看板",
+        "tatteredSign": "ボロボロの木製看板",
+        "announcementBox": "アナウンスボックス",
+        "tombstone": "墓石",
+        "unknown": "未紐付けタイル"
+      }
+    }
+  },
+  "tools": {
+    "subTabs": {
+      "tombstones": "墓石一括削除 ({count})",
+      "purify": "ワールド浄化",
+      "purifyCount": "ワールド浄化 ({count})",
+      "radar": "タイル検索"
+    },
+    "tombstones": {
+      "title": "墓石の一括削除",
+      "toClear": "削除対象 {count} 基",
+      "undo": "元に戻す",
+      "clear": "削除",
+      "scanning": "スキャン中...",
+      "retry": "再試行",
+      "deathTitle": "死亡時の墓石",
+      "customTitle": "カスタム墓石",
+      "countUnit": "{count} 基",
+      "excludePlaceholder": "除外正規表現（例：ムーンロード|プレイヤー名）",
+      "ignoreCase": "大文字小文字を無視",
+      "filters": {
+        "all": "すべて ({count})",
+        "clear": "削除対象 ({count})",
+        "kept": "保持 ({count})"
+      },
+      "regexError": "正規表現エラー：{error}",
+      "emptyWorld": "墓石はありません",
+      "emptyFilter": "現在の絞り込みに一致する記録がありません",
+      "noText": "（テキストなし）",
+      "badges": {
+        "clear": "削除対象",
+        "regexExcluded": "正規表現で除外",
+        "kept": "保持"
+      },
+      "toast": {
+        "scanFailed": "墓石のスキャンに失敗しました",
+        "noneToClear": "削除対象の墓石タイルが見つかりませんでした",
+        "cleared": "{count} 基の墓石を削除しました（{tiles} タイル、{signs} 件の墓石テキストを同期削除）",
+        "clearFailed": "墓石の削除に失敗しました：{error}",
+        "undone": "前回の墓石削除を取り消しました（{count} 基を復元）"
+      }
+    },
+    "purify": {
+      "title": "ワールド全体浄化",
+      "toPurify": "浄化対象 {count} マス",
+      "undo": "元に戻す",
+      "purifyBtn": "浄化",
+      "scanning": "スキャン中...",
+      "retry": "再試行",
+      "biomes": {
+        "corruption": "不浄",
+        "crimson": "真紅",
+        "hallow": "聖域"
+      },
+      "stats": "ブロック {tiles} · 壁 {walls}",
+      "locateTitle": "インタラクティブレーダーで残存ブロックの座標を表示",
+      "locateBtn": "レーダー表示",
+      "toast": {
+        "scanFailed": "感染タイルのスキャンに失敗しました",
+        "noneToPurify": "浄化対象の感染タイルや背景壁は見つかりませんでした",
+        "completed": "ワールド浄化が完了しました（{details}）",
+        "listSeparator": "、",
+        "partTilesConverted": "{count} 個のブロックを変換",
+        "partTilesCleared": "{count} 個のイバラ/ツタ/雑草を除去",
+        "partWallsConverted": "{count} 個の背景壁を浄化",
+        "failed": "ワールド浄化に失敗しました：{error}",
+        "undone": "前回の浄化を取り消しました（{count} 箇所の変更を復元）"
+      }
+    }
+  },
+  "mapExport": {
+    "title": "マップ探索済みデータ (.map) 出力",
+    "unavailable": "互換モードまたはタイルセクションデータ不足のため、.map を生成できません。",
+    "editionAuto": "自動",
+    "versionLabel": "バージョン：{version}",
+    "versionAuto": "自動",
+    "versionXindong": "バージョン：{version} (中国版現行)",
+    "exporting": "生成中...",
+    "exportBtn": ".map を出力",
+    "writeToPlayersTitle": "プレイヤーのミニマップフォルダに書き込む",
+    "selectAll": "すべて選択",
+    "clearSelection": "選択解除",
+    "refreshTitle": "更新",
+    "allSources": "すべて ({count})",
+    "addFolder": "フォルダを追加",
+    "searchPlaceholder": "キャラクターを絞り込み...",
+    "scanning": "スキャン中...",
+    "emptyNoPlayers": "利用可能なプレイヤーセーブがありません",
+    "emptyNoMatch": "一致するキャラクターがいません",
+    "writing": "書き込み中...",
+    "writeBtn": "選択したキャラへ書込 ({count})",
+    "exportLabel": "全体マップ (.map)",
+    "toast": {
+      "addFolderFailed": "フォルダの追加に失敗しました：{error}",
+      "readTilesFailed": "ワールドのタイルデータを読み込めませんでした",
+      "buildFailed": ".map ファイルの生成に失敗しました",
+      "writeSuccess": "{fileName} を {count} 人のプレイヤーのミニマップフォルダに書き込みました",
+      "writePartial": "{success} 人に書き込み成功、{failed} 人失敗（{names}）",
+      "writeFailed": "プレイヤーのミニマップフォルダへの書き込みに失敗しました（{names}）",
+      "exportWriteFailed": "出力および書き込みに失敗しました",
+      "nameSeparator": "、"
+    }
+  },
+  "map": {
+    "compactTitle": "ワールドマッププレビュー",
+    "radarAndPick": "レーダー＆座標指定",
+    "exportingPng": "出力中...",
+    "downloadPng": "PNG ダウンロード",
+    "playerMapBtn": "プレイヤー視野 .map",
+    "compactCanvasTitle": "クリックしてインタラクティブマップ・カスタムタイルレーダー・座標指定を開く",
+    "compactOverlayHint": "クリックしてインタラクティブレーダー / スポーン設定を開く",
+    "generating": "マッププレビューを生成中...",
+    "retry": "再試行",
+    "fullTitle": "ワールドマップ全景プレビュー",
+    "markersBtn": "スポーン/ダンジョン",
+    "npcsBtn": "NPC",
+    "pickSpawn": "スポーン地点を指定",
+    "cancelPickSpawn": "スポーン指定を中止",
+    "pickDungeon": "ダンジョンを指定",
+    "cancelPickDungeon": "ダンジョン指定を中止",
+    "zoomOut": "縮小",
+    "fit": "全体表示",
+    "fitTitle": "ウィンドウに合わせる",
+    "zoomIn": "拡大",
+    "exportPng": "PNG 出力",
+    "exportMap": ".map 出力",
+    "expand": "拡大表示",
+    "expandTitle": "大きなモーダルで全画面表示",
+    "pickSpawnBanner": "座標指定モード：マップ上の任意の場所をクリック/タップしてワールドスポーンを設定（ズーム・パン操作は通常通り可能）",
+    "pickDungeonBanner": "座標指定モード：マップ上の任意の場所をクリック/タップしてダンジョン座標を設定（ズーム・パン操作は通常通り可能）",
+    "exitPick": "指定を終了",
+    "rendering": "ワールド地形をデコードして描画中...",
+    "retryRender": "再描画",
+    "statusHint": "ドラッグで移動 · ホイールで拡大縮小 · クリックまたはホバーで座標確認",
+    "statusZoomRender": "拡大率 {zoom}% · 描画 {ms}ms",
+    "spawnMarker": "スポーン地点",
+    "dungeonMarker": "ダンジョン",
+    "newSpawnMarker": "新スポーン地点",
+    "newDungeonMarker": "新ダンジョン地点",
+    "targetFallback": "ターゲット",
+    "pngExportLabel": "ワールドマップ全景 PNG",
+    "liquids": {
+      "0": "水",
+      "1": "溶岩",
+      "2": "ハチミツ",
+      "3": "シマー"
+    },
+    "depth": {
+      "space": "宇宙",
+      "surface": "地表",
+      "underground": "地下",
+      "cavern": "洞窟",
+      "underworld": "地底世界"
+    },
+    "cell": {
+      "air": "空気",
+      "tile": "ブロック #{id}",
+      "wall": "背景壁 #{id}",
+      "liquid": "液体"
+    },
+    "error": {
+      "paletteLoadFailed": "ミニマップ配色表 (map-palette.min.json) の読み込みに失敗しました",
+      "canvasUnsupported": "お使いのブラウザは Canvas 2D に対応していません",
+      "renderFailed": "マップの描画に失敗しました",
+      "workerReset": "Worker がリセットされました",
+      "workerError": "Worker エラー"
+    },
+    "toast": {
+      "radarFailed": "レーダースキャンに失敗しました：{error}",
+      "spawnSet": "ワールドスポーン地点を ({x}, {y}) に設定しました",
+      "spawnSetSolidWarning": "ワールドスポーン地点を ({x}, {y}) に設定しました（注意：上部に固体ブロックがあるため、スポーン時に埋まる可能性があります）",
+      "dungeonSet": "ダンジョン座標を ({x}, {y}) に設定しました",
+      "pngFailed": "ワールドマップ全景 PNG の出力に失敗しました"
+    }
+  },
+  "radar": {
+    "title": "タイルレーダー",
+    "searchPlaceholder": "ブロック / 液体 / 壁を検索（例：ライフフルーツ、クロロファイト、魔法の剣の社）",
+    "clearSearch": "検索をクリア",
+    "dropdownHint": "ターゲットを選択して即座にスキャン（{count} 件）",
+    "onlyExisting": "このマップに存在するもののみ",
+    "emptySearch": "一致するタイルが見つかりません。「このマップに存在するもののみ」のチェックを外すか、TileID を入力してください",
+    "exactScan": "精密スキャン",
+    "tileCount": "{count} マス",
+    "clearBtn": "クリア",
+    "scanning": "マップ全体をストリーミングスキャン中...",
+    "matchedTiles": "{count} マス一致",
+    "clustersSummary": "· {count}{plus} 箇所 · {ms}ms",
+    "highlightLayer": "ハイライト層",
+    "dimTerrain": "背景を暗く",
+    "distanceTiles": "{distance} マス",
+    "truncatedHint": "スポーン地点に最も近い {count} 箇所のみ表示しています。全体分布はハイライト層をご確認ください",
+    "noResults": "現在のワールドでは「{label}」は見つかりませんでした。",
+    "presets": {
+      "shimmer": "シマーの湖",
+      "planteraBulb": "プランテラのつぼみ"
+    },
+    "special": {
+      "swordShrine": "魔法の剣の社（精密フレーム識別）",
+      "corruption": "不浄の残存（全不浄ブロック）",
+      "crimson": "真紅の残存（全真紅ブロック）",
+      "hallow": "聖域の残存（全聖域ブロック）"
+    },
+    "specialShort": {
+      "swordShrine": "魔法の剣の社",
+      "corruption": "不浄の残存",
+      "crimson": "真紅の残存",
+      "hallow": "聖域の残存"
+    },
+    "biomeGroupSub": "バイオーム集合",
+    "liquidLabel": "{name}（液体）",
+    "tileFallback": "ブロック #{id}",
+    "wallFallback": "背景壁 #{id}"
+  }
+}

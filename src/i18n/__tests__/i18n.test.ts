@@ -25,6 +25,8 @@ const NEW_LOCALES = [
   { code: 'pl-PL', nativeName: 'Polski', shortLabel: 'PL', navPlayer: 'Postacie' },
   { code: 'pt-BR', nativeName: 'Português (Brasil)', shortLabel: 'PT', navPlayer: 'Personagens' },
   { code: 'ru-RU', nativeName: 'Русский', shortLabel: 'RU', navPlayer: 'Персонажи' },
+  { code: 'ja-JP', nativeName: '日本語', shortLabel: 'JA', navPlayer: 'キャラクター' },
+  { code: 'ko-KR', nativeName: '한국어', shortLabel: 'KO', navPlayer: '캐릭터' },
 ] as const;
 
 describe('i18n foundation', () => {
@@ -38,7 +40,10 @@ describe('i18n foundation', () => {
     expect(matchSupportedLocale('zh-TW')).toBe('zh-CN');
     expect(matchSupportedLocale('en')).toBe('en-US');
     expect(matchSupportedLocale('en-GB')).toBe('en-US');
-    expect(matchSupportedLocale('ja-JP')).toBeNull();
+    expect(matchSupportedLocale('ja-JP')).toBe('ja-JP');
+    expect(matchSupportedLocale('ja')).toBe('ja-JP');
+    expect(matchSupportedLocale('ko-KR')).toBe('ko-KR');
+    expect(matchSupportedLocale('ko')).toBe('ko-KR');
 
     // 新增 7 个语种：精确匹配与同语言区域变体回退
     expect(matchSupportedLocale('de-DE')).toBe('de-DE');
@@ -59,7 +64,7 @@ describe('i18n foundation', () => {
     expect(matchSupportedLocale(null)).toBeNull();
   });
 
-  it('registers all 9 supported locales with aligned game cultures and fallbacks', () => {
+  it('registers all 11 supported locales with aligned game cultures and fallbacks', () => {
     expect(SUPPORTED_LOCALES.map((loc) => loc.code)).toEqual([
       'zh-CN',
       'en-US',
@@ -103,6 +108,7 @@ describe('i18n foundation', () => {
       expect(t('common.language.label')).not.toBe(t('common.nav.player'));
       // 占位符插值在各语言包中均生效
       expect(t('common.nav.newVersion', { version: '1.2.0' })).toContain('1.2.0');
+      expect(t('common.nav.newVersion', { version: '9.9.9' })).toContain('9.9.9');
     }
   });
 

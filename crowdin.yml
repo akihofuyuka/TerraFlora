@@ -4,12 +4,12 @@
 #
 # Keep in sync with src/i18n/locales.ts (SUPPORTED_LOCALES):
 #   source:  zh-CN
-#   targets: en-US, de-DE, es-ES, fr-FR, it-IT, pl-PL, pt-BR, ru-RU
+#   targets: en-US, de-DE, es-ES, fr-FR, it-IT, pl-PL, pt-BR, ru-RU, ja-JP, ko-KR
 preserve_hierarchy: false
 
 # Only export the locales that are actually enabled in the app. Target locales
 # that exist in Crowdin but are not yet registered in SUPPORTED_LOCALES (e.g.
-# ja, ko, zh-TW) must not be exported, otherwise unsupported folders and
+# zh-TW) must not be exported, otherwise unsupported folders and
 # extra languages would be written back to the repository.
 export_languages:
   - en
@@ -20,6 +20,8 @@ export_languages:
   - pl
   - pt-BR
   - ru
+  - ja
+  - ko
 
 files:
   - source: /src/i18n/messages/zh-CN/*.json
@@ -44,3 +46,5 @@ files:
         pl: pl-PL
         pt-BR: pt-BR
         ru: ru-RU
+        ja: ja-JP
+        ko: ko-KR

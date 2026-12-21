@@ -1,0 +1,439 @@
+{
+  "copy": {
+    "title": "コピー",
+    "copied": "コピーしました: {text}",
+    "failed": "コピーに失敗しました。長押しして手動で選択してください",
+    "failedShort": "コピーに失敗しました。手動で選択してコピーしてください"
+  },
+  "quick": {
+    "tabs": {
+      "pc": "PC",
+      "extras": "MOD / リソースパック",
+      "android": "Android",
+      "ios": "iOS",
+      "all": "すべて"
+    },
+    "faq": "トラブルシューティング",
+    "saveLabel": "セーブデータ",
+    "patchLabel": "パッチ",
+    "copy": "コピー",
+    "pcPaths": {
+      "windows": {
+        "display": "ドキュメント \\ My Games \\ Terraria",
+        "shortcut": "エクスプローラーで「ドキュメント → My Games → Terraria」を開くか、Win + R で下のコマンドを実行"
+      },
+      "macos": {
+        "shortcut": "Finder で ⌘⇧G を押す（先に隠しファイルを表示）"
+      },
+      "linux": {
+        "shortcut": "ファイルマネージャーで Ctrl + L を押す（先に隠しファイルを表示）"
+      }
+    },
+    "entries": {
+      "pcWin": {
+        "title": "Windows · Steam",
+        "savePath": "ドキュメント \\ My Games \\ Terraria",
+        "copyLabel": "Win+R をコピー",
+        "tip": "「ドキュメント」を開くか、Win + R で shell:Personal を実行"
+      },
+      "pcMac": {
+        "title": "macOS · Steam",
+        "tip": "Finder → ⌘⇧G で移動"
+      },
+      "pcLinux": {
+        "title": "Linux · Steam",
+        "tip": "ファイルマネージャー → Ctrl + L"
+      },
+      "extrasMods": {
+        "title": "tModLoader · MOD",
+        "primaryLabel": "ローカル",
+        "savePath": "ドキュメント \\ My Games \\ Terraria \\ tModLoader \\ Mods",
+        "secondaryLabel": "ワークショップ",
+        "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "copyLabel": "ID をコピー",
+        "tip": "手動の .tmod はローカルへ、Steam サブスクライブはワークショップ 1281930"
+      },
+      "extrasResourcepacks": {
+        "title": "リソースパック / テクスチャパック",
+        "primaryLabel": "ローカル",
+        "savePath": "ドキュメント \\ My Games \\ Terraria \\ ResourcePacks",
+        "secondaryLabel": "ワークショップ",
+        "patchPath": "<Steam>\\steamapps\\workshop\\content\\105600",
+        "copyLabel": "ID をコピー",
+        "tip": "手動の zip/フォルダはローカルへ、サブスクライブはワークショップ 105600"
+      },
+      "androidXd": {
+        "title": "Android · XD版",
+        "savePath": "Android/data/com.xd.terraria/[数字ID]",
+        "copyLabel": "パッケージ名をコピー",
+        "tip": "クラウドセーブは先にローカルへダウンロード"
+      },
+      "androidGlobal": {
+        "title": "Android · グローバル版",
+        "copyLabel": "パッケージ名をコピー",
+        "tip": "Android 11+ Web版は先に Download へコピー"
+      },
+      "iosXd": {
+        "title": "iOS · XD版",
+        "savePath": "ファイル App / この iPhone 内 / 泰拉瑞亚 / [数字ID]",
+        "tip": "OldSaves に入れないでください。クラウドセーブは先にダウンロード"
+      },
+      "iosGlobal": {
+        "title": "iOS · グローバル版",
+        "savePath": "ファイル App / この iPhone 内 / Terraria",
+        "tip": "OldSaves に入れないでください"
+      }
+    },
+    "faqItems": {
+      "xdId": {
+        "title": "数字の XD ID フォルダが見つからない？（またはグローバル版に数字フォルダがない？）",
+        "body": "• XD版：ゲームを起動してログインし、セーブ一覧からクラウドセーブを「ローカルにダウンロード」（または新規キャラクター/ワールドを作成）すると数字 ID フォルダが生成されます。\n• グローバル版：仕様上、数字 ID フォルダはありません。ゲームディレクトリの直下に Players と Worlds があります。"
+      },
+      "notShowing": {
+        "title": "セーブデータを入れたのにゲーム内で表示されない？",
+        "body": "3点を確認してください：① OldSaves フォルダに誤って入れていないか；② .wld は Worlds、.plr は Players に入れているか；③ ゲームのメインメニューに戻ってから再度リストを開き直したか。中国版(XD)とグローバル版の間でワールドを移行する場合は、先に「ワールドセーブ」ツールで署名を変換してください。"
+      },
+      "pcUsbEmpty": {
+        "title": "USB ケーブルで PC に接続しても Android/data が空に見える？",
+        "body": "Android 11 以降、システムにより PC からの Android/data アクセスが制限されています（正常な動作です）。先にスマホの Download フォルダへコピーし、スマホ上の MTマネージャーでゲームディレクトリへ移動してください。data を開けない場合は「ステップガイド」に従って Shizuku で権限を付与してください。"
+      },
+      "iosCable": {
+        "title": "iPhone を PC に繋いでも Finder / iTunes にテラリアが表示されない？",
+        "body": "先に iPhone のロックを解除し、ポップアップで「信頼」をタップしてください。macOS は Finder でデバイスを選択して「ファイル」タブを開き、Windows は iTunes または「Apple デバイス」アプリを開いて「ファイル共有」を確認してください。"
+      },
+      "patchCrash": {
+        "title": "パッチを上書きした後に起動するとクラッシュ / 真っ暗になる？",
+        "body": "通常、パッチのバージョンと現在のゲームビルドのバージョンが一致していないことが原因です（ゲーム更新後に古いパッチを使い続けた場合など）。対応バージョンを確認するか、ゲームを再インストールして元のファイルに戻してください。"
+      },
+      "fileExt": {
+        "title": "拡張子でセーブデータの種類を見分けるには？",
+        "body": "• .wld = ワールドデータ（Worlds へ）\n• .plr = キャラクターデータ（Players へ）\n• .bak / .bak2 = 自動バックアップ（.bak 拡張子を削除すると通常のセーブとして使用可能）\n• global-metadata.dat = ゲームコアパッチ（Android のみ対応）"
+      }
+    }
+  },
+  "detected": {
+    "desktopTitle": "ローカルフォルダ",
+    "androidTitle": "端末フォルダ (Shizuku)",
+    "androidNeedShizukuTitle": "端末フォルダ",
+    "androidNeedShizukuDesc": "Shizuku を許可すると自動で検出して開けます",
+    "authorizeShizuku": "Shizuku を許可",
+    "shizukuGranted": "Shizuku の許可に成功しました。更新中...",
+    "shizukuFailed": "Shizuku の許可に失敗しました",
+    "refresh": "更新",
+    "openFolder": "開く",
+    "browseHere": "参照",
+    "openExternal": "別のアプリで開く",
+    "openExternalTitle": "フォルダを開くアプリを選択",
+    "openedExternalSystem": "システムの選択画面を開きました（パスをコピー済み）",
+    "openExternalFallback": "外部ファイルマネージャーが見つかりません。パスをコピーしました",
+    "openFailed": "開けませんでした: {detail}",
+    "sourceGlobal": "グローバル版",
+    "sourceXd": "XD版",
+    "sourceXdAccount": "XD版 {accountId}",
+    "labels": {
+      "saves_root": "セーブデータルート",
+      "players": "キャラクター (Players)",
+      "worlds": "ワールド (Worlds)",
+      "steam_cloud_root": "Steam クラウドセーブ ルート",
+      "steam_cloud_players": "Steam クラウド キャラクター (players)",
+      "steam_cloud_worlds": "Steam クラウド ワールド (worlds)",
+      "resource_packs_local": "リソースパック · ローカル",
+      "resource_packs_steam": "リソースパック · Steam ワークショップ",
+      "mods_local": "tModLoader MOD · ローカル",
+      "mods_steam": "tModLoader MOD · Steam ワークショップ",
+      "game_install": "ゲームインストール先",
+      "android_saves": "セーブデータフォルダ",
+      "android_patch": "パッチフォルダ"
+    }
+  },
+  "editions": {
+    "xd": "XD版",
+    "global": "グローバル版"
+  },
+  "steps": {
+    "start": "プラットフォーム",
+    "select_os": "OS",
+    "select_goal": "目的",
+    "pc_goal": "目的",
+    "pc_final": "最終ステップ",
+    "android_prep": "事前準備",
+    "android_check_perm": "権限チェック",
+    "shizuku_guide": "Shizuku 許可",
+    "android_final": "最終ステップ",
+    "ios_final": "iOS 手順"
+  },
+  "crumbs": {
+    "pcSteam": "PC Steam版",
+    "mobileXd": "モバイル XD版",
+    "mobileGlobal": "モバイル グローバル版",
+    "android": "Android/HarmonyOS",
+    "ios": "iOS",
+    "goalSave": "セーブ管理",
+    "goalPatch": "パッチ導入",
+    "goalEditor": "エディタ",
+    "goalMod": "MOD導入",
+    "goalResourcepack": "リソースパック"
+  },
+  "wizard": {
+    "stepWizard": "ステップガイド",
+    "quickPaths": "パスクイック検索",
+    "faq": "よくある質問",
+    "resetToast": "ガイドをリセットしました",
+    "pcGoalResourcePack": "リソースパック / テクスチャパックの導入",
+    "pcGoalResourcePackDesc": "ローカル ResourcePacks フォルダと Steam ワークショップの2つのパス",
+    "pcGoalModDesc": "tModLoader の導入とローカル / Steam ワークショップの2つのパス",
+    "pcFinalResourcePackBadge": "最終ステップ · PC リソースパックパス",
+    "pcFinalResourcePackTitle": "リソースパックには2つの保存場所があります（ローカル + Steam ワークショップ）",
+    "pcDualPathTitle": "2つのパスの違い",
+    "pcDualPathLocal": "1. ゲーム側ローカルフォルダ（zip または展開したフォルダを手動配置。ゲーム内「ワークショップ → リソースパックを使用」から直接読み込み）",
+    "pcDualPathSteam": "2. Steam ワークショップフォルダ（Steam ワークショップでサブスクライブすると自動ダウンロードされ、数字 ID 別に保存）",
+    "actions": {
+      "back": "戻る",
+      "copyGuide": "テキストガイドをコピー",
+      "restart": "やり直す",
+      "shareBarHint": "友達やグループに共有しますか？",
+      "faqTitle": "トラブルシューティング",
+      "openWorldTool": "ワールドセーブツールへ →",
+      "worldMismatchHint": "XD版 / グローバル版でワールドが表示されない？「ワールドセーブ」で署名を変換できます。",
+      "openEditor": "キャラクターエディタを開く"
+    },
+    "start": {
+      "title": "プレイしているテラリアのエディションは？",
+      "mobileXdTitle": "モバイル XD版",
+      "mobileXdDesc": "Android / iOS 向けの中国 XD版",
+      "mobileGlobalTitle": "モバイル グローバル版",
+      "mobileGlobalDesc": "Google Play / App Store 国際版 (505 Games)",
+      "pcTitle": "PC Steam版",
+      "pcDesc": "Windows / macOS / Linux Steam版"
+    },
+    "os": {
+      "title": "お使いのスマートフォンの OS は？",
+      "androidTitle": "Android / HarmonyOS",
+      "androidDesc": "Xiaomi、Huawei/Honor、OPPO、vivo、Samsung、Pixel など",
+      "iosTitle": "Apple (iOS / iPadOS)",
+      "iosDesc": "iPhone または iPad"
+    },
+    "goal": {
+      "mobileBadge": "{edition} · ステップ 3",
+      "pcBadge": "PC Steam版 · ステップ 2",
+      "title": "どの操作を行いますか？",
+      "saveTitle": "キャラクター・ワールドのインポート / エクスポート",
+      "mobileSaveDesc": "全アイテムワールド、キャラクター、バックアップ",
+      "pcSaveDesc": "セーブファイルの配置や取り出し",
+      "editorTitle": "セーブエディタでアイテム・ステータスを編集",
+      "editorDescAndroid": "TerraFlora Webエディタまたは Android アプリを使用",
+      "editorDescIos": "ブラウザ上で直接キャラクターデータを編集（脱獄不要）",
+      "pcEditorDesc": "キャラクター (.plr) またはワールド (.wld) を編集",
+      "patchTitle": "ゲームパッチ（First Fractal など）の導入",
+      "patchAndroidOnly": "Android のみ対応",
+      "patchDescAndroid": "ゲームのコアファイルを置換",
+      "patchDescIos": "iOS では非対応です。クリックして代替案を確認",
+      "pcModTitle": "MOD の導入（tModLoader）"
+    },
+    "pcFinal": {
+      "winRLabel": "Win + R：",
+      "editorBadge": "最終ステップ · PC セーブエディタ",
+      "editorTitle": "キャラクター・ワールドデータの編集",
+      "editorPathIntro": "先にゲームが{mainMenu}にあることを確認し、フォルダを開きます（キャラは {players}、ワールドは {worlds}）：",
+      "mainMenuText": "メインメニュー",
+      "method1Title": "方法1：TerraFlora / Terrasavr（キャラクター編集）",
+      "method1Step1": "1. 「{charEditor}」に切り替え、{players} フォルダ内の {plr} を読み込みます。",
+      "charEditorText": "キャラクターセーブ",
+      "method1Step2": "2. 編集後に {exportBtn} をクリックして元のフォルダに上書き保存し、ゲームのメインメニューからリストを開きます。",
+      "exportBtnText": ".plr をエクスポート",
+      "method2Title": "方法2：デスクトップ版 TEdit（ワールド編集）",
+      "method2Desc": "TEdit を起動し、Worlds 内の .wld を開いて地形やチェストを編集して保存します。",
+      "backupTitle": "編集前に必ずバックアップ",
+      "backupDesc": "編集する前に元の .plr や .wld を別フォルダにコピーして保管してください。",
+      "modBadge": "最終ステップ · PC MOD 導入",
+      "modTitle": "tModLoader でゲームを起動し MOD を有効化",
+      "modStep1": "Steam ストアで無料の tModLoader を検索してインストールします（本編テラリアの所有が必要）。",
+      "modStep2": "ワークショップで欲しい MOD を{subscribe}し、ダウンロード完了を待ちます。",
+      "subscribeText": "サブスクライブ",
+      "modStep3": "Steam ライブラリから {tml} を起動し、{manageMods} で有効化して {reloadMods} をクリックします。",
+      "manageModsText": "MOD 管理",
+      "reloadModsText": "MOD を再読み込み",
+      "modTipTitle": "マルチプレイとバージョンの注意",
+      "modTipDesc": "マルチプレイでは全員が同じ MOD リストを有効にする必要があります。アップデート後にクラッシュする場合は MOD とゲームバージョンの互換性を確認してください。",
+      "resourcePackDesc": "ローカルフォルダへ配置または Steam でサブスクライブした後、ゲーム内のメインメニュー「ワークショップ → リソースパックを使用」から対象を有効化し、優先順位を調整してください。",
+      "saveBadge": "最終ステップ · PC セーブデータのインポート / エクスポート",
+      "saveTitle": "対応するキャラクター / ワールドフォルダに配置",
+      "savePathIntro": "操作前にゲームを{mainMenu}に戻してから、お使いの OS のフォルダを開いてください：",
+      "worldFolderTitle": "ワールドフォルダ",
+      "playerFolderTitle": "キャラクターフォルダ",
+      "folderPrefix": "フォルダ：",
+      "worldHint": ".wld ワールドファイルを配置",
+      "playerHint": ".plr キャラクターファイルを配置",
+      "tagIn": "入",
+      "tagOut": "出",
+      "importLabel": "インポート：",
+      "importDesc": ".wld は Worlds に、.plr は Players に入れ、メインメニューからリストを開けば反映されます。",
+      "exportLabel": "エクスポート：",
+      "exportDesc": "フォルダ内の .wld または .plr を直接コピーして共有やバックアップに使えます。",
+      "cloudTitle": "Steam クラウドと .bak バックアップ",
+      "cloudDesc": "Steam クラウドが有効だと上書きしたファイルが元に戻ることがあります。その場合は一時的にクラウドをオフにしてください。.bak / .bak2 は拡張子を削除すると通常のセーブとして復元できます。",
+      "xdWorldMismatchHint": "モバイル XD版のワールドが表示されない？「ワールドセーブ」で署名を変換できます。"
+    },
+    "androidPrep": {
+      "badge": "{edition} · 事前準備",
+      "titleEditor": "ファイルマネージャーと編集方法の準備",
+      "titleSave": "セーブデータのダウンロードとファイルマネージャーの準備",
+      "titlePatch": "パッチのダウンロードとファイルマネージャーの準備",
+      "step1": "{dataDir} にアクセスできるファイルマネージャーをインストールします。{mt}（{mtLink}）または {za} が推奨です。インストール後に一度起動し、ストレージ権限を許可してください。",
+      "mtName": "MTマネージャー",
+      "mtLinkText": "公式サイト",
+      "zaName": "ZArchiver",
+      "step2Editor": "キャラクター（{plr}）だけを編集する場合は本サイトの「キャラクターセーブ」を直接使えます。ワールド編集やスマホアプリを使う場合は、あらかじめインストールして起動確認してください。",
+      "step2Patch": "パッチをスマホにダウンロードし（通常は Download）、MTマネージャーの片側のペインでそのファイルを開いておきます。",
+      "step2Save": "インポートしたいセーブデータをスマホにダウンロードし、MTマネージャーの片側で表示しておきます（エクスポートのみの場合はスキップ可）。",
+      "dualPaneTitle": "2画面操作のコツ",
+      "dualPaneDesc": "MTマネージャーは左右2画面で別々のフォルダを開けます。片方にダウンロード先を残し、もう片方でゲームの {dataDir} へ進みます。次のステップで権限を確認します。",
+      "permTipTitle": "権限とバックアップの注意",
+      "permTipDesc": "Android 11 以降は標準で Android/data へのアクセスが制限されています。次の画面で権限を確認します。編集前に元の .plr / .wld をバックアップすることをおすすめします。",
+      "nextBtn": "準備完了、data の権限を確認する"
+    },
+    "androidPerm": {
+      "badge": "Android / HarmonyOS · 権限チェック",
+      "title": "Android/data のアクセス権限を確認",
+      "desc": "MTマネージャーの{otherPane}で次の場所を開きます：{android} → {data}",
+      "otherPaneText": "もう片側のペイン",
+      "folderNoteTitle": "フォルダ名に注意",
+      "folderNoteDesc": "{dotAndroid} と {android} の両方が見える場合は、必ず先頭にドットがない {plainAndroid} を開いてください。",
+      "question": "data を開くとどのように表示されますか？",
+      "okTitle": "中のアプリフォルダ一覧が正常に見える",
+      "okDesc": "Shizuku の許可をスキップして次へ進めます",
+      "deniedTitle": "「アクセス権限がありません」または空と表示される",
+      "deniedDesc": "Shizuku を使って権限を解除します"
+    },
+    "shizuku": {
+      "badge": "Android / HarmonyOS · data 権限の解除",
+      "title": "Shizuku で Android/data を開く",
+      "wirelessDesc": "Android 11 以降では PC 不要で「ワイヤレスデバッグ」により Shizuku を起動できます：",
+      "guideBtn": "ワイヤレスデバッグ起動手順 →",
+      "guideUrl": "https://shizuku.rikka.app/guide/setup/#start-via-wireless-debugging",
+      "downloadBtn": "Shizuku をダウンロード",
+      "downloadUrl": "https://shizuku.rikka.app/download/",
+      "step1": "公式手順に従ってペアリング・起動し、ホーム画面に {status} と表示させます。",
+      "statusText": "Shizuku は実行中です",
+      "step2": "「許可されたアプリ」を開き、{mt}（または ZArchiver）を有効にします。セーブエディタアプリも入れた場合はあわせて有効化してください。",
+      "mtName": "MTマネージャー",
+      "step3": "{forceClose}してから、再度 {android} → {data} を開くとフォルダが表示されます。",
+      "forceCloseText": "ファイルマネージャーを完全にタスク終了して再起動",
+      "nextBtn": "data を開けたので次へ進む"
+    },
+    "androidFinal": {
+      "patchBadge": "最終ステップ · {edition} パッチ導入",
+      "patchTitle": "ゲームコアパッチファイルの置換",
+      "patchOpenData": "MTマネージャーの data を開いている側のペインで次へ進みます：",
+      "patchNoIdHint": "パッチフォルダには数字 ID フォルダはありません。両エディションともパッケージ名直下の files / il2cpp / Metadata です。",
+      "patchStep1": "{metadata} 内の元の同名ファイル（通常は {dat}）を探し、先に長押しコピーしてバックアップを残すことを推奨します。",
+      "patchStep2": "もう片側（Download）のパッチファイルを長押しして Metadata へ{copyMove}し、確認画面で{replace}を選択してゲームを再起動します。",
+      "copyMoveText": "コピー / 移動",
+      "replaceText": "置換",
+      "crashTitle": "クラッシュ防止のヒント",
+      "crashDesc": "置換後にゲームが起動直後に落ちる場合、パッチと現在のゲームバージョンが一致していません。",
+      "editorBadge": "最終ステップ · {edition} セーブエディタ",
+      "editorTitle": "キャラクター・ワールドデータの編集",
+      "gamePathLabel": "セーブデータのパス：",
+      "xdSubdirDesc": "さらに {xdId} を開くと、中に {worlds} と {players} があります。",
+      "xdIdLabel": "数字のみの XD ID フォルダ",
+      "globalSubdirDesc": "中を開くとすぐに {worlds} と {players} があります。",
+      "method1Title": "方法1：TerraFlora Webエディタでキャラ編集（推奨）",
+      "method1Step1": "1. MTマネージャーで編集したい {plr} を {download} へコピーします（Android 11+ ではブラウザが直接 data フォルダを読めないため）。",
+      "method1Step2": "2. 本サイトで読み込んで編集し、「{plr} をエクスポート」した後、MTマネージャーで {playerDir} に上書き戻し、ゲームのメインメニューからリストを開きます。",
+      "method2Title": "方法2：スマホ用セーブエディタアプリ",
+      "method2Desc": "エディタアプリを開き（Shizuku 権限を求められたら許可）、上記のパスから .plr または .wld を開いて保存し、ゲームのメインメニューからリストを開きます。",
+      "saveBadge": "最終ステップ · {edition} インポート / エクスポート",
+      "saveTitle": "対応するキャラクター / ワールドフォルダへ配置",
+      "openDataHint": "MTマネージャーの data を開いている側のペインで操作します：",
+      "step1Pkg": "1. ゲームのパッケージフォルダを開く：",
+      "step2Xd": "2. {xdId} の XD アカウント ID フォルダを開きます（複数ある場合は複数アカウントでログインした履歴です）。",
+      "xdIdShort": "数字列",
+      "step2Global": "2. グローバル版には数字 ID フォルダがなく、中に直接 {worlds} と {players} があります。",
+      "worldFolderTitle": "ワールドフォルダ",
+      "playerFolderTitle": "キャラクターフォルダ",
+      "folderPrefix": "フォルダ：",
+      "worldHint": ".wld ワールドファイルを配置",
+      "playerHint": ".plr キャラクターファイルを配置",
+      "importDesc": "ダウンロードしたセーブデータを {worldDir} または {playerDir} にコピー/移動し、ゲームのメインメニューからリストを開けば反映されます。",
+      "exportDesc": "フォルダ内の .wld または .plr を長押しして「共有」をタップすると送信やバックアップができます。",
+      "cloudBackupTitleXd": "XD クラウドセーブと .bak バックアップ",
+      "cloudBackupTitleGlobal": ".bak バックアップからの復元",
+      "xdCloudRule": "① XD クラウドセーブはゲーム内で先に{downloadLocal}しないと数字フォルダに表示されません；",
+      "downloadLocalText": "ローカルにダウンロード",
+      "bakRule": "{bakExt} 拡張子を削除すると通常のセーブデータとして使用できます。"
+    },
+    "iosFinal": {
+      "patchBadge": "Apple iOS · 機能制限のお知らせ",
+      "patchTitle": "iOS 版はコアパッチの導入に対応していません",
+      "patchDesc": "iOS のアプリサンドボックス制限により、アプリ内部の il2cpp/Metadata ディレクトリにアクセスできないため、ゲームコアを書き換えるパッチは導入できません（MTマネージャーのダウンロードも不要です）。",
+      "altTitle": "利用可能な代替方法：",
+      "altStep1": "1. {title}：iOS 版は {wld} ワールドと {plr} キャラクターの直接インポートに完全対応しています。",
+      "altStep1Title": "全アイテムセーブをインポート",
+      "altStep2": "2. {title}：Safari で本サイトを開けば、キャラクターのインベントリへ直接装備や素材を追加できます。",
+      "altStep2Title": "Web キャラクターエディタを使用",
+      "btnSaveGuide": "セーブインポート手順を見る",
+      "btnEditorGuide": "エディタの使い方を見る",
+      "editorBadge": "Apple {edition} · セーブエディタ",
+      "editorTitle": "脱獄不要でアイテム・ステータスを編集",
+      "method1Title": "方法1：TerraFlora / Terrasavr",
+      "recommendedBadge": "推奨 · インストール不要",
+      "method1Step1": "1. Safari で本サイトを開き、インポートから {path} 内の {plr} を選択します。",
+      "method1Step2": "2. 編集後にエクスポートでダウンロードし、新しい {plr} を元のフォルダに上書き保存してからゲームのメインメニューよりリストを開きます。",
+      "xdPlayersPath": "この iPhone 内 / 泰拉瑞亚 / [XD ID] / Players",
+      "globalPlayersPath": "この iPhone 内 / Terraria / Players",
+      "method2Title": "方法2：App Store エディタ",
+      "method2Desc": "App Store で TR Save Editor などを検索してゲームフォルダを選択し編集できますが、Web版より機能が限定的です。",
+      "backupTitle": "編集前に必ずバックアップ",
+      "backupDesc": "編集前に必ず「ファイル」App で元の .plr を長押しし、「複製」でバックアップを取ってください。",
+      "saveBadge": "Apple {edition} · インポートとエクスポート",
+      "saveTitle": "Apple「ファイル」App でセーブデータを管理",
+      "tabImport": "ファイル App でインポート",
+      "tabExport": "エクスポート・共有",
+      "tabCable": "PC USB 接続",
+      "importStep1": "1. セーブデータ（ワールド {wld} / キャラ {plr}）をダウンロード → 共有 → {saveFiles} を選択。",
+      "saveFilesText": "“ファイル”に保存",
+      "importStep2Xd": "2. 移動先：{browse} → {onMyIphone} → {appName} → {xdId}。",
+      "importStep2Global": "2. 移動先：{browse} → {onMyIphone} → {appName}（グローバル版は数字 ID フォルダなし）。",
+      "browseText": "ブラウズ",
+      "onMyIphoneText": "この iPhone 内",
+      "xdAppNameText": "泰拉瑞亚",
+      "xdIdText": "数字の XD ID",
+      "importStep3": "3. ワールドは {worlds}、キャラは {players} に保存し、ゲームのメインメニューからリストを開きます。",
+      "exportDesc": "「ファイル」App を開き、同じ場所の {worlds} または {players} にある {wld} / {plr} を長押しして「共有」から送信・バックアップできます。",
+      "cableStep1": "1. USB ケーブルで PC に接続し、iPhone 側で{trust}をタップします。",
+      "trustText": "信頼",
+      "cableStep2": "2. macOS は Finder でデバイスを選択し「ファイル」タブへ；Windows は iTunes /「Apple デバイス」→ ファイル共有を開きます。",
+      "cableStep3": "3. {terraria}{xdSuffix} を開き、{wld} を {worlds} へ、{plr} を {players} へドラッグして置き換え、ゲームのメインメニューからリストを開きます。",
+      "cableXdSuffix": " → 数字の XD ID フォルダ",
+      "noticeTitle": "iOS 版の注意点",
+      "xdCloudRule": "① XD版クラウドセーブはゲーム内で先に{downloadLocal}しないと表示されません；",
+      "downloadLocalText": "ローカルにダウンロード",
+      "oldSavesRule": "{oldSaves} フォルダには絶対に入れないでください（読み込まれません）。"
+    }
+  },
+  "summary": {
+    "copiedToast": "現在のルートのテキストガイドをコピーしました。共有や AI への質問にそのまま使えます",
+    "pcMod": "【PC Steam版 テラリア MOD 導入ガイド】\n1. Steam ストアで無料の tModLoader を検索してインストールします。\n2. ワークショップで必要な MOD をサブスクライブし、ダウンロードを待ちます。\n3. MOD の保存先は2つあります：\n   - ローカルフォルダ：ドキュメント / My Games / Terraria / tModLoader / Mods（.tmod を手動配置）\n   - Steam ワークショップ：<Steam>/steamapps/workshop/content/1281930\n4. ライブラリから tModLoader を起動し、MOD 管理で有効化して再読み込みします。",
+    "pcResourcepack": "【PC版 テラリア リソースパック / テクスチャパック パスガイド】\n1. ゲーム側ローカルフォルダ（zip や展開フォルダを手動配置）：\n   Windows：ドキュメント / My Games / Terraria / ResourcePacks\n   macOS：~/Library/Application Support/Terraria/ResourcePacks\n   Linux：~/.local/share/Terraria/ResourcePacks\n2. Steam ワークショップフォルダ（サブスクライブで自動取得）：\n   <Steam>/steamapps/workshop/content/105600\n3. ゲーム内で「ワークショップ → リソースパックを使用」から有効化します。",
+    "pcEditor": "【PC Steam版 テラリア セーブエディタ ガイド】\n1. セーブ先：ドキュメント / My Games / Terraria（キャラは Players、ワールドは Worlds）。\n2. キャラ編集：ブラウザで TerraFlora（または Terrasavr）を開き、Players の .plr を読み込んで編集後、上書き保存します。\n3. ワールド編集：デスクトップ版 TEdit で .wld を開いて編集・保存し、メインメニューからリストを開きます（編集前に必ずバックアップ）。",
+    "pcSave": "【PC Steam版 テラリア セーブデータ インポート/エクスポート ガイド】\n1. ゲームをメインメニューに戻し、OS ごとのフォルダを開きます：Windows は「ドキュメント → My Games → Terraria」（Win + R で shell:Personal を入力すると確実）；macOS は ⌘⇧G で ~/Library/Application Support/Terraria；Linux は Ctrl+L で ~/.local/share/Terraria。\n2. ワールド (.wld) は Worlds へ、キャラ (.plr) は Players へ入れ、メインメニューからリストを開きます。\n3. エクスポートはファイルを直接コピーするだけです。.bak 付きは自動バックアップ（.bak を消すと復元可能）。Steam クラウドで上書きされる場合は一時的にオフにしてください。",
+    "iosDirXd": "ブラウズ -> この iPhone 内 -> 泰拉瑞亚 -> 数字の XD ID",
+    "iosDirGlobal": "ブラウズ -> この iPhone 内 -> Terraria",
+    "iosPlayersXd": "この iPhone 内 / 泰拉瑞亚 / 数字の XD ID / Players",
+    "iosPlayersGlobal": "この iPhone 内 / Terraria / Players",
+    "iosPatch": "【Apple iOS {edition} テラリア パッチに関する注意】\niOS はサンドボックス制限により il2cpp/Metadata などの内部フォルダにアクセスできず、コアパッチは導入できません。\n代替案：① 全アイテムワールド/キャラデータ (.wld / .plr) を直接インポートする；② Safari で TerraFlora または Terrasavr を開いて所持品を編集する。",
+    "iosEditor": "【Apple iOS {edition} テラリア セーブエディタ ガイド】\n1. Safari で TerraFlora または Web版 Terrasavr を開きます（無料・インストール不要）。\n2. .plr ファイルを読み込みます：{playersPath}。\n3. 編集してエクスポート・ダウンロードし、Players フォルダに上書き保存してから、メインメニューよりリストを開きます（事前にバックアップ必須）。",
+    "iosSave": "【Apple iOS {edition} テラリア セーブデータ ガイド】\n1. セーブデータ (.wld ワールド / .plr キャラ) をダウンロード -> 共有 -> “ファイル”に保存。\n2. 保存先：{dirText}（OldSaves には絶対に入れない）。\n3. ワールドは Worlds、キャラは Players に入れ、メインメニューからリストを開きます。\n（PC にある場合：USB ケーブルで iPhone を接続し、Finder または iTunes -> ファイル共有 -> テラリア を選んで Worlds / Players へドラッグ）",
+    "androidSubPathXd": "数字の XD ID -> Worlds または Players",
+    "androidSubPathGlobal": "Worlds または Players",
+    "androidIdLayerXd": " -> 数字の XD ID",
+    "androidPatch": "【Android / HarmonyOS {edition} テラリア パッチ導入ガイド】\n1. ファイルマネージャーを用意：MTマネージャー（mt2.cn）または ZArchiver を入れ、パッチをスマホにダウンロード。\n2. MTマネージャーで Android -> data -> {pkg} -> files -> il2cpp -> Metadata を開く（data が開けない場合は公式手順 shizuku.rikka.app に従い Shizuku で MT を許可）。\n3. パッチをコピー/移動し、元ファイルを「置換」します。",
+    "androidEditor": "【Android / HarmonyOS {edition} テラリア セーブエディタ ガイド】\n1. MTマネージャー（mt2.cn）とセーブエディタアプリを用意（またはブラウザで TerraFlora を使用）。Android 11+ は Shizuku（shizuku.rikka.app）で許可が必要です。\n2. セーブパス：Android -> data -> {pkg} -> {subPath}。\n3. 編集して保存した後、ゲームのメインメニューからリストを開きます（事前に必ずバックアップ）。",
+    "androidSave": "【Android / HarmonyOS {edition} テラリア セーブデータ ガイド】\n1. ファイルマネージャーを用意：MTマネージャー（mt2.cn）または ZArchiver を入れ、セーブデータをダウンロード。\n2. MTマネージャーで Android -> data -> {pkg}{idLayer} を開くと {worldDir} と {playerDir} があります（data が開けない場合は Shizuku で許可：shizuku.rikka.app）。\n3. ワールド (.wld) を {worldDir}、キャラ (.plr) を {playerDir} に入れます。.bak 付きは拡張子を消すと復元可能。メインメニューからリストを開けば反映されます。"
+  },
+  "allGuide": {
+    "copiedToast": "完全版テキストガイドをコピーしました。共有や AI への質問にそのまま使えます",
+    "text": "【テラリア 全プラットフォーム セーブデータ＆パッチ クイックリファレンス】\n\n## 共通ルール\n- フォルダ規則：PC・スマホ・XD版・グローバル版を問わず、ワールド (.wld) は Worlds、キャラクター (.plr) は Players に入れます。\n- バックアップ復元：.bak / .bak2 が付いたファイルは自動バックアップです。.bak を削除すると通常のセーブとして使用できます。\n- 反映方法：導入や上書きの際はゲームをメインメニューにしておき（キャラ/ワールド一覧画面を開いたままにしない）、作業後にメインメニューから一覧を開き直せば反映されます（アプリの再起動は不要）。\n- クロスエディション互換：XD版 (xindong) とグローバル版 (relogic) はワールドの署名が異なります。表示されない場合は TerraFlora の「ワールドセーブ」ツールで変換してください。\n\n## PC Steam版\n- Windows：ドキュメント → My Games → Terraria（Win + R で shell:Personal を入力すると実際のドキュメントフォルダへ直行）\n- macOS：~/Library/Application Support/Terraria（Finder で ⌘⇧G）\n- Linux：~/.local/share/Terraria（ファイルマネージャーで Ctrl + L）\n- MOD パス (tModLoader)：ローカル → Terraria/tModLoader/Mods ｜ Steam ワークショップ → <Steam>/steamapps/workshop/content/1281930\n- リソースパックパス：ローカル → Terraria/ResourcePacks ｜ Steam ワークショップ → <Steam>/steamapps/workshop/content/105600\n- 上書き後に元に戻る場合は Steam クラウドを一時無効にしてください。MOD は Steam の無料ツール tModLoader から起動します。\n\n## Android / HarmonyOS\n- XD版セーブ：Android/data/com.xd.terraria/[数字アカウントID]（Worlds / Players を含む。ゲーム内でクラウドセーブをローカルにダウンロードすると数字フォルダが生成されます）\n- グローバル版セーブ：Android/data/com.and.games505.TerrariaPaid（数字 ID フォルダなし、直下に Worlds / Players）\n- コアパッチ (global-metadata.dat)：Android/data/<パッケージ名>/files/il2cpp/Metadata（両エディションとも数字 ID なし、置換後はゲームを再起動）\n- Android 11+ で Android/data にアクセスできない場合：MTマネージャー (mt2.cn) と Shizuku (shizuku.rikka.app) を使用。ブラウザツールで編集する場合は先に Download フォルダへコピーしてください。\n\n## Apple iOS / iPadOS\n- XD版：ファイル App -> この iPhone 内 -> 泰拉瑞亚 -> [数字アカウントID] -> Worlds / Players\n- グローバル版：ファイル App -> この iPhone 内 -> Terraria -> Worlds / Players\n- OldSaves フォルダには絶対に入れないでください。iOS サンドボックス制限によりコアパッチの置換は非対応です（.wld/.plr のインポートや Webエディタを利用）。\n- PC からの転送：USB ケーブルで接続し、Finder (macOS) または iTunes / Apple デバイス (Windows) の「ファイル共有」からドラッグ＆ドロップします。"
+  }
+}
