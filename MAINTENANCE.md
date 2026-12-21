@@ -20,6 +20,11 @@ src/
 │   ├── wldMapRenderer.ts  # 世界全图色彩渲染器与 Worker 调度
 │   ├── wldTileTools.ts    # 地图物块扫描与工具（墓碑清理等）
 │   ├── worldMapFile.ts    # 小地图视野文件（.map）编解码（PC RLE + 心动分块 zlib）
+│   ├── gameConfig.ts      # config.json 读写、常用设置映射与未知字段无损透传
+│   ├── achievements.ts    # achievements.dat / achievements-steam.dat 编解码与加密
+│   ├── favoritesJson.ts   # favorites.json 角色/世界星标读写
+│   ├── serversDat.ts      # PC/移动端服务器列表（dedServers.dat / servers.dat）编解码
+│   ├── inputProfiles.ts   # input profiles.json 键位方案读写
 │   └── pixel*.ts          # 像素画网格、选色与量化引擎
 ├── platform/
 │   ├── saveStorage.ts     # 多端统一存档读写与备份入口
@@ -27,14 +32,17 @@ src/
 │   ├── androidBrowser.ts  # 内置 Shizuku 文件与目录选择器状态桥接
 │   ├── tauriAdapter.ts    # 桌面端（Tauri）文件系统适配
 │   ├── webAdapter.ts      # 浏览器端适配
+│   ├── gameRoot.ts        # 游戏根目录（本地/Steam 云/移动端）发现与读写封装
+│   ├── resourcePacks.ts   # 本地与 Steam 创意工坊资源包扫描与 pack.json 解析
 │   ├── playerLibrary.ts   # 角色存档列表与摘要扫描
 │   └── worldLibrary.ts    # 地图存档列表与摘要扫描
-├── data/                  # 词缀、种子、世界样式与 1.4.6 图格边界数据
-├── store.ts               # 全局状态管理（角色/地图编辑态、国服文本覆层、导出）
+├── data/                  # 词缀、种子、成就元数据、config 字段标签与 1.4.6 图格边界数据
+├── store.ts               # 全局状态管理（角色/地图/游戏配置编辑态、国服文本覆层、导出）
 ├── utils/                 # Canvas 角色绘制、染料着色与雪碧图坐标
 └── components/
     ├── player/            # 角色选择页、卡片、小地图管理弹窗等
-    ├── world/             # 地图选择页、基础/环境/Boss/箱子/全图 .map 导出面板等
+    ├── world/             # 地图选择页、基础/环境/Boss/箱子/秘密种子/全图 .map 导出面板等
+    ├── game/              # 游戏配置页（设置/秘密种子/原始字段/成就/星标/服务器/键位/资源包）
     ├── pixelart/          # 像素画选色工具视图
     ├── guide/             # 存档路径向导与独立离线 HTML 指南
     ├── AndroidFolderPickerModal.vue # 内置 Shizuku 目录/单文件/多选 .map 浏览器
@@ -102,6 +110,8 @@ outB = lum * dyeB;
 | `public/atlas/armor.png` | 1280x变长 | 40x56 | 头部、腿部、躯干与手臂装备切片 |
 | `public/atlas/accessories.png` | 640x变长 | 40x56 | 可见饰品站立帧 |
 | `public/atlas/buffs.png` | 640x640 | 32x32 | Buff 状态图标（20 列） |
+| `public/atlas/achievements.png` | 原图直出 | 64x64 | 官方成就图标雪碧图（完成/未完成双列） |
+| `public/atlas/achievement_categories.png` | 原图直出 | 32x32 | 官方成就分类徽章雪碧图 |
 
 ---
 
@@ -110,7 +120,8 @@ outB = lum * dyeB;
 1. 更新 [`src/core/versionConfig.ts`](src/core/versionConfig.ts) 中的区服版本号与 `RELOGIC_MAX_ITEM_ID` / `XINDONG_MAX_ITEM_ID` / `LATEST_MAX_BUFF_ID` / `LATEST_HAIR_COUNT` / `LATEST_TILE_LIMITS`。
 2. 历史版本表只增不删：在 [`src/core/plr.ts`](src/core/plr.ts) 与 [`src/core/wldConvert.ts`](src/core/wldConvert.ts) 头部追加新版本条目，保留原有历史版本。
 3. 若物品图集超过 5 张（`items-0..4.png`），同步更新 `vite.config.ts` 的 PWA `includeAssets`，并运行 `npm run version -- patch` 同步缓存版本号。
-4. 若存档格式有新增字段，补充解析分支与单测后运行 `npm test && npm run build`。
+4. 同步检查成就与配置项更新：更新 `public/data/achievements-meta.json`、`public/data/achievements/*.json` 及 `public/atlas/achievement*.png`；核对 [`src/data/worldSeeds.ts`](src/data/worldSeeds.ts) 新增秘密种子、[`src/core/gameConfig.ts`](src/core/gameConfig.ts) / [`src/data/configFieldLabels.ts`](src/data/configFieldLabels.ts) 新增配置项与 [`src/core/inputProfiles.ts`](src/core/inputProfiles.ts) 新增键位动作。
+5. 若存档格式有新增字段，补充解析分支与单测后运行 `npm test && npm run i18n:check && npm run build`。
 
 ---
 

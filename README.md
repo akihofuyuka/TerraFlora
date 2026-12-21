@@ -49,8 +49,13 @@ Edit characters, explore & purify worlds, turn images into in-game pixel art, an
 - **Accurate Block & Paint Matching** — Convert any image into *Terraria* tiles or walls (with built-in presets like **Gemspark Walls** and per-color overrides) and export a full material shopping list.
 - **Direct World Stamping** — Drag and place your pixel art right onto the 2D world map preview and write it straight into your `.wld` file (with container overlap warnings and one-click Undo).
 
+### Game Config, Achievements & Resource Packs
+- **Settings & Secret Seeds (`config.json`)** — Edit display, audio, HUD, and hidden settings, toggle unlocked Secret World Seeds, and edit all raw JSON fields losslessly.
+- **Achievements (`achievements.dat` / `achievements-steam.dat`)** — Browse official icons and 9-language names, toggle or batch unlock/reset achievements for both local and Steam Cloud saves.
+- **Favorites, Servers, Controls & Resource Packs** — Manage starred characters/worlds (`favorites.json`), saved servers (`dedServers.dat` / `servers.dat`), keybindings (`input profiles.json`), and local / Steam Workshop resource pack order (`pack.json`).
+
 ### Built-In Save Path Guide
-- **Auto-Detection & One-Click Open** — Automatically detects local *Terraria* saves, **tModLoader Mods**, and **Resource Packs** (both local and Steam Workshop) on Desktop, and integrates with **Shizuku** and Android's **Open With** chooser on mobile.
+- **Auto-Detection & One-Click Open** — Automatically detects local *Terraria* saves, **Steam Cloud** roots, **tModLoader Mods**, and **Resource Packs** (both local and Steam Workshop) on Desktop, and integrates with **Shizuku** and Android's **Open With** chooser on mobile.
 
 > *Note: Exclusive China XD Edition item icons and paper-doll visuals are not rendered.*
 
