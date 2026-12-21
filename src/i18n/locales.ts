@@ -7,7 +7,9 @@ export type TerrariaGameCulture =
   | 'es-ES'
   | 'ru-RU'
   | 'pt-BR'
-  | 'pl-PL';
+  | 'pl-PL'
+  | 'ja-JP'
+  | 'ko-KR';
 
 export interface LocaleDefinition {
   /** 标准 BCP-47 区域码，对应 src/i18n/messages/<code/> */
@@ -92,6 +94,20 @@ export const SUPPORTED_LOCALES: readonly LocaleDefinition[] = [
     nativeName: 'Русский',
     shortLabel: 'RU',
     gameCulture: 'ru-RU',
+    fallback: ['en-US', 'zh-CN'],
+  },
+  {
+    code: 'ja-JP',
+    nativeName: '日本語',
+    shortLabel: 'JA',
+    gameCulture: 'ja-JP',
+    fallback: ['en-US', 'zh-CN'],
+  },
+  {
+    code: 'ko-KR',
+    nativeName: '한국어',
+    shortLabel: 'KO',
+    gameCulture: 'ko-KR',
     fallback: ['en-US', 'zh-CN'],
   },
 ] as const;

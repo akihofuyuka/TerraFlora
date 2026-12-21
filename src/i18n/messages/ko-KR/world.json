@@ -1,0 +1,1247 @@
+{
+  "size": {
+    "small": "소형 월드",
+    "medium": "중형 월드",
+    "large": "대형 월드",
+    "custom": "사용자 지정",
+    "smallShort": "소형",
+    "mediumShort": "중형",
+    "largeShort": "대형",
+    "customShort": "사용자 지정",
+    "unknown": "알 수 없음"
+  },
+  "mode": {
+    "classic": "클래식 모드",
+    "expert": "전문가 모드",
+    "master": "마스터 모드",
+    "journey": "여정 모드",
+    "classicShort": "클래식",
+    "expertShort": "전문가",
+    "masterShort": "마스터",
+    "journeyShort": "여정",
+    "unknown": "알 수 없음"
+  },
+  "evil": {
+    "corruption": "오염",
+    "crimson": "진홍",
+    "drunk": "취한"
+  },
+  "hardMode": "하드모드",
+  "select": {
+    "refreshTitle": "월드 목록 새로고침",
+    "searchPlaceholder": "월드 이름 또는 파일 이름 검색",
+    "clearSearch": "검색 지우기",
+    "sort": {
+      "favorite": "즐겨찾기",
+      "recent": "최근 수정순",
+      "name": "이름순"
+    },
+    "loading": "월드를 불러오는 중...",
+    "emptySearch": "일치하는 월드가 없습니다",
+    "emptyDir": "이 폴더에 월드 저장 파일이나 백업이 없습니다",
+    "androidAuth": {
+      "title": "월드 저장 폴더 권한 부여",
+      "desc": "Shizuku를 사용하여 글로벌 및 중국 서버 월드를 자동으로 감지하거나, 수동으로 폴더 권한을 부여하고 단일 파일을 열 수 있습니다.",
+      "shizuku": "Shizuku 권한 부여",
+      "global": "글로벌 폴더",
+      "cn": "중국 서버 폴더",
+      "addFolder": "폴더 추가",
+      "openFile": "단일 파일 열기"
+    },
+    "renameModal": {
+      "title": "월드 이름 변경",
+      "placeholder": "새 이름 입력",
+      "cancel": "취소",
+      "confirm": "확인"
+    },
+    "deleteModal": {
+      "title": "월드 삭제",
+      "orphanTitle": "백업 전용 저장 파일 삭제",
+      "confirm": "{name}을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+      "confirmOrphan": "{name}의 백업 파일 {count}개를 모두 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+      "cancel": "취소",
+      "delete": "삭제"
+    },
+    "toast": {
+      "readDirFailed": "월드 폴더를 읽지 못했습니다",
+      "shizukuDenied": "Shizuku 권한이 거부되었습니다",
+      "shizukuNoSaves": "표준 저장 폴더를 감지하지 못했습니다. '폴더 추가'를 눌러 수동으로 선택하세요.",
+      "shizukuFailed": "Shizuku 인증에 실패했습니다",
+      "authFailed": "권한 부여 실패: {error}",
+      "addFolderFailed": "폴더 추가 실패: {error}",
+      "loadFailed": "불러오기 실패: {error}",
+      "backupCopyOpened": "백업 사본을 열었습니다 (저장 시 위치를 선택하며 원본 백업을 덮어쓰지 않습니다)",
+      "readBackupFailed": "백업 읽기 실패: {error}",
+      "openFileFailed": "파일 열기 실패: {error}",
+      "renameFailed": "이름 변경 실패: {error}",
+      "shareTitle": "월드 저장 파일 {name} 공유",
+      "shareUnsupported": "현재 환경에서는 시스템 공유가 지원되지 않습니다",
+      "shareFailed": "공유 실패: {error}",
+      "backupCreated": "스냅샷 백업을 생성했습니다 (.terraflora.wld.bak)",
+      "backupFailed": "백업 실패: {error}",
+      "restored": "기본 저장 파일로 복원됨: {name}",
+      "restoredWithBackup": "기본 저장 파일로 복원됨: {name} (기존 파일 백업됨)",
+      "restoreFailed": "복원 실패: {error}",
+      "revealFailed": "폴더 열기 실패: {error}",
+      "deleteFailed": "삭제 실패: {error}",
+      "unknownError": "알 수 없는 오류"
+    }
+  },
+  "view": {
+    "tabs": {
+      "basic": "기본 및 시드",
+      "environment": "시간 및 환경",
+      "bosses": "보스 및 도감",
+      "npcs": "마을 NPC",
+      "journey": "여정 권한",
+      "containers": "상자 및 표지판",
+      "tools": "도구"
+    },
+    "uploadHint": ".wld 파일을 클릭하거나 끌어다 놓으세요",
+    "backToList": "목록으로",
+    "back": "뒤로",
+    "unsaved": "저장되지 않음",
+    "unexported": "수정됨",
+    "saved": "저장됨",
+    "notSaved": "미저장",
+    "changeWorld": "월드 변경",
+    "oversizedChests": {
+      "detected": "비정상 용량 상자 {count}개 감지됨 (최대 {maxSlots}칸, 약 {bytes} 절약 가능)",
+      "repairBtn": "40칸으로 복구",
+      "repaired": "비정상 상자 {count}개를 복구했습니다",
+      "repairedRescued": "비정상 상자 {count}개를 복구하고 아이템 {rescued}개를 복원했습니다",
+      "repairedDropped": "비정상 상자 {count}개를 복구했습니다 (초과 아이템 {dropped}개는 공간 부족으로 이동되지 않음)",
+      "repairedRescuedDropped": "비정상 상자 {count}개를 복구하고 아이템 {rescued}개를 복원했습니다 (초과 아이템 {dropped}개는 공간 부족으로 이동되지 않음)"
+    },
+    "mapModalTitle": "대화형 지도 · 레이더 및 좌표 지정",
+    "toastOpenFailed": "파일 열기 실패: {error}",
+    "editDisabled": {
+      "unsupportedVersion": "1.3.0.1 이상 정식 버전만 속성 편집을 지원합니다. 서명 변환 모드가 활성화되었습니다.",
+      "invalidSections": "섹션 포인터가 올바르지 않습니다. 서명 변환 모드가 활성화되었습니다.",
+      "truncatedHeader": "파일 헤더가 불완전합니다. 서명 변환 모드가 활성화되었습니다.",
+      "invalidOffsets": "섹션 오프셋이 올바르지 않습니다. 서명 변환 모드가 활성화되었습니다.",
+      "headerVerifyFailed": "헤더 섹션 검증에 실패했습니다. 서명 변환 모드가 활성화되었습니다.",
+      "incompatibleHeader": "헤더 섹션 형식이 호환되지 않습니다. 서명 변환 모드가 활성화되었습니다.",
+      "invalidFooterOffset": "푸터 검증 오프셋이 올바르지 않습니다. 서명 변환 모드가 활성화되었습니다.",
+      "footerMismatch": "푸터 검증이 일치하지 않습니다. 서명 변환 모드가 활성화되었습니다."
+    }
+  },
+  "basic": {
+    "subTabs": {
+      "info": "기본 및 버전",
+      "seeds": "월드 시드"
+    },
+    "compatHints": {
+      "xdToRelogic": "글로벌 버전으로 변환 시 중국 서버 전용 타일, 가구 스타일 및 아이템이 자동으로 정리됩니다.",
+      "upgrade": "업그레이드 내보내기 시 기존 지형과 아이템이 유지됩니다.",
+      "downgradeTo144": "1.4.4.9로 다운그레이드 시 1.4.5+에서 추가된 타일, 아이템, NPC, 타일 엔티티 및 비밀 시드가 자동으로 정리됩니다.",
+      "downgradeBelow325": "다운그레이드 시 대상 버전 이후 추가된 아이템과 수식어가 자동으로 정리됩니다.",
+      "downgradeGeneric": "다운그레이드 시 대상 버전에서 지원하지 않는 데이터가 자동으로 정리됩니다."
+    },
+    "cardTitle": "기본 정보 및 버전 서명",
+    "worldName": "월드 이름",
+    "gameMode": "난이도",
+    "worldId": "월드 ID",
+    "seed": "월드 시드",
+    "copySeedTitle": "월드 시드 복사",
+    "clickCopySeedTitle": "클릭하여 시드 복사",
+    "fullSeed": "전체: {seed}",
+    "fullSeedTitle": "클릭하여 전체 공유 시드(크기/난이도/악성 지형/특수 플래그 포함) 복사",
+    "fullSeedLabel": "전체 공유 시드",
+    "worldSize": "월드 크기",
+    "versionSectionTitle": "저장 버전 및 에디션",
+    "toggleTargetVersion": "대상 버전",
+    "editions": {
+      "relogic": {
+        "label": "글로벌 (Re-Logic)",
+        "desc": "Steam / GOG 공식 글로벌 버전"
+      },
+      "xindong": {
+        "label": "중국 서버 (XD Network)",
+        "desc": "중국 공식 퍼블리싱 버전"
+      }
+    },
+    "targetProtocol": "대상 프로토콜:",
+    "originalVersion": "(원본 {version})",
+    "restoreOriginalVersion": "원본 복원",
+    "convertRangeHint": "버전 변환은 {min} ~ {max}만 지원합니다. 현재 버전은 그대로 내보냅니다.",
+    "xindongLockedHint": "중국 서버는 최신 버전이 필수이므로 대상 버전이 자동으로 고정됩니다 (상위 글로벌 버전 다운그레이드 변환 지원).",
+    "evilType": "악성 지형",
+    "corruptionBiome": "오염지대",
+    "crimsonBiome": "진홍지대",
+    "hardModeLabel": "하드모드",
+    "favoriteWorld": "즐겨찾기 월드",
+    "afterPartyOfDoom": "엔딩 크레딧 재생됨",
+    "afterPartyOfDoomTitle": "달의 군주 최초 처치 후 자동으로 체크됩니다",
+    "creationTime": "생성 시간",
+    "lastPlayed": "마지막 플레이 시간",
+    "setNow": "현재 시간으로",
+    "worldGuid": "월드 GUID",
+    "guidInvalidHint": "8-4-4-4-12 16진수 형식이어야 합니다",
+    "randomize": "무작위 생성",
+    "copy": "복사",
+    "toastGuidRandomized": "새 무작위 월드 GUID를 생성했습니다",
+    "toastCopied": "{label} 복사됨: {text}",
+    "toastCopyFailed": "복사에 실패했습니다. 직접 선택하여 복사해 주세요",
+    "seedsCardTitle": "특수 및 비밀 월드 시드 설정",
+    "allSeedsBtn": "전체 37개 비밀 시드 도감",
+    "specialSeedsTitle": "특수 월드 시드",
+    "specialSeedsHint": "규칙 플래그만 변경하며 지형을 재생성하지 않습니다",
+    "secretSeedsTitle": "비밀 월드 시드 (1.4.5+)",
+    "secretSeedsHint": "저장 파일에 기록되는 런타임 효과",
+    "seedTooltip": "{label} ({code}) · 게임 버전 {minGameVersion} 이상 필요 (내부 프로토콜 v{minVersion}+)",
+    "requiresVersion": "{version} 필요",
+    "rainsForAYearLabel": "일 년 내내 비",
+    "rainsForAYearTitle": "일 년 내내 비 (bring a towel) · 영구 비 상태 적용",
+    "allSeedsModalTitle": "전체 37개 비밀 월드 시드 도감 (1.4.5+)",
+    "allSeedsModalSubtitle": "시드 입력 시 대소문자, 공백 및 문장부호를 구분하지 않습니다. '전환 가능' 표시 항목은 이 페이지에서 바로 수정할 수 있습니다.",
+    "allSeedsSearchPlaceholder": "시드 이름, 영문 문구 또는 효과 설명 검색...",
+    "editableBadge": "전환 가능",
+    "special": {
+      "drunkWorld": "취한 월드",
+      "getGoodWorld": "For the Worthy",
+      "tenthAnniversaryWorld": "10주년 기념",
+      "dontStarveWorld": "더 콘스탄트",
+      "notTheBeesWorld": "Not the Bees",
+      "remixWorld": "Don't Dig Up",
+      "noTrapsWorld": "함정 없음",
+      "zenithWorld": "Get Fixed Boi",
+      "skyblockWorld": "스카이블록"
+    },
+    "secret": {
+      "forceHalloweenForever": "영원한 할로윈",
+      "forceXMasForever": "영원한 크리스마스",
+      "vampireSeed": "흡혈귀증",
+      "infectedSeed": "감염된 월드",
+      "teamBasedSpawnsSeed": "팀별 스폰",
+      "dualDungeonsSeed": "이중 던전",
+      "moreLightningSeed": "번개 증가",
+      "noLightningSeed": "번개 비활성화",
+      "noSpidersSeed": "거미 둥지 없음"
+    }
+  },
+  "seeds": {
+    "categories": {
+      "paint": {
+        "title": "월드 페인트",
+        "summary": "생성 시 월드 전체에 페인트나 코팅을 적용합니다. 이후 직접 설치한 블록은 영향을 받지 않습니다"
+      },
+      "worldgen": {
+        "title": "월드 생성",
+        "summary": "지형 형태, 지표면 높이 및 액체 분포를 변경하는 생성 규칙"
+      },
+      "biome": {
+        "title": "바이옴 생성",
+        "summary": "초기 바이옴 배치를 변경하며, 일부는 영구 저장 플래그를 남깁니다"
+      },
+      "structure": {
+        "title": "구조물 생성",
+        "summary": "지하 오두막, 거대 나무, 하늘섬, 함정 및 상자 전리품을 변경합니다"
+      },
+      "passive": {
+        "title": "패시브 효과",
+        "summary": "날씨, 계절 이벤트 및 번개 환경 효과를 영구적으로 활성화합니다"
+      },
+      "spawn": {
+        "title": "스폰 지점",
+        "summary": "월드 내 플레이어 초기 스폰 위치를 변경합니다"
+      },
+      "misc": {
+        "title": "기타 효과",
+        "summary": "이중 던전, 오류 월드, 묘지 블러드 문 시작, 하드모드 시작 및 흡혈귀 규칙"
+      }
+    },
+    "items": {
+      "coatEverythingEcho": {
+        "label": "에코 월드",
+        "desc": "눈앞에 있어도 아무도 보지 못합니다. (월드 전체에 에코 코팅 적용)"
+      },
+      "paintEverythingGray": {
+        "label": "흑백 월드",
+        "desc": "성가신 색깔이 없던 단순한 시절로 돌아갑니다! (월드가 회색으로 칠해짐)"
+      },
+      "paintEverythingNegative": {
+        "label": "네거티브 월드",
+        "desc": "좋아, 반전시켜 버리자. (월드가 네거티브 페인트로 칠해짐)"
+      },
+      "coatEverythingIlluminant": {
+        "label": "발광 월드",
+        "desc": "여기가 왜 이렇게 밝죠? (월드가 발광 코팅으로 덮임)"
+      },
+      "digExtraHoles": {
+        "label": "들쭉날쭉한 바위",
+        "desc": "발밑을 조심하세요! (추가 균열과 깊은 구덩이 생성)"
+      },
+      "noSurface": {
+        "label": "지표면 없음",
+        "desc": "지표면 따위는 과대평가되었죠…… (월드에 지표면 층이 없음)"
+      },
+      "roundLandmasses": {
+        "label": "소행성 월드",
+        "desc": "어머, 작은 아기 행성들 같네요! (월드가 둥근 소행성 지형으로 구성됨)"
+      },
+      "surfaceIsInSpace": {
+        "label": "우주 지표면",
+        "desc": "우주에서는 아무도 당신의 비명을 들을 수 없습니다. (지표면 층이 훨씬 높음)"
+      },
+      "extraLiquid": {
+        "label": "워터파크",
+        "desc": "아틀란티스를 찾는 여정이 시작됩니다! (월드가 많은 물로 잠김)"
+      },
+      "noSpiderCaves": {
+        "label": "거미 둥지 없음",
+        "desc": "다리 여덟 개는 너무 많습니다. (월드에 거미 동굴이 없음)"
+      },
+      "hallowOnTheSurface": {
+        "label": "지표면 신성지대",
+        "desc": "무지개, 아기 고양이, 그리고 죽음. (지표면이 신성지대로 시작)"
+      },
+      "noInfection": {
+        "label": "오염 없음",
+        "desc": "마침내 치료제를 찾았습니다! (오염지대와 진홍지대 없이 시작)"
+      },
+      "worldIsInfected": {
+        "label": "감염된 월드",
+        "desc": "큰일 났네요, 이제 정말 곤란해졌어요! (월드 전체가 오염 또는 진홍에 잠식됨)"
+      },
+      "surfaceIsDesert": {
+        "label": "사막 지표면",
+        "desc": "해변 같지만 물이 훨씬 적습니다. (지표면이 사막으로 덮임)"
+      },
+      "surfaceIsMushrooms": {
+        "label": "버섯 지표면",
+        "desc": "트러플이 꽤 유쾌한 친구라더군요. (지표면이 빛나는 버섯 지대로 덮임)"
+      },
+      "worldIsFrozen": {
+        "label": "얼어붙은 월드",
+        "desc": "어떤 사람들은 꼭 오르막길에서 스케이트를 타려 하죠…… (월드가 눈과 얼음으로 구성됨)"
+      },
+      "biggerAbandonedHouses": {
+        "label": "거대한 폐가",
+        "desc": "어떤 잃어버린 문명이 이 모든 걸 지었을까요? (더 큰 지하 오두막 생성)"
+      },
+      "addTeleporters": {
+        "label": "곳곳에 순간이동 장치",
+        "desc": "걷는 건 약자들이나 하는 짓이죠. (월드 곳곳에 텔레포터 배치)"
+      },
+      "actuallyNoTraps": {
+        "label": "진짜 함정 없음",
+        "desc": "아니, 정말이에요. 이번엔 진심입니다, 약속해요! (월드에 함정이 전혀 없음)"
+      },
+      "halloweenGen": {
+        "label": "호박의 계절",
+        "desc": "이제 옥수수 미로만 있으면 완벽하겠네요. (월드가 호박으로 덮여 시작)"
+      },
+      "rainbowStuff": {
+        "label": "레인보우 로드",
+        "desc": "빨주노초파남보가 다녀갔습니다. (무지개 블록 등이 생성됨)"
+      },
+      "extraLivingTrees": {
+        "label": "더 많은 거대 나무",
+        "desc": "행복한 작은 나무 한 그루보다 더 좋은 건? 거대한 생명의 나무 숲이죠! (거대 나무가 더 많고 커짐)"
+      },
+      "extraFloatingIslands": {
+        "label": "더 많은 하늘섬",
+        "desc": "언제나 구름 위를 몽상하는 당신을 위해. (더 많은 하늘섬 생성)"
+      },
+      "pooEverywhere": {
+        "label": "온통 똥 천지",
+        "desc": "6번 통로 청소 부탁드립니다! (월드에 똥 블록이 널려 있음)"
+      },
+      "portalGunInChests": {
+        "label": "상자 속 포탈 건",
+        "desc": "실험 결과가 나왔습니다: '당신은 끔찍한 사람입니다.' (모든 상자에서 포탈 건 등장 가능)"
+      },
+      "rainsForAYear": {
+        "label": "일 년 내내 비",
+        "desc": "더 큰 배가 필요할 겁니다. (월드에 비가 멈추지 않고 내림)"
+      },
+      "endlessHalloween": {
+        "label": "영원한 할로윈",
+        "desc": "트릭 오어 트릿! (할로윈 이벤트가 항상 활성화됨)"
+      },
+      "endlessChristmas": {
+        "label": "영원한 크리스마스",
+        "desc": "트리 아래에 무엇이 있는지 확인해 볼까요…… (크리스마스 이벤트가 항상 활성화됨)"
+      },
+      "moreLightning": {
+        "label": "번개 증가",
+        "desc": "제우스가 불쾌해합니다. (번개 빈도 증가)"
+      },
+      "noLightning": {
+        "label": "번개 비활성화",
+        "desc": "제우스가 진정했습니다. (번개 비활성화)"
+      },
+      "randomSpawn": {
+        "label": "무작위 스폰",
+        "desc": "우리가 도대체 어디에 있는 거죠? (초기 스폰 위치 무작위화)"
+      },
+      "teamBasedSpawns": {
+        "label": "팀별 스폰",
+        "desc": "우리 구역에서 나가! (플레이어가 팀 색상에 따라 스폰됨)"
+      },
+      "dualDungeons": {
+        "label": "이중 던전",
+        "desc": "하나 사면 하나 무료! (탐험할 수 있는 던전이 두 개 생성됨)"
+      },
+      "errorWorld": {
+        "label": "오류 월드",
+        "desc": "개와 고양이가 한집에 사는 대혼란! (혼돈의 글리치 월드)"
+      },
+      "graveyardBloodmoonStart": {
+        "label": "묘지 블러드 문 시작",
+        "desc": "살아있는 시체들의 밤! (월드가 묘지로 가득하고 블러드 문으로 시작)"
+      },
+      "startInHardmode": {
+        "label": "하드모드 시작",
+        "desc": "고통의 길을 선택하셨군요…… (월드가 처음부터 하드모드로 시작)"
+      },
+      "vampirism": {
+        "label": "흡혈귀증",
+        "desc": "SPF9000 자외선 차단제가 필요할 겁니다. (플레이어가 흡혈귀가 되어 햇빛을 반드시 피해야 함)"
+      }
+    }
+  },
+  "styles": {
+    "bg": {
+      "forest": "숲 배경 1",
+      "forest2": "숲 배경 2",
+      "forest3": "숲 배경 3",
+      "forest4": "숲 배경 4",
+      "corrupt": "오염지대 배경",
+      "jungle": "정글 배경",
+      "snow": "설원 배경",
+      "hallow": "신성지대 배경",
+      "crimson": "진홍지대 배경",
+      "desert": "사막 배경",
+      "ocean": "바다 배경",
+      "mushroom": "발광 버섯 지대",
+      "underworld": "지옥 원경",
+      "iceBack": "지하 얼음 배경",
+      "jungleBack": "지하 정글 배경",
+      "hellBack": "지옥 동굴 벽 스타일"
+    },
+    "teamSpawn": {
+      "0": "팀 1 (흰색)",
+      "1": "팀 2 (빨간색)",
+      "2": "팀 3 (초록색)",
+      "3": "팀 4 (파란색)",
+      "4": "팀 5 (노란색)",
+      "5": "팀 6 (분홍색)"
+    }
+  },
+  "bosses": {
+    "subTabs": {
+      "boss": "보스",
+      "events": "이벤트 및 기둥",
+      "kills": "처치 수 및 깃발",
+      "bestiary": "몬스터 도감"
+    },
+    "titles": {
+      "boss": "보스 처치 진행도",
+      "events": "이벤트 진행도 및 천체 기둥",
+      "kills": "적 처치 수 및 깃발 기록",
+      "bestiary": "월드 몬스터 도감 편집"
+    },
+    "actions": {
+      "allPreHardmode": "하드모드 전 전체",
+      "defeatAll": "모두 처치됨으로",
+      "resetAll": "모두 초기화",
+      "clearLunar": "달 이벤트 종료"
+    },
+    "sections": {
+      "preHardmode": "하드모드 이전 보스",
+      "hardmode": "하드모드 보스",
+      "invasions": "침공 및 계절 이벤트",
+      "pillars": "천체 기둥 및 달 이벤트"
+    },
+    "pillarStatus": {
+      "defeated": "처치됨",
+      "active": "활성화됨",
+      "lunarActive": "달 이벤트 진행 중"
+    },
+    "pre": {
+      "slimeKing": "킹 슬라임",
+      "eyeOfCthulhu": "크툴루의 눈",
+      "brainOfCthulhu": "크툴루의 뇌",
+      "eaterOfWorlds": "세상을 먹는 자",
+      "queenBee": "여왕벌",
+      "skeletron": "스켈레트론",
+      "deerclops": "디어클롭스",
+      "wallOfFlesh": "월 오브 플레시 (하드모드 해금)"
+    },
+    "hard": {
+      "queenSlime": "퀸 슬라임",
+      "destroyer": "파괴자",
+      "twins": "쌍둥이",
+      "skeletronPrime": "스켈레트론 프라임",
+      "anyMech": "임의의 기계 보스",
+      "plantera": "플랜테라",
+      "golem": "골렘",
+      "dukeFishron": "피시론 공작",
+      "empressOfLight": "빛의 여제",
+      "lunaticCultist": "광신도",
+      "moonLord": "달의 군주"
+    },
+    "events": {
+      "goblins": "고블린 군대",
+      "frostLegion": "서리 군단",
+      "pirates": "해적 침공",
+      "clown": "광대 (블러드 문)",
+      "martians": "화성인 광기",
+      "mourningWood": "모닝 우드 (펌킨 문)",
+      "pumpking": "펌프킹 (펌킨 문)",
+      "everscream": "에버스크림",
+      "santaNk1": "산타-NK1",
+      "iceQueen": "얼음 여왕",
+      "dd2T1": "고대인의 군대 1단계",
+      "dd2T2": "고대인의 군대 2단계",
+      "dd2T3": "고대인의 군대 3단계"
+    },
+    "pillars": {
+      "solar": "태양 기둥",
+      "vortex": "소용돌이 기둥",
+      "nebula": "성운 기둥",
+      "stardust": "별가루 기둥"
+    },
+    "toast": {
+      "preHardmodeMarked": "하드모드 이전의 모든 보스를 처치됨으로 표시했습니다",
+      "allMarked": "모든 보스와 이벤트를 처치됨으로 표시했습니다",
+      "allReset": "모든 보스와 천체 기둥 진행도를 초기화했습니다",
+      "lunarCleared": "활성화된 천체 기둥 및 달 이벤트를 종료했습니다"
+    }
+  },
+  "npcs": {
+    "subTabs": {
+      "town": "구출된 NPC 및 낚시꾼",
+      "unlocks": "마을 해금",
+      "live": "현재 마을 NPC ({count})"
+    },
+    "titles": {
+      "town": "구출된 NPC, 월드 버프 및 낚시꾼 퀘스트",
+      "unlocks": "마을 슬라임 및 NPC 입주 해금",
+      "live": "현재 월드에 있는 활성 마을 NPC"
+    },
+    "actions": {
+      "unlockAll": "모두 해금",
+      "resetAll": "모두 초기화",
+      "clearToday": "오늘 목록 비우기",
+      "clearMobs": "로드된 몹 삭제"
+    },
+    "sections": {
+      "rescued": "구출된 구속 NPC",
+      "buffsAndPets": "영구 월드 버프 및 마을 펫",
+      "anglerQuest": "오늘의 낚시꾼 퀘스트 물고기",
+      "slimes": "마을 슬라임 해금",
+      "spawns": "마을 NPC 입주 조건 해금"
+    },
+    "requires144": "1.4.4+ 필요",
+    "rescued": {
+      "goblin": "고블린 땜장이",
+      "mech": "기계공",
+      "wizard": "마법사",
+      "angler": "낚시꾼",
+      "stylist": "스타일리스트",
+      "taxCollector": "세금 징수원",
+      "tavernkeep": "선술집 주인",
+      "golfer": "골퍼"
+    },
+    "buffs": {
+      "combatBook": "고급 전투 기술",
+      "combatBook2": "고급 전투 기술: 2권",
+      "peddlersSatchel": "보부상의 가방",
+      "catLicense": "고양이 면허증",
+      "dogLicense": "강아지 면허증",
+      "bunnyLicense": "토끼 면허증"
+    },
+    "slimes": {
+      "blue": "범생이 슬라임 (파랑)",
+      "green": "쿨한 슬라임 (초록)",
+      "old": "장로 슬라임 (노인)",
+      "purple": "어설픈 슬라임 (보라)",
+      "rainbow": "디바 슬라임 (무지개)",
+      "red": "무뚝뚝한 슬라임 (빨강)",
+      "yellow": "신비한 슬라임 (노랑)",
+      "copper": "종자 슬라임 (구리)"
+    },
+    "spawns": {
+      "merchant": "상인",
+      "demolitionist": "폭파 전문가",
+      "partyGirl": "파티걸",
+      "dyeTrader": "염료 상인",
+      "truffle": "트러플",
+      "armsDealer": "무기 상인",
+      "nurse": "간호사",
+      "princess": "공주"
+    },
+    "angler": {
+      "customId": "사용자 지정 퀘스트 번호",
+      "emptyToday": "오늘 퀘스트를 완료한 플레이어가 없습니다",
+      "modalTitle": "오늘의 낚시꾼 퀘스트 물고기 선택",
+      "searchPlaceholder": "퀘스트 물고기 이름 또는 ID 검색..."
+    },
+    "questFish": {
+      "0": "박쥐고기",
+      "1": "호박벌 참치",
+      "2": "메기",
+      "3": "구름고기",
+      "4": "저주받은 물고기",
+      "5": "흙고기",
+      "6": "다이너마이트 물고기",
+      "7": "플랑크톤을 먹는 자",
+      "8": "별똥별 물고기",
+      "9": "크툴루 물고기",
+      "10": "피쇼트론",
+      "11": "하피 물고기",
+      "12": "허기 물고기",
+      "13": "이코르 물고기",
+      "14": "보석 물고기",
+      "15": "신기루 물고기",
+      "16": "돌연변이 플링스핀",
+      "17": "펭귄 물고기",
+      "18": "픽시 물고기",
+      "19": "거미 물고기",
+      "20": "툰드라 송어",
+      "21": "유니콘 물고기",
+      "22": "가이드 부두 물고기",
+      "23": "와이번 꼬리",
+      "24": "좀비 물고기",
+      "25": "광대버섯 지느러미",
+      "26": "엔젤피시",
+      "27": "피의 군함",
+      "28": "뼈 물고기",
+      "29": "토끼 물고기",
+      "30": "참치수염 선장",
+      "31": "흰동가리",
+      "32": "악마 지옥 물고기",
+      "33": "더프피시",
+      "34": "피시론",
+      "35": "감염된 갈치",
+      "36": "진흙고기",
+      "37": "슬라임 물고기",
+      "38": "열대 바라쿠다",
+      "39": "풍뎅이 물고기",
+      "40": "전갈 물고기"
+    },
+    "town": {
+      "activeTitle": "현재 입주 마을 NPC",
+      "totalCount": "총 {count}명",
+      "loadedMobs": "로드된 몹 {count}",
+      "empty": "이 월드에 저장된 활성 마을 NPC가 없습니다",
+      "position": "위치 ({x}, {y})",
+      "shimmered": "쉬머 형태",
+      "nameLabel": "NPC 이름",
+      "homeCoords": "집 좌표 (X / Y)",
+      "homeless": "노숙 중",
+      "variation": "외형 변형",
+      "homelessDespawn": "노숙 시 소멸",
+      "fallbackName": "NPC #{id}"
+    },
+    "townMeta": {
+      "17": "상인",
+      "18": "간호사",
+      "19": "무기 상인",
+      "20": "드라이어드",
+      "22": "가이드",
+      "37": "노인",
+      "38": "폭파 전문가",
+      "54": "옷장수",
+      "107": "고블린 땜장이",
+      "108": "마법사",
+      "124": "기계공",
+      "142": "산타클로스",
+      "160": "트러플",
+      "178": "스팀펑커",
+      "207": "염료 상인",
+      "208": "파티걸",
+      "209": "사이보그",
+      "227": "화가",
+      "228": "무당",
+      "229": "해적",
+      "353": "스타일리스트",
+      "368": "떠돌이 상인",
+      "369": "낚시꾼",
+      "441": "세금 징수원",
+      "453": "해골 상인",
+      "550": "선술집 주인",
+      "588": "골퍼",
+      "633": "동물학자",
+      "637": "마을 고양이",
+      "638": "마을 개",
+      "656": "마을 토끼",
+      "663": "공주",
+      "670": "범생이 슬라임",
+      "678": "쿨한 슬라임",
+      "679": "장로 슬라임",
+      "680": "어설픈 슬라임",
+      "681": "디바 슬라임",
+      "682": "무뚝뚝한 슬라임",
+      "683": "신비한 슬라임",
+      "684": "종자 슬라임"
+    },
+    "toast": {
+      "allUnlocked": "모든 NPC와 월드 버프를 해금했습니다",
+      "allReset": "NPC와 마을 해금 상태를 초기화했습니다",
+      "todayCleared": "오늘의 낚시꾼 퀘스트 완료 목록을 비웠습니다",
+      "mobsCleared": "현재 월드에 저장된 야생 몹 목록을 삭제했습니다"
+    }
+  },
+  "env": {
+    "subTabs": {
+      "time": "시간 및 달",
+      "weather": "날씨 및 침공",
+      "world": "좌표 및 광물",
+      "appearance": "외형 스타일"
+    },
+    "titles": {
+      "time": "시간, 달의 위상 및 해/달시계",
+      "weather": "날씨, 이벤트 및 침공",
+      "world": "주요 좌표, 월드 진행 및 광물 등급",
+      "appearance": "월드 배경 및 외형 스타일"
+    },
+    "time": {
+      "day": "낮",
+      "night": "밤",
+      "moonPhase": "현재 달의 위상",
+      "moonStyle": "달 외형 스타일",
+      "sundialCooldown": "마법의 해시계 쿨타임 (일)",
+      "moondialCooldown": "마법의 달시계 쿨타임 (일)",
+      "resetZero": "0으로",
+      "fastForward": "빨리감기 중",
+      "moonPhaseFallback": "위상 #{id}",
+      "moonStyleFallback": "스타일 #{id}",
+      "moonPhaseModalTitle": "현재 달의 위상 선택",
+      "moonStyleModalTitle": "달 외형 스타일 선택"
+    },
+    "timePresets": {
+      "dawn": "새벽 04:30",
+      "noon": "정오 12:00",
+      "dusk": "황혼 19:30",
+      "midnight": "자정 00:00"
+    },
+    "moonPhases": {
+      "0": "보름달",
+      "1": "하현망",
+      "2": "하현달",
+      "3": "그믐달",
+      "4": "삭",
+      "5": "초승달",
+      "6": "상현달",
+      "7": "상현망"
+    },
+    "moonStyles": {
+      "0": "클래식 회색 달",
+      "1": "적갈색 달",
+      "2": "고리 행성",
+      "3": "푸른 대리석",
+      "4": "하얀 얼음 달",
+      "5": "초록 가스 행성",
+      "6": "분홍 달",
+      "7": "주황 금성",
+      "8": "삼중 보라 달"
+    },
+    "weather": {
+      "eventsTitle": "밤하늘 및 마을 이벤트",
+      "bloodMoon": "블러드 문",
+      "eclipse": "일식",
+      "raining": "비 내림",
+      "sandstorm": "모래폭풍",
+      "party": "파티 진행 중",
+      "lanternNight": "등불의 밤",
+      "holidaysTitle": "강제 계절 이벤트",
+      "halloweenToday": "오늘 할로윈",
+      "xmasToday": "오늘 크리스마스",
+      "halloweenForever": "영구 할로윈",
+      "xmasForever": "영구 크리스마스",
+      "rainDurationIntensity": "강수 시간 및 강도",
+      "permanentActive": "영구 지속 중",
+      "setPermanent": "영구로 설정",
+      "minutes": "분",
+      "slimeRain": "슬라임 비",
+      "start": "시작",
+      "stop": "종료",
+      "slimeStatusOff": "비활성",
+      "slimeStatusCooldown": "재사용 대기 중",
+      "slimeStatusActive": "진행 중 · 약 {mins}분",
+      "cooldownTitle": "파티 / 등불의 밤 쿨타임 (일)",
+      "partyShort": "파티",
+      "lanternShort": "등불",
+      "nextNightLantern": "다음 밤 자연 등불의 밤",
+      "nextNightLanternTitle": "게임 기본 저장 필드 (v207+): 보스/침공 최초 처치 후 활성화되며, 밤이 되면 자동으로 등불의 밤이 발생합니다",
+      "clouds": "하늘 구름량",
+      "windSpeed": "목표 풍속",
+      "windCalm": "0 mph (무풍)",
+      "windEast": "{mph} mph (동풍)",
+      "windWest": "{mph} mph (서풍)",
+      "currentInvasion": "현재 침공 이벤트",
+      "change": "변경",
+      "clearInvasion": "침공 해제",
+      "invasionRemaining": "남은 적 수",
+      "invasionDelay": "침공 지연 시간",
+      "invasionCenterX": "침공 중심 X 좌표",
+      "invasionFallback": "침공 #{id}",
+      "invasionModalTitle": "현재 침공 이벤트 선택",
+      "sandstormDuration": "모래폭풍 남은 시간 및 강도",
+      "extraEvents": "추가 이벤트 카운터",
+      "partyingNpcs": "파티 중인 NPC {count}",
+      "clear": "비우기",
+      "meteorShower": "유성우",
+      "coinRain": "동전 비",
+      "extraEventsRequires": "유성우와 동전 비 카운터는 1.4.5+가 필요합니다"
+    },
+    "invasions": {
+      "0": "없음",
+      "1": "고블린 군대",
+      "2": "서리 군단",
+      "3": "해적 침공",
+      "4": "화성인 광기"
+    },
+    "world": {
+      "spawnPoint": "스폰 지점 (X / Y)",
+      "pickOnMap": "지도에서 선택",
+      "pickSpawnTitle": "대화형 지도를 클릭하여 스폰 지점 설정",
+      "dungeonEntrance": "던전 입구 (X / Y)",
+      "pickDungeonTitle": "대화형 지도를 클릭하여 던전 좌표 설정",
+      "layerHeights": "지표면 / 동굴 높이",
+      "surface": "지표면 {value}",
+      "cavern": "동굴 {value}",
+      "shadowOrbSmashed": "그림자 구슬/진홍빛 심장 파괴됨",
+      "spawnMeteor": "운석 낙하 대기",
+      "orbCount": "구슬 수",
+      "orbCountTitle": "현재 그림자 구슬/진홍빛 심장 주기 카운트 (0~2)",
+      "altarCount": "제단",
+      "altarCountTitle": "파괴한 악마/진홍빛 제단 총합",
+      "cultistDelay": "광신도 리스폰 지연",
+      "resetCultist": "초기화",
+      "preHardmodeOres": "하드모드 이전 광물",
+      "hardmodeOres": "하드모드 광물",
+      "teamSpawnsTitle": "팀 스폰 좌표 (1.4.5+)",
+      "addTeamSpawn": "스폰 추가",
+      "noTeamSpawns": "추가 팀 스폰 지점이 없습니다",
+      "teamFallback": "팀 {index}"
+    },
+    "oreTiers": {
+      "savedOreTiersCopper": "1단계 광물",
+      "savedOreTiersIron": "철/납 광물",
+      "savedOreTiersSilver": "은/텅스텐 광물",
+      "savedOreTiersGold": "금/백금 광물",
+      "savedOreTiersCobalt": "하드 1단계",
+      "savedOreTiersMythril": "하드 2단계",
+      "savedOreTiersAdamantite": "하드 3단계"
+    },
+    "ores": {
+      "none": "생성 안 됨",
+      "t7": "구리 광석",
+      "t166": "주석 광석",
+      "t6": "철 광석",
+      "t167": "납 광석",
+      "t9": "은 광석",
+      "t168": "텅스텐 광석",
+      "t8": "금 광석",
+      "t169": "백금 광석",
+      "t107": "코발트 광석",
+      "t221": "팔라듐 광석",
+      "t108": "미스릴 광석",
+      "t222": "오리칼쿰 광석",
+      "t111": "아다만타이트 광석",
+      "t223": "티타늄 광석"
+    },
+    "appearance": {
+      "surfaceBg": "지표면 및 바이옴 배경",
+      "undergroundBg": "지하 배경 및 구름",
+      "cloudBg": "구름 배경 값",
+      "treePartitions": "숲 나무 수관 구역 스타일",
+      "cavePartitions": "동굴 배경 구역 스타일",
+      "boundaryX": "경계 X: {values}",
+      "partition": "구역 {index}",
+      "styleModalDefault": "스타일 선택",
+      "styleModalBgTitle": "{label} 스타일 선택",
+      "styleModalTreeTitle": "숲 나무 구역 #{index} 선택",
+      "styleModalCaveTitle": "동굴 배경 구역 #{index} 선택",
+      "styleOption": "스타일 #{index}"
+    },
+    "toast": {
+      "invasionCleared": "현재 월드 침공을 해제했습니다",
+      "slimeRainStarted": "슬라임 비를 시작했습니다",
+      "slimeRainStopped": "슬라임 비를 종료했습니다",
+      "cultistReset": "광신도 리스폰 지연을 초기화했습니다"
+    }
+  },
+  "journey": {
+    "title": "여정 모드 월드 권한",
+    "envSection": "환경 및 확산 스위치",
+    "powers": {
+      "freezeTime": "시간 흐름 정지",
+      "freezeBiomeSpread": "바이옴 확산 비활성화",
+      "freezeRain": "비와 날씨 변화 고정",
+      "freezeWind": "풍향 및 풍속 변화 고정"
+    },
+    "timeSpeed": "시간 속도 ({value}x)",
+    "difficultyMultiplier": "난이도 배율 ({value}x)",
+    "difficultyPresets": {
+      "journey": "여정 0.5x",
+      "classic": "클래식 1.0x",
+      "expert": "전문가 2.0x",
+      "master": "마스터 3.0x"
+    }
+  },
+  "kills": {
+    "titleBanner": "깃발 처치 수 및 수령 가능 (1.4.5+)",
+    "titleLegacy": "적 처치 수",
+    "recorded": "기록됨 {killed} / {total}",
+    "claimableCount": "수령 가능 {count}개",
+    "setAll50": "모두 50킬 이상",
+    "clearKills": "처치 수 초기화",
+    "claimableAtLeast1": "모두 수령 가능 ≥1",
+    "clearClaimable": "수령 가능 초기화",
+    "searchPlaceholder": "적 이름 또는 ID 검색...",
+    "filters": {
+      "all": "전체",
+      "killed": "처치 기록 있음",
+      "claimable": "수령 가능 깃발 있음"
+    },
+    "empty": "조건에 맞는 기록이 없습니다",
+    "killLabel": "처치",
+    "add50Title": "50킬 추가",
+    "bannerShort": "깃발",
+    "bannerFallback": "깃발 #{id}",
+    "npcFallback": "NPC #{id}",
+    "toast": {
+      "set50": "모든 항목의 처치 수를 최소 50으로 설정했습니다",
+      "clearedKills": "모든 처치 수 기록을 초기화했습니다",
+      "setBanner1": "모든 깃발을 최소 1개 수령 가능으로 설정했습니다",
+      "clearedClaimable": "수령 가능한 깃발을 모두 비웠습니다"
+    }
+  },
+  "bestiary": {
+    "title": "몬스터 도감 진행도",
+    "unlockAll": "모두 해금",
+    "maxDiscovered": "발견 항목 100% 채우기",
+    "clearAll": "도감 비우기",
+    "searchPlaceholder": "도감 이름 또는 식별 키 검색...",
+    "filters": {
+      "all": "전체",
+      "unlocked": "해금됨",
+      "locked": "미해금",
+      "e": "적",
+      "b": "보스",
+      "c": "동물",
+      "t": "마을 NPC"
+    },
+    "cats": {
+      "e": "적",
+      "b": "보스",
+      "c": "동물",
+      "t": "마을 NPC"
+    },
+    "empty": "조건에 맞는 도감 항목이 없습니다",
+    "maxKillsTitle": "완전 해금으로 설정 ({max})",
+    "sighted": "목격",
+    "chatted": "대화",
+    "toast": {
+      "unlockedAll": "몬스터 도감 항목 {count}개를 모두 해금했습니다",
+      "maxedDiscovered": "발견한 도감 항목을 모두 100% 상세 정보로 채웠습니다",
+      "cleared": "몬스터 도감 데이터를 모두 비웠습니다"
+    }
+  },
+  "tombstoneStyles": {
+    "0": "묘비",
+    "1": "묘표",
+    "2": "비석",
+    "3": "십자가 묘표",
+    "4": "오벨리스크",
+    "5": "황금 십자가 묘표",
+    "6": "황금 비석",
+    "7": "황금 묘표",
+    "8": "황금 오벨리스크",
+    "9": "황금 묘비",
+    "10": "황금 돌비",
+    "fallback": "묘비 스타일 #{style}"
+  },
+  "containers": {
+    "subTabs": {
+      "chests": "상자 ({count})",
+      "signs": "표지판류 ({count})"
+    },
+    "chests": {
+      "title": "상자 검색 및 아이템 편집",
+      "matched": "일치 {matched} / {total}",
+      "searchPlaceholder": "상자 이름, 내부 아이템 이름/ID 또는 좌표 검색...",
+      "filters": {
+        "nonEmpty": "비어 있지 않음",
+        "all": "전체",
+        "named": "이름 지정됨"
+      },
+      "empty": "조건에 맞는 상자를 찾을 수 없습니다",
+      "unnamed": "이름 없는 상자",
+      "locateTitle": "대화형 지도에서 이 상자 위치 보기",
+      "focusLabel": "상자 #{index}",
+      "emptyBadge": "빈 상자",
+      "modalTitle": "상자 #{index} 편집",
+      "modalTitleDefault": "상자 편집",
+      "modalSubtitle": "타일 좌표 ({x}, {y}) · 총 {max}칸",
+      "nameLabel": "상자 이름",
+      "namePlaceholder": "이름 없는 상자",
+      "clearAll": "상자 비우기",
+      "emptySlotTitle": "빈 슬롯 #{index}",
+      "emptySlotShort": "비어 있음",
+      "slotEmpty": "슬롯 #{index} (비어 있음)",
+      "slotInfo": "슬롯 #{index} · ID #{id}",
+      "slotPickHint": "슬롯 #{index} · 오른쪽 아이템 목록에서 선택하여 채우기",
+      "smartGodPrefix": "최강 수식어",
+      "maxStack": "최대 중첩",
+      "clearSlot": "슬롯 비우기",
+      "stackCount": "수량",
+      "prefixLabel": "수식어",
+      "noPrefix": "수식어 없음",
+      "quickPrefixes": "빠른 수식어",
+      "unknownItem": "아이템 #{id}",
+      "unknownPrefix": "수식어 #{id}",
+      "toast": {
+        "cleared": "이 상자 안의 모든 아이템을 비웠습니다",
+        "stackMaxed": "최대 중첩 수량({max})으로 설정했습니다",
+        "smartPrefixApplied": "최강 수식어 적용됨: {name}",
+        "prefixApplied": "수식어 적용됨: {name}",
+        "prefixCleared": "아이템 수식어를 제거했습니다",
+        "slotFilled": "슬롯 #{index}에 채움: {name}"
+      }
+    },
+    "signs": {
+      "title": "표지판 및 묘비 텍스트 편집",
+      "classifying": "종류 판별 중...",
+      "matched": "일치 {matched} / {total}",
+      "searchPlaceholder": "표지판, 묘비, 안내 방송 상자 텍스트, 종류 또는 좌표 검색...",
+      "filters": {
+        "all": "전체 ({count})",
+        "sign": "표지판 ({count})",
+        "announcementBox": "안내 방송 상자 ({count})",
+        "tombstone": "묘비 ({count})",
+        "unknown": "미연결 ({count})"
+      },
+      "emptyWorld": "이 월드에는 표지판이나 묘비 텍스트 기록이 없습니다",
+      "emptyFilter": "일치하는 표지판류 기록이 없습니다",
+      "locateTitle": "대화형 지도에서 이 표지판 위치 보기",
+      "defaultLabel": "표지판",
+      "kinds": {
+        "sign": "표지판",
+        "tatteredSign": "낡은 나무 표지판",
+        "announcementBox": "안내 방송 상자",
+        "tombstone": "묘비",
+        "unknown": "미연결 타일"
+      }
+    }
+  },
+  "tools": {
+    "subTabs": {
+      "tombstones": "묘비 정리 ({count})",
+      "purify": "월드 정화",
+      "purifyCount": "월드 정화 ({count})",
+      "radar": "타일 검색"
+    },
+    "tombstones": {
+      "title": "묘비 정리",
+      "toClear": "정리 대상 {count}개",
+      "undo": "실행 취소",
+      "clear": "정리",
+      "scanning": "스캔 중...",
+      "retry": "다시 시도",
+      "deathTitle": "사망 묘비",
+      "customTitle": "사용자 지정 묘비",
+      "countUnit": "{count}개",
+      "excludePlaceholder": "제외 정규식 (예: 달의 군주|플레이어명)",
+      "ignoreCase": "대소문자 무시",
+      "filters": {
+        "all": "전체 ({count})",
+        "clear": "정리 대상 ({count})",
+        "kept": "유지 ({count})"
+      },
+      "regexError": "정규식 오류: {error}",
+      "emptyWorld": "묘비가 없습니다",
+      "emptyFilter": "현재 필터에 맞는 기록이 없습니다",
+      "noText": "(문구 없음)",
+      "badges": {
+        "clear": "정리 대상",
+        "regexExcluded": "정규식 제외",
+        "kept": "유지"
+      },
+      "toast": {
+        "scanFailed": "묘비 스캔에 실패했습니다",
+        "noneToClear": "정리할 묘비 타일이 없습니다",
+        "cleared": "묘비 {count}개를 정리했습니다 ({tiles}개 타일, {signs}개 묘비 텍스트 동기 삭제)",
+        "clearFailed": "묘비 정리 실패: {error}",
+        "undone": "이전 묘비 정리를 취소했습니다 ({count}개 복원됨)"
+      }
+    },
+    "purify": {
+      "title": "전체 월드 정화",
+      "toPurify": "정화 대상 {count}칸",
+      "undo": "실행 취소",
+      "purifyBtn": "정화",
+      "scanning": "스캔 중...",
+      "retry": "다시 시도",
+      "biomes": {
+        "corruption": "오염",
+        "crimson": "진홍",
+        "hallow": "신성"
+      },
+      "stats": "블록 {tiles} · 벽 {walls}",
+      "locateTitle": "대화형 레이더에서 잔여 감염 블록 좌표 찾기",
+      "locateBtn": "레이더 위치",
+      "toast": {
+        "scanFailed": "감염 타일 스캔에 실패했습니다",
+        "noneToPurify": "정화할 감염 타일이나 배경 벽이 없습니다",
+        "completed": "전체 월드 정화 완료 ({details})",
+        "listSeparator": ", ",
+        "partTilesConverted": "블록 {count}개 변환",
+        "partTilesCleared": "가시/덩굴/잡초 {count}개 제거",
+        "partWallsConverted": "배경 벽 {count}개 정화",
+        "failed": "전체 월드 정화 실패: {error}",
+        "undone": "이전 정화를 취소했습니다 ({count}개 변경 사항 복원)"
+      }
+    }
+  },
+  "mapExport": {
+    "title": "지도 시야 내보내기 (.map)",
+    "unavailable": "호환 모드이거나 섹션 데이터가 부족하여 .map을 생성할 수 없습니다.",
+    "editionAuto": "자동",
+    "versionLabel": "버전: {version}",
+    "versionAuto": "자동",
+    "versionXindong": "버전: {version} (중국 서버 현재)",
+    "exporting": "생성 중...",
+    "exportBtn": ".map 내보내기",
+    "writeToPlayersTitle": "캐릭터 미니맵 폴더에 쓰기",
+    "selectAll": "전체 선택",
+    "clearSelection": "선택 해제",
+    "refreshTitle": "새로고침",
+    "allSources": "전체 ({count})",
+    "addFolder": "폴더 추가",
+    "searchPlaceholder": "캐릭터 필터...",
+    "scanning": "스캔 중...",
+    "emptyNoPlayers": "사용 가능한 캐릭터 저장 파일이 없습니다",
+    "emptyNoMatch": "일치하는 캐릭터가 없습니다",
+    "writing": "쓰는 중...",
+    "writeBtn": "선택한 캐릭터에 쓰기 ({count})",
+    "exportLabel": "전체 지도 (.map)",
+    "toast": {
+      "addFolderFailed": "폴더 추가 실패: {error}",
+      "readTilesFailed": "월드 타일 데이터를 읽을 수 없습니다",
+      "buildFailed": ".map 파일 생성에 실패했습니다",
+      "writeSuccess": "{fileName}을(를) {count}명의 캐릭터 미니맵 폴더에 썼습니다",
+      "writePartial": "{success}명 성공, {failed}명 실패 ({names})",
+      "writeFailed": "캐릭터 미니맵 폴더 쓰기 실패 ({names})",
+      "exportWriteFailed": "내보내기 및 쓰기에 실패했습니다",
+      "nameSeparator": ", "
+    }
+  },
+  "map": {
+    "compactTitle": "월드 지도 미리보기",
+    "radarAndPick": "레이더 및 좌표 지정",
+    "exportingPng": "내보내는 중...",
+    "downloadPng": "PNG 다운로드",
+    "playerMapBtn": "플레이어 시야 .map",
+    "compactCanvasTitle": "클릭하여 대화형 지도, 사용자 지정 타일 레이더 및 좌표 지정 열기",
+    "compactOverlayHint": "클릭하여 대화형 레이더 / 스폰 설정 열기",
+    "generating": "지도 미리보기를 생성하는 중...",
+    "retry": "다시 시도",
+    "fullTitle": "월드 지도 전체 미리보기",
+    "markersBtn": "스폰/던전",
+    "npcsBtn": "NPC",
+    "pickSpawn": "스폰 지정",
+    "cancelPickSpawn": "스폰 지정 취소",
+    "pickDungeon": "던전 지정",
+    "cancelPickDungeon": "던전 지정 취소",
+    "zoomOut": "축소",
+    "fit": "맞춤",
+    "fitTitle": "화면에 맞추기",
+    "zoomIn": "확대",
+    "exportPng": "PNG 내보내기",
+    "exportMap": ".map 내보내기",
+    "expand": "크게 보기",
+    "expandTitle": "전체 화면 모달로 열기",
+    "pickSpawnBanner": "좌표 지정 모드: 지도의 원하는 위치를 클릭/탭하여 월드 스폰으로 설정하세요 (확대/축소 및 이동 가능)",
+    "pickDungeonBanner": "좌표 지정 모드: 지도의 원하는 위치를 클릭/탭하여 던전 좌표로 설정하세요 (확대/축소 및 이동 가능)",
+    "exitPick": "지정 종료",
+    "rendering": "월드 지형을 디코딩하고 그리는 중...",
+    "retryRender": "다시 그리기",
+    "statusHint": "드래그로 이동 · 휠로 확대/축소 · 클릭 또는 마우스 오버로 좌표 확인",
+    "statusZoomRender": "배율 {zoom}% · 렌더링 {ms}ms",
+    "spawnMarker": "스폰 지점",
+    "dungeonMarker": "던전",
+    "newSpawnMarker": "새 스폰 지점",
+    "newDungeonMarker": "새 던전 지점",
+    "targetFallback": "대상",
+    "pngExportLabel": "월드 지도 전체 PNG",
+    "liquids": {
+      "0": "물",
+      "1": "용암",
+      "2": "꿀",
+      "3": "쉬머"
+    },
+    "depth": {
+      "space": "우주",
+      "surface": "지표면",
+      "underground": "지하",
+      "cavern": "동굴",
+      "underworld": "지옥"
+    },
+    "cell": {
+      "air": "공기",
+      "tile": "블록 #{id}",
+      "wall": "배경 벽 #{id}",
+      "liquid": "액체"
+    },
+    "error": {
+      "paletteLoadFailed": "미니맵 색상표(map-palette.min.json)를 불러오지 못했습니다",
+      "canvasUnsupported": "현재 브라우저는 Canvas 2D를 지원하지 않습니다",
+      "renderFailed": "지도 렌더링에 실패했습니다",
+      "workerReset": "Worker가 초기화되었습니다",
+      "workerError": "Worker 오류"
+    },
+    "toast": {
+      "radarFailed": "레이더 스캔 실패: {error}",
+      "spawnSet": "월드 스폰 지점을 ({x}, {y})(으)로 설정했습니다",
+      "spawnSetSolidWarning": "월드 스폰 지점을 ({x}, {y})(으)로 설정했습니다 (참고: 바로 위쪽에 고체 블록이 있어 입장 시 끼일 수 있습니다)",
+      "dungeonSet": "던전 좌표를 ({x}, {y})(으)로 설정했습니다",
+      "pngFailed": "월드 지도 전체 PNG 내보내기에 실패했습니다"
+    }
+  },
+  "radar": {
+    "title": "타일 레이더",
+    "searchPlaceholder": "블록 / 액체 / 벽 검색 (예: 생명의 열매, 클로로파이트, 마법의 검 성소)",
+    "clearSearch": "검색 지우기",
+    "dropdownHint": "대상을 선택하여 즉시 스캔 ({count}개 항목)",
+    "onlyExisting": "이 맵에 있는 것만",
+    "emptySearch": "일치하는 타일이 없습니다. '이 맵에 있는 것만'을 해제하거나 TileID를 입력해 보세요",
+    "exactScan": "정밀 스캔",
+    "tileCount": "{count}칸",
+    "clearBtn": "지우기",
+    "scanning": "전체 지도를 스트리밍 스캔 중...",
+    "matchedTiles": "{count}칸 일치",
+    "clustersSummary": "· {count}{plus}곳 · {ms}ms",
+    "highlightLayer": "강조 레이어",
+    "dimTerrain": "배경 어둡게",
+    "distanceTiles": "{distance}칸",
+    "truncatedHint": "스폰 지점에서 가장 가까운 {count}곳만 표시됩니다. 전체 분포는 강조 레이어를 확인하세요",
+    "noResults": "현재 월드에서 '{label}'을(를) 찾지 못했습니다.",
+    "presets": {
+      "shimmer": "쉬머 호수",
+      "planteraBulb": "플랜테라의 구근"
+    },
+    "special": {
+      "swordShrine": "마법의 검 성소 (정밀 프레임 식별)",
+      "corruption": "오염 잔존물 (모든 오염 블록)",
+      "crimson": "진홍 잔존물 (모든 진홍 블록)",
+      "hallow": "신성 잔존물 (모든 신성 블록)"
+    },
+    "specialShort": {
+      "swordShrine": "마법의 검 성소",
+      "corruption": "오염 잔존물",
+      "crimson": "진홍 잔존물",
+      "hallow": "신성 잔존물"
+    },
+    "biomeGroupSub": "바이옴 집합",
+    "liquidLabel": "{name} (액체)",
+    "tileFallback": "블록 #{id}",
+    "wallFallback": "배경 벽 #{id}"
+  }
+}

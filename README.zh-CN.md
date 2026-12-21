@@ -25,7 +25,7 @@
 
 - **纯本地离线** — 所有存档读写与图片计算都在设备本地完成，不上传服务器；网页版可离线使用（PWA）。
 - **网页 / Windows / macOS / Linux / Android** — 浏览器打开就能用，也提供三端桌面版与安卓原生版；安卓端支持 **Shizuku**，免 Root 直连读写 `Android/data` 存档。
-- **9 语种 & 路径自动识别** — 内置简体中文、English、Deutsch、Español、Français、Italiano、Polski、Português (Brasil)、Русский 界面与官方游戏译名，电脑与安卓端均可自动识别常见游戏目录。
+- **11 语种 & 路径自动识别** — 内置简体中文、English、Deutsch、Español、Français、Italiano、Polski、Português (Brasil)、Русский、日本語、한국어 界面与官方游戏译名，电脑与安卓端均可自动识别常见游戏目录。
 
 ---
 
@@ -51,7 +51,7 @@
 
 ### 游戏配置、成就与资源包
 - **游戏设置与秘密种子（`config.json`）** — 修改画面、音量、界面与隐藏设置，管理秘密种子解锁，支持全部原始字段无损编辑。
-- **成就管理（`achievements.dat` / `achievements-steam.dat`）** — 内置官方图标与 9 语种译名，支持逐项/批量解锁与重置，兼容本地与 Steam 云端成就。
+- **成就管理（`achievements.dat` / `achievements-steam.dat`）** — 内置官方图标与 11 语种译名，支持逐项/批量解锁与重置，兼容本地与 Steam 云端成就。
 - **星标、服务器、键位与资源包** — 管理角色/世界星标（`favorites.json`）、联机服务器（`dedServers.dat` / `servers.dat`）、键位绑定（`input profiles.json`）以及本地与 Steam 创意工坊资源包顺序。
 
 ### 存档路径向导

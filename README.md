@@ -25,7 +25,7 @@ Edit characters, explore & purify worlds, turn images into in-game pixel art, an
 
 - **100% Local & Private** — Everything runs directly on your device. Your saves and images are never uploaded to any server, and the web app works offline (PWA).
 - **Web · Windows · macOS · Linux · Android** — Open right in your browser, install the lightweight desktop app (Windows / macOS / Linux), or use the native Android app with **Shizuku** to edit `Android/data` saves directly without root.
-- **Multi-Language Ready** — 9 UI languages (简体中文, English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Русский) with official *Terraria* game item/NPC/buff translations.
+- **Multi-Language Ready** — 11 UI languages (简体中文, English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Русский, 日本語, 한국어) with official *Terraria* game item/NPC/buff translations.
 
 ---
 
@@ -51,7 +51,7 @@ Edit characters, explore & purify worlds, turn images into in-game pixel art, an
 
 ### Game Config, Achievements & Resource Packs
 - **Settings & Secret Seeds (`config.json`)** — Edit display, audio, HUD, and hidden settings, toggle unlocked Secret World Seeds, and edit all raw JSON fields losslessly.
-- **Achievements (`achievements.dat` / `achievements-steam.dat`)** — Browse official icons and 9-language names, toggle or batch unlock/reset achievements for both local and Steam Cloud saves.
+- **Achievements (`achievements.dat` / `achievements-steam.dat`)** — Browse official icons and 11-language names, toggle or batch unlock/reset achievements for both local and Steam Cloud saves.
 - **Favorites, Servers, Controls & Resource Packs** — Manage starred characters/worlds (`favorites.json`), saved servers (`dedServers.dat` / `servers.dat`), keybindings (`input profiles.json`), and local / Steam Workshop resource pack order (`pack.json`).
 
 ### Built-In Save Path Guide

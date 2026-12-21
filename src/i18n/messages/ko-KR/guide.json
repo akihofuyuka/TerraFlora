@@ -1,0 +1,439 @@
+{
+  "copy": {
+    "title": "복사",
+    "copied": "복사됨: {text}",
+    "failed": "복사에 실패했습니다. 길게 눌러 수동으로 선택해 주세요",
+    "failedShort": "복사 실패, 수동으로 선택해 복사해 주세요"
+  },
+  "quick": {
+    "tabs": {
+      "pc": "PC",
+      "extras": "모드 / 리소스 팩",
+      "android": "Android",
+      "ios": "iOS",
+      "all": "전체"
+    },
+    "faq": "문제 해결",
+    "saveLabel": "세이브",
+    "patchLabel": "패치",
+    "copy": "복사",
+    "pcPaths": {
+      "windows": {
+        "display": "문서 \\ My Games \\ Terraria",
+        "shortcut": "탐색기에서 '문서 → My Games → Terraria'로 이동하거나 Win + R에 아래 명령을 붙여넣으세요"
+      },
+      "macos": {
+        "shortcut": "Finder에서 ⌘⇧G 누르기 (숨겨진 파일 먼저 표시)"
+      },
+      "linux": {
+        "shortcut": "파일 관리자에서 Ctrl + L 누르기 (숨겨진 파일 먼저 표시)"
+      }
+    },
+    "entries": {
+      "pcWin": {
+        "title": "Windows · Steam",
+        "savePath": "문서 \\ My Games \\ Terraria",
+        "copyLabel": "Win+R 복사",
+        "tip": "'문서' 열기 또는 Win + R에서 shell:Personal 실행"
+      },
+      "pcMac": {
+        "title": "macOS · Steam",
+        "tip": "Finder → ⌘⇧G로 이동"
+      },
+      "pcLinux": {
+        "title": "Linux · Steam",
+        "tip": "파일 관리자 → Ctrl + L"
+      },
+      "extrasMods": {
+        "title": "tModLoader · 모드",
+        "primaryLabel": "로컬",
+        "savePath": "문서 \\ My Games \\ Terraria \\ tModLoader \\ Mods",
+        "secondaryLabel": "창작마당",
+        "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "copyLabel": "ID 복사",
+        "tip": "수동 .tmod는 로컬, Steam 구독 모드는 창작마당 1281930"
+      },
+      "extrasResourcepacks": {
+        "title": "리소스 팩 / 텍스처 팩",
+        "primaryLabel": "로컬",
+        "savePath": "문서 \\ My Games \\ Terraria \\ ResourcePacks",
+        "secondaryLabel": "창작마당",
+        "patchPath": "<Steam>\\steamapps\\workshop\\content\\105600",
+        "copyLabel": "ID 복사",
+        "tip": "수동 zip/폴더는 로컬, 구독 팩은 창작마당 105600"
+      },
+      "androidXd": {
+        "title": "Android · XD 에디션",
+        "savePath": "Android/data/com.xd.terraria/[숫자 ID]",
+        "copyLabel": "패키지명 복사",
+        "tip": "클라우드 세이브는 먼저 로컬로 다운로드하세요"
+      },
+      "androidGlobal": {
+        "title": "Android · 글로벌 에디션",
+        "copyLabel": "패키지명 복사",
+        "tip": "Android 11+ 웹 버전에서는 먼저 Download로 복사하세요"
+      },
+      "iosXd": {
+        "title": "iOS · XD 에디션",
+        "savePath": "파일 앱 / 나의 iPhone / 泰拉瑞亚 / [숫자 ID]",
+        "tip": "OldSaves에 넣지 마세요. 클라우드 세이브 먼저 다운로드"
+      },
+      "iosGlobal": {
+        "title": "iOS · 글로벌 에디션",
+        "savePath": "파일 앱 / 나의 iPhone / Terraria",
+        "tip": "OldSaves에 넣지 마세요"
+      }
+    },
+    "faqItems": {
+      "xdId": {
+        "title": "숫자로 된 XD ID 폴더를 찾을 수 없나요? (또는 글로벌 에디션에 숫자 폴더가 없나요?)",
+        "body": "• XD 에디션: 게임을 실행하고 로그인한 뒤 세이브 목록에서 클라우드 세이브를 '로컬로 다운로드'(또는 새 캐릭터/월드 생성)해야 숫자 ID 폴더가 생성됩니다.\n• 글로벌 에디션: 구조상 숫자 ID 폴더가 없습니다. 게임 디렉토리 안에 바로 Players와 Worlds가 있습니다."
+      },
+      "notShowing": {
+        "title": "세이브 파일을 넣었는데 게임에 보이지 않나요?",
+        "body": "세 가지를 확인하세요: ① OldSaves 폴더에 잘못 넣지 않았는지; ② .wld는 Worlds, .plr는 Players에 넣었는지; ③ 게임 메인 메뉴로 돌아간 뒤 캐릭터/월드 목록에 다시 진입했는지. 중국판(XD)과 글로벌판 간 월드를 옮길 때는 먼저 '월드 세이브' 도구에서 서명을 변환해야 합니다."
+      },
+      "pcUsbEmpty": {
+        "title": "USB 케이블로 PC에 연결했는데 Android/data가 비어 있나요?",
+        "body": "Android 11부터 시스템이 PC의 Android/data 접근을 차단하므로 정상적인 현상입니다. 먼저 스마트폰의 Download 폴더로 파일을 복사한 뒤, 스마트폰의 MT 관리자를 사용해 게임 디렉토리로 옮기세요. data에 들어갈 수 없다면 '단계별 가이드'에 따라 Shizuku 권한을 부여하세요."
+      },
+      "iosCable": {
+        "title": "iPhone을 PC에 연결했는데 Finder / iTunes에 테라리아가 보이지 않나요?",
+        "body": "먼저 iPhone 잠금을 해제하고 팝업에서 '신뢰'를 누르세요. macOS는 Finder에서 기기를 선택한 뒤 '파일' 탭으로 이동하고, Windows는 iTunes 또는 'Apple 기기' 앱을 열어 '파일 공유'를 확인하세요."
+      },
+      "patchCrash": {
+        "title": "패치 파일을 덮어쓴 뒤 실행 시 튕기거나 검은 화면이 나오나요?",
+        "body": "보통 패치 버전과 현재 게임 빌드 버전이 일치하지 않아서 발생합니다(게임 업데이트 후 구버전 패치를 계속 사용한 경우 등). 패치 지원 버전을 확인하거나 게임을 재설치하여 원본 파일을 복구하세요."
+      },
+      "fileExt": {
+        "title": "파일 확장자로 세이브 파일을 구분하는 방법은?",
+        "body": "• .wld = 월드 세이브 (Worlds)\n• .plr = 캐릭터 세이브 (Players)\n• .bak / .bak2 = 자동 백업 (.bak 확장자를 지우면 정식 세이브로 사용 가능)\n• global-metadata.dat = 게임 코어 패치 (Android 전용)"
+      }
+    }
+  },
+  "detected": {
+    "desktopTitle": "로컬 폴더",
+    "androidTitle": "휴대폰 폴더 (Shizuku)",
+    "androidNeedShizukuTitle": "휴대폰 폴더",
+    "androidNeedShizukuDesc": "Shizuku 권한을 허용하면 자동으로 찾아 열 수 있습니다",
+    "authorizeShizuku": "Shizuku 권한 허용",
+    "shizukuGranted": "Shizuku 권한 허용됨, 새로고침 중...",
+    "shizukuFailed": "Shizuku 권한 허용 실패",
+    "refresh": "새로고침",
+    "openFolder": "열기",
+    "browseHere": "찾아보기",
+    "openExternal": "연결 프로그램",
+    "openExternalTitle": "폴더를 열 파일 관리자 선택",
+    "openedExternalSystem": "시스템 앱 선택창을 열었습니다 (경로 복사됨)",
+    "openExternalFallback": "사용 가능한 외부 파일 관리자가 없어 경로를 복사했습니다",
+    "openFailed": "열기 실패: {detail}",
+    "sourceGlobal": "글로벌판",
+    "sourceXd": "XD판",
+    "sourceXdAccount": "XD판 {accountId}",
+    "labels": {
+      "saves_root": "세이브 루트 폴더",
+      "players": "캐릭터 (Players)",
+      "worlds": "월드 (Worlds)",
+      "steam_cloud_root": "Steam 클라우드 세이브 루트",
+      "steam_cloud_players": "Steam 클라우드 캐릭터 (players)",
+      "steam_cloud_worlds": "Steam 클라우드 월드 (worlds)",
+      "resource_packs_local": "리소스 팩 · 로컬",
+      "resource_packs_steam": "리소스 팩 · Steam 창작마당",
+      "mods_local": "tModLoader 모드 · 로컬",
+      "mods_steam": "tModLoader 모드 · Steam 창작마당",
+      "game_install": "게임 설치 폴더",
+      "android_saves": "세이브 폴더",
+      "android_patch": "패치 폴더"
+    }
+  },
+  "editions": {
+    "xd": "XD 에디션",
+    "global": "글로벌 에디션"
+  },
+  "steps": {
+    "start": "플랫폼",
+    "select_os": "OS",
+    "select_goal": "목적",
+    "pc_goal": "목적",
+    "pc_final": "최종 단계",
+    "android_prep": "사전 준비",
+    "android_check_perm": "권한 확인",
+    "shizuku_guide": "Shizuku 권한",
+    "android_final": "최종 단계",
+    "ios_final": "iOS 단계"
+  },
+  "crumbs": {
+    "pcSteam": "PC Steam판",
+    "mobileXd": "모바일 XD 에디션",
+    "mobileGlobal": "모바일 글로벌 에디션",
+    "android": "Android/HarmonyOS",
+    "ios": "Apple iOS",
+    "goalSave": "세이브 관리",
+    "goalPatch": "패치 설치",
+    "goalEditor": "에디터",
+    "goalMod": "모드 설치",
+    "goalResourcepack": "리소스 팩"
+  },
+  "wizard": {
+    "stepWizard": "단계별 가이드",
+    "quickPaths": "빠른 경로 찾기",
+    "faq": "자주 묻는 문제",
+    "resetToast": "가이드가 초기화되었습니다",
+    "pcGoalResourcePack": "리소스 팩 / 텍스처 팩 설치",
+    "pcGoalResourcePackDesc": "로컬 ResourcePacks 폴더 및 Steam 창작마당 이중 경로",
+    "pcGoalModDesc": "tModLoader 설정 및 로컬 / Steam 창작마당 이중 경로",
+    "pcFinalResourcePackBadge": "최종 단계 · PC 리소스 팩 경로",
+    "pcFinalResourcePackTitle": "리소스 팩은 두 곳에 저장됩니다 (게임 로컬 + Steam 창작마당)",
+    "pcDualPathTitle": "두 가지 경로 안내",
+    "pcDualPathLocal": "1. 게임 자체 로컬 폴더 (zip 또는 압축 해제된 폴더를 수동으로 넣으면 게임 내 '창작마당 → 리소스 팩 사용'에서 바로 불러옴)",
+    "pcDualPathSteam": "2. Steam 창작마당 폴더 (Steam 창작마당에서 구독 시 자동 다운로드되며 숫자 ID별 폴더로 관리)",
+    "actions": {
+      "back": "이전",
+      "copyGuide": "텍스트 가이드 복사",
+      "restart": "다시 선택",
+      "shareBarHint": "친구나 커뮤니티에 공유하시겠어요?",
+      "faqTitle": "문제 해결 FAQ",
+      "openWorldTool": "월드 세이브 도구 열기 →",
+      "worldMismatchHint": "XD / 글로벌 에디션 월드가 안 보이나요? '월드 세이브'에서 서명을 변환하세요.",
+      "openEditor": "캐릭터 에디터 열기"
+    },
+    "start": {
+      "title": "어떤 버전의 테라리아를 플레이하고 계신가요?",
+      "mobileXdTitle": "모바일 XD 에디션",
+      "mobileXdDesc": "Android / iOS용 중국 XD 에디션",
+      "mobileGlobalTitle": "모바일 글로벌 에디션",
+      "mobileGlobalDesc": "Google Play / App Store 글로벌판 (505 Games)",
+      "pcTitle": "PC Steam 에디션",
+      "pcDesc": "Windows / macOS / Linux Steam판"
+    },
+    "os": {
+      "title": "스마트폰의 운영체제는 무엇인가요?",
+      "androidTitle": "Android / HarmonyOS",
+      "androidDesc": "삼성, 샤오미, 픽셀, 원플러스, 화웨이 등",
+      "iosTitle": "Apple (iOS / iPadOS)",
+      "iosDesc": "iPhone 또는 iPad"
+    },
+    "goal": {
+      "mobileBadge": "{edition} · 3단계",
+      "pcBadge": "PC Steam · 2단계",
+      "title": "어떤 작업을 하시겠어요?",
+      "saveTitle": "캐릭터 / 월드 세이브 가져오기 및 내보내기",
+      "mobileSaveDesc": "올아이템 맵, 캐릭터, 백업 파일",
+      "pcSaveDesc": "세이브 파일 넣기 또는 꺼내기",
+      "editorTitle": "세이브 에디터로 아이템 / 능력치 수정",
+      "editorDescAndroid": "TerraFlora 웹 에디터 또는 모바일 앱 사용",
+      "editorDescIos": "브라우저에서 캐릭터 세이브 직접 수정 (탈옥 불필요)",
+      "pcEditorDesc": "캐릭터 (.plr) 또는 월드 (.wld) 수정",
+      "patchTitle": "게임 패치 설치 (First Fractal 등)",
+      "patchAndroidOnly": "Android 전용",
+      "patchDescAndroid": "게임 코어 메타데이터 파일 교체",
+      "patchDescIos": "iOS에서는 지원되지 않습니다. 클릭하여 대안 보기",
+      "pcModTitle": "모드 설치 (tModLoader)"
+    },
+    "pcFinal": {
+      "winRLabel": "Win + R:",
+      "editorBadge": "최종 단계 · PC 세이브 에디터",
+      "editorTitle": "캐릭터 및 월드 세이브 수정",
+      "editorPathIntro": "먼저 게임이 {mainMenu} 상태인지 확인한 후 폴더를 여세요 (캐릭터는 {players}, 월드는 {worlds}):",
+      "mainMenuText": "메인 메뉴",
+      "method1Title": "방법 1: TerraFlora / Terrasavr (캐릭터 수정)",
+      "method1Step1": "1. '{charEditor}'로 이동하여 {players} 폴더의 {plr} 파일을 불러옵니다.",
+      "charEditorText": "캐릭터 세이브",
+      "method1Step2": "2. 수정 후 {exportBtn} 버튼을 눌러 원래 폴더에 덮어쓴 뒤, 게임 메인 메뉴에서 목록을 엽니다.",
+      "exportBtnText": ".plr 내보내기",
+      "method2Title": "방법 2: 데스크톱 TEdit (월드 수정)",
+      "method2Desc": "TEdit을 실행해 Worlds 안의 .wld 파일을 열어 지형과 상자를 편집한 뒤 저장합니다.",
+      "backupTitle": "수정 전 백업 필수",
+      "backupDesc": "수정하기 전에 원본 .plr 또는 .wld 파일을 다른 폴더에 복사해 두세요.",
+      "modBadge": "최종 단계 · PC 모드 설치",
+      "modTitle": "tModLoader로 실행하고 모드 활성화하기",
+      "modStep1": "Steam 상점에서 무료 tModLoader를 검색해 설치합니다 (테라리아 본편 보유 필요).",
+      "modStep2": "창작마당에서 원하는 모드를 {subscribe}하고 다운로드 완료를 기다립니다.",
+      "subscribeText": "구독",
+      "modStep3": "Steam 라이브러리에서 {tml}를 실행하고 {manageMods}에서 활성화한 뒤 {reloadMods}를 클릭합니다.",
+      "manageModsText": "모드 관리",
+      "reloadModsText": "모드 다시 불러오기",
+      "modTipTitle": "멀티플레이 및 버전 안내",
+      "modTipDesc": "멀티플레이 시 모든 참여자가 동일한 모드 목록을 활성화해야 합니다. 업데이트 후 튕긴다면 모드와 게임 버전 호환성을 확인하세요.",
+      "resourcePackDesc": "로컬 폴더에 넣거나 Steam에서 구독한 후, 게임 메인 메뉴의 '창작마당 → 리소스 팩 사용'에서 해당 팩을 켜고 우선순위를 조절하면 적용됩니다.",
+      "saveBadge": "최종 단계 · PC 세이브 가져오기 / 내보내기",
+      "saveTitle": "알맞은 캐릭터 / 월드 폴더에 세이브 넣기",
+      "savePathIntro": "작업 전 게임이 {mainMenu}로 돌아왔는지 확인한 뒤 OS별 폴더를 여세요:",
+      "worldFolderTitle": "월드 폴더",
+      "playerFolderTitle": "캐릭터 폴더",
+      "folderPrefix": "폴더:",
+      "worldHint": ".wld 월드 파일 넣기",
+      "playerHint": ".plr 캐릭터 파일 넣기",
+      "tagIn": "넣기",
+      "tagOut": "빼기",
+      "importLabel": "가져오기:",
+      "importDesc": ".wld는 Worlds에, .plr는 Players에 넣고 메인 메뉴에서 목록을 열면 표시됩니다.",
+      "exportLabel": "내보내기:",
+      "exportDesc": "폴더에서 .wld 또는 .plr 파일을 직접 복사해 공유하거나 백업할 수 있습니다.",
+      "cloudTitle": "Steam 클라우드 및 .bak 백업",
+      "cloudDesc": "Steam 클라우드가 켜져 있으면 교체한 파일이 다시 덮어씌워질 수 있으니 일시적으로 끄고 진행하세요. .bak / .bak2 파일은 확장자를 지우면 정식 세이브로 복구됩니다.",
+      "xdWorldMismatchHint": "모바일 XD 에디션 월드가 안 보이나요? '월드 세이브'에서 서명을 변환할 수 있습니다."
+    },
+    "androidPrep": {
+      "badge": "{edition} · 사전 준비",
+      "titleEditor": "파일 관리자 및 수정 도구 준비",
+      "titleSave": "세이브 다운로드 및 파일 관리자 준비",
+      "titlePatch": "패치 다운로드 및 파일 관리자 준비",
+      "step1": "{dataDir}에 접근할 수 있는 파일 관리자를 설치하세요. {mt}({mtLink}) 또는 {za}를 권장하며, 설치 후 한 번 실행해 저장소 권한을 허용하세요.",
+      "mtName": "MT 관리자",
+      "mtLinkText": "공식 사이트",
+      "zaName": "ZArchiver",
+      "step2Editor": "캐릭터({plr})만 수정한다면 본 사이트의 '캐릭터 세이브'를 바로 이용할 수 있습니다. 월드를 수정하거나 모바일 앱을 쓸 경우 미리 설치해 실행해 보세요.",
+      "step2Patch": "패치 파일을 휴대폰에 다운로드하고(보통 Download 폴더) MT 관리자의 한쪽 창에서 해당 파일을 찾아 둡니다.",
+      "step2Save": "가져올 세이브 파일을 휴대폰에 다운로드해 MT 관리자 한쪽 창에 띄워 둡니다(내보내기만 할 경우 건너뛰기).",
+      "dualPaneTitle": "듀얼 창 활용 팁",
+      "dualPaneDesc": "MT 관리자는 좌우 두 창을 독립적으로 탐색할 수 있습니다. 한쪽엔 다운로드한 파일을 두고, 다른 쪽에서 게임의 {dataDir} 경로로 이동하세요. 다음 단계에서 권한을 확인합니다.",
+      "permTipTitle": "권한 및 백업 안내",
+      "permTipDesc": "Android 11 이상은 기본적으로 Android/data 접근이 제한됩니다. 다음 단계에서 권한을 확인하며, 수정 전 원본 .plr / .wld 백업을 권장합니다.",
+      "nextBtn": "준비 완료, data 권한 확인하기"
+    },
+    "androidPerm": {
+      "badge": "Android / HarmonyOS · 권한 확인",
+      "title": "Android/data 접근 권한 확인",
+      "desc": "MT 관리자의 {otherPane}에서 다음 경로로 이동하세요: {android} → {data}",
+      "otherPaneText": "반대쪽 창",
+      "folderNoteTitle": "폴더 이름 주의",
+      "folderNoteDesc": "{dotAndroid}와 {android}가 함께 보인다면 반드시 앞에 점이 없는 {plainAndroid}를 선택하세요.",
+      "question": "data 폴더를 열었을 때 어떤 화면이 나오나요?",
+      "okTitle": "앱 패키지 폴더 목록이 정상적으로 보임",
+      "okDesc": "Shizuku 권한 설정을 건너뛰고 다음으로 진행",
+      "deniedTitle": "'권한 없음'이 뜨거나 비어 있음",
+      "deniedDesc": "Shizuku를 통해 권한 잠금 해제"
+    },
+    "shizuku": {
+      "badge": "Android / HarmonyOS · data 권한 해제",
+      "title": "Shizuku로 Android/data 열기",
+      "wirelessDesc": "Android 11 이상에서는 PC 없이 '무선 디버깅' 페어링으로 Shizuku를 실행할 수 있습니다:",
+      "guideBtn": "무선 디버깅 시작 가이드 →",
+      "guideUrl": "https://shizuku.rikka.app/guide/setup/#start-via-wireless-debugging",
+      "downloadBtn": "Shizuku 다운로드",
+      "downloadUrl": "https://shizuku.rikka.app/download/",
+      "step1": "공식 가이드에 따라 페어링 및 시작을 진행해 홈 화면에 {status} 상태가 뜨게 합니다.",
+      "statusText": "Shizuku 실행 중",
+      "step2": "'허가된 애플리케이션'을 열고 {mt}(또는 ZArchiver)를 켜세요. 세이브 에디터 앱도 설치했다면 함께 허용해 주세요.",
+      "mtName": "MT 관리자",
+      "step3": "{forceClose}한 뒤 다시 {android} → {data}로 들어가면 폴더가 보입니다.",
+      "forceCloseText": "파일 관리자를 완전히 강제 종료 후 재실행",
+      "nextBtn": "data 열기 성공, 다음 단계로"
+    },
+    "androidFinal": {
+      "patchBadge": "최종 단계 · {edition} 패치 설치",
+      "patchTitle": "게임 코어 패치 파일 교체",
+      "patchOpenData": "MT 관리자에서 data를 연 쪽 창에서 계속 이동하세요:",
+      "patchNoIdHint": "패치 폴더에는 숫자 ID 폴더가 없습니다. 두 에디션 모두 패키지 폴더 아래 files / il2cpp / Metadata에 위치합니다.",
+      "patchStep1": "{metadata} 안에서 같은 이름의 원본 파일(보통 {dat})을 찾아 길게 눌러 복사해 백업해 두는 것을 권장합니다.",
+      "patchStep2": "반대쪽 창(Download)에서 패치 파일을 길게 눌러 Metadata로 {copyMove}하고 팝업에서 {replace}를 선택한 뒤 게임을 재시작하세요.",
+      "copyMoveText": "복사 / 이동",
+      "replaceText": "덮어쓰기",
+      "crashTitle": "강제 종료 방지 안내",
+      "crashDesc": "교체 후 게임 실행 시 튕긴다면 패치 버전과 현재 게임 빌드 버전이 맞지 않는 것입니다.",
+      "editorBadge": "최종 단계 · {edition} 세이브 에디터",
+      "editorTitle": "캐릭터 또는 월드 세이브 수정",
+      "gamePathLabel": "게임 세이브 경로:",
+      "xdSubdirDesc": "{xdId} 폴더로 들어가면 {worlds}와 {players}가 있습니다.",
+      "xdIdLabel": "숫자로 된 XD ID 폴더",
+      "globalSubdirDesc": "들어가면 바로 {worlds}와 {players}가 보입니다.",
+      "method1Title": "방법 1: TerraFlora 웹 에디터로 캐릭터 수정 (권장)",
+      "method1Step1": "1. MT 관리자로 수정할 {plr} 파일을 {download}로 복사합니다 (Android 11+ 브라우저는 data 폴더에 직접 접근 불가).",
+      "method1Step2": "2. 본 사이트에서 불러와 편집한 뒤 '{plr} 내보내기'를 누르고, MT 관리자로 {playerDir}에 덮어쓴 다음 게임 메인 메뉴에서 목록을 엽니다.",
+      "method2Title": "방법 2: 모바일 세이브 에디터 앱",
+      "method2Desc": "에디터 앱을 실행해(Shizuku 권한 요청 시 허용) 위 경로의 .plr 또는 .wld를 열어 저장한 뒤 게임 메인 메뉴에서 목록을 여세요.",
+      "saveBadge": "최종 단계 · {edition} 가져오기 / 내보내기",
+      "saveTitle": "알맞은 캐릭터 / 월드 폴더에 세이브 넣기",
+      "openDataHint": "MT 관리자에서 data를 연 쪽 창에서 진행하세요:",
+      "step1Pkg": "1. 게임 패키지 폴더 열기:",
+      "step2Xd": "2. {xdId}의 XD 계정 ID 폴더로 들어갑니다 (여러 개면 여러 계정으로 로그인한 기록입니다).",
+      "xdIdShort": "순수 숫자",
+      "step2Global": "2. 글로벌 에디션은 숫자 ID 폴더가 없으며, 바로 안에 {worlds}와 {players}가 있습니다.",
+      "worldFolderTitle": "월드 폴더",
+      "playerFolderTitle": "캐릭터 폴더",
+      "folderPrefix": "폴더:",
+      "worldHint": ".wld 월드 파일 넣기",
+      "playerHint": ".plr 캐릭터 파일 넣기",
+      "importDesc": "다운로드한 세이브를 {worldDir} 또는 {playerDir}에 복사/이동한 뒤 게임 메인 메뉴에서 목록을 열면 반영됩니다.",
+      "exportDesc": "폴더 내 .wld 또는 .plr 파일을 길게 눌러 '공유'를 탭하면 전송하거나 백업할 수 있습니다.",
+      "cloudBackupTitleXd": "XD 클라우드 세이브 및 .bak 백업",
+      "cloudBackupTitleGlobal": ".bak 백업 복구",
+      "xdCloudRule": "① XD 클라우드 세이브는 먼저 게임 내에서 {downloadLocal}해야 숫자 폴더에 나타납니다.",
+      "downloadLocalText": "로컬로 다운로드",
+      "bakRule": "{bakExt} 확장자를 지우면 정식 세이브로 사용할 수 있습니다."
+    },
+    "iosFinal": {
+      "patchBadge": "Apple iOS · 기능 제한 안내",
+      "patchTitle": "iOS에서는 코어 패치 설치가 지원되지 않습니다",
+      "patchDesc": "iOS 앱 샌드박스 제한으로 인해 게임 내부 il2cpp/Metadata 디렉토리에 접근할 수 없어 게임 코어를 수정하는 패치를 설치할 수 없습니다(MT 관리자 설치 불필요).",
+      "altTitle": "이용 가능한 대안:",
+      "altStep1": "1. {title}: iOS는 {wld} 월드와 {plr} 캐릭터의 직접 가져오기를 완벽히 지원합니다.",
+      "altStep1Title": "올아이템 세이브 가져오기",
+      "altStep2": "2. {title}: Safari에서 본 사이트를 열면 캐릭터 인벤토리에 장비와 재료를 바로 추가할 수 있습니다.",
+      "altStep2Title": "웹 캐릭터 에디터 사용",
+      "btnSaveGuide": "세이브 가져오기 안내 보기",
+      "btnEditorGuide": "에디터 가이드 보기",
+      "editorBadge": "Apple {edition} · 세이브 에디터",
+      "editorTitle": "탈옥 없이 아이템 및 능력치 수정",
+      "method1Title": "방법 1: TerraFlora / Terrasavr",
+      "recommendedBadge": "권장 · 무설치",
+      "method1Step1": "1. Safari에서 본 사이트를 열고 가져오기를 눌러 {path} 안의 {plr} 파일을 선택합니다.",
+      "method1Step2": "2. 수정 후 내보내기로 다운로드하고, 새 {plr} 파일을 원래 폴더에 덮어쓴 뒤 게임 메인 메뉴에서 목록을 엽니다.",
+      "xdPlayersPath": "나의 iPhone / 泰拉瑞亚 / [XD ID] / Players",
+      "globalPlayersPath": "나의 iPhone / Terraria / Players",
+      "method2Title": "방법 2: App Store 에디터",
+      "method2Desc": "App Store에서 TR Save Editor 등을 검색해 게임 폴더를 선택해 편집할 수 있으나 웹 버전보다 기능이 제한적입니다.",
+      "backupTitle": "수정 전 백업 필수",
+      "backupDesc": "수정하기 전에 반드시 '파일' 앱에서 원본 .plr을 길게 눌러 복제해 두세요.",
+      "saveBadge": "Apple {edition} · 가져오기 및 내보내기",
+      "saveTitle": "Apple '파일' 앱으로 세이브 관리하기",
+      "tabImport": "파일 앱 가져오기",
+      "tabExport": "내보내기 및 공유",
+      "tabCable": "PC USB 케이블",
+      "importStep1": "1. 세이브(월드 {wld}, 캐릭터 {plr}) 다운로드 → 공유 → {saveFiles} 선택.",
+      "saveFilesText": "'파일'에 저장",
+      "importStep2Xd": "2. 이동: {browse} → {onMyIphone} → {appName} → {xdId}.",
+      "importStep2Global": "2. 이동: {browse} → {onMyIphone} → {appName} (글로벌판은 숫자 ID 폴더 없음).",
+      "browseText": "둘러보기",
+      "onMyIphoneText": "나의 iPhone",
+      "xdAppNameText": "泰拉瑞亚",
+      "xdIdText": "숫자 XD ID",
+      "importStep3": "3. 월드는 {worlds}, 캐릭터는 {players}에 저장한 뒤 게임 메인 메뉴에서 목록을 여세요.",
+      "exportDesc": "'파일' 앱을 열고 같은 경로의 {worlds} 또는 {players}에서 내보낼 {wld} / {plr}을 길게 눌러 '공유'로 전송하거나 백업하세요.",
+      "cableStep1": "1. USB 케이블로 PC와 연결하고 휴대폰에서 {trust}를 누릅니다.",
+      "trustText": "이 컴퓨터 신뢰",
+      "cableStep2": "2. macOS는 Finder에서 기기 선택 후 '파일' 탭으로 이동, Windows는 iTunes / 'Apple 기기' → 파일 공유를 여세요.",
+      "cableStep3": "3. {terraria}{xdSuffix}를 선택하고 {wld}는 {worlds}로, {plr}는 {players}로 드래그해 덮어쓴 뒤 게임 메인 메뉴에서 목록을 엽니다.",
+      "cableXdSuffix": " → 숫자 XD ID 폴더",
+      "noticeTitle": "iOS 주의사항",
+      "xdCloudRule": "① XD 에디션 클라우드 세이브는 게임 내에서 먼저 {downloadLocal}해야 표시됩니다.",
+      "downloadLocalText": "로컬로 다운로드",
+      "oldSavesRule": "{oldSaves} 폴더에는 절대 넣지 마세요. 인식되지 않습니다."
+    }
+  },
+  "summary": {
+    "copiedToast": "현재 경로 텍스트 가이드를 복사했습니다. 공유하거나 AI에게 질문할 때 바로 붙여넣으세요",
+    "pcMod": "【PC Steam 테라리아 모드 설치 가이드】\n1. Steam 상점에서 무료 tModLoader를 검색해 설치합니다.\n2. 창작마당에서 원하는 모드를 구독하고 다운로드 완료를 기다립니다.\n3. 모드 저장 경로는 두 곳입니다:\n   - 게임 로컬 폴더: 문서 / My Games / Terraria / tModLoader / Mods (.tmod 수동 배치)\n   - Steam 창작마당 폴더: <Steam>/steamapps/workshop/content/1281930\n4. 라이브러리에서 tModLoader를 실행하고 모드 관리에서 활성화 후 다시 불러오기를 누릅니다.",
+    "pcResourcepack": "【PC 테라리아 리소스 팩 / 텍스처 팩 경로 가이드】\n1. 게임 로컬 폴더 (수동 zip 또는 압축 해제 폴더):\n   Windows: 문서 / My Games / Terraria / ResourcePacks\n   macOS: ~/Library/Application Support/Terraria/ResourcePacks\n   Linux: ~/.local/share/Terraria/ResourcePacks\n2. Steam 창작마당 폴더 (구독 시 자동 다운로드):\n   <Steam>/steamapps/workshop/content/105600\n3. 게임 내 '창작마당 → 리소스 팩 사용'에서 활성화하세요.",
+    "pcEditor": "【PC Steam 테라리아 세이브 에디터 가이드】\n1. 세이브 폴더: 문서 / My Games / Terraria (캐릭터는 Players, 월드는 Worlds).\n2. 캐릭터 수정: 브라우저에서 TerraFlora(또는 Terrasavr)를 열어 Players의 .plr을 불러와 수정 후 덮어쓰기 저장.\n3. 월드 수정: 데스크톱 TEdit으로 .wld를 열어 편집 후 저장하고, 메인 메뉴에서 목록을 여세요 (수정 전 원본 백업 필수).",
+    "pcSave": "【PC Steam 테라리아 세이브 가져오기/내보내기 가이드】\n1. 게임 메인 메뉴로 돌아간 뒤 OS별 세이브 폴더를 여세요: Windows는 '문서 → My Games → Terraria'(Win + R에서 shell:Personal 입력 시 실제 문서 폴더로 바로 이동); macOS는 ⌘⇧G로 ~/Library/Application Support/Terraria; Linux는 Ctrl+L로 ~/.local/share/Terraria.\n2. 월드(.wld)는 Worlds에, 캐릭터(.plr)는 Players에 넣고 메인 메뉴에서 목록을 여세요.\n3. 내보낼 때는 파일을 직접 복사해 공유하세요. .bak 파일은 자동 백업이며 확장자를 지우면 복구됩니다. Steam 클라우드로 인해 덮어쓰기가 풀리면 클라우드를 잠시 끄세요.",
+    "iosDirXd": "둘러보기 -> 나의 iPhone -> 泰拉瑞亚 -> 숫자 XD ID",
+    "iosDirGlobal": "둘러보기 -> 나의 iPhone -> Terraria",
+    "iosPlayersXd": "나의 iPhone / 泰拉瑞亚 / 숫자 XD ID / Players",
+    "iosPlayersGlobal": "나의 iPhone / Terraria / Players",
+    "iosPatch": "【Apple iOS {edition} 테라리아 안내】\niOS는 앱 샌드박스 구조로 인해 il2cpp/Metadata 등 내부 경로에 접근할 수 없어 코어 패치를 지원하지 않습니다.\n대안: ① 올아이템 월드/캐릭터 세이브(.wld / .plr) 직접 가져오기; ② Safari에서 TerraFlora 또는 Terrasavr를 열어 인벤토리 수정.",
+    "iosEditor": "【Apple iOS {edition} 테라리아 세이브 에디터 가이드】\n1. Safari에서 TerraFlora 또는 웹 버전 Terrasavr를 엽니다(무료/무설치).\n2. .plr 캐릭터 파일을 불러옵니다: {playersPath}.\n3. 수정 후 내보내기 다운로드, Players 폴더에 덮어쓴 뒤 메인 메뉴에서 목록을 엽니다(사전 백업 필수).",
+    "iosSave": "【Apple iOS {edition} 테라리아 세이브 가이드】\n1. 세이브 파일(.wld 월드 / .plr 캐릭터) 다운로드 -> 공유 -> '파일'에 저장.\n2. 경로: {dirText} (OldSaves에 절대 넣지 마세요).\n3. 월드는 Worlds, 캐릭터는 Players에 넣고 메인 메뉴에서 목록을 여세요.\n(PC에 파일이 있는 경우: USB 케이블로 iPhone 연결 후 Finder 또는 iTunes -> 파일 공유 -> 테라리아에서 Worlds / Players로 드래그)",
+    "androidSubPathXd": "숫자 XD ID -> Worlds 또는 Players",
+    "androidSubPathGlobal": "Worlds 또는 Players",
+    "androidIdLayerXd": " -> 숫자 XD ID",
+    "androidPatch": "【Android / HarmonyOS {edition} 테라리아 패치 가이드】\n1. 파일 관리자 설치: MT 관리자(mt2.cn) 또는 ZArchiver 권장. 패치 파일을 휴대폰에 다운로드.\n2. MT 관리자로 Android -> data -> {pkg} -> files -> il2cpp -> Metadata로 이동 (data가 안 열리면 공식 문서 shizuku.rikka.app에 따라 Shizuku로 MT 관리자 권한 허용).\n3. 패치를 복사/이동하여 기존 파일을 '덮어쓰기'합니다.",
+    "androidEditor": "【Android / HarmonyOS {edition} 테라리아 세이브 에디터 가이드】\n1. MT 관리자(mt2.cn) 및 세이브 에디터 앱 설치 (또는 브라우저에서 TerraFlora 사용). Android 11+에서는 Shizuku(shizuku.rikka.app) 권한 허용 필요.\n2. 세이브 경로: Android -> data -> {pkg} -> {subPath}.\n3. 수정 후 저장하고 게임 메인 메뉴에서 목록을 여세요 (수정 전 원본 백업 필수).",
+    "androidSave": "【Android / HarmonyOS {edition} 테라리아 세이브 가이드】\n1. 파일 관리자 설치: MT 관리자(mt2.cn) 또는 ZArchiver 권장. 세이브 파일을 휴대폰에 다운로드.\n2. MT 관리자로 Android -> data -> {pkg}{idLayer}로 들어가면 {worldDir}와 {playerDir}가 있습니다 (data 접근 불가 시 Shizuku로 권한 허용: shizuku.rikka.app).\n3. 월드(.wld)는 {worldDir}에, 캐릭터(.plr)는 {playerDir}에 넣으세요. .bak 파일은 확장자를 지우면 복구됩니다. 메인 메뉴에서 목록을 여세요."
+  },
+  "allGuide": {
+    "copiedToast": "전체 텍스트 가이드를 복사했습니다. 공유하거나 AI에게 질문할 때 바로 붙여넣으세요",
+    "text": "【테라리아 전 플랫폼 세이브 & 패치 빠른 참조 가이드】\n\n## 공통 규칙\n- 폴더 규칙: PC, 모바일, XD 에디션, 글로벌 에디션 모두 월드(.wld)는 Worlds에, 캐릭터(.plr)는 Players에 넣습니다.\n- 백업 복구: .bak / .bak2 파일은 자동 백업이며 .bak 확장자를 삭제하면 정식 세이브로 사용할 수 있습니다.\n- 적용 방법: 파일을 넣거나 덮어쓸 때 게임을 메인 메뉴에 두세요(캐릭터/월드 목록 화면에 머물지 않기). 작업 후 메인 메뉴에서 목록을 다시 열면 즉시 반영됩니다(앱 강제 종료 불필요).\n- 에디션 간 호환: XD판(xindong)과 글로벌판(relogic)은 월드 서명이 다릅니다. 월드가 보이지 않으면 TerraFlora '월드 세이브' 도구에서 서명을 변환하세요.\n\n## PC Steam 에디션\n- Windows: 문서 → My Games → Terraria (Win + R에서 shell:Personal 입력 시 실제 문서 폴더로 바로 이동)\n- macOS: ~/Library/Application Support/Terraria (Finder에서 ⌘⇧G)\n- Linux: ~/.local/share/Terraria (파일 관리자에서 Ctrl + L)\n- 모드 경로(tModLoader): 로컬 → Terraria/tModLoader/Mods | Steam 창작마당 → <Steam>/steamapps/workshop/content/1281930\n- 리소스 팩 경로: 로컬 → Terraria/ResourcePacks | Steam 창작마당 → <Steam>/steamapps/workshop/content/105600\n- 교체 후 원래대로 돌아간다면 Steam 클라우드를 잠시 끄세요. 모드는 Steam 무료 도구 tModLoader로 실행합니다.\n\n## Android / HarmonyOS\n- XD 에디션 세이브: Android/data/com.xd.terraria/[숫자 계정 ID] (Worlds / Players 포함. 게임 내에서 클라우드 세이브를 로컬로 다운로드해야 숫자 폴더 생성)\n- 글로벌 에디션 세이브: Android/data/com.and.games505.TerrariaPaid (숫자 ID 폴더 없이 바로 Worlds / Players)\n- 코어 패치(global-metadata.dat): Android/data/<패키지명>/files/il2cpp/Metadata (두 버전 모두 숫자 ID 없음, 교체 후 게임 재시작 필요)\n- Android 11+에서 Android/data 접근 불가 시: MT 관리자(mt2.cn) 설치 후 Shizuku(shizuku.rikka.app)로 권한 허용. 브라우저 도구로 수정할 때는 먼저 Download 폴더로 복사하세요.\n\n## Apple iOS / iPadOS\n- XD 에디션: 파일 앱 -> 나의 iPhone -> 泰拉瑞亚 -> [숫자 계정 ID] -> Worlds / Players\n- 글로벌 에디션: 파일 앱 -> 나의 iPhone -> Terraria -> Worlds / Players\n- OldSaves 폴더에는 절대 넣지 마세요. iOS 샌드박스 제한으로 코어 패치 교체는 지원되지 않습니다(.wld/.plr 가져오기 또는 웹 에디터 사용).\n- PC 전송: USB 케이블 연결 후 Finder(macOS) 또는 iTunes / Apple 기기(Windows)의 '파일 공유'로 드래그하세요."
+  }
+}
