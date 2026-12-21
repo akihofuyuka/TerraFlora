@@ -13,6 +13,7 @@ import {
   saveExtOf,
   type SaveBackupEntry,
 } from './backups';
+import { detectDesktopGuidePaths } from './guidePaths';
 import { getCustomDir, setCustomDir } from './saveStorage';
 import type {
   CopySaveToDirOptions,
@@ -238,12 +239,42 @@ export async function discoverDesktopSources(kind: SaveKind): Promise<SaveSource
       isCustom: false,
     },
   ];
-  const normDefault = normalizeDesktopPath(defaultDir);
+  const normSeen = new Set<string>([normalizeDesktopPath(defaultDir)]);
+
+  // 自动发现 Steam 云存档目录 (Steam/userdata/<uid>/105600/remote/players|worlds)
+  try {
+    const detected = await detectDesktopGuidePaths();
+    const prefix = kind === 'player' ? 'steam_cloud_players:' : 'steam_cloud_worlds:';
+    for (const item of detected) {
+      if (!item.exists || !item.id.startsWith(prefix)) continue;
+      const norm = normalizeDesktopPath(item.path);
+      if (normSeen.has(norm)) continue;
+      try {
+        await allowPath(item.path, true);
+        normSeen.add(norm);
+        const uid = item.accountId || item.id.slice(prefix.length) || undefined;
+        sources.push({
+          id: item.id,
+          label: uid ? `Steam (${uid})` : 'Steam',
+          path: item.path,
+          edition: 'relogic',
+          kindTag: 'steam',
+          accountId: uid,
+          isCustom: false,
+        });
+      } catch {
+        // ignore inaccessible steam cloud dir
+      }
+    }
+  } catch {
+    // ignore detection errors
+  }
 
   for (const item of readStoredDesktopCustomSources(kind)) {
-    if (normalizeDesktopPath(item.path) === normDefault) continue;
+    if (normSeen.has(normalizeDesktopPath(item.path))) continue;
     try {
       await allowPath(item.path, true);
+      normSeen.add(normalizeDesktopPath(item.path));
       sources.push({
         id: item.id,
         label: item.label,

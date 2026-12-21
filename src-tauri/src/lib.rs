@@ -181,6 +181,8 @@ struct DetectedGuidePath {
   source: String,
   path: String,
   exists: bool,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  account_id: Option<String>,
 }
 
 fn push_unique_dir(list: &mut Vec<std::path::PathBuf>, candidate: std::path::PathBuf) {
@@ -319,6 +321,7 @@ fn detect_terraria_paths(app: tauri::AppHandle) -> Vec<DetectedGuidePath> {
         source: "local".to_string(),
         exists: path.is_dir(),
         path: path.to_string_lossy().to_string(),
+        account_id: None,
       });
     }
   }
@@ -327,8 +330,58 @@ fn detect_terraria_paths(app: tauri::AppHandle) -> Vec<DetectedGuidePath> {
   let mut found_rp_steam: Option<std::path::PathBuf> = None;
   let mut found_mods_steam: Option<std::path::PathBuf> = None;
   let mut found_game: Option<std::path::PathBuf> = None;
+  let mut seen_cloud_uids: Vec<String> = Vec::new();
 
   for lib in &steam_libs {
+    // 扫描 Steam 云存档目录: <SteamRoot>/userdata/<uid>/105600/remote
+    let userdata_dir = lib.join("userdata");
+    if let Ok(entries) = std::fs::read_dir(&userdata_dir) {
+      for entry in entries.flatten() {
+        let uid = entry.file_name().to_string_lossy().to_string();
+        if uid.is_empty() || !uid.chars().all(|c| c.is_ascii_digit()) {
+          continue;
+        }
+        if seen_cloud_uids.iter().any(|u| u == &uid) {
+          continue;
+        }
+        let remote = entry.path().join("105600").join("remote");
+        if !remote.is_dir() {
+          continue;
+        }
+        seen_cloud_uids.push(uid.clone());
+        out.push(DetectedGuidePath {
+          id: format!("steam_cloud_root:{uid}"),
+          category: "saves".to_string(),
+          source: "steam".to_string(),
+          exists: true,
+          path: remote.to_string_lossy().to_string(),
+          account_id: Some(uid.clone()),
+        });
+        let cloud_players = remote.join("players");
+        if cloud_players.is_dir() {
+          out.push(DetectedGuidePath {
+            id: format!("steam_cloud_players:{uid}"),
+            category: "saves".to_string(),
+            source: "steam".to_string(),
+            exists: true,
+            path: cloud_players.to_string_lossy().to_string(),
+            account_id: Some(uid.clone()),
+          });
+        }
+        let cloud_worlds = remote.join("worlds");
+        if cloud_worlds.is_dir() {
+          out.push(DetectedGuidePath {
+            id: format!("steam_cloud_worlds:{uid}"),
+            category: "saves".to_string(),
+            source: "steam".to_string(),
+            exists: true,
+            path: cloud_worlds.to_string_lossy().to_string(),
+            account_id: Some(uid.clone()),
+          });
+        }
+      }
+    }
+
     if found_rp_steam.is_none() {
       let rp = lib.join("steamapps").join("workshop").join("content").join("105600");
       if rp.is_dir() {
@@ -359,6 +412,7 @@ fn detect_terraria_paths(app: tauri::AppHandle) -> Vec<DetectedGuidePath> {
       source: "steam".to_string(),
       exists: rp_path.is_dir(),
       path: rp_path.to_string_lossy().to_string(),
+      account_id: None,
     });
 
     let mods_path = found_mods_steam.unwrap_or_else(|| {
@@ -370,6 +424,7 @@ fn detect_terraria_paths(app: tauri::AppHandle) -> Vec<DetectedGuidePath> {
       source: "steam".to_string(),
       exists: mods_path.is_dir(),
       path: mods_path.to_string_lossy().to_string(),
+      account_id: None,
     });
 
     if let Some(game_path) = found_game {
@@ -379,6 +434,7 @@ fn detect_terraria_paths(app: tauri::AppHandle) -> Vec<DetectedGuidePath> {
         source: "steam".to_string(),
         exists: true,
         path: game_path.to_string_lossy().to_string(),
+        account_id: None,
       });
     }
   }

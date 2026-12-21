@@ -9,6 +9,7 @@ import {
   savePlrAs,
   saveWldToDisk,
   saveWldAs,
+  getActiveGameFileAction,
   setActiveTool,
 } from '@/store';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,18 @@ import { updateState } from '@/platform/updateChecker';
 const { t } = useI18n();
 const nativeWriteBack = hasNativeWriteBack();
 const canSavePlrDirect = computed(() => Boolean(store.plrSourcePath || store.plrTargetDir));
+const activeGameAction = computed(() =>
+  store.activeTool === 'game' ? getActiveGameFileAction() : null
+);
+
+const navItems = computed(() => [
+  { id: 'plr' as const, itemId: 48, label: t('common.nav.player'), shortLabel: t('common.nav.playerShort') },
+  { id: 'wld' as const, itemId: 893, label: t('common.nav.world'), shortLabel: t('common.nav.worldShort') },
+  { id: 'game' as const, itemId: 1344, label: t('common.nav.game'), shortLabel: t('common.nav.gameShort') },
+  { id: 'pixelart' as const, itemId: 1071, label: t('common.nav.pixelart'), shortLabel: t('common.nav.pixelartShort') },
+  { id: 'guide' as const, itemId: 149, label: t('common.nav.guide'), shortLabel: t('common.nav.guideShort') },
+  { id: 'about' as const, itemId: 757, label: t('common.nav.about'), shortLabel: t('common.nav.about'), title: t('common.nav.aboutTitle'), showUpdateDot: true },
+]);
 </script>
 
 <template>
@@ -45,75 +58,25 @@ const canSavePlrDirect = computed(() => Boolean(store.plrSourcePath || store.plr
             <!-- 桌面端内联功能切换器 -->
             <div class="hidden md:flex items-center gap-1 ml-2 bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5">
               <button
+                v-for="nav in navItems"
+                :key="nav.id"
                 type="button"
+                :title="nav.title"
                 :class="[
                   'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none',
-                  store.activeTool === 'plr'
+                  store.activeTool === nav.id
                     ? 'bg-[#739CBF] text-white shadow-2xs'
                     : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
                 ]"
-                @click="setActiveTool('plr')"
+                @click="setActiveTool(nav.id)"
               >
-                <span :style="getItemSpriteStyle(48, 14)"></span>
-                <span>{{ t('common.nav.player') }}</span>
-              </button>
-              <button
-                type="button"
-                :class="[
-                  'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none',
-                  store.activeTool === 'wld'
-                    ? 'bg-[#739CBF] text-white shadow-2xs'
-                    : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
-                ]"
-                @click="setActiveTool('wld')"
-              >
-                <span :style="getItemSpriteStyle(893, 14)"></span>
-                <span>{{ t('common.nav.world') }}</span>
-              </button>
-              <button
-                type="button"
-                :class="[
-                  'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none',
-                  store.activeTool === 'pixelart'
-                    ? 'bg-[#739CBF] text-white shadow-2xs'
-                    : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
-                ]"
-                @click="setActiveTool('pixelart')"
-              >
-                <span :style="getItemSpriteStyle(1071, 14)"></span>
-                <span>{{ t('common.nav.pixelart') }}</span>
-              </button>
-              <button
-                type="button"
-                :class="[
-                  'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none',
-                  store.activeTool === 'guide'
-                    ? 'bg-[#739CBF] text-white shadow-2xs'
-                    : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
-                ]"
-                @click="setActiveTool('guide')"
-              >
-                <span :style="getItemSpriteStyle(149, 14)"></span>
-                <span>{{ t('common.nav.guide') }}</span>
-              </button>
-              <button
-                type="button"
-                :class="[
-                  'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none',
-                  store.activeTool === 'about'
-                    ? 'bg-[#739CBF] text-white shadow-2xs'
-                    : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
-                ]"
-                :title="t('common.nav.aboutTitle')"
-                @click="setActiveTool('about')"
-              >
-                <span :style="getItemSpriteStyle(757, 14)"></span>
-                <span>{{ t('common.nav.about') }}</span>
+                <span :style="getItemSpriteStyle(nav.itemId, 14)"></span>
+                <span>{{ nav.label }}</span>
                 <span
-                  v-if="updateState.hasUpdate"
+                  v-if="nav.showUpdateDot && updateState.hasUpdate"
                   :class="[
                     'w-1.5 h-1.5 rounded-full bg-[#D96B7B] shrink-0',
-                    store.activeTool === 'about' ? 'ring-1 ring-white/80' : ''
+                    store.activeTool === nav.id ? 'ring-1 ring-white/80' : ''
                   ]"
                   :title="t('common.nav.newVersion', { version: updateState.latestVersion })"
                 ></span>
@@ -206,87 +169,69 @@ const canSavePlrDirect = computed(() => Boolean(store.plrSourcePath || store.plr
               {{ t('common.actions.exportWld') }}
             </Button>
           </div>
+          <div v-else-if="store.activeTool === 'game' && activeGameAction" class="flex items-center gap-1.5 md:gap-2 shrink-0">
+            <template v-if="nativeWriteBack && activeGameAction.canWriteBack">
+              <Button
+                :variant="activeGameAction.modified ? 'default' : 'outline'"
+                size="sm"
+                :class="[
+                  'h-8 text-xs font-semibold px-2.5 gap-1.5',
+                  activeGameAction.modified
+                    ? 'bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm'
+                    : 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#dfeBF5]'
+                ]"
+                @click="activeGameAction.save()"
+              >
+                <span v-if="activeGameAction.modified" class="w-1.5 h-1.5 rounded-full bg-white/95 shrink-0"></span>
+                <span>{{ t('common.actions.saveWriteBack') }}</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                class="h-8 text-xs font-semibold px-2.5 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                @click="activeGameAction.exportFile()"
+              >
+                {{ t(activeGameAction.exportLabelKey) }}
+              </Button>
+            </template>
+            <Button
+              v-else
+              variant="default"
+              size="sm"
+              class="h-8 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm px-2.5"
+              @click="activeGameAction.exportFile()"
+            >
+              {{ t(activeGameAction.exportLabelKey) }}
+            </Button>
+          </div>
 
           <LanguageSwitcher />
         </div>
       </div>
 
       <!-- 移动端紧凑功能切换栏 -->
-      <div class="grid grid-cols-5 gap-1 md:hidden bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5">
+      <div class="grid grid-cols-6 gap-1 md:hidden bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5">
         <button
+          v-for="nav in navItems"
+          :key="nav.id"
           type="button"
+          :title="nav.title"
           :class="[
             'flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer select-none whitespace-nowrap min-w-0',
-            store.activeTool === 'plr'
+            store.activeTool === nav.id
               ? 'bg-[#739CBF] text-white shadow-2xs'
               : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
           ]"
-          @click="setActiveTool('plr')"
+          @click="setActiveTool(nav.id)"
         >
-          <span class="shrink-0" :style="getItemSpriteStyle(48, 13)"></span>
-          <span class="sm:hidden truncate">{{ t('common.nav.playerShort') }}</span>
-          <span class="hidden sm:inline truncate">{{ t('common.nav.player') }}</span>
-        </button>
-        <button
-          type="button"
-          :class="[
-            'flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer select-none whitespace-nowrap min-w-0',
-            store.activeTool === 'wld'
-              ? 'bg-[#739CBF] text-white shadow-2xs'
-              : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
-          ]"
-          @click="setActiveTool('wld')"
-        >
-          <span class="shrink-0" :style="getItemSpriteStyle(893, 13)"></span>
-          <span class="sm:hidden truncate">{{ t('common.nav.worldShort') }}</span>
-          <span class="hidden sm:inline truncate">{{ t('common.nav.world') }}</span>
-        </button>
-        <button
-          type="button"
-          :class="[
-            'flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer select-none whitespace-nowrap min-w-0',
-            store.activeTool === 'pixelart'
-              ? 'bg-[#739CBF] text-white shadow-2xs'
-              : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
-          ]"
-          @click="setActiveTool('pixelart')"
-        >
-          <span class="shrink-0" :style="getItemSpriteStyle(1071, 13)"></span>
-          <span class="sm:hidden truncate">{{ t('common.nav.pixelartShort') }}</span>
-          <span class="hidden sm:inline truncate">{{ t('common.nav.pixelart') }}</span>
-        </button>
-        <button
-          type="button"
-          :class="[
-            'flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer select-none whitespace-nowrap min-w-0',
-            store.activeTool === 'guide'
-              ? 'bg-[#739CBF] text-white shadow-2xs'
-              : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
-          ]"
-          @click="setActiveTool('guide')"
-        >
-          <span class="shrink-0" :style="getItemSpriteStyle(149, 13)"></span>
-          <span class="sm:hidden truncate">{{ t('common.nav.guideShort') }}</span>
-          <span class="hidden sm:inline truncate">{{ t('common.nav.guide') }}</span>
-        </button>
-        <button
-          type="button"
-          :class="[
-            'flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer select-none whitespace-nowrap min-w-0',
-            store.activeTool === 'about'
-              ? 'bg-[#739CBF] text-white shadow-2xs'
-              : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
-          ]"
-          :title="t('common.nav.aboutTitle')"
-          @click="setActiveTool('about')"
-        >
-          <span class="shrink-0" :style="getItemSpriteStyle(757, 13)"></span>
-          <span class="truncate">{{ t('common.nav.about') }}</span>
+          <span class="shrink-0" :style="getItemSpriteStyle(nav.itemId, 13)"></span>
+          <span class="sm:hidden truncate">{{ nav.shortLabel }}</span>
+          <span class="hidden sm:inline truncate">{{ nav.label }}</span>
           <span
-            v-if="updateState.hasUpdate"
+            v-if="nav.showUpdateDot && updateState.hasUpdate"
             :class="[
               'w-1.5 h-1.5 rounded-full bg-[#D96B7B] shrink-0',
-              store.activeTool === 'about' ? 'ring-1 ring-white/80' : ''
+              store.activeTool === nav.id ? 'ring-1 ring-white/80' : ''
             ]"
             :title="t('common.nav.newVersion', { version: updateState.latestVersion })"
           ></span>

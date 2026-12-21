@@ -46,12 +46,21 @@ function trimCache<V>(map: Map<string, V>) {
   }
 }
 
+function normalizeCacheKey(key: string): string {
+  const pipeIdx = key.indexOf('|');
+  const rawPath = pipeIdx >= 0 ? key.slice(0, pipeIdx) : key;
+  const suffix = pipeIdx >= 0 ? key.slice(pipeIdx) : '';
+  const isWindowsPath = rawPath.includes('\\') || /^[a-zA-Z]:\//.test(rawPath);
+  const normPath = rawPath.replace(/\\/g, '/');
+  return `${isWindowsPath ? normPath.toLowerCase() : normPath}${suffix}`;
+}
+
 export function getCachedAvatar(cacheKey: string): string | null {
-  return avatarDataUrlCache.get(cacheKey) ?? null;
+  return avatarDataUrlCache.get(normalizeCacheKey(cacheKey)) ?? null;
 }
 
 export function setCachedAvatar(cacheKey: string, url: string): void {
-  avatarDataUrlCache.set(cacheKey, url);
+  avatarDataUrlCache.set(normalizeCacheKey(cacheKey), url);
   trimCache(avatarDataUrlCache);
 }
 

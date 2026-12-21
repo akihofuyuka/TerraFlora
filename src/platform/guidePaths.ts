@@ -43,7 +43,14 @@ export async function detectDesktopGuidePaths(): Promise<DetectedGuidePath[]> {
   try {
     const { invoke } = await import('@tauri-apps/api/core');
     const raw = await invoke<
-      Array<{ id: string; category: string; source: string; path: string; exists: boolean }>
+      Array<{
+        id: string;
+        category: string;
+        source: string;
+        path: string;
+        exists: boolean;
+        account_id?: string | null;
+      }>
     >('detect_terraria_paths');
     return raw.map((item) => ({
       id: item.id,
@@ -51,6 +58,7 @@ export async function detectDesktopGuidePaths(): Promise<DetectedGuidePath[]> {
       source: (item.source as GuidePathSourceKind) || 'local',
       path: item.path,
       exists: Boolean(item.exists),
+      accountId: item.account_id || undefined,
     }));
   } catch {
     return [];

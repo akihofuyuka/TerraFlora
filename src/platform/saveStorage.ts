@@ -275,13 +275,30 @@ function normalizeSaveDirPath(rawPath: string): string {
   }
 }
 
+type SaveSourceLabelLike = Pick<
+  SaveSource,
+  'id' | 'label' | 'isCustom' | 'kindTag' | 'edition' | 'accountId'
+>;
+
 /** 按当前界面语言格式化存档目录来源标签（用户自定义目录名保持原样） */
-export function formatSaveSourceLabel(source: SaveSource, allSources?: readonly SaveSource[]): string {
+export function formatSaveSourceLabel(
+  source: SaveSourceLabelLike,
+  allSources?: readonly SaveSourceLabelLike[]
+): string {
   if (source.isCustom || source.kindTag === 'custom') {
     return source.label;
   }
   if (source.kindTag === 'default' || source.id === 'default') {
     return t('common.edition.defaultSource');
+  }
+  if (source.kindTag === 'steam') {
+    const steamCount = allSources
+      ? allSources.filter((s) => !s.isCustom && s.kindTag === 'steam').length
+      : 1;
+    if (source.accountId && steamCount > 1) {
+      return t('common.edition.steamCloudAccount', { accountId: source.accountId });
+    }
+    return t('common.edition.steamCloud');
   }
   if (source.kindTag === 'global' || source.id === 'global') {
     return t('common.edition.relogic');

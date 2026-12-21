@@ -1,3 +1,22 @@
+export type EditableSecretSeedProp =
+  | 'forceHalloweenForever'
+  | 'forceXMasForever'
+  | 'vampireSeed'
+  | 'infectedSeed'
+  | 'teamBasedSpawnsSeed'
+  | 'dualDungeonsSeed'
+  | 'moreLightningSeed'
+  | 'noLightningSeed'
+  | 'noSpidersSeed'
+  | 'hardMode';
+
+export interface SecretSeedSaveBinding {
+  kind: 'prop' | 'rain';
+  prop?: EditableSecretSeedProp;
+  minVersion: number;
+  minGameVersion: string;
+}
+
 export interface SecretSeedCatalogItem {
   id: string;
   labelKey: string;
@@ -5,6 +24,7 @@ export interface SecretSeedCatalogItem {
   descKey: string;
   itemId: number;
   editableInSave: boolean;
+  saveBinding?: SecretSeedSaveBinding;
 }
 
 export interface SecretSeedCategory {
@@ -43,10 +63,10 @@ export const SECRET_SEED_CATALOG: SecretSeedCategory[] = [
     titleKey: "world.seeds.categories.biome.title",
     summaryKey: "world.seeds.categories.biome.summary",
     items: [
-      { id: "noSpiderCaves", labelKey: "world.seeds.items.noSpiderCaves.label", code: "arachnophobia", descKey: "world.seeds.items.noSpiderCaves.desc", itemId: 4766, editableInSave: true },
+      { id: "noSpiderCaves", labelKey: "world.seeds.items.noSpiderCaves.label", code: "arachnophobia", descKey: "world.seeds.items.noSpiderCaves.desc", itemId: 4766, editableInSave: true, saveBinding: { kind: "prop", prop: "noSpidersSeed", minVersion: 328, minGameVersion: "1.4.6+" } },
       { id: "hallowOnTheSurface", labelKey: "world.seeds.items.hallowOnTheSurface.label", code: "does that sparkle", descKey: "world.seeds.items.hallowOnTheSurface.desc", itemId: 369, editableInSave: false },
       { id: "noInfection", labelKey: "world.seeds.items.noInfection.label", code: "fish mox", descKey: "world.seeds.items.noInfection.desc", itemId: 27, editableInSave: false },
-      { id: "worldIsInfected", labelKey: "world.seeds.items.worldIsInfected.label", code: "purify this", descKey: "world.seeds.items.worldIsInfected.desc", itemId: 59, editableInSave: true },
+      { id: "worldIsInfected", labelKey: "world.seeds.items.worldIsInfected.label", code: "purify this", descKey: "world.seeds.items.worldIsInfected.desc", itemId: 59, editableInSave: true, saveBinding: { kind: "prop", prop: "infectedSeed", minVersion: 296, minGameVersion: "1.4.5+" } },
       { id: "surfaceIsDesert", labelKey: "world.seeds.items.surfaceIsDesert.label", code: "sandy britches", descKey: "world.seeds.items.surfaceIsDesert.desc", itemId: 169, editableInSave: false },
       { id: "surfaceIsMushrooms", labelKey: "world.seeds.items.surfaceIsMushrooms.label", code: "toadstool", descKey: "world.seeds.items.surfaceIsMushrooms.desc", itemId: 183, editableInSave: false },
       { id: "worldIsFrozen", labelKey: "world.seeds.items.worldIsFrozen.label", code: "winter is coming", descKey: "world.seeds.items.worldIsFrozen.desc", itemId: 593, editableInSave: false },
@@ -73,11 +93,11 @@ export const SECRET_SEED_CATALOG: SecretSeedCategory[] = [
     titleKey: "world.seeds.categories.passive.title",
     summaryKey: "world.seeds.categories.passive.summary",
     items: [
-      { id: "rainsForAYear", labelKey: "world.seeds.items.rainsForAYear.label", code: "bring a towel", descKey: "world.seeds.items.rainsForAYear.desc", itemId: 765, editableInSave: true },
-      { id: "endlessHalloween", labelKey: "world.seeds.items.endlessHalloween.label", code: "hocus pocus", descKey: "world.seeds.items.endlessHalloween.desc", itemId: 1844, editableInSave: true },
-      { id: "endlessChristmas", labelKey: "world.seeds.items.endlessChristmas.label", code: "jingle all the way", descKey: "world.seeds.items.endlessChristmas.desc", itemId: 1958, editableInSave: true },
-      { id: "moreLightning", labelKey: "world.seeds.items.moreLightning.label", code: "electric boogaloo", descKey: "world.seeds.items.moreLightning.desc", itemId: 765, editableInSave: true },
-      { id: "noLightning", labelKey: "world.seeds.items.noLightning.label", code: "calm before the storm", descKey: "world.seeds.items.noLightning.desc", itemId: 751, editableInSave: true },
+      { id: "rainsForAYear", labelKey: "world.seeds.items.rainsForAYear.label", code: "bring a towel", descKey: "world.seeds.items.rainsForAYear.desc", itemId: 765, editableInSave: true, saveBinding: { kind: "rain", minVersion: 0, minGameVersion: "1.0+" } },
+      { id: "endlessHalloween", labelKey: "world.seeds.items.endlessHalloween.label", code: "hocus pocus", descKey: "world.seeds.items.endlessHalloween.desc", itemId: 1844, editableInSave: true, saveBinding: { kind: "prop", prop: "forceHalloweenForever", minVersion: 287, minGameVersion: "1.4.5+" } },
+      { id: "endlessChristmas", labelKey: "world.seeds.items.endlessChristmas.label", code: "jingle all the way", descKey: "world.seeds.items.endlessChristmas.desc", itemId: 1958, editableInSave: true, saveBinding: { kind: "prop", prop: "forceXMasForever", minVersion: 287, minGameVersion: "1.4.5+" } },
+      { id: "moreLightning", labelKey: "world.seeds.items.moreLightning.label", code: "electric boogaloo", descKey: "world.seeds.items.moreLightning.desc", itemId: 765, editableInSave: true, saveBinding: { kind: "prop", prop: "moreLightningSeed", minVersion: 323, minGameVersion: "1.4.5.7+" } },
+      { id: "noLightning", labelKey: "world.seeds.items.noLightning.label", code: "calm before the storm", descKey: "world.seeds.items.noLightning.desc", itemId: 751, editableInSave: true, saveBinding: { kind: "prop", prop: "noLightningSeed", minVersion: 323, minGameVersion: "1.4.5.7+" } },
     ],
   },
   {
@@ -86,7 +106,7 @@ export const SECRET_SEED_CATALOG: SecretSeedCategory[] = [
     summaryKey: "world.seeds.categories.spawn.summary",
     items: [
       { id: "randomSpawn", labelKey: "world.seeds.items.randomSpawn.label", code: "how did I get here", descKey: "world.seeds.items.randomSpawn.desc", itemId: 50, editableInSave: false },
-      { id: "teamBasedSpawns", labelKey: "world.seeds.items.teamBasedSpawns.label", code: "royale with cheese", descKey: "world.seeds.items.teamBasedSpawns.desc", itemId: 224, editableInSave: true },
+      { id: "teamBasedSpawns", labelKey: "world.seeds.items.teamBasedSpawns.label", code: "royale with cheese", descKey: "world.seeds.items.teamBasedSpawns.desc", itemId: 224, editableInSave: true, saveBinding: { kind: "prop", prop: "teamBasedSpawnsSeed", minVersion: 297, minGameVersion: "1.4.5+" } },
     ],
   },
   {
@@ -94,11 +114,11 @@ export const SECRET_SEED_CATALOG: SecretSeedCategory[] = [
     titleKey: "world.seeds.categories.misc.title",
     summaryKey: "world.seeds.categories.misc.summary",
     items: [
-      { id: "dualDungeons", labelKey: "world.seeds.items.dualDungeons.label", code: "double daring dangers", descKey: "world.seeds.items.dualDungeons.desc", itemId: 1307, editableInSave: true },
+      { id: "dualDungeons", labelKey: "world.seeds.items.dualDungeons.label", code: "double daring dangers", descKey: "world.seeds.items.dualDungeons.desc", itemId: 1307, editableInSave: true, saveBinding: { kind: "prop", prop: "dualDungeonsSeed", minVersion: 304, minGameVersion: "1.4.5+" } },
       { id: "errorWorld", labelKey: "world.seeds.items.errorWorld.label", code: "I am error", descKey: "world.seeds.items.errorWorld.desc", itemId: 149, editableInSave: false },
       { id: "graveyardBloodmoonStart", labelKey: "world.seeds.items.graveyardBloodmoonStart.label", code: "night of the living dead", descKey: "world.seeds.items.graveyardBloodmoonStart.desc", itemId: 4271, editableInSave: false },
-      { id: "startInHardmode", labelKey: "world.seeds.items.startInHardmode.label", code: "too easy", descKey: "world.seeds.items.startInHardmode.desc", itemId: 267, editableInSave: true },
-      { id: "vampirism", labelKey: "world.seeds.items.vampirism.label", code: "what a horrible night to have a curse", descKey: "world.seeds.items.vampirism.desc", itemId: 1801, editableInSave: true },
+      { id: "startInHardmode", labelKey: "world.seeds.items.startInHardmode.label", code: "too easy", descKey: "world.seeds.items.startInHardmode.desc", itemId: 267, editableInSave: true, saveBinding: { kind: "prop", prop: "hardMode", minVersion: 0, minGameVersion: "1.1+" } },
+      { id: "vampirism", labelKey: "world.seeds.items.vampirism.label", code: "what a horrible night to have a curse", descKey: "world.seeds.items.vampirism.desc", itemId: 1801, editableInSave: true, saveBinding: { kind: "prop", prop: "vampireSeed", minVersion: 288, minGameVersion: "1.4.5+" } },
     ],
   },
 ];

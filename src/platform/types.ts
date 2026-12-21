@@ -5,7 +5,7 @@ export type { BackupSource, SaveBackupEntry, SaveLibraryItem };
 export type SaveKind = 'player' | 'world';
 export type PlatformKind = 'web' | 'tauri' | 'android';
 
-export type SaveSourceKindTag = 'global' | 'cn' | 'default' | 'custom';
+export type SaveSourceKindTag = 'global' | 'cn' | 'default' | 'steam' | 'custom';
 
 export interface SaveSource {
   id: string;

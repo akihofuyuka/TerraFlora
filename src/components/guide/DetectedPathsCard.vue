@@ -58,6 +58,14 @@ const shouldRender = computed(() => {
   return false;
 });
 
+const steamAccountCount = computed(() => {
+  const ids = new Set<string>();
+  for (const item of visiblePaths.value) {
+    if (item.source === 'steam' && item.accountId) ids.add(item.accountId);
+  }
+  return ids.size;
+});
+
 function labelFor(item: DetectedGuidePath): string {
   if (item.source === 'android-global' || item.source === 'android-xd') {
     const editionLabel =
@@ -71,6 +79,15 @@ function labelFor(item: DetectedGuidePath): string {
         ? t('guide.detected.labels.android_patch')
         : t('guide.detected.labels.android_saves');
     return `${editionLabel} · ${kindLabel}`;
+  }
+  if (item.id.startsWith('steam_cloud_')) {
+    const colonIdx = item.id.indexOf(':');
+    const baseId = colonIdx >= 0 ? item.id.slice(0, colonIdx) : item.id;
+    const baseLabel = t(`guide.detected.labels.${baseId}`);
+    if (item.accountId && steamAccountCount.value > 1) {
+      return `${baseLabel} (${item.accountId})`;
+    }
+    return baseLabel;
   }
   return t(`guide.detected.labels.${item.id}`);
 }

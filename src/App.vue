@@ -10,6 +10,8 @@ import {
   deselectSlot,
   savePlrToDisk,
   saveWldToDisk,
+  getActiveGameFileAction,
+  isAnyGameFileModified,
   setActiveTool,
   requestClosePlrFile,
   requestCloseWldFile,
@@ -45,6 +47,7 @@ import {
 const AboutView = defineAsyncComponent(() => import('@/components/AboutView.vue'));
 const WorldView = defineAsyncComponent(() => import('@/components/world/WorldView.vue'));
 const PixelArtView = defineAsyncComponent(() => import('@/components/pixelart/PixelArtView.vue'));
+const GameView = defineAsyncComponent(() => import('@/components/game/GameView.vue'));
 const GuideView = defineAsyncComponent(() => import('@/components/guide/GuideView.vue'));
 const PlayerSelectScreen = defineAsyncComponent(() => import('@/components/player/PlayerSelectScreen.vue'));
 import AppModal, { closeTopModal } from '@/components/ui/AppModal.vue';
@@ -91,13 +94,23 @@ function onKeyDown(e: KeyboardEvent) {
   } else if (store.activeTool === 'wld' && store.worldFile && store.worldData) {
     e.preventDefault();
     saveWldToDisk();
+  } else if (store.activeTool === 'game') {
+    const action = getActiveGameFileAction();
+    if (action?.canWriteBack) {
+      e.preventDefault();
+      action.save();
+    }
   }
 }
 
 let lastBackAt = 0;
 
 function onBeforeUnload(e: BeforeUnloadEvent) {
-  const dirty = Boolean((store.player && store.isModified) || (store.worldFile && store.worldModified));
+  const dirty = Boolean(
+    (store.player && store.isModified) ||
+    (store.worldFile && store.worldModified) ||
+    isAnyGameFileModified()
+  );
   if (!dirty) return;
   e.preventDefault();
   e.returnValue = '';
@@ -207,6 +220,11 @@ function onFileSelected(e: Event) {
       <KeepAlive>
         <PixelArtView v-if="store.activeTool === 'pixelart'" />
       </KeepAlive>
+    </main>
+
+    <!-- 游戏配置（config.json / 秘密种子 / 根目录管理） -->
+    <main v-if="store.activeTool === 'game'" class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
+      <GameView />
     </main>
 
     <!-- 存档寻找向导 -->
