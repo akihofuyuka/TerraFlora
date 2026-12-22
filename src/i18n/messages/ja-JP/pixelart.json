@@ -28,7 +28,7 @@
       "falling": "落下",
       "solid_top": "足場",
       "unsafe_wall": "不安全な壁",
-      "special": "特殊"
+      "special": ""
     }
   },
   "presets": {
@@ -273,7 +273,7 @@
     "exportSectionTitle": "エクスポートと必要素材リスト",
     "colorCountBadge": "{count} 配色",
     "copyBom": "リストをコピー",
-    "generating": "生成中…",
+    "generating": "",
     "exportBlueprint": "設計図 PNG",
     "exportRawPixel": "1:1 ドット絵 PNG",
     "grantToPlayerTitle": "リスト内のすべてのブロック・壁・ペイントを現在のキャラクターのインベントリと貯蔵庫に追加（空き枠 {slots}）",
@@ -348,8 +348,8 @@
     "confirmStamp": "ここに書き込む",
     "depth": {
       "space": "宇宙",
-      "surface": "地表",
-      "underground": "地下",
+      "surface": "",
+      "underground": "",
       "cavern": "洞窟",
       "underworld": "地底世界"
     },
