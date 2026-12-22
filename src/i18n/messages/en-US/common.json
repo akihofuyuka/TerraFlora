@@ -327,7 +327,7 @@
     "wldActionGenerated": "Generated export:",
     "wldActionWritten": "Saved:",
     "wldActionSaved": "Saved:",
-    "wldResultToast": "{action} {name} [{edition} {version}]{backupTip}{cleanTip}",
+    "wldResultToast": "",
     "noWldLoaded": "No world save is loaded!",
     "exportWldFailedTitle": "Failed to export .wld save",
     "writeBackWldFailedTitle": "Failed to save .wld file",
