@@ -59,8 +59,8 @@
       "orphanTitle": "Excluir Save Apenas Backup",
       "confirm": "Excluir {name}? Esta ação não pode ser desfeita.",
       "confirmOrphan": "Excluir todos os {count} arquivos de backup de {name}? Esta ação não pode ser desfeita.",
-      "includeBackups": "Também excluir backups relacionados ({count})",
-      "filesListTitle": "Arquivos que serão excluídos ({count}):",
+      "includeBackups": "",
+      "filesListTitle": "",
       "cancel": "Cancelar",
       "delete": "Excluir"
     },
@@ -637,7 +637,7 @@
       "homeless": "Sem-teto",
       "variation": "Variante",
       "homelessDespawn": "Desaparece",
-      "fallbackName": "NPC #{id}"
+      "fallbackName": ""
     },
     "townMeta": {
       "17": "Comerciante",
@@ -907,7 +907,7 @@
     "add50Title": "Adicionar 50 abates",
     "bannerShort": "Band",
     "bannerFallback": "Bandeira #{id}",
-    "npcFallback": "NPC #{id}",
+    "npcFallback": "",
     "toast": {
       "set50": "Todas as entradas definidas para pelo menos 50 abates",
       "clearedKills": "Todas as contagens de abates foram limpas",
