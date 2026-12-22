@@ -432,7 +432,7 @@
   },
   "bosses": {
     "subTabs": {
-      "boss": "Boss",
+      "boss": "",
       "events": "Eventi e Colonne",
       "kills": "Uccisioni e Stend.",
       "bestiary": "Bestiario"
@@ -924,13 +924,13 @@
       "unlocked": "Sbloccati",
       "locked": "Bloccati",
       "e": "Nemici",
-      "b": "Boss",
+      "b": "",
       "c": "Animaletti",
       "t": "PNG Città"
     },
     "cats": {
       "e": "Nemico",
-      "b": "Boss",
+      "b": "",
       "c": "Animaletto",
       "t": "PNG Città"
     },
