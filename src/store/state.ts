@@ -9,6 +9,7 @@ import type { ParsedServersFile } from "../core/serversDat";
 import type { ParsedFavoritesFile } from "../core/favoritesJson";
 import type { ParsedInputProfiles } from "../core/inputProfiles";
 import type { GameRootSource } from "../platform/gameRoot";
+import type { IdsRefBundle, TShockRefBundle } from "../core/globalSearch";
 
 export type WeaponDamageClass = 'melee' | 'ranged' | 'magic' | 'summon';
 
@@ -98,7 +99,7 @@ export interface DragState {
   hoverNavTarget: DragNavTarget | null;
 }
 
-export type ActiveTool = "plr" | "wld" | "pixelart" | "game" | "guide" | "about";
+export type ActiveTool = "plr" | "wld" | "pixelart" | "game" | "lookup" | "guide" | "about";
 
 function detectInitialTool(): ActiveTool {
   if (typeof window === "undefined") return "plr";
@@ -121,6 +122,9 @@ function detectInitialTool(): ActiveTool {
     }
     if (toolParam === "game" || hash === "#game") {
       return "game";
+    }
+    if (toolParam === "lookup" || toolParam === "search" || hash === "#lookup") {
+      return "lookup";
     }
     if (toolParam === "guide" || hash === "#guide") {
       return "guide";
@@ -173,6 +177,10 @@ export interface StoreState {
   worldTileUndo: WorldTileUndoSnapshot | null;
   worldMeta: WorldMetaData | null;
   worldMapPalette: WldMapPalette | null;
+  tshockRef: TShockRefBundle | null;
+  idsRef: IdsRefBundle | null;
+  lookupFocusSeq: number;
+  lookupReturnTool: Exclude<ActiveTool, "lookup"> | null;
   gameConfig: ParsedGameConfig | null;
   gameConfigVersion: number;
   gameConfigFileName: string;
@@ -272,6 +280,10 @@ export const store = reactive<StoreState>({
   worldTileUndo: null,
   worldMeta: null,
   worldMapPalette: null,
+  tshockRef: null,
+  idsRef: null,
+  lookupFocusSeq: 0,
+  lookupReturnTool: null,
   gameConfig: null,
   gameConfigVersion: 0,
   gameConfigFileName: "config.json",
@@ -365,6 +377,8 @@ function syncToolHash(tool: ActiveTool) {
       targetHash = '#pixelart';
     } else if (tool === 'wld') {
       targetHash = '#wld';
+    } else if (tool === 'lookup') {
+      targetHash = '#lookup';
     } else if (tool === 'guide') {
       targetHash = '#guide';
     }
@@ -385,6 +399,9 @@ export function setActiveTool(tool: ActiveTool) {
   if (tool !== 'about') {
     lastNonAboutTool = tool;
   }
+  if (tool !== 'lookup') {
+    store.lookupReturnTool = null;
+  }
   store.activeTool = tool;
   if (tool === 'plr') {
     try {
@@ -397,6 +414,22 @@ export function setActiveTool(tool: ActiveTool) {
     }
   }
   syncToolHash(tool);
+}
+
+export function openLookupTool() {
+  if (store.activeTool !== 'lookup') {
+    store.lookupReturnTool = store.activeTool;
+    store.activeTool = 'lookup';
+    lastNonAboutTool = 'lookup';
+    syncToolHash('lookup');
+  }
+  store.lookupFocusSeq++;
+}
+
+export function leaveLookupTool() {
+  const target = store.lookupReturnTool ?? 'plr';
+  store.lookupReturnTool = null;
+  setActiveTool(target);
 }
 
 export function leaveAboutTool() {

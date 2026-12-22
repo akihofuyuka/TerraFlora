@@ -96,6 +96,7 @@ npm run mobile:sync   # 构建并同步 Android 工程 (Capacitor)
 - **MIT**：`vue`、`vue-i18n`、`radix-vue`、`tailwindcss`、`tailwindcss-animate`、`tailwind-merge`、`clsx`、`autoprefixer`、`postcss`、`vite`、`vitest`、`vite-plugin-pwa`、`@vitejs/plugin-vue`、`pinyin-pro`、`pngjs`
 - **ISC**：`lucide-vue-next`
 - **Apache-2.0**：`class-variance-authority`、`typescript`
+- **GPL-3.0**：TShock 指令与权限速查数据（`public/data/tshock-ref.min.json`，提取自 [Pryaxis/TShock](https://github.com/Pryaxis/TShock)，详见 [LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt)）
 
 </details>
 
@@ -104,11 +105,13 @@ npm run mobile:sync   # 构建并同步 Android 工程 (Capacitor)
 本项目的交互与存档读写参考了以下社区项目与文档：
 - [Terrasavr](https://yal.cc/r/terrasavr/)（by YellowAfterlife）
 - [TEdit](https://github.com/TEdit/Terraria-Map-Editor)
+- [TShock](https://github.com/Pryaxis/TShock)（GPL-3.0）
 - [Official Terraria Wiki](https://terraria.wiki.gg/)
 - 微信小程序：书呆子史莱姆的存档助手
 
 ## 开源协议与免责声明
 
 - 本项目原创源代码由 **akihofuyuka** 开发，基于 **[AGPL-3.0](LICENSE)** 开源。
-- 《泰拉瑞亚》贴图、图标、名称与游戏数据版权归 **[Re-Logic](https://re-logic.com/)**（及中国大陆发行方心动网络）所有，**不适用** AGPL-3.0，仅供个人非商业使用。详见 **[NOTICE](NOTICE)**。
+- TShock 指令与权限速查数据（`public/data/tshock-ref.min.json`）提取自 **[TShock](https://github.com/Pryaxis/TShock)**（`Copyright (c) TShock Contributors 2011-2026`），遵循 **[GPL-3.0](LICENSES/GPL-3.0.txt)** 协议（依据 GPL-3.0 / AGPL-3.0 第 13 条兼容组合）。
+- 《泰拉瑞亚》贴图、图标、名称与游戏数据版权归 **[Re-Logic](https://re-logic.com/)**（及中国大陆发行方心动网络）所有，**不适用** AGPL-3.0 或 GPL-3.0，仅供个人非商业使用。详见 **[NOTICE](NOTICE)**。
 - 非官方玩家自制工具，与 Re-Logic 或心动网络无关。**修改或转换任何 `.plr` / `.wld` 存档前请务必先备份。**

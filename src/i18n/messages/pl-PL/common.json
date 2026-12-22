@@ -140,7 +140,7 @@
     "noticeRiskBody": "Obniżenie wersji, konwersja między wersją Globalną a CN lub ekstremalne wartości mogą usunąć przedmioty lub uszkodzić zapis. Używasz na własne ryzyko.",
     "noticeLocalTitle": "Przetwarzanie w 100% lokalne:",
     "noticeLocalBody": "Całe szyfrowanie, odczyt i edycja odbywają się lokalnie na urządzeniu. Żadne pliki nie są nigdzie wysyłane.",
-    "credits": "Podziękowania: Inspiracja projektami Terrasavr, TEdit, asystentem Nerd Slime oraz dokumentacją społeczności Terraria Wiki.",
+    "credits": "Podziękowania: Inspiracja projektami Terrasavr, TEdit, TShock (GPL-3.0), asystentem Nerd Slime oraz dokumentacją społeczności Terraria Wiki.",
     "disclaimer": "Zastrzeżenie: Nieoficjalne narzędzie stworzone przez fanów, niezwiązane z Re-Logic ani XD. Grafiki i dane gry należą do ich prawowitych właścicieli i nie podlegają licencji AGPL-3.0; wyłącznie do użytku osobistego, niekomercyjnego."
   },
   "backup": {

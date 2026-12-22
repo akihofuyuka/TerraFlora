@@ -8,6 +8,9 @@
     "pixelartShort": "Pixel",
     "game": "Game Config",
     "gameShort": "Config",
+    "lookup": "Lookup",
+    "lookupShort": "Lookup",
+    "lookupTitle": "Lookup (TShock Commands / Permissions / Terraria IDs, Ctrl+K)",
     "guide": "Save Guide",
     "guideShort": "Guide",
     "about": "About",
@@ -144,7 +147,7 @@
     "noticeRiskBody": "Downgrading, converting between Global/CN editions, or extreme stats may clear items or corrupt saves. Use at your own risk.",
     "noticeLocalTitle": "100% Local Processing:",
     "noticeLocalBody": "All encryption, parsing, and editing run locally on your device. No files are ever uploaded.",
-    "credits": "Credits: Inspired by Terrasavr, TEdit, Nerd Slime's Save Helper, and Terraria Wiki community docs.",
+    "credits": "Credits: Inspired by Terrasavr, TEdit, TShock (GPL-3.0), Nerd Slime's Save Helper, and Terraria Wiki community docs.",
     "disclaimer": "Disclaimer: Unofficial fan-made tool unaffiliated with Re-Logic or XD. Game sprites and data belong to their respective owners and are excluded from AGPL-3.0; for personal non-commercial use only."
   },
   "backup": {
@@ -1036,5 +1039,43 @@
       "restoreSuccess": "Restored {players} player(s), {worlds} world(s), {maps} minimap file(s) ({skipped} skipped)",
       "restoreFailed": "Restore failed: {error}"
     }
+  },
+  "lookup": {
+    "allMatches": "All Results",
+    "viewAllCount": "View all {count}",
+    "placeholder": "Search commands, permissions, or IDs / names (/ {'@'} # prefixes)...",
+    "scopes": {
+      "cmd": "TShock Cmds",
+      "perm": "Permissions",
+      "tile": "Tile IDs",
+      "npc": "NPC/Mobs",
+      "item": "Item IDs",
+      "buff": "Buff IDs",
+      "prefix": "Prefixes"
+    },
+    "npcCats": {
+      "boss": "Boss",
+      "enemy": "Enemy",
+      "town": "Town NPC",
+      "critter": "Critter"
+    },
+    "permModes": {
+      "all": "All Permissions",
+      "passive": "Commandless Only"
+    },
+    "hiddenPermsHint": "{count} matching permission node(s) hidden by default to keep command & ID results focused",
+    "viewPermsAction": "View permissions",
+    "loading": "Loading offline index...",
+    "loadFailed": "Failed to load offline lookup data. Please retry.",
+    "empty": "No matching commands, permissions, or IDs found.",
+    "copyPermTooltip": "Click to copy permission node",
+    "copiedToast": "Copied: {text}",
+    "loadMore": "Load more ({shown} / {total})",
+    "fillParams": "Params",
+    "copyBuilt": "Copy Command",
+    "reset": "Clear",
+    "optional": "Optional",
+    "missingRequired": "Fill required fields first: {fields}",
+    "commandless": "No Cmd"
   }
 }

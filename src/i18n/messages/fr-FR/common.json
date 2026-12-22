@@ -140,7 +140,7 @@
     "noticeRiskBody": "La rétrogradation, la conversion Globale/CN ou des valeurs extrêmes peuvent supprimer des objets ou corrompre la sauvegarde. Utilisation à vos risques et périls.",
     "noticeLocalTitle": "Traitement 100 % local :",
     "noticeLocalBody": "Tout chiffrement, lecture et édition s'effectue localement sur votre appareil. Aucun fichier n'est envoyé en ligne.",
-    "credits": "Remerciements : Inspiré par Terrasavr, TEdit, Nerd Slime's Save Helper et la documentation Terraria Wiki.",
+    "credits": "Remerciements : Inspiré par Terrasavr, TEdit, TShock (GPL-3.0), Nerd Slime's Save Helper et la documentation Terraria Wiki.",
     "disclaimer": "Avertissement : Outil non officiel créé par des fans, sans lien avec Re-Logic ni XD. Les textures et données du jeu appartiennent à leurs propriétaires respectifs et sont exclues de la licence AGPL-3.0 ; usage personnel et non commercial uniquement."
   },
   "backup": {

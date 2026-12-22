@@ -92,10 +92,12 @@ describe('i18n foundation', () => {
   it('lazy-loads en-US messages and switches translations dynamically', async () => {
     expect(getActiveLocale()).toBe('zh-CN');
     expect(t('common.nav.player')).toBe('角色');
+    expect(t('common.lookup.placeholder')).toContain('@');
 
     await setLocale('en-US', { persist: false });
     expect(getActiveLocale()).toBe('en-US');
     expect(t('common.nav.player')).toBe('Players');
+    expect(t('common.lookup.placeholder')).toContain('@');
     expect(t('common.nav.newVersion', { version: '1.2.0' })).toBe('New version v1.2.0 available');
   });
 

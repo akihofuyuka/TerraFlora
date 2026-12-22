@@ -48,7 +48,9 @@ const pwaPlugin = VitePWA({
     'atlas/armor.png',
     'atlas/world_icons.png',
     'data/dyes.json',
-    'data/materials.json'
+    'data/materials.json',
+    'data/tshock-ref.min.json',
+    'data/ids-ref.min.json'
   ],
   manifest: {
     name: 'TerraFlora',
