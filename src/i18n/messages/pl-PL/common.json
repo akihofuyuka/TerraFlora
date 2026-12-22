@@ -8,6 +8,9 @@
     "pixelartShort": "Piksel",
     "game": "",
     "gameShort": "",
+    "lookup": "",
+    "lookupShort": "",
+    "lookupTitle": "",
     "guide": "Poradnik",
     "guideShort": "Pomoc",
     "about": "O programie",
@@ -1036,5 +1039,43 @@
       "restoreSuccess": "",
       "restoreFailed": ""
     }
+  },
+  "lookup": {
+    "allMatches": "",
+    "viewAllCount": "",
+    "placeholder": "",
+    "scopes": {
+      "cmd": "",
+      "perm": "",
+      "tile": "",
+      "npc": "",
+      "item": "",
+      "buff": "",
+      "prefix": ""
+    },
+    "npcCats": {
+      "boss": "",
+      "enemy": "",
+      "town": "",
+      "critter": ""
+    },
+    "permModes": {
+      "all": "",
+      "passive": ""
+    },
+    "hiddenPermsHint": "",
+    "viewPermsAction": "",
+    "loading": "",
+    "loadFailed": "",
+    "empty": "",
+    "copyPermTooltip": "",
+    "copiedToast": "",
+    "loadMore": "",
+    "fillParams": "",
+    "copyBuilt": "",
+    "reset": "",
+    "optional": "",
+    "missingRequired": "",
+    "commandless": ""
   }
 }
