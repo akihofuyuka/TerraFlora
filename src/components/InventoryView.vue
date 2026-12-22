@@ -37,7 +37,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
 <template>
   <div class="flex flex-col gap-3">
     <!-- 仓库子分类切换（轻量化文字底线）与满堆叠操作 -->
-    <div class="flex items-center justify-between gap-2 shadow-[inset_0_-1px_0_0_#EADFD9] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <div class="flex items-center justify-between gap-2 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
       <div class="flex items-center gap-1 shrink-0">
         <button
           v-for="st in subTabs"
@@ -47,10 +47,10 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
           :class="[
             'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
             isDragHoverNav('inventory-sub', st.id)
-              ? 'border-[#739CBF] text-[#2F658D] bg-[#EEF4F9] font-bold ring-2 ring-inset ring-[#739CBF]/65'
+              ? 'border-primary text-info-foreground bg-info-soft font-bold ring-2 ring-inset ring-primary/65'
               : store.inventorySubTab === st.id
-                ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
-                : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40'
+                ? 'border-primary text-info-foreground bg-card/80 font-bold'
+                : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40'
           ]"
           @click="store.inventorySubTab = st.id"
         >
@@ -65,7 +65,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
       <Button
         variant="outline"
         size="xs"
-        class="h-7 mb-1 text-xs gap-1.5 font-medium border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/45 shrink-0 whitespace-nowrap"
+        class="h-7 mb-1 text-xs gap-1.5 font-medium border-border bg-card text-foreground hover:bg-secondary/45 shrink-0 whitespace-nowrap"
         @click="store.inventorySubTab === 'main' ? maxStackAllInventory() : maxStackCurrentBank()"
       >
         <span :style="getItemSpriteStyle(74, 14)"></span>
@@ -76,14 +76,14 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
     <!-- 随身背包展示 (快捷栏 + 主背包 + 钱币与弹药) -->
     <div v-if="store.inventorySubTab === 'main'" class="flex flex-col gap-3">
       <!-- 快捷栏 (1-10 格) -->
-      <Card class="bg-white border-[#EADFD9] shadow-sm">
+      <Card class="bg-card border-border shadow-sm">
         <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between gap-2">
-          <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+          <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5 min-w-0">
             <span class="shrink-0" :style="getItemSpriteStyle(3507, 14)"></span>
             <span class="truncate">{{ t('player.inventory.hotbar') }}</span>
           </CardTitle>
           <div v-if="store.player" class="flex items-center gap-2 text-xs shrink-0">
-            <span class="text-[#8E807C] font-medium whitespace-nowrap">{{ t('player.inventory.lockHotbar') }}</span>
+            <span class="text-muted-foreground font-medium whitespace-nowrap">{{ t('player.inventory.lockHotbar') }}</span>
             <Switch
               :checked="store.player.hbLocked"
               @update:checked="(val: boolean) => { if (store.player) { store.player.hbLocked = val; store.isModified = true; } }"
@@ -105,9 +105,9 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
       </Card>
 
       <!-- 主背包 (11-50 格) -->
-      <Card class="bg-white border-[#EADFD9] shadow-sm">
+      <Card class="bg-card border-border shadow-sm">
         <CardHeader class="p-3 pb-2">
-          <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+          <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
             <span :style="getItemSpriteStyle(48, 14)"></span>
             <span>{{ t('player.inventory.mainBag') }}</span>
           </CardTitle>
@@ -128,9 +128,9 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
       <!-- 钱币与弹药栏 -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <!-- 钱币 -->
-        <Card class="bg-white border-[#EADFD9] shadow-sm">
+        <Card class="bg-card border-border shadow-sm">
           <CardHeader class="p-3 pb-2">
-            <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+            <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
               <span :style="getItemSpriteStyle(74, 14)"></span>
               <span>{{ t('player.inventory.coins') }}</span>
             </CardTitle>
@@ -150,9 +150,9 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
         </Card>
 
         <!-- 弹药 -->
-        <Card class="bg-white border-[#EADFD9] shadow-sm">
+        <Card class="bg-card border-border shadow-sm">
           <CardHeader class="p-3 pb-2">
-            <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+            <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
               <span :style="getItemSpriteStyle(97, 14)"></span>
               <span>{{ t('player.inventory.ammo') }}</span>
             </CardTitle>
@@ -175,9 +175,9 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
 
     <!-- 四大个人仓库 (40 格) -->
     <div v-else class="flex flex-col gap-3">
-      <Card class="bg-white border-[#EADFD9] shadow-sm">
+      <Card class="bg-card border-border shadow-sm">
         <CardHeader class="p-3 pb-2">
-          <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+          <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
             <span
               :style="getItemSpriteStyle(activeBankTab?.itemId || 87, 16)"
             ></span>

@@ -263,18 +263,18 @@ function reasonBadge(reason: TombstoneClearEvaluation['reason']) {
     case 'clear':
       return {
         label: t('world.tools.tombstones.badges.clear'),
-        cls: 'bg-[#FDECEF] text-[#B84A5A] border-[#F2C4CD]',
+        cls: 'bg-danger-soft text-danger-foreground border-danger-border',
       };
     case 'regex_excluded':
       return {
         label: t('world.tools.tombstones.badges.regexExcluded'),
-        cls: 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]',
+        cls: 'bg-info-soft text-info-foreground border-info-border',
       };
     case 'blank_kept':
     case 'custom_kept':
       return {
         label: t('world.tools.tombstones.badges.kept'),
-        cls: 'bg-[#FFF7F2] text-[#8E807C] border-[#EADFD9]',
+        cls: 'bg-background text-muted-foreground border-border',
       };
   }
 }
@@ -351,8 +351,8 @@ const biomeCards = computed<
   }>
 >(() => [
   { id: 'corruption', label: t('world.tools.purify.biomes.corruption'), itemId: 59, accentCls: 'text-[#6A4C93]' },
-  { id: 'crimson', label: t('world.tools.purify.biomes.crimson'), itemId: 2171, accentCls: 'text-[#B84A5A]' },
-  { id: 'hallow', label: t('world.tools.purify.biomes.hallow'), itemId: 369, accentCls: 'text-[#2F658D]' },
+  { id: 'crimson', label: t('world.tools.purify.biomes.crimson'), itemId: 2171, accentCls: 'text-danger-foreground' },
+  { id: 'hallow', label: t('world.tools.purify.biomes.hallow'), itemId: 369, accentCls: 'text-info-foreground' },
 ]);
 
 const selectedPurifyTargets = computed(() => {
@@ -444,7 +444,7 @@ onMounted(() => {
 
 <template>
   <div v-if="worldData" class="flex flex-col gap-3">
-    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_#EADFD9] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
       <button
         v-for="tab in subTabs"
         :key="tab.id"
@@ -452,38 +452,38 @@ onMounted(() => {
         :class="[
           'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
           activeSubTab === tab.id
-            ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
-            : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40',
+            ? 'border-primary text-info-foreground bg-card/80 font-bold'
+            : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40',
         ]"
         @click="activeSubTab = tab.id"
       >
         <GuideIcon :item-id="tab.itemId" :size="15">
-          <Trash2 v-if="tab.id === 'tombstones'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Sparkles v-else-if="tab.id === 'purify'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Radar v-else class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Trash2 v-if="tab.id === 'tombstones'" class="w-3.5 h-3.5 text-primary" />
+          <Sparkles v-else-if="tab.id === 'purify'" class="w-3.5 h-3.5 text-primary" />
+          <Radar v-else class="w-3.5 h-3.5 text-primary" />
         </GuideIcon>
         <span>{{ tab.label }}</span>
       </button>
     </div>
 
-    <Card v-if="activeSubTab === 'tombstones'" class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-if="activeSubTab === 'tombstones'" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <GuideIcon :item-id="321" :size="14">
-            <Trash2 class="w-3.5 h-3.5 text-[#739CBF]" />
+            <Trash2 class="w-3.5 h-3.5 text-primary" />
           </GuideIcon>
           <span>{{ t('world.tools.tombstones.title') }}</span>
         </CardTitle>
 
         <div class="flex flex-wrap items-center gap-1.5">
-          <span v-if="scanResult" class="text-[11px] font-mono text-[#8E807C]">
+          <span v-if="scanResult" class="text-[11px] font-mono text-muted-foreground">
             {{ t('world.tools.tombstones.toClear', { count: clearTargets.length }) }}
           </span>
           <Button
             v-if="hasTombstoneUndo"
             variant="outline"
             size="xs"
-            class="h-6 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            class="h-6 text-xs border-border bg-card text-foreground hover:bg-muted gap-1"
             @click="undoLastClear"
           >
             <RotateCcw class="w-3 h-3" />
@@ -492,7 +492,7 @@ onMounted(() => {
           <Button
             variant="secondary"
             size="xs"
-            class="h-6 text-xs font-semibold text-[#B84A5A] bg-[#F9D6DB]/40 hover:bg-[#F9D6DB] gap-1"
+            class="h-6 text-xs font-semibold text-danger-foreground bg-secondary/40 hover:bg-secondary gap-1"
             :disabled="clearing || scanning || clearTargets.length === 0 || Boolean(regexInfo.error)"
             @click="clearTombstones"
           >
@@ -506,21 +506,21 @@ onMounted(() => {
       <CardContent class="p-3 pt-0 flex flex-col gap-2.5">
         <div
           v-if="scanning"
-          class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex items-center justify-center gap-2 text-xs text-[#8E807C]"
+          class="p-6 rounded-xl bg-background border border-border flex items-center justify-center gap-2 text-xs text-muted-foreground"
         >
-          <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
+          <Loader2 class="w-4 h-4 animate-spin text-primary" />
           <span>{{ t('world.tools.tombstones.scanning') }}</span>
         </div>
 
         <div
           v-else-if="scanError"
-          class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-col items-center gap-2 text-center text-xs text-[#8E807C]"
+          class="p-6 rounded-xl bg-background border border-border flex flex-col items-center gap-2 text-center text-xs text-muted-foreground"
         >
-          <span class="text-[#B84A5A]">{{ scanError }}</span>
+          <span class="text-danger-foreground">{{ scanError }}</span>
           <Button
             variant="outline"
             size="xs"
-            class="h-6 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            class="h-6 text-xs border-border bg-card text-foreground hover:bg-muted"
             @click="runScan"
           >
             {{ t('world.tools.tombstones.retry') }}
@@ -534,21 +534,21 @@ onMounted(() => {
               :class="[
                 'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer',
                 includeDeath
-                  ? 'bg-[#EEF4F9] border-[#739CBF]'
-                  : 'bg-white border-[#EADFD9] hover:bg-[#FFF7F2]',
+                  ? 'bg-info-soft border-primary'
+                  : 'bg-card border-border hover:bg-background',
               ]"
               @click="includeDeath = !includeDeath"
             >
               <div class="min-w-0">
-                <div class="text-xs font-bold text-[#4A3F3D]">{{ t('world.tools.tombstones.deathTitle') }}</div>
-                <div class="text-[11px] font-mono text-[#5E504D]">{{ t('world.tools.tombstones.countUnit', { count: deathTombstoneCount }) }}</div>
+                <div class="text-xs font-bold text-foreground">{{ t('world.tools.tombstones.deathTitle') }}</div>
+                <div class="text-[11px] font-mono text-foreground-soft">{{ t('world.tools.tombstones.countUnit', { count: deathTombstoneCount }) }}</div>
               </div>
               <span
                 :class="[
                   'w-4 h-4 rounded flex items-center justify-center shrink-0 border',
                   includeDeath
-                    ? 'bg-[#739CBF] border-[#739CBF] text-white'
-                    : 'bg-white border-[#DECFC8]',
+                    ? 'bg-primary border-primary text-white'
+                    : 'bg-card border-border',
                 ]"
               >
                 <Check v-if="includeDeath" class="w-3 h-3" />
@@ -560,21 +560,21 @@ onMounted(() => {
               :class="[
                 'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer',
                 includeNonDeath
-                  ? 'bg-[#EEF4F9] border-[#739CBF]'
-                  : 'bg-white border-[#EADFD9] hover:bg-[#FFF7F2]',
+                  ? 'bg-info-soft border-primary'
+                  : 'bg-card border-border hover:bg-background',
               ]"
               @click="includeNonDeath = !includeNonDeath"
             >
               <div class="min-w-0">
-                <div class="text-xs font-bold text-[#4A3F3D]">{{ t('world.tools.tombstones.customTitle') }}</div>
-                <div class="text-[11px] font-mono text-[#5E504D]">{{ t('world.tools.tombstones.countUnit', { count: nonDeathTombstoneCount }) }}</div>
+                <div class="text-xs font-bold text-foreground">{{ t('world.tools.tombstones.customTitle') }}</div>
+                <div class="text-[11px] font-mono text-foreground-soft">{{ t('world.tools.tombstones.countUnit', { count: nonDeathTombstoneCount }) }}</div>
               </div>
               <span
                 :class="[
                   'w-4 h-4 rounded flex items-center justify-center shrink-0 border',
                   includeNonDeath
-                    ? 'bg-[#739CBF] border-[#739CBF] text-white'
-                    : 'bg-white border-[#DECFC8]',
+                    ? 'bg-primary border-primary text-white'
+                    : 'bg-card border-border',
                 ]"
               >
                 <Check v-if="includeNonDeath" class="w-3 h-3" />
@@ -583,20 +583,20 @@ onMounted(() => {
           </div>
 
           <div class="flex flex-col gap-1">
-            <div class="p-2 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-wrap items-center gap-2 text-xs">
+            <div class="p-2 rounded-xl bg-background border border-border/80 flex flex-wrap items-center gap-2 text-xs">
               <Input
                 v-model="excludePattern"
                 type="text"
                 :placeholder="t('world.tools.tombstones.excludePlaceholder')"
-                class="h-7 flex-1 min-w-[180px] text-xs font-mono bg-white border-[#EADFD9] text-[#4A3F3D]"
+                class="h-7 flex-1 min-w-[180px] text-xs font-mono bg-card border-border text-foreground"
               />
               <button
                 type="button"
                 :class="[
                   'h-7 px-2 rounded-lg text-[11px] border inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0',
                   ignoreCase
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-semibold'
-                    : 'bg-white text-[#5E504D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                    ? 'bg-info-soft text-info-foreground border-info-border font-semibold'
+                    : 'bg-card text-foreground-soft border-border hover:bg-muted',
                 ]"
                 @click="ignoreCase = !ignoreCase"
               >
@@ -604,8 +604,8 @@ onMounted(() => {
                   :class="[
                     'w-3.5 h-3.5 rounded flex items-center justify-center border',
                     ignoreCase
-                      ? 'bg-[#739CBF] border-[#739CBF] text-white'
-                      : 'bg-white border-[#DECFC8]',
+                      ? 'bg-primary border-primary text-white'
+                      : 'bg-card border-border',
                   ]"
                 >
                   <Check v-if="ignoreCase" class="w-2.5 h-2.5" />
@@ -620,8 +620,8 @@ onMounted(() => {
                   :class="[
                     'h-7 px-2 rounded-lg text-[11px] border transition-colors cursor-pointer whitespace-nowrap',
                     listFilter === tab.id
-                      ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                      : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+                      ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                      : 'bg-card text-foreground font-semibold border-border hover:bg-muted',
                   ]"
                   @click="listFilter = tab.id"
                 >
@@ -629,14 +629,14 @@ onMounted(() => {
                 </button>
               </div>
             </div>
-            <span v-if="regexInfo.error" class="text-[11px] text-[#B84A5A] font-medium px-1">
+            <span v-if="regexInfo.error" class="text-[11px] text-danger-foreground font-medium px-1">
               {{ t('world.tools.tombstones.regexError', { error: formatNativeError(regexInfo.error) }) }}
             </span>
           </div>
 
           <div
             v-if="visibleEvaluations.length === 0"
-            class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] text-center text-xs text-[#8E807C]"
+            class="p-6 rounded-xl bg-background border border-border text-center text-xs text-muted-foreground"
           >
             {{ scanResult.tombstones.length === 0 ? t('world.tools.tombstones.emptyWorld') : t('world.tools.tombstones.emptyFilter') }}
           </div>
@@ -648,13 +648,13 @@ onMounted(() => {
             <div
               v-for="ev in visibleEvaluations"
               :key="ev.item.key"
-              class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-1.5 text-xs"
+              class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col gap-1.5 text-xs"
             >
               <div class="flex items-center justify-between gap-2 text-[11px]">
-                <span class="font-bold text-[#4A3F3D] truncate">{{ getTombstoneStyleLabel(ev.item.style) }}</span>
-                <span class="font-mono text-[#2F658D] shrink-0">({{ ev.item.x }}, {{ ev.item.y }})</span>
+                <span class="font-bold text-foreground truncate">{{ getTombstoneStyleLabel(ev.item.style) }}</span>
+                <span class="font-mono text-info-foreground shrink-0">({{ ev.item.x }}, {{ ev.item.y }})</span>
               </div>
-              <p class="text-[11px] text-[#5E504D] whitespace-pre-wrap break-words min-h-[1rem]">
+              <p class="text-[11px] text-foreground-soft whitespace-pre-wrap break-words min-h-[1rem]">
                 {{ ev.item.text.trim() ? ev.item.text : t('world.tools.tombstones.noText') }}
               </p>
               <span
@@ -671,24 +671,24 @@ onMounted(() => {
       </CardContent>
     </Card>
 
-    <Card v-else-if="activeSubTab === 'purify'" class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-else-if="activeSubTab === 'purify'" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <GuideIcon :item-id="780" :size="14">
-            <Sparkles class="w-3.5 h-3.5 text-[#739CBF]" />
+            <Sparkles class="w-3.5 h-3.5 text-primary" />
           </GuideIcon>
           <span>{{ t('world.tools.purify.title') }}</span>
         </CardTitle>
 
         <div class="flex flex-wrap items-center gap-1.5">
-          <span v-if="infectionResult" class="text-[11px] font-mono text-[#8E807C]">
+          <span v-if="infectionResult" class="text-[11px] font-mono text-muted-foreground">
             {{ t('world.tools.purify.toPurify', { count: selectedPurifyTargets.total.toLocaleString() }) }}
           </span>
           <Button
             v-if="hasPurifyUndo"
             variant="outline"
             size="xs"
-            class="h-6 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            class="h-6 text-xs border-border bg-card text-foreground hover:bg-muted gap-1"
             @click="undoLastPurify"
           >
             <RotateCcw class="w-3 h-3" />
@@ -697,7 +697,7 @@ onMounted(() => {
           <Button
             variant="secondary"
             size="xs"
-            class="h-6 text-xs font-semibold bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5] hover:bg-[#DCE8F3] gap-1"
+            class="h-6 text-xs font-semibold bg-info-soft text-info-foreground border border-info-border hover:bg-[#DCE8F3] gap-1"
             :disabled="purifying || infectionScanning || selectedPurifyTargets.total === 0"
             @click="purifyWorld"
           >
@@ -711,21 +711,21 @@ onMounted(() => {
       <CardContent class="p-3 pt-0 flex flex-col gap-2.5">
         <div
           v-if="infectionScanning"
-          class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex items-center justify-center gap-2 text-xs text-[#8E807C]"
+          class="p-6 rounded-xl bg-background border border-border flex items-center justify-center gap-2 text-xs text-muted-foreground"
         >
-          <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
+          <Loader2 class="w-4 h-4 animate-spin text-primary" />
           <span>{{ t('world.tools.purify.scanning') }}</span>
         </div>
 
         <div
           v-else-if="infectionError"
-          class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-col items-center gap-2 text-center text-xs text-[#8E807C]"
+          class="p-6 rounded-xl bg-background border border-border flex flex-col items-center gap-2 text-center text-xs text-muted-foreground"
         >
-          <span class="text-[#B84A5A]">{{ infectionError }}</span>
+          <span class="text-danger-foreground">{{ infectionError }}</span>
           <Button
             variant="outline"
             size="xs"
-            class="h-6 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            class="h-6 text-xs border-border bg-card text-foreground hover:bg-muted"
             @click="runInfectionScan"
           >
             {{ t('world.tools.purify.retry') }}
@@ -741,8 +741,8 @@ onMounted(() => {
             :class="[
               'flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed',
               purifyBiomes[b.id]
-                ? 'bg-[#EEF4F9] border-[#739CBF]'
-                : 'bg-white border-[#EADFD9] hover:bg-[#FFF7F2]',
+                ? 'bg-info-soft border-primary'
+                : 'bg-card border-border hover:bg-background',
             ]"
             @click="purifyBiomes[b.id] = !purifyBiomes[b.id]"
           >
@@ -751,18 +751,18 @@ onMounted(() => {
                 <GuideIcon :item-id="b.itemId" :size="16" />
                 <span :class="['text-xs font-bold', b.accentCls]">{{ b.label }}</span>
               </div>
-              <div class="text-[11px] font-mono text-[#5E504D] flex items-center gap-1.5 flex-wrap">
+              <div class="text-[11px] font-mono text-foreground-soft flex items-center gap-1.5 flex-wrap">
                 <span>{{ t('world.tools.purify.stats', { tiles: infectionResult[b.id].tiles.toLocaleString(), walls: infectionResult[b.id].walls.toLocaleString() }) }}</span>
                 <span
                   v-if="infectionResult[b.id].tiles > 0"
                   role="button"
                   tabindex="0"
-                  class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-white hover:bg-[#EEF4F9] border border-[#EADFD9] text-[10px] font-sans font-semibold text-[#2F658D] transition-colors cursor-pointer"
+                  class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-card hover:bg-info-soft border border-border text-[10px] font-sans font-semibold text-info-foreground transition-colors cursor-pointer"
                   :title="t('world.tools.purify.locateTitle')"
                   @click.stop="openInteractiveWorldMap({ radarPresetId: b.id })"
                   @keydown.enter.stop.prevent="openInteractiveWorldMap({ radarPresetId: b.id })"
                 >
-                  <Radar class="w-2.5 h-2.5 text-[#739CBF]" />
+                  <Radar class="w-2.5 h-2.5 text-primary" />
                   <span>{{ t('world.tools.purify.locateBtn') }}</span>
                 </span>
               </div>
@@ -771,8 +771,8 @@ onMounted(() => {
               :class="[
                 'w-4 h-4 rounded flex items-center justify-center shrink-0 border',
                 purifyBiomes[b.id]
-                  ? 'bg-[#739CBF] border-[#739CBF] text-white'
-                  : 'bg-white border-[#DECFC8]',
+                  ? 'bg-primary border-primary text-white'
+                  : 'bg-card border-border',
               ]"
             >
               <Check v-if="purifyBiomes[b.id]" class="w-3 h-3" />

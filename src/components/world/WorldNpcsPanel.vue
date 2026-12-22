@@ -141,7 +141,7 @@ function clearAnglersToday() {
 
 <template>
   <div v-if="worldData && p" class="flex flex-col gap-3">
-    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_#EADFD9] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
       <button
         v-for="tab in subTabs"
         :key="tab.id"
@@ -149,28 +149,28 @@ function clearAnglersToday() {
         :class="[
           'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
           activeSubTab === tab.id
-            ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
-            : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40',
+            ? 'border-primary text-info-foreground bg-card/80 font-bold'
+            : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40',
         ]"
         @click="activeSubTab = tab.id"
       >
         <GuideIcon :item-id="tab.itemId" :size="15">
-          <Home v-if="tab.id === 'live'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Users v-else class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Home v-if="tab.id === 'live'" class="w-3.5 h-3.5 text-primary" />
+          <Users v-else class="w-3.5 h-3.5 text-primary" />
         </GuideIcon>
         <span>{{ tab.label }}</span>
       </button>
     </div>
 
-    <Card class="bg-white border-[#EADFD9] shadow-sm">
+    <Card class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <GuideIcon
             :item-id="activeSubTab === 'town' ? 4382 : activeSubTab === 'unlocks' ? 3090 : 267"
             :size="14"
            
           >
-            <Users class="w-3.5 h-3.5 text-[#739CBF]" />
+            <Users class="w-3.5 h-3.5 text-primary" />
           </GuideIcon>
           <span>
             {{
@@ -187,7 +187,7 @@ function clearAnglersToday() {
           <Button
             variant="secondary"
             size="xs"
-            class="h-6 text-xs text-[#739CBF] bg-[#F9D6DB]/40 hover:bg-[#F9D6DB] font-semibold"
+            class="h-6 text-xs text-primary bg-secondary/40 hover:bg-secondary font-semibold"
             @click="unlockAllNpcs"
           >
             {{ t('world.npcs.actions.unlockAll') }}
@@ -195,7 +195,7 @@ function clearAnglersToday() {
           <Button
             variant="outline"
             size="xs"
-            class="h-6 text-xs border-[#EADFD9] bg-white text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            class="h-6 text-xs border-border bg-card text-muted-foreground hover:text-foreground hover:bg-muted"
             @click="resetAllNpcs"
           >
             {{ t('world.npcs.actions.resetAll') }}
@@ -205,18 +205,18 @@ function clearAnglersToday() {
 
       <CardContent v-if="activeSubTab === 'town'" class="p-3 pt-0 flex flex-col gap-3">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-            <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.npcs.sections.rescued') }}</span>
+          <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
+            <span class="text-[11px] font-bold text-muted-foreground">{{ t('world.npcs.sections.rescued') }}</span>
             <div class="grid grid-cols-2 gap-2">
               <div
                 v-for="item in rescuedNpcs"
                 :key="item.key"
                 :class="[
-                  'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1.5',
+                  'flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1.5',
                   worldData.version < item.minVersion ? 'opacity-60' : '',
                 ]"
               >
-                <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                   <GuideIcon :item-id="item.itemId" :size="14" />
                   <span class="truncate">{{ item.label }}</span>
                 </span>
@@ -229,18 +229,18 @@ function clearAnglersToday() {
             </div>
           </div>
 
-          <div class="p-3 rounded-xl bg-[#F9D6DB]/20 border border-[#E598A3]/40 flex flex-col gap-2">
-            <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.npcs.sections.buffsAndPets') }}</span>
+          <div class="p-3 rounded-xl bg-secondary/20 border border-highlight/40 flex flex-col gap-2">
+            <span class="text-[11px] font-bold text-muted-foreground">{{ t('world.npcs.sections.buffsAndPets') }}</span>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div
                 v-for="item in worldBuffsAndPets"
                 :key="item.key"
                 :class="[
-                  'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1.5',
+                  'flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1.5',
                   worldData.version < item.minVersion ? 'opacity-60' : '',
                 ]"
               >
-                <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                   <GuideIcon :item-id="item.itemId" :size="14" />
                   <span class="truncate">{{ item.label }}</span>
                 </span>
@@ -254,30 +254,30 @@ function clearAnglersToday() {
           </div>
         </div>
 
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5 text-xs">
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2.5 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-semibold text-[#4A3F3D] flex items-center gap-1.5">
+            <span class="font-semibold text-foreground flex items-center gap-1.5">
               <GuideIcon :item-id="currentQuestFish?.itemId ?? 2354" :size="16" />
               <span>{{ t('world.npcs.sections.anglerQuest') }}</span>
             </span>
             <div class="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                class="h-7 px-2.5 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2]/60 text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                class="h-7 px-2.5 rounded-lg border border-border bg-card hover:bg-muted/60 text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
                 @click="fishModalOpen = true"
               >
                 <GuideIcon :item-id="currentQuestFish?.itemId ?? 2354" :size="14" />
-                <span class="font-bold text-[#2F658D]">
+                <span class="font-bold text-info-foreground">
                   #{{ p.anglerQuest }} {{ currentQuestFish?.name ?? t('world.npcs.angler.customId') }}
                 </span>
-                <span class="text-[11px] text-[#8E807C]">{{ t('common.actions.select') }}</span>
-                <ChevronRight class="w-3.5 h-3.5 text-[#8E807C]" />
+                <span class="text-[11px] text-muted-foreground">{{ t('common.actions.select') }}</span>
+                <ChevronRight class="w-3.5 h-3.5 text-muted-foreground" />
               </button>
               <Button
                 variant="outline"
                 size="xs"
                 :disabled="p.anglerWhoFinishedToday.length === 0"
-                class="h-7 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                class="h-7 text-[11px] px-2 border-border bg-card text-foreground hover:bg-muted"
                 @click="clearAnglersToday"
               >
                 {{ t('world.npcs.actions.clearToday') }}
@@ -288,14 +288,14 @@ function clearAnglersToday() {
           <div class="flex flex-wrap items-center gap-1.5">
             <span
               v-if="p.anglerWhoFinishedToday.length === 0"
-              class="text-[11px] text-[#8E807C]"
+              class="text-[11px] text-muted-foreground"
             >
               {{ t('world.npcs.angler.emptyToday') }}
             </span>
             <span
               v-for="(playerName, idx) in p.anglerWhoFinishedToday"
               :key="`${playerName}-${idx}`"
-              class="px-2 py-0.5 rounded-lg bg-white border border-[#EADFD9] text-[11px] font-semibold text-[#4A3F3D]"
+              class="px-2 py-0.5 rounded-lg bg-card border border-border text-[11px] font-semibold text-foreground"
             >
               {{ playerName }}
             </span>
@@ -304,10 +304,10 @@ function clearAnglersToday() {
       </CardContent>
 
       <CardContent v-else-if="activeSubTab === 'unlocks'" class="p-3 pt-0 grid grid-cols-1 lg:grid-cols-2 gap-3">
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.npcs.sections.slimes') }}</span>
-            <span v-if="worldData.version < 250" class="text-[10px] text-[#8E807C]">{{ t('world.npcs.requires144') }}</span>
+            <span class="text-[11px] font-bold text-muted-foreground">{{ t('world.npcs.sections.slimes') }}</span>
+            <span v-if="worldData.version < 250" class="text-[10px] text-muted-foreground">{{ t('world.npcs.requires144') }}</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div
@@ -315,11 +315,11 @@ function clearAnglersToday() {
               :key="item.key"
               :title="item.label"
               :class="[
-                'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1.5',
+                'flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1.5',
                 worldData.version < item.minVersion ? 'opacity-60' : '',
               ]"
             >
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+              <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                 <GuideIcon :item-id="item.itemId" :size="14" />
                 <span
                   class="w-2.5 h-2.5 rounded-full shrink-0 border border-black/15"
@@ -336,21 +336,21 @@ function clearAnglersToday() {
           </div>
         </div>
 
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
           <div class="flex items-center justify-between">
-            <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.npcs.sections.spawns') }}</span>
-            <span v-if="worldData.version < 251" class="text-[10px] text-[#8E807C]">{{ t('world.npcs.requires144') }}</span>
+            <span class="text-[11px] font-bold text-muted-foreground">{{ t('world.npcs.sections.spawns') }}</span>
+            <span v-if="worldData.version < 251" class="text-[10px] text-muted-foreground">{{ t('world.npcs.requires144') }}</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div
               v-for="item in townNpcSpawns"
               :key="item.key"
               :class="[
-                'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1.5',
+                'flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1.5',
                 worldData.version < item.minVersion ? 'opacity-60' : '',
               ]"
             >
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+              <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                 <GuideIcon :item-id="item.itemId" :size="14" />
                 <span class="truncate">{{ item.label }}</span>
               </span>
@@ -381,12 +381,12 @@ function clearAnglersToday() {
       </template>
 
       <div class="relative shrink-0">
-        <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <Input
           v-model="fishSearch"
           type="text"
           :placeholder="t('world.npcs.angler.searchPlaceholder')"
-          class="h-8 pl-8 text-xs bg-[#FFF7F2] border-[#EADFD9] text-[#4A3F3D]"
+          class="h-8 pl-8 text-xs bg-background border-border text-foreground"
         />
       </div>
 
@@ -398,12 +398,12 @@ function clearAnglersToday() {
           :class="[
             'p-1.5 rounded-lg border text-left flex items-center gap-1.5 transition-all cursor-pointer',
             p.anglerQuest === fish.questId
-              ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-              : 'bg-[#FFF7F2] text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+              ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+              : 'bg-background text-foreground font-semibold border-border hover:bg-muted',
           ]"
           @click="selectQuestFish(fish.questId)"
         >
-          <div class="w-6 h-6 rounded-md bg-white border border-[#EADFD9] flex items-center justify-center shrink-0">
+          <div class="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center shrink-0">
             <GuideIcon :item-id="fish.itemId" :size="16" />
           </div>
           <div class="flex items-center justify-between min-w-0 flex-1 gap-1">

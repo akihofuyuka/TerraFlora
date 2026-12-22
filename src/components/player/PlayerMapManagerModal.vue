@@ -178,14 +178,14 @@ function formatDate(ms: number): string {
 }
 
 function editionLabel(header: MapFileHeader | null): { text: string; cls: string } {
-  if (!header) return { text: t('player.mapManager.editionUnrecognized'), cls: 'bg-[#F5EFEA] text-[#8E807C] border-[#EADFD9]' };
+  if (!header) return { text: t('player.mapManager.editionUnrecognized'), cls: 'bg-surface text-muted-foreground border-border' };
   if (header.edition === 'xindong') {
-    return { text: t('player.mapManager.editionCn'), cls: 'bg-[#FFF3E0] text-[#B45309] border-[#FCD34D]/60' };
+    return { text: t('player.mapManager.editionCn'), cls: 'bg-warning-soft text-warning-foreground border-warning-border' };
   }
   if (header.edition === 'relogic') {
-    return { text: t('player.mapManager.editionGlobal'), cls: 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]' };
+    return { text: t('player.mapManager.editionGlobal'), cls: 'bg-info-soft text-info-foreground border-info-border' };
   }
-  return { text: t('player.common.unknown'), cls: 'bg-[#F5EFEA] text-[#8E807C] border-[#EADFD9]' };
+  return { text: t('player.common.unknown'), cls: 'bg-surface text-muted-foreground border-border' };
 }
 
 function toggleSelect(path: string) {
@@ -606,7 +606,7 @@ watch(
           <Button
             size="xs"
             variant="secondary"
-            class="h-7 px-2.5 bg-[#EEF4F9] hover:bg-[#DFEBF5] text-[#2F658D] border border-[#C4D6E5] font-semibold"
+            class="h-7 px-2.5 bg-info-soft hover:bg-info-hover text-info-foreground border border-info-border font-semibold"
             :disabled="importing || !parentDir || !playerBase"
             @click="triggerImportPicker"
           >
@@ -618,17 +618,17 @@ watch(
             v-if="canRevealFolder && parentDir && playerBase"
             size="xs"
             variant="outline"
-            class="h-7 px-2.5 border-[#EADFD9] text-[#4A3F3D]"
+            class="h-7 px-2.5 border-border text-foreground"
             @click="handleRevealFolder"
           >
-            <FolderOpen class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+            <FolderOpen class="w-3.5 h-3.5 mr-1 text-primary" />
             {{ t('player.mapManager.openFolderBtn') }}
           </Button>
           <Button
             v-if="mismatchedRows.length > 0 && targetPlayerVersion"
             size="xs"
             variant="secondary"
-            class="h-7 px-2.5 bg-[#FFF3E0] hover:bg-[#FDE6C4] text-[#92400E] border border-[#F59E0B]/40 font-semibold"
+            class="h-7 px-2.5 bg-warning-soft hover:bg-warning-soft/80 text-warning-foreground border border-warning-border font-semibold"
             :disabled="syncingPlayer || loading"
             @click="handleSyncToPlayer"
           >
@@ -639,7 +639,7 @@ watch(
           <Button
             size="xs"
             variant="outline"
-            class="h-7 px-2 border-[#EADFD9]"
+            class="h-7 px-2 border-border"
             :disabled="loading"
             :title="t('player.mapManager.refreshTitle')"
             @click="loadList"
@@ -653,7 +653,7 @@ watch(
             v-if="filteredRows.length > 0"
             size="xs"
             variant="outline"
-            class="h-7 px-2 border-[#EADFD9] text-[11px]"
+            class="h-7 px-2 border-border text-[11px]"
             @click="selectAllFiltered"
           >
             {{ t('player.mapManager.selectAll') }}
@@ -662,7 +662,7 @@ watch(
             v-if="selectedPaths.size > 0"
             size="xs"
             variant="outline"
-            class="h-7 px-2 border-[#EADFD9] text-[11px]"
+            class="h-7 px-2 border-border text-[11px]"
             @click="clearSelection"
           >
             {{ t('player.mapManager.clearSelection', { count: selectedPaths.size }) }}
@@ -687,22 +687,22 @@ watch(
 
       <!-- 搜索栏 -->
       <div v-if="rows.length > 3" class="relative">
-        <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2" />
+        <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
         <Input
           v-model="searchQuery"
           :placeholder="t('player.mapManager.searchPlaceholder')"
-          class="h-8 pl-8 text-xs bg-white border-[#EADFD9]"
+          class="h-8 pl-8 text-xs bg-card border-border"
         />
       </div>
 
       <!-- 内嵌地图预览面板 -->
       <div
         v-if="previewTarget"
-        class="rounded-xl border border-[#C4D6E5] bg-[#1E2430] text-white p-2.5 flex flex-col gap-2"
+        class="rounded-xl border border-info-border bg-[#1E2430] text-white p-2.5 flex flex-col gap-2"
       >
         <div class="flex items-center justify-between gap-2 text-xs">
           <div class="min-w-0 flex items-center gap-2">
-            <MapIcon class="w-4 h-4 text-[#739CBF] shrink-0" />
+            <MapIcon class="w-4 h-4 text-primary shrink-0" />
             <span class="font-bold truncate">
               {{ previewTarget.header?.worldName || previewTarget.name }}
             </span>
@@ -721,10 +721,10 @@ watch(
 
         <div class="relative min-h-[140px] max-h-[300px] rounded-lg overflow-hidden bg-[#10131C] flex items-center justify-center">
           <div v-if="previewLoading" class="flex items-center gap-2 text-xs text-[#B7C6D6] py-8">
-            <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
+            <Loader2 class="w-4 h-4 animate-spin text-primary" />
             <span>{{ t('player.mapManager.decoding') }}</span>
           </div>
-          <div v-else-if="previewError" class="text-xs text-[#F9D6DB] py-8 px-4 text-center">
+          <div v-else-if="previewError" class="text-xs text-secondary py-8 px-4 text-center">
             {{ previewError }}
           </div>
           <canvas
@@ -738,22 +738,22 @@ watch(
       <!-- 空态 / 列表 -->
       <div
         v-if="loading && rows.length === 0"
-        class="py-10 flex items-center justify-center gap-2 text-[#8E807C]"
+        class="py-10 flex items-center justify-center gap-2 text-muted-foreground"
       >
-        <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
+        <Loader2 class="w-4 h-4 animate-spin text-primary" />
         <span>{{ t('player.mapManager.loadingList') }}</span>
       </div>
 
       <div
         v-else-if="rows.length === 0"
-        class="py-8 px-4 text-center rounded-xl border border-dashed border-[#EADFD9] bg-[#FFF7F2] text-[#8E807C]"
+        class="py-8 px-4 text-center rounded-xl border border-dashed border-border bg-background text-muted-foreground"
       >
         {{ t('player.mapManager.emptyFolder') }}
       </div>
 
       <div
         v-else-if="filteredRows.length === 0"
-        class="py-8 text-center text-[#8E807C] rounded-xl border border-[#EADFD9] bg-[#FFF7F2]"
+        class="py-8 text-center text-muted-foreground rounded-xl border border-border bg-background"
       >
         {{ t('player.mapManager.emptySearch') }}
       </div>
@@ -765,8 +765,8 @@ watch(
           :class="[
             'rounded-xl border p-2.5 flex flex-col gap-2 transition-colors',
             selectedPaths.has(row.path)
-              ? 'bg-[#EEF4F9]/60 border-[#739CBF]'
-              : 'bg-white border-[#EADFD9]',
+              ? 'bg-info-soft/60 border-primary'
+              : 'bg-card border-border',
           ]"
         >
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -776,8 +776,8 @@ watch(
                 :class="[
                   'mt-0.5 w-4 h-4 rounded flex items-center justify-center shrink-0 border cursor-pointer',
                   selectedPaths.has(row.path)
-                    ? 'bg-[#739CBF] border-[#739CBF] text-white'
-                    : 'bg-white border-[#DECFC8]',
+                    ? 'bg-primary border-primary text-white'
+                    : 'bg-card border-border',
                 ]"
                 @click="toggleSelect(row.path)"
               >
@@ -786,7 +786,7 @@ watch(
 
               <div class="min-w-0 flex-1">
                 <div class="flex flex-wrap items-center gap-1.5">
-                  <span class="font-bold text-[#4A3F3D] truncate">
+                  <span class="font-bold text-foreground truncate">
                     {{ row.header?.worldName || row.name }}
                   </span>
                   <span
@@ -796,14 +796,14 @@ watch(
                   </span>
                   <span
                     v-if="row.header"
-                    class="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-[#FFF7F2] text-[#6E5D59] border border-[#EADFD9]"
+                    class="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-background text-foreground-soft border border-border"
                   >
                     {{ formatMapGameVersion(row.header.version, row.header.edition) || t('common.status.unknown') }}
                   </span>
                 </div>
 
-                <div class="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-[#8E807C]">
-                  <code class="font-mono text-[#6E5D59] truncate max-w-[260px]">{{ row.name }}</code>
+                <div class="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-muted-foreground">
+                  <code class="font-mono text-foreground-soft truncate max-w-[260px]">{{ row.name }}</code>
                   <span>{{ formatDate(row.modifiedMs) }}</span>
                   <span v-if="row.parseError" class="text-[#C0392B]">{{ row.parseError }}</span>
                 </div>
@@ -814,7 +814,7 @@ watch(
               <Button
                 size="xs"
                 variant="outline"
-                class="h-7 px-2 border-[#EADFD9] text-[#2F658D] hover:bg-[#EEF4F9]"
+                class="h-7 px-2 border-border text-info-foreground hover:bg-info-soft"
                 :disabled="busyPath === row.path || Boolean(row.parseError)"
                 :title="t('player.mapManager.previewTitle')"
                 @click="openPreview(row)"
@@ -826,13 +826,13 @@ watch(
                 v-if="row.header && (row.header.edition === 'relogic' || row.header.edition === 'xindong')"
                 size="xs"
                 variant="outline"
-                class="h-7 px-2 border-[#EADFD9] text-[#4A3F3D]"
+                class="h-7 px-2 border-border text-foreground"
                 :disabled="busyPath === row.path || syncingPlayer"
                 :title="row.header.edition === 'xindong' ? t('player.mapManager.switchToGlobalTitle') : t('player.mapManager.switchToCnTitle')"
                 @click="handleToggleEdition(row)"
               >
                 <Loader2 v-if="busyPath === row.path" class="w-3.5 h-3.5 mr-1 animate-spin" />
-                <ArrowLeftRight v-else class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+                <ArrowLeftRight v-else class="w-3.5 h-3.5 mr-1 text-primary" />
                 {{ row.header.edition === 'xindong' ? t('player.mapManager.toGlobalBtn') : t('player.mapManager.toCnBtn') }}
               </Button>
               <Button
@@ -842,8 +842,8 @@ watch(
                 :class="[
                   'h-7 px-2',
                   versionEditPath === row.path
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                    : 'border-[#EADFD9] text-[#4A3F3D]',
+                    ? 'bg-info-soft text-info-foreground border-info-border'
+                    : 'border-border text-foreground',
                 ]"
                 :disabled="busyPath === row.path || syncingPlayer"
                 :title="t('player.mapManager.convertVersionTitle')"
@@ -856,12 +856,12 @@ watch(
                 v-if="canRevealFolder"
                 size="xs"
                 variant="outline"
-                class="h-7 px-2 border-[#EADFD9] text-[#4A3F3D]"
+                class="h-7 px-2 border-border text-foreground"
                 :disabled="busyPath === row.path"
                 :title="t('player.mapManager.revealRowTitle')"
                 @click="handleRevealRow(row)"
               >
-                <FolderOpen class="w-3.5 h-3.5 text-[#739CBF]" />
+                <FolderOpen class="w-3.5 h-3.5 text-primary" />
               </Button>
               <Button
                 size="xs"
@@ -883,9 +883,9 @@ watch(
 
           <div
             v-if="row.header && row.header.edition !== 'xindong' && versionEditPath === row.path"
-            class="border-t border-[#EADFD9]/60 pt-2 pl-6 flex flex-wrap items-center gap-1.5"
+            class="border-t border-border/60 pt-2 pl-6 flex flex-wrap items-center gap-1.5"
           >
-            <span class="text-[11px] text-[#8E807C] mr-0.5">{{ t('player.mapManager.targetVersionLabel') }}</span>
+            <span class="text-[11px] text-muted-foreground mr-0.5">{{ t('player.mapManager.targetVersionLabel') }}</span>
             <button
               v-for="v in MAP_TARGET_VERSIONS"
               :key="v.version"
@@ -894,10 +894,10 @@ watch(
               :class="[
                 'px-2 py-0.5 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer disabled:opacity-50',
                 nearestMapTargetVersion(row.header.version) === v.version
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
+                  ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
                   : v.highlight
-                    ? 'bg-[#F9D6DB]/55 text-[#4A3F3D] border-[#E598A3]/70 hover:bg-[#F9D6DB]'
-                    : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                    ? 'bg-secondary/55 text-foreground border-highlight/70 hover:bg-secondary'
+                    : 'bg-card text-foreground border-border hover:bg-muted',
               ]"
               @click="handleConvertVersion(row, v.version)"
             >

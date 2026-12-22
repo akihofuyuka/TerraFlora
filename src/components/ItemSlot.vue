@@ -227,14 +227,14 @@ onUnmounted(() => {
       'relative flex items-center justify-center rounded-lg border transition-all duration-150 cursor-pointer select-none aspect-square',
       'w-full max-w-[48px] max-h-[48px] md:max-w-[50px] md:max-h-[50px]',
       isBeingDragged
-        ? 'opacity-40 scale-95 border-dashed border-[#739CBF] bg-[#EFE7E2]'
+        ? 'opacity-40 scale-95 border-dashed border-primary bg-muted'
         : isHoverTarget
-          ? 'border-[#E598A3] bg-[#F9D6DB] ring-2 ring-[#E598A3] scale-105 z-20 shadow-md'
+          ? 'border-highlight bg-secondary ring-2 ring-highlight scale-105 z-20 shadow-md'
           : isSelected
-            ? 'border-[#739CBF] bg-[#EEF4F9] ring-2 ring-[#739CBF]/65 shadow-sm scale-105 z-10'
+            ? 'border-primary bg-info-soft ring-2 ring-primary/65 shadow-sm scale-105 z-10'
               : item.favorited
                 ? 'border-amber-400 bg-amber-50/80 ring-1 ring-amber-400/60 hover:bg-amber-100/80 shadow-2xs'
-                : 'border-[#EADFD9] bg-[#EFE7E2] hover:bg-[#E8DFD9] shadow-2xs'
+                : 'border-border bg-muted hover:bg-border/70 shadow-2xs'
     ]"
     @mousedown="onMouseDown"
     @touchstart="onTouchStart"
@@ -243,7 +243,7 @@ onUnmounted(() => {
     <!-- 空格子标签 -->
     <span
       v-if="item.id <= 0 && label"
-      class="text-[10px] md:text-xs font-medium text-[#8E807C] text-center pointer-events-none px-0.5 leading-tight select-none"
+      class="text-[10px] md:text-xs font-medium text-muted-foreground text-center pointer-events-none px-0.5 leading-tight select-none"
     >
       {{ label }}
     </span>
@@ -258,7 +258,7 @@ onUnmounted(() => {
     <!-- 堆叠数量标签 -->
     <span
       v-if="item.id > 0 && item.stack > 1"
-      class="absolute bottom-0.5 right-1 text-[10px] md:text-[11px] font-black text-[#4A3F3D] pointer-events-none leading-none select-none drop-shadow-[0_1px_1px_rgba(255,255,255,0.95)]"
+      class="absolute bottom-0.5 right-1 text-[10px] md:text-[11px] font-black text-foreground pointer-events-none leading-none select-none drop-shadow-[0_1px_1px_rgba(255,255,255,0.95)]"
     >
       {{ item.stack > 9999 ? '9999+' : item.stack }}
     </span>

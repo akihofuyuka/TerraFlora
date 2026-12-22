@@ -9,6 +9,28 @@
     <meta name="theme-color" content="#739CBF" />
     <meta name="description" content="TerraFlora" />
     <title>TerraFlora</title>
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('terraflora_theme_mode') || 'light';
+          var rawPalette = localStorage.getItem('terraflora_theme_palette') || 'default';
+          var themeColors = {
+            default: ['#739CBF', '#191617'],
+            sakura: ['#D06C86', '#1C1418'],
+            ocean: ['#4F86B8', '#111923'],
+            forest: ['#548C6A', '#131B16'],
+            hallow: ['#8572B8', '#181522'],
+          };
+          var palette = Object.prototype.hasOwnProperty.call(themeColors, rawPalette) ? rawPalette : 'default';
+          var isDark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          if (isDark) root.classList.add('dark');
+          if (palette !== 'default') root.setAttribute('data-theme', palette);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', themeColors[palette][isDark ? 1 : 0]);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

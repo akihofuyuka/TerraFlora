@@ -960,6 +960,16 @@
     "general": {
       "languageTitle": "语言",
       "languageDesc": "",
+      "appearanceTitle": "外观模式",
+      "modeLight": "浅色",
+      "modeDark": "深色",
+      "modeSystem": "跟随系统",
+      "paletteTitle": "主题配色",
+      "paletteDefault": "经典",
+      "paletteSakura": "樱花",
+      "paletteOcean": "海风",
+      "paletteForest": "森境",
+      "paletteHallow": "神圣",
       "updateTitle": "版本更新",
       "currentVersion": "v{version}"
     },

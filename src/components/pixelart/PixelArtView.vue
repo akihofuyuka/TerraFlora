@@ -973,14 +973,14 @@ onUnmounted(() => {
   <div class="flex flex-col gap-3 md:gap-4 flex-1">
     <!-- 顶部二级导航栏 -->
     <div class="flex flex-col gap-2">
-      <nav class="bg-white border border-[#EADFD9] rounded-xl p-1.5 grid grid-cols-2 gap-1.5 shadow-2xs select-none">
+      <nav class="bg-card border border-border rounded-xl p-1.5 grid grid-cols-2 gap-1.5 shadow-2xs select-none">
         <button
           type="button"
           :class="[
             'flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer border',
             mode === 'image'
-              ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-              : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]/70'
+              ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+              : 'text-foreground font-semibold border-transparent hover:bg-muted/70'
           ]"
           @click="mode = 'image'"
         >
@@ -993,8 +993,8 @@ onUnmounted(() => {
           :class="[
             'flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer border',
             mode === 'color'
-              ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-              : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]/70'
+              ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+              : 'text-foreground font-semibold border-transparent hover:bg-muted/70'
           ]"
           @click="mode = 'color'"
         >
@@ -1005,19 +1005,19 @@ onUnmounted(() => {
     </div>
 
     <!-- 材料库加载 / 失败状态 -->
-    <Card v-if="dataLoading" class="border-[#EADFD9]">
-      <CardContent class="py-12 flex flex-col items-center justify-center gap-3 text-xs text-[#8E807C]">
-        <div class="w-7 h-7 border-2 border-[#EADFD9] border-t-[#739CBF] rounded-full animate-spin"></div>
+    <Card v-if="dataLoading" class="border-border">
+      <CardContent class="py-12 flex flex-col items-center justify-center gap-3 text-xs text-muted-foreground">
+        <div class="w-7 h-7 border-2 border-border border-t-primary rounded-full animate-spin"></div>
         <span>{{ t('pixelart.view.loadingMaterials') }}</span>
       </CardContent>
     </Card>
 
-    <Card v-else-if="dataError || !matcher" class="border-[#EADFD9]">
+    <Card v-else-if="dataError || !matcher" class="border-border">
       <CardContent class="py-10 flex flex-col items-center justify-center gap-3 text-xs">
         <p class="text-rose-700 font-semibold">{{ t('pixelart.view.loadFailedWithError', { error: dataError }) }}</p>
         <Button
           size="sm"
-          class="bg-[#739CBF] hover:bg-[#5f87a8] text-white text-xs h-8 px-4"
+          class="bg-primary hover:bg-primary-hover text-white text-xs h-8 px-4"
           @click="loadMaterials"
         >
           {{ t('pixelart.view.retryLoad') }}
@@ -1027,16 +1027,16 @@ onUnmounted(() => {
 
     <!-- 模式一：色号输入 -->
     <div v-else-if="mode === 'color'" class="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-4 items-start">
-      <Card class="border-[#EADFD9]">
+      <Card class="border-border">
         <CardContent class="p-4 flex flex-col gap-3.5">
           <div class="flex items-center gap-2">
             <span :style="getItemSpriteStyle(1071, 18)"></span>
-            <h2 class="text-sm font-bold text-[#4A3F3D]">{{ t('pixelart.view.targetColorHeading') }}</h2>
+            <h2 class="text-sm font-bold text-foreground">{{ t('pixelart.view.targetColorHeading') }}</h2>
           </div>
 
           <div class="flex items-center gap-2">
             <label
-              class="relative w-10 h-10 rounded-lg border-2 border-white ring-1 ring-[#EADFD9] shadow-xs shrink-0 cursor-pointer overflow-hidden"
+              class="relative w-10 h-10 rounded-lg border-2 border-white ring-1 ring-border shadow-xs shrink-0 cursor-pointer overflow-hidden"
               :style="{ backgroundColor: pickerColorValue }"
               :title="t('pixelart.view.openColorPicker')"
             >
@@ -1051,7 +1051,7 @@ onUnmounted(() => {
             <Input
               :model-value="colorInput"
               placeholder="#4A90E2"
-              class="bg-[#FFF7F2] border-[#EADFD9] font-mono text-sm h-10 uppercase"
+              class="bg-background border-border font-mono text-sm h-10 uppercase"
               @update:model-value="onColorInputChange"
               @keyup.enter="applyColorMatch"
             />
@@ -1059,41 +1059,41 @@ onUnmounted(() => {
             <Button
               variant="default"
               size="sm"
-              class="h-10 px-3.5 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white shrink-0"
+              class="h-10 px-3.5 text-xs font-bold bg-primary hover:bg-primary-hover text-white shrink-0"
               @click="applyColorMatch"
             >
               {{ t('pixelart.view.matchAction') }}
             </Button>
           </div>
 
-          <p v-if="colorError" class="text-xs text-[#B84A5A] font-medium">
+          <p v-if="colorError" class="text-xs text-danger-foreground font-medium">
             {{ colorError }}
           </p>
 
-          <div v-if="recentColors.length > 0" class="flex flex-col gap-1.5 pt-1 border-t border-[#EADFD9]/70">
-            <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('pixelart.view.recentColors') }}</span>
+          <div v-if="recentColors.length > 0" class="flex flex-col gap-1.5 pt-1 border-t border-border/70">
+            <span class="text-[11px] font-semibold text-muted-foreground">{{ t('pixelart.view.recentColors') }}</span>
             <div class="flex items-center gap-1.5 flex-wrap">
               <button
                 v-for="hex in recentColors"
                 :key="hex"
                 type="button"
-                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-[#FFF7F2] border border-[#EADFD9] hover:bg-[#F9D6DB]/40 text-[11px] font-mono text-[#4A3F3D] cursor-pointer"
+                class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-background border border-border hover:bg-secondary/40 text-[11px] font-mono text-foreground cursor-pointer"
                 @click="selectPreset(hex)"
               >
-                <span class="w-3 h-3 rounded-sm border border-[#EADFD9]" :style="{ backgroundColor: `#${hex}` }"></span>
+                <span class="w-3 h-3 rounded-sm border border-border" :style="{ backgroundColor: `#${hex}` }"></span>
                 <span>#{{ hex }}</span>
               </button>
             </div>
           </div>
 
-          <div class="flex flex-col gap-1.5 pt-1 border-t border-[#EADFD9]/70">
-            <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('pixelart.view.sampleColors') }}</span>
+          <div class="flex flex-col gap-1.5 pt-1 border-t border-border/70">
+            <span class="text-[11px] font-semibold text-muted-foreground">{{ t('pixelart.view.sampleColors') }}</span>
             <div class="flex items-center gap-1.5 flex-wrap">
               <button
                 v-for="hex in colorPresets"
                 :key="hex"
                 type="button"
-                class="w-6 h-6 rounded-lg border border-[#EADFD9] shadow-2xs hover:scale-110 transition-transform cursor-pointer"
+                class="w-6 h-6 rounded-lg border border-border shadow-2xs hover:scale-110 transition-transform cursor-pointer"
                 :style="{ backgroundColor: `#${hex}` }"
                 :title="`#${hex}`"
                 @click="selectPreset(hex)"
@@ -1103,7 +1103,7 @@ onUnmounted(() => {
         </CardContent>
       </Card>
 
-      <Card class="border-[#EADFD9]">
+      <Card class="border-border">
         <CardContent class="p-4">
           <PixelArtResultPanel
             :matcher="matcher"
@@ -1127,31 +1127,31 @@ onUnmounted(() => {
         @change="onImageFileSelected"
       />
 
-      <Card v-if="!plan" class="border-[#EADFD9]">
+      <Card v-if="!plan" class="border-border">
         <CardContent class="p-5 md:p-8 flex flex-col items-center gap-4">
           <div
             :class="[
               'w-full max-w-xl border-2 border-dashed rounded-2xl p-8 text-center flex flex-col items-center gap-2.5 cursor-pointer transition-colors',
               isDragOver
-                ? 'border-[#739CBF] bg-[#F9D6DB]/50'
-                : 'border-[#739CBF]/60 bg-[#FFF7F2] hover:bg-[#F9D6DB]/35'
+                ? 'border-primary bg-secondary/50'
+                : 'border-primary/60 bg-background hover:bg-secondary/35'
             ]"
             @click="triggerImagePicker"
             @dragover.prevent="isDragOver = true"
             @dragleave="isDragOver = false"
             @drop.prevent="onDropImage"
           >
-            <div class="w-12 h-12 rounded-xl bg-[#F9D6DB]/35 border border-[#E598A3]/50 flex items-center justify-center shadow-2xs">
+            <div class="w-12 h-12 rounded-xl bg-secondary/35 border border-highlight/50 flex items-center justify-center shadow-2xs">
               <div
                 v-if="!imageLoading"
                 :style="getItemSpriteStyle(1071, 32)"
               ></div>
-              <div v-else class="w-5 h-5 border-2 border-[#EADFD9] border-t-[#739CBF] rounded-full animate-spin"></div>
+              <div v-else class="w-5 h-5 border-2 border-border border-t-primary rounded-full animate-spin"></div>
             </div>
-            <div class="text-sm font-bold text-[#739CBF]">
+            <div class="text-sm font-bold text-primary">
               {{ imageLoading ? t('pixelart.view.decodingImage') : t('pixelart.view.uploadPrompt') }}
             </div>
-            <p class="text-xs text-[#8E807C]">
+            <p class="text-xs text-muted-foreground">
               {{ t('pixelart.view.uploadSubtitle') }}
             </p>
           </div>
@@ -1164,26 +1164,26 @@ onUnmounted(() => {
 
       <template v-else>
         <!-- 工具条：尺寸/换图 + 交互提示 + 缩略图 -->
-        <Card class="border-[#EADFD9]">
+        <Card class="border-border">
           <CardContent class="p-2.5 sm:p-3 flex items-center justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-1.5 flex-wrap">
               <Button
                 variant="outline"
                 size="sm"
-                class="h-8 text-xs font-semibold border-[#EADFD9] text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1.5"
+                class="h-8 text-xs font-semibold border-border text-foreground hover:bg-secondary/40 px-2.5 gap-1.5"
                 @click="scaleModalOpen = true"
               >
-                <SlidersHorizontal class="w-3.5 h-3.5 text-[#739CBF]" />
+                <SlidersHorizontal class="w-3.5 h-3.5 text-primary" />
                 <span>{{ t('pixelart.view.gridSizeButton', { cols: plan.columns, rows: plan.rows }) }}</span>
               </Button>
 
               <Button
                 variant="outline"
                 size="sm"
-                class="h-8 text-xs font-semibold border-[#EADFD9] text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1.5"
+                class="h-8 text-xs font-semibold border-border text-foreground hover:bg-secondary/40 px-2.5 gap-1.5"
                 @click="triggerImagePicker"
               >
-                <ImagePlus class="w-3.5 h-3.5 text-[#739CBF]" />
+                <ImagePlus class="w-3.5 h-3.5 text-primary" />
                 <span>{{ t('pixelart.view.changeImage') }}</span>
               </Button>
 
@@ -1201,8 +1201,8 @@ onUnmounted(() => {
               :class="[
                 'h-8 text-xs font-semibold px-2.5 gap-1.5',
                 showOverview
-                  ? 'border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] hover:bg-[#EFE7E2]/70'
-                  : 'border-[#EADFD9] bg-white text-[#8E807C] hover:bg-[#EFE7E2]/70'
+                  ? 'border-border bg-background text-foreground hover:bg-muted/70'
+                  : 'border-border bg-card text-muted-foreground hover:bg-muted/70'
               ]"
               @click="showOverview = !showOverview"
             >
@@ -1224,8 +1224,8 @@ onUnmounted(() => {
             <!-- 画布查看器 + 右侧缩略定位面板 -->
             <div
               :class="[
-                'rounded-2xl border border-[#EADFD9] overflow-hidden shadow-sm flex h-[54vh] min-h-[320px] max-h-[640px] transition-colors',
-                canvasBackdrop === 'paper' ? 'bg-[#FFF7F2]' : 'bg-[#3B3331]'
+                'rounded-2xl border border-border overflow-hidden shadow-sm flex h-[54vh] min-h-[320px] max-h-[640px] transition-colors',
+                canvasBackdrop === 'paper' ? 'bg-background' : 'bg-[#3B3331]'
               ]"
               @dragover.prevent="isDragOver = true"
               @dragleave="isDragOver = false"
@@ -1247,15 +1247,15 @@ onUnmounted(() => {
                 <!-- 顶部右侧浮动图层对比切换（暖米白磨砂） -->
                 <div
                   v-if="batchMode"
-                  class="absolute top-2.5 right-2.5 flex items-center bg-[#FFF7F2]/90 backdrop-blur-md border border-[#EADFD9] rounded-xl p-0.5 gap-0.5 text-[11px] shadow-sm"
+                  class="absolute top-2.5 right-2.5 flex items-center bg-background/90 backdrop-blur-md border border-border rounded-xl p-0.5 gap-0.5 text-[11px] shadow-sm"
                 >
                   <button
                     type="button"
                     :class="[
                       'px-2.5 py-1 rounded-lg transition-all cursor-pointer select-none border',
                       previewLayer === 'converted'
-                        ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                        : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]'
+                        ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                        : 'text-foreground font-semibold border-transparent hover:bg-muted'
                     ]"
                     @click="previewLayer = 'converted'"
                   >
@@ -1266,8 +1266,8 @@ onUnmounted(() => {
                     :class="[
                       'px-2.5 py-1 rounded-lg transition-all cursor-pointer select-none border',
                       previewLayer === 'original'
-                        ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                        : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]'
+                        ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                        : 'text-foreground font-semibold border-transparent hover:bg-muted'
                     ]"
                     @click="previewLayer = 'original'"
                   >
@@ -1276,21 +1276,21 @@ onUnmounted(() => {
                 </div>
 
                 <!-- 底部右侧浮动缩放与底色控制（暖米白磨砂） -->
-                <div class="absolute bottom-2.5 right-2.5 flex items-center bg-[#FFF7F2]/90 backdrop-blur-md border border-[#EADFD9] rounded-xl p-0.5 gap-0.5 text-[#4A3F3D] shadow-sm">
+                <div class="absolute bottom-2.5 right-2.5 flex items-center bg-background/90 backdrop-blur-md border border-border rounded-xl p-0.5 gap-0.5 text-foreground shadow-sm">
                   <button
                     type="button"
-                    class="px-2 py-1 rounded-lg hover:bg-[#F9D6DB]/45 transition-colors cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold"
+                    class="px-2 py-1 rounded-lg hover:bg-secondary/45 transition-colors cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold"
                     :title="canvasBackdrop === 'paper' ? t('pixelart.view.backdropToCharcoalTitle') : t('pixelart.view.backdropToPaperTitle')"
                     @click="canvasBackdrop = canvasBackdrop === 'paper' ? 'charcoal' : 'paper'"
                   >
-                    <Moon v-if="canvasBackdrop === 'paper'" class="w-3.5 h-3.5 text-[#739CBF]" />
-                    <Sun v-else class="w-3.5 h-3.5 text-[#E598A3]" />
+                    <Moon v-if="canvasBackdrop === 'paper'" class="w-3.5 h-3.5 text-primary" />
+                    <Sun v-else class="w-3.5 h-3.5 text-highlight" />
                     <span class="hidden sm:inline">{{ canvasBackdrop === 'paper' ? t('pixelart.view.backdropPaper') : t('pixelart.view.backdropCharcoal') }}</span>
                   </button>
-                  <span class="w-px h-4 bg-[#EADFD9] mx-0.5"></span>
+                  <span class="w-px h-4 bg-border mx-0.5"></span>
                   <button
                     type="button"
-                    class="p-1.5 rounded-lg hover:bg-[#EFE7E2] transition-colors cursor-pointer"
+                    class="p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
                     :title="t('pixelart.view.zoomIn')"
                     @click="zoomBy(1.4)"
                   >
@@ -1298,7 +1298,7 @@ onUnmounted(() => {
                   </button>
                   <button
                     type="button"
-                    class="p-1.5 rounded-lg hover:bg-[#EFE7E2] transition-colors cursor-pointer"
+                    class="p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
                     :title="t('pixelart.view.zoomOut')"
                     @click="zoomBy(1 / 1.4)"
                   >
@@ -1306,7 +1306,7 @@ onUnmounted(() => {
                   </button>
                   <button
                     type="button"
-                    class="p-1.5 rounded-lg hover:bg-[#EFE7E2] transition-colors cursor-pointer"
+                    class="p-1.5 rounded-lg hover:bg-muted transition-colors cursor-pointer"
                     :title="t('pixelart.view.fitToView')"
                     @click="resetViewport"
                   >
@@ -1317,20 +1317,20 @@ onUnmounted(() => {
                 <!-- 桌面悬停 HUD -->
                 <div
                   v-if="hoverPreview"
-                  class="hidden sm:flex items-center gap-2 absolute bottom-2.5 left-2.5 bg-[#FFF7F2]/95 backdrop-blur-md border border-[#EADFD9] rounded-xl px-2.5 py-1.5 shadow-sm pointer-events-none text-xs text-[#4A3F3D]"
+                  class="hidden sm:flex items-center gap-2 absolute bottom-2.5 left-2.5 bg-background/95 backdrop-blur-md border border-border rounded-xl px-2.5 py-1.5 shadow-sm pointer-events-none text-xs text-foreground"
                 >
                   <span
-                    class="w-4 h-4 rounded-md border border-[#EADFD9] shrink-0"
+                    class="w-4 h-4 rounded-md border border-border shrink-0"
                     :style="{ backgroundColor: `#${hoverPreview.hex}` }"
                   ></span>
                   <span class="font-mono font-semibold">
                     ({{ hoverPreview.col }}, {{ hoverPreview.row }}) #{{ hoverPreview.hex }}
                   </span>
                   <template v-if="hoverPreview.topMatch">
-                    <span class="text-[#EADFD9]">|</span>
+                    <span class="text-border">|</span>
                     <span :style="getItemSpriteStyle(hoverPreview.topMatch.material.itemId, 16)"></span>
                     <span class="font-bold">{{ hoverPreview.topMatch.material.name }}</span>
-                    <span v-if="hoverPreview.topMatch.paintId > 0" class="text-[#2F658D] font-medium">
+                    <span v-if="hoverPreview.topMatch.paintId > 0" class="text-info-foreground font-medium">
                       · {{ hoverPreview.topMatch.paintName }}
                     </span>
                   </template>
@@ -1341,7 +1341,7 @@ onUnmounted(() => {
                 v-if="showOverview"
                 :class="[
                   'w-24 sm:w-32 md:w-36 shrink-0 h-full border-l transition-colors',
-                  canvasBackdrop === 'paper' ? 'border-[#EADFD9] bg-[#FFF7F2]' : 'border-[#5A4E4B] bg-[#3B3331]'
+                  canvasBackdrop === 'paper' ? 'border-border bg-background' : 'border-[#5A4E4B] bg-[#3B3331]'
                 ]"
               >
                 <canvas
@@ -1358,28 +1358,28 @@ onUnmounted(() => {
             <!-- 底部当前选中图格状态条 -->
             <div
               v-if="picked"
-              class="bg-white border border-[#EADFD9] rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs"
+              class="bg-card border border-border rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 flex-wrap text-xs"
             >
               <div class="flex items-center gap-2 flex-wrap min-w-0">
                 <div
-                  class="w-6 h-6 rounded-lg border border-[#EADFD9] shrink-0"
+                  class="w-6 h-6 rounded-lg border border-border shrink-0"
                   :style="{ backgroundColor: `#${picked.hex}` }"
                 ></div>
-                <span class="font-bold text-[#4A3F3D]">
+                <span class="font-bold text-foreground">
                   ({{ picked.col }}, {{ picked.row }})
                 </span>
-                <span class="font-mono text-[#2F658D] font-semibold">#{{ picked.hex }}</span>
+                <span class="font-mono text-info-foreground font-semibold">#{{ picked.hex }}</span>
                 <template v-if="pickedMatch">
-                  <span class="text-[#EADFD9]">|</span>
+                  <span class="text-border">|</span>
                   <span :style="getItemSpriteStyle(pickedMatch.material.itemId, 16)"></span>
-                  <span class="font-bold text-[#4A3F3D]">{{ pickedMatch.material.name }}</span>
-                  <span v-if="pickedMatch.paintId > 0" class="text-[#2F658D] font-medium">
+                  <span class="font-bold text-foreground">{{ pickedMatch.material.name }}</span>
+                  <span v-if="pickedMatch.paintId > 0" class="text-info-foreground font-medium">
                     · {{ pickedMatch.paintName }}
                   </span>
                 </template>
                 <span
                   v-if="matchOptions.colorOverrides?.[picked.hex]"
-                  class="px-1.5 py-0.5 rounded bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5] text-[10px] font-semibold"
+                  class="px-1.5 py-0.5 rounded bg-info-soft text-info-foreground border border-info-border text-[10px] font-semibold"
                 >
                   {{ t('pixelart.view.overrideLockedBadge') }}
                 </span>
@@ -1388,14 +1388,14 @@ onUnmounted(() => {
                 <Button
                   variant="default"
                   size="sm"
-                  class="h-7 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-3"
+                  class="h-7 text-xs font-semibold bg-primary hover:bg-primary-hover text-white px-3"
                   @click="resultModalOpen = true"
                 >
                   {{ t('pixelart.view.viewTopCandidates') }}
                 </Button>
                 <button
                   type="button"
-                  class="p-1 rounded-lg text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2] cursor-pointer"
+                  class="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer"
                   :title="t('pixelart.view.deselect')"
                   @click="picked = null"
                 >

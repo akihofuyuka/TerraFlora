@@ -97,7 +97,7 @@ onMounted(() => {
     <div
       v-if="slot && item"
       :class="[
-        'rounded-xl border border-[#EADFD9] bg-white shadow-xs flex flex-col',
+        'rounded-xl border border-border bg-card shadow-xs flex flex-col',
         isDrawer ? 'p-2.5 gap-2' : 'p-3.5 gap-3'
       ]"
     >
@@ -105,7 +105,7 @@ onMounted(() => {
         <div class="flex items-center gap-3 min-w-0">
           <div
             v-if="item.id > 0"
-            class="flex items-center justify-center w-12 h-12 rounded-lg bg-[#EFE7E2] border border-[#EADFD9] shrink-0"
+            class="flex items-center justify-center w-12 h-12 rounded-lg bg-muted border border-border shrink-0"
           >
             <div
               :style="{
@@ -115,7 +115,7 @@ onMounted(() => {
           </div>
           <div
             v-else
-            class="w-12 h-12 rounded-lg bg-[#EFE7E2] border border-dashed border-[#EADFD9] flex items-center justify-center text-xs text-[#8E807C] shrink-0 font-medium"
+            class="w-12 h-12 rounded-lg bg-muted border border-dashed border-border flex items-center justify-center text-xs text-muted-foreground shrink-0 font-medium"
           >
             {{ t('player.slot.empty') }}
           </div>
@@ -124,16 +124,16 @@ onMounted(() => {
             <div class="flex items-center gap-1.5 flex-wrap">
               <span
                 class="font-bold text-base leading-tight truncate"
-                :style="{ color: itemMeta ? getItemRarityColor(itemMeta.rarity) : '#4A3F3D' }"
+                :style="{ color: itemMeta ? getItemRarityColor(itemMeta.rarity) : 'rgb(var(--tf-ink))' }"
               >
-                <span v-if="prefixMeta" class="text-[#739CBF] font-bold">{{ prefixMeta.name }} </span>
+                <span v-if="prefixMeta" class="text-primary font-bold">{{ prefixMeta.name }} </span>
                 {{ itemMeta ? itemMeta.name : (item.id > 0 ? t('player.slotEditor.unknownItem', { id: item.id }) : t('player.slotEditor.emptySlot')) }}
               </span>
-              <Badge v-if="itemMeta" variant="secondary" class="text-xs px-1.5 py-0 h-4 bg-[#F9D6DB]/50 text-[#4A3F3D] border-[#EADFD9]">
+              <Badge v-if="itemMeta" variant="secondary" class="text-xs px-1.5 py-0 h-4 bg-secondary/50 text-foreground border-border">
                 {{ getItemCategoryLabel(itemMeta.cat) }}
               </Badge>
             </div>
-            <span v-if="itemMeta" class="text-xs text-[#8E807C] truncate mt-0.5">
+            <span v-if="itemMeta" class="text-xs text-muted-foreground truncate mt-0.5">
               ID: #{{ item.id }}
             </span>
           </div>
@@ -145,7 +145,7 @@ onMounted(() => {
             variant="ghost"
             size="xs"
             class="h-7 w-7 p-0"
-            :class="item.favorited ? 'text-amber-500 bg-amber-50 hover:bg-amber-100' : 'text-[#8E807C] hover:text-amber-500 hover:bg-[#EFE7E2]'"
+            :class="item.favorited ? 'text-amber-500 bg-amber-50 hover:bg-amber-100' : 'text-muted-foreground hover:text-amber-500 hover:bg-muted'"
             :title="item.favorited ? t('player.slotEditor.unfavorite') : t('player.slotEditor.favorite')"
             @click="toggleFav"
           >
@@ -154,7 +154,7 @@ onMounted(() => {
           <Button
             variant="ghost"
             size="xs"
-            class="h-7 w-7 p-0 text-[#8E807C] hover:text-[#4A3F3D]"
+            class="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
             @click="deselectSlot(); emit('close');"
             :title="t('player.common.close')"
           >
@@ -164,13 +164,13 @@ onMounted(() => {
       </div>
 
       <!-- 快捷操作区 (一键最强词缀、一键满堆叠、清空格子) -->
-      <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[#EADFD9]">
+      <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-border">
         <!-- 一键最强词缀 -->
         <Button
           v-if="item.id > 0"
           variant="outline"
           size="xs"
-          class="min-h-7 h-auto py-1 text-xs font-semibold gap-1 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#F9D6DB]/60 px-1.5 leading-tight min-w-0"
+          class="min-h-7 h-auto py-1 text-xs font-semibold gap-1 border-border text-foreground hover:bg-secondary/60 px-1.5 leading-tight min-w-0"
           @click="applySmartGodPrefix"
           :title="t('player.slotEditor.bestPrefixTitle')"
         >
@@ -183,7 +183,7 @@ onMounted(() => {
           v-if="item.id > 0"
           variant="outline"
           size="xs"
-          class="min-h-7 h-auto py-1 text-xs font-semibold gap-1 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#F9D6DB]/60 px-1.5 leading-tight min-w-0"
+          class="min-h-7 h-auto py-1 text-xs font-semibold gap-1 border-border text-foreground hover:bg-secondary/60 px-1.5 leading-tight min-w-0"
           @click="maxStackSelectedSlot"
           :title="t('player.slotEditor.maxStackTitle')"
         >
@@ -205,33 +205,33 @@ onMounted(() => {
       </div>
 
       <!-- 属性细调区 (仅在有物品时展示) -->
-      <div v-if="item.id > 0" class="flex flex-col gap-2 pt-1.5 border-t border-[#EADFD9]">
+      <div v-if="item.id > 0" class="flex flex-col gap-2 pt-1.5 border-t border-border">
         <!-- 堆叠数量 & 附魔词缀 并排 -->
         <div class="grid grid-cols-2 gap-2 items-end text-xs">
           <div class="flex flex-col gap-1">
-            <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('player.slotEditor.stack') }}</span>
+            <span class="text-[11px] font-semibold text-muted-foreground">{{ t('player.slotEditor.stack') }}</span>
             <div class="flex items-center gap-1">
-              <Button variant="outline" size="xs" class="w-7 h-7 p-0 border-[#EADFD9] text-[#4A3F3D] shrink-0" @click="changeStack(-1)">-</Button>
+              <Button variant="outline" size="xs" class="w-7 h-7 p-0 border-border text-foreground shrink-0" @click="changeStack(-1)">-</Button>
               <input
                 type="number"
                 :value="item.stack"
-                class="flex-1 min-w-0 h-7 text-center font-bold text-xs rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                class="flex-1 min-w-0 h-7 text-center font-bold text-xs rounded-lg border border-border bg-background text-foreground outline-none"
                 @input="updateSelectedSlot({ stack: Math.max(1, parseInt(($event.target as HTMLInputElement).value) || 1) })"
               />
-              <Button variant="outline" size="xs" class="w-7 h-7 p-0 border-[#EADFD9] text-[#4A3F3D] shrink-0" @click="changeStack(1)">+</Button>
+              <Button variant="outline" size="xs" class="w-7 h-7 p-0 border-border text-foreground shrink-0" @click="changeStack(1)">+</Button>
             </div>
           </div>
 
           <div class="flex flex-col gap-1 min-w-0">
-            <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('player.slotEditor.modifier') }}</span>
+            <span class="text-[11px] font-semibold text-muted-foreground">{{ t('player.slotEditor.modifier') }}</span>
             <button
-              class="flex items-center justify-between h-7 px-2 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2] transition-colors cursor-pointer text-xs font-semibold text-[#4A3F3D] w-full shadow-2xs truncate"
+              class="flex items-center justify-between h-7 px-2 rounded-lg border border-border bg-card hover:bg-muted transition-colors cursor-pointer text-xs font-semibold text-foreground w-full shadow-2xs truncate"
               @click="prefixModalOpen = true"
             >
               <span class="truncate">
                 {{ item.prefix > 0 ? (prefixMeta?.name || t('player.prefix.unknown', { id: item.prefix })) : t('player.prefix.none') }}
               </span>
-              <span class="text-[10px] font-mono text-[#8E807C] ml-1 shrink-0">
+              <span class="text-[10px] font-mono text-muted-foreground ml-1 shrink-0">
                 {{ item.prefix > 0 ? `#${item.prefix}` : t('player.slotEditor.pick') }}
               </span>
             </button>
@@ -240,7 +240,7 @@ onMounted(() => {
 
         <!-- 常用毕业词缀速点 -->
         <div class="flex flex-col gap-1 text-xs">
-          <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('player.prefix.quickTitle') }}</span>
+          <span class="text-[11px] font-semibold text-muted-foreground">{{ t('player.prefix.quickTitle') }}</span>
           <div :class="['flex gap-1', isDrawer ? 'items-center overflow-x-auto no-scrollbar' : 'flex-wrap']">
             <button
               v-for="gp in GOD_PREFIX_SHORTCUTS"
@@ -248,8 +248,8 @@ onMounted(() => {
               :class="[
                 'text-[10px] px-1.5 py-0.5 rounded-md font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0',
                 item.prefix === gp.id
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                  : 'bg-[#FFF7F2] text-[#4A3F3D] border-[#EADFD9] hover:bg-[#F9D6DB]/60'
+                  ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                  : 'bg-background text-foreground border-border hover:bg-secondary/60'
               ]"
               @click="applyGodPrefixToSelected(gp.id)"
             >
@@ -263,7 +263,7 @@ onMounted(() => {
     <!-- 未选中格子时的轻提示 -->
     <div
       v-else
-      class="rounded-xl border border-dashed border-[#EADFD9] bg-white/70 p-3 text-center text-xs text-[#8E807C]"
+      class="rounded-xl border border-dashed border-border bg-card/70 p-3 text-center text-xs text-muted-foreground"
     >
       {{ t('player.slotEditor.noSlotSelected') }}
     </div>

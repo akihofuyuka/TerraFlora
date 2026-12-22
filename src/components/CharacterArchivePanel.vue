@@ -384,13 +384,13 @@ function cycleBuilderAccTier(index: number) {
 function getWireTierClass(tier: number): string {
   switch (tier) {
     case 0:
-      return 'bg-[#739CBF]/18 border-[#739CBF]/70 text-[#4A3F3D]';
+      return 'bg-primary/18 border-primary/70 text-foreground';
     case 1:
-      return 'bg-[#FFF7F2] border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]/70';
+      return 'bg-background border-border text-foreground hover:bg-muted/70';
     case 2:
-      return 'bg-[#EFE7E2]/75 border-[#EADFD9] text-[#8E807C] hover:bg-[#EFE7E2]';
+      return 'bg-muted/75 border-border text-muted-foreground hover:bg-muted';
     default:
-      return 'bg-[#EFE7E2]/50 border-[#EADFD9] text-[#8E807C] hover:bg-[#EFE7E2]/80';
+      return 'bg-muted/50 border-border text-muted-foreground hover:bg-muted/80';
   }
 }
 
@@ -418,15 +418,15 @@ function resetBuilderAcc() {
     <!-- 低版本导出兼容提示 -->
     <div
       v-if="versionCompatHints.length > 0"
-      class="px-3 py-2 rounded-xl bg-[#F9D6DB]/35 border border-[#E598A3]/60 text-[11px] text-[#4A3F3D] leading-relaxed"
+      class="px-3 py-2 rounded-xl bg-secondary/35 border border-highlight/60 text-[11px] text-foreground leading-relaxed"
     >
       <strong>{{ t('player.archive.compatLead', { version: v }) }}</strong>{{ t('player.archive.compatBody', { fields: versionCompatHints.join(t('player.archive.listSep')) }) }}
     </div>
 
     <!-- 1. 游玩统计 -->
-    <Card class="bg-white border-[#EADFD9] shadow-sm">
+    <Card class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(3036, 14)"></span>
           <span>{{ t('player.archive.playStatsTitle') }}</span>
         </CardTitle>
@@ -435,16 +435,16 @@ function resetBuilderAcc() {
         <!-- 游玩统计 -->
         <div class="grid grid-cols-2 lg:grid-cols-3 gap-2">
           <!-- 游玩时长 -->
-          <div class="col-span-2 sm:col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
+          <div class="col-span-2 sm:col-span-1 p-2.5 rounded-lg bg-background/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 whitespace-nowrap">
+              <span class="font-bold text-foreground flex items-center gap-1.5 whitespace-nowrap">
                 <span class="shrink-0" :style="getItemSpriteStyle(17, 14)"></span>
                 <span>{{ t('player.archive.playTime') }}</span>
               </span>
               <Button
                 variant="outline"
                 size="xs"
-                class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] shrink-0"
+                class="h-5 text-[10px] px-1.5 border-border text-foreground hover:bg-muted shrink-0"
                 @click="updatePlayTime(0, 0)"
               >
                 {{ t('player.archive.zeroOut') }}
@@ -455,24 +455,24 @@ function resetBuilderAcc() {
                 v-model.number="playHours"
                 type="number"
                 min="0"
-                class="w-14 h-7 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-14 h-7 text-center font-bold rounded border border-border bg-card text-foreground outline-none"
               />
-              <span class="text-[#8E807C] shrink-0">{{ t('player.archive.hours') }}</span>
+              <span class="text-muted-foreground shrink-0">{{ t('player.archive.hours') }}</span>
               <input
                 v-model.number="playMinutes"
                 type="number"
                 min="0"
                 max="59"
-                class="w-12 h-7 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-12 h-7 text-center font-bold rounded border border-border bg-card text-foreground outline-none"
               />
-              <span class="text-[#8E807C] shrink-0">{{ t('player.archive.minutes') }}</span>
+              <span class="text-muted-foreground shrink-0">{{ t('player.archive.minutes') }}</span>
             </div>
           </div>
 
           <!-- 渔夫任务次数 -->
-          <div class="col-span-2 sm:col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
+          <div class="col-span-2 sm:col-span-1 p-2.5 rounded-lg bg-background/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-1.5">
-              <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 whitespace-nowrap">
+              <span class="font-bold text-foreground flex items-center gap-1.5 whitespace-nowrap">
                 <span class="shrink-0" :style="getItemSpriteStyle(3120, 14)"></span>
                 <span>{{ t('player.archive.anglerQuests') }}</span>
               </span>
@@ -480,7 +480,7 @@ function resetBuilderAcc() {
                 <Button
                   variant="outline"
                   size="xs"
-                  class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                  class="h-5 text-[10px] px-1.5 border-border text-foreground hover:bg-muted"
                   @click="p.anglerQuestsFinished = 30; store.isModified = true"
                 >
                   {{ t('player.archive.angler30') }}
@@ -488,7 +488,7 @@ function resetBuilderAcc() {
                 <Button
                   variant="outline"
                   size="xs"
-                  class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                  class="h-5 text-[10px] px-1.5 border-border text-foreground hover:bg-muted"
                   @click="p.anglerQuestsFinished = 200; store.isModified = true"
                 >
                   {{ t('player.archive.angler200') }}
@@ -499,15 +499,15 @@ function resetBuilderAcc() {
               v-model.number="p.anglerQuestsFinished"
               type="number"
               min="0"
-              class="w-full h-7 px-2 font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+              class="w-full h-7 px-2 font-bold rounded border border-border bg-card text-foreground outline-none"
               @input="store.isModified = true"
             />
           </div>
 
           <!-- 税收官待领钱币 (金/银/铜三格) -->
-          <div class="col-span-2 sm:col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
+          <div class="col-span-2 sm:col-span-1 p-2.5 rounded-lg bg-background/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-1.5">
-              <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 whitespace-nowrap">
+              <span class="font-bold text-foreground flex items-center gap-1.5 whitespace-nowrap">
                 <span class="shrink-0" :style="getItemSpriteStyle(73, 14)"></span>
                 <span>{{ t('player.archive.taxMoney') }}</span>
               </span>
@@ -515,7 +515,7 @@ function resetBuilderAcc() {
                 <Button
                   variant="outline"
                   size="xs"
-                  class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                  class="h-5 text-[10px] px-1.5 border-border text-foreground hover:bg-muted"
                   @click="p.taxMoney = 250000; store.isModified = true"
                 >
                   {{ t('player.archive.taxCap') }}
@@ -523,7 +523,7 @@ function resetBuilderAcc() {
                 <Button
                   variant="outline"
                   size="xs"
-                  class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                  class="h-5 text-[10px] px-1.5 border-border text-foreground hover:bg-muted"
                   @click="p.taxMoney = 0; store.isModified = true"
                 >
                   {{ t('player.archive.zeroOut') }}
@@ -536,7 +536,7 @@ function resetBuilderAcc() {
                   v-model.number="taxGold"
                   type="number"
                   min="0"
-                  class="w-12 h-7 px-1 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                  class="w-12 h-7 px-1 text-center font-bold rounded border border-border bg-card text-foreground outline-none"
                 />
                 <span class="shrink-0" :style="getItemSpriteStyle(73, 13)" :title="t('player.archive.coinGold')"></span>
               </div>
@@ -546,7 +546,7 @@ function resetBuilderAcc() {
                   type="number"
                   min="0"
                   max="99"
-                  class="w-10 h-7 px-1 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                  class="w-10 h-7 px-1 text-center font-bold rounded border border-border bg-card text-foreground outline-none"
                 />
                 <span class="shrink-0" :style="getItemSpriteStyle(72, 13)" :title="t('player.archive.coinSilver')"></span>
               </div>
@@ -556,7 +556,7 @@ function resetBuilderAcc() {
                   type="number"
                   min="0"
                   max="99"
-                  class="w-10 h-7 px-1 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                  class="w-10 h-7 px-1 text-center font-bold rounded border border-border bg-card text-foreground outline-none"
                 />
                 <span class="shrink-0" :style="getItemSpriteStyle(71, 13)" :title="t('player.archive.coinCopper')"></span>
               </div>
@@ -564,16 +564,16 @@ function resetBuilderAcc() {
           </div>
 
           <!-- 高尔夫积分 -->
-          <div class="col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
+          <div class="col-span-1 p-2.5 rounded-lg bg-background/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-1">
-              <span class="font-bold text-[#4A3F3D] flex items-center gap-1.5 whitespace-nowrap">
+              <span class="font-bold text-foreground flex items-center gap-1.5 whitespace-nowrap">
                 <span class="shrink-0" :style="getItemSpriteStyle(4039, 14)"></span>
                 <span>{{ t('player.archive.golfScore') }}</span>
               </span>
               <Button
                 variant="outline"
                 size="xs"
-                class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] shrink-0"
+                class="h-5 text-[10px] px-1.5 border-border text-foreground hover:bg-muted shrink-0"
                 @click="p.golferScore = 2000; store.isModified = true"
               >
                 {{ t('player.archive.golfMax') }}
@@ -583,15 +583,15 @@ function resetBuilderAcc() {
               v-model.number="p.golferScore"
               type="number"
               min="0"
-              class="w-full h-7 px-2 font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+              class="w-full h-7 px-2 font-bold rounded border border-border bg-card text-foreground outline-none"
               @input="store.isModified = true"
             />
           </div>
 
           <!-- 酒馆老板引导 -->
-          <div class="col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
+          <div class="col-span-1 p-2.5 rounded-lg bg-background/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-1">
-              <span class="text-[11px] font-semibold text-[#4A3F3D] flex items-center gap-1 whitespace-nowrap">
+              <span class="text-[11px] font-semibold text-foreground flex items-center gap-1 whitespace-nowrap">
                 <span class="shrink-0" :style="getItemSpriteStyle(3817, 13)"></span>
                 <span>{{ t('player.archive.bartenderQuest') }}</span>
               </span>
@@ -599,7 +599,7 @@ function resetBuilderAcc() {
                 variant="outline"
                 size="xs"
                 :disabled="bartenderStatus === 0"
-                class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
+                class="h-5 text-[10px] px-1.5 border-border text-foreground hover:bg-muted disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
                 @click="bartenderStatus = 0"
               >
                 {{ t('player.archive.resetZero') }}
@@ -611,23 +611,23 @@ function resetBuilderAcc() {
                 type="number"
                 min="0"
                 max="255"
-                class="w-12 h-7 px-1 text-center font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none shrink-0"
+                class="w-12 h-7 px-1 text-center font-bold rounded border border-border bg-card text-foreground outline-none shrink-0"
               />
-              <span class="text-[10px] text-[#8E807C] truncate">
+              <span class="text-[10px] text-muted-foreground truncate">
                 {{ bartenderStatus === 0 ? t('player.archive.bartenderUnclaimed') : t('player.archive.bartenderStage', { stage: bartenderStatus }) }}
               </span>
             </div>
           </div>
 
           <!-- PvE 死亡次数 -->
-          <div class="col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
+          <div class="col-span-1 p-2.5 rounded-lg bg-background/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-semibold text-[#8E807C] whitespace-nowrap">{{ t('player.archive.pveDeaths') }}</span>
+              <span class="text-[11px] font-semibold text-muted-foreground whitespace-nowrap">{{ t('player.archive.pveDeaths') }}</span>
               <Button
                 variant="outline"
                 size="xs"
                 :disabled="safePveDeaths === 0"
-                class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
+                class="h-5 text-[10px] px-1.5 border-border text-foreground hover:bg-muted disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
                 @click="safePveDeaths = 0"
               >
                 {{ t('player.archive.zeroOut') }}
@@ -637,19 +637,19 @@ function resetBuilderAcc() {
               v-model.number="safePveDeaths"
               type="number"
               min="0"
-              class="w-full h-7 px-2 font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+              class="w-full h-7 px-2 font-bold rounded border border-border bg-card text-foreground outline-none"
             />
           </div>
 
           <!-- PvP 死亡次数 -->
-          <div class="col-span-1 p-2.5 rounded-lg bg-[#FFF7F2]/80 flex flex-col justify-between gap-1.5 min-w-0">
+          <div class="col-span-1 p-2.5 rounded-lg bg-background/80 flex flex-col justify-between gap-1.5 min-w-0">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[11px] font-semibold text-[#8E807C] whitespace-nowrap">{{ t('player.archive.pvpDeaths') }}</span>
+              <span class="text-[11px] font-semibold text-muted-foreground whitespace-nowrap">{{ t('player.archive.pvpDeaths') }}</span>
               <Button
                 variant="outline"
                 size="xs"
                 :disabled="safePvpDeaths === 0"
-                class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
+                class="h-5 text-[10px] px-1.5 border-border text-foreground hover:bg-muted disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
                 @click="safePvpDeaths = 0"
               >
                 {{ t('player.archive.zeroOut') }}
@@ -659,7 +659,7 @@ function resetBuilderAcc() {
               v-model.number="safePvpDeaths"
               type="number"
               min="0"
-              class="w-full h-7 px-2 font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+              class="w-full h-7 px-2 font-bold rounded border border-border bg-card text-foreground outline-none"
             />
           </div>
         </div>
@@ -667,37 +667,37 @@ function resetBuilderAcc() {
     </Card>
 
     <!-- 2. 杂项状态 -->
-    <Card class="bg-white border-[#EADFD9] shadow-sm">
+    <Card class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(5289, 14)"></span>
           <span>{{ t('player.archive.miscStatusTitle') }}</span>
         </CardTitle>
       </CardHeader>
-      <CardContent class="p-3 pt-0 flex flex-col divide-y divide-[#EADFD9]/60 text-xs">
+      <CardContent class="p-3 pt-0 flex flex-col divide-y divide-border/60 text-xs">
         <div class="flex items-center justify-between gap-2 py-2 first:pt-0.5">
           <div class="flex flex-col min-w-0">
-            <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
+            <span class="font-medium text-foreground flex items-center gap-1.5">
               <span :style="getItemSpriteStyle(75, 14)"></span>
               <span>{{ t('player.archive.favoriteTitle') }}</span>
             </span>
-            <span class="text-[10px] text-[#8E807C] truncate">{{ t('player.archive.favoriteDesc') }}</span>
+            <span class="text-[10px] text-muted-foreground truncate">{{ t('player.archive.favoriteDesc') }}</span>
           </div>
           <Switch class="shrink-0" :checked="(p.isFavorite ?? 0n) !== 0n" @update:checked="togglePlayerFavorite" />
         </div>
 
         <div class="flex items-center justify-between gap-2 py-2">
           <div class="flex flex-col min-w-0">
-            <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
+            <span class="font-medium text-foreground flex items-center gap-1.5">
               <span :style="getItemSpriteStyle(5289, 14)"></span>
               <span>{{ t('player.archive.superCartTitle') }}</span>
             </span>
-            <span class="text-[10px] text-[#8E807C] truncate">
+            <span class="text-[10px] text-muted-foreground truncate">
               <template v-if="superCartUnlocked">{{ t('player.archive.superCartUnlocked') }}</template>
               <template v-else>
                 {{ t('player.archive.superCartLockedPrefix') }}<button
                   type="button"
-                  class="text-[#739CBF] hover:underline font-medium mx-0.5 cursor-pointer"
+                  class="text-primary hover:underline font-medium mx-0.5 cursor-pointer"
                   @click="store.characterSubTab = 'permanent'"
                 >{{ t('player.archive.superCartLockedLink') }}</button>{{ t('player.archive.superCartLockedSuffix') }}
               </template>
@@ -713,8 +713,8 @@ function resetBuilderAcc() {
           ]"
         >
           <div class="flex flex-col min-w-0">
-            <span class="font-medium text-[#4A3F3D]">{{ t('player.archive.respawnTitle') }}</span>
-            <span class="text-[10px] text-[#8E807C]">
+            <span class="font-medium text-foreground">{{ t('player.archive.respawnTitle') }}</span>
+            <span class="text-[10px] text-muted-foreground">
               {{ p.dead ? t('player.archive.respawnRemaining', { sec: respawnSeconds, ticks: p.respawnTimer }) : t('player.archive.respawnAlive') }}
             </span>
           </div>
@@ -725,10 +725,10 @@ function resetBuilderAcc() {
                 type="number"
                 min="0"
                 max="1000"
-                class="w-14 h-6 text-center font-mono font-bold text-xs rounded border border-rose-200 bg-white text-[#4A3F3D] outline-none"
+                class="w-14 h-6 text-center font-mono font-bold text-xs rounded border border-rose-200 bg-card text-foreground outline-none"
                 :title="t('player.archive.respawnInputTitle')"
               />
-              <span class="text-[11px] text-[#8E807C]">{{ t('player.archive.secUnit') }}</span>
+              <span class="text-[11px] text-muted-foreground">{{ t('player.archive.secUnit') }}</span>
               <Button
                 variant="destructive"
                 size="xs"
@@ -745,17 +745,17 @@ function resetBuilderAcc() {
     </Card>
 
     <!-- 3. 信息饰品 -->
-    <Card class="bg-white border-[#EADFD9] shadow-sm">
+    <Card class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(3123, 14)"></span>
           <span>{{ t('player.archive.infoAccTitle') }}</span>
         </CardTitle>
         <div class="flex items-center gap-1.5 shrink-0">
-          <Button variant="outline" size="xs" class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]" @click="showAllInfoDisplays">
+          <Button variant="outline" size="xs" class="h-5 text-[10px] px-2 border-border text-foreground hover:bg-muted" @click="showAllInfoDisplays">
             {{ t('player.archive.showAll') }}
           </Button>
-          <Button variant="outline" size="xs" class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]" @click="hideAllInfoDisplays">
+          <Button variant="outline" size="xs" class="h-5 text-[10px] px-2 border-border text-foreground hover:bg-muted" @click="hideAllInfoDisplays">
             {{ t('player.archive.hideAll') }}
           </Button>
         </div>
@@ -764,9 +764,9 @@ function resetBuilderAcc() {
         <div
           v-for="grp in pdaGroups"
           :key="grp.id"
-          class="flex flex-col gap-1.5 p-2 rounded-lg bg-[#FFF7F2]/65"
+          class="flex flex-col gap-1.5 p-2 rounded-lg bg-background/65"
         >
-          <div class="flex items-center gap-1.5 text-[11px] font-bold text-[#4A3F3D]">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold text-foreground">
             <span :style="getItemSpriteStyle(grp.itemId, 14)"></span>
             <span>{{ grp.title }}</span>
           </div>
@@ -778,8 +778,8 @@ function resetBuilderAcc() {
               :class="[
                 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer select-none border',
                 !p.hideInfo[item.index]
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                  : 'bg-[#EFE7E2]/70 text-[#8E807C] border-[#EADFD9] opacity-80 hover:opacity-100'
+                  ? 'bg-info-soft text-info-foreground border-info-border'
+                  : 'bg-muted/70 text-muted-foreground border-border opacity-80 hover:opacity-100'
               ]"
               :title="!p.hideInfo[item.index] ? t('player.archive.infoShownTip', { label: item.label }) : t('player.archive.infoHiddenTip', { label: item.label })"
               @click="toggleInfoDisplay(item.index)"
@@ -796,18 +796,18 @@ function resetBuilderAcc() {
     </Card>
 
     <!-- 4. 建筑与电线 -->
-    <Card class="bg-white border-[#EADFD9] shadow-sm">
+    <Card class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(3611, 14)"></span>
           <span>{{ t('player.archive.builderTitle') }}</span>
         </CardTitle>
-        <Button variant="outline" size="xs" class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]" @click="resetBuilderAcc">
+        <Button variant="outline" size="xs" class="h-5 text-[10px] px-2 border-border text-foreground hover:bg-muted" @click="resetBuilderAcc">
           {{ t('player.archive.restoreDefault') }}
         </Button>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col gap-2.5 text-xs">
-        <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-[#FFF7F2]/75">
+        <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-background/75">
           <button
             v-for="b in builderAccToggleDefs"
             :key="b.index"
@@ -816,8 +816,8 @@ function resetBuilderAcc() {
             :class="[
               'flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-medium border transition-all cursor-pointer select-none',
               (p.builderAcc[b.index] ?? 0) === 0
-                ? 'bg-[#739CBF]/15 border-[#739CBF]/60 text-[#4A3F3D]'
-                : 'bg-[#EFE7E2]/65 border-[#EADFD9] text-[#8E807C] hover:bg-[#EFE7E2]'
+                ? 'bg-primary/15 border-primary/60 text-foreground'
+                : 'bg-muted/65 border-border text-muted-foreground hover:bg-muted'
             ]"
             @click="toggleBuilderAcc(b.index)"
           >
@@ -829,7 +829,7 @@ function resetBuilderAcc() {
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-[#FFF7F2]/75">
+        <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-lg bg-background/75">
           <button
             v-for="b in builderAccTierDefs"
             :key="b.index"
@@ -858,9 +858,9 @@ function resetBuilderAcc() {
     </Card>
 
     <!-- 5. 出生点 (支持编辑与增删) -->
-    <Card class="bg-white border-[#EADFD9] shadow-sm">
+    <Card class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between gap-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(224, 14)"></span>
           <span>{{ t('player.archive.spawnsTitle', { count: p.spawns.length }) }}</span>
         </CardTitle>
@@ -868,7 +868,7 @@ function resetBuilderAcc() {
           <Button
             variant="outline"
             size="xs"
-            class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            class="h-5 text-[10px] px-2 border-border text-foreground hover:bg-muted"
             @click="addSpawn"
           >
             {{ t('player.archive.addSpawn') }}
@@ -885,26 +885,26 @@ function resetBuilderAcc() {
         </div>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col gap-2 text-xs">
-        <div v-if="p.spawns.length === 0" class="text-[11px] text-[#8E807C] py-1.5 px-2.5 rounded-lg bg-[#FFF7F2]/60">
+        <div v-if="p.spawns.length === 0" class="text-[11px] text-muted-foreground py-1.5 px-2.5 rounded-lg bg-background/60">
           {{ t('player.archive.spawnsEmpty') }}
         </div>
         <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto">
           <div
             v-for="(sp, idx) in p.spawns"
             :key="idx"
-            class="flex flex-col gap-1.5 p-2 rounded-lg bg-[#FFF7F2]/80 min-w-0"
+            class="flex flex-col gap-1.5 p-2 rounded-lg bg-background/80 min-w-0"
           >
             <div class="flex items-center gap-1.5">
               <input
                 v-model="sp.sname"
                 type="text"
                 :placeholder="t('player.archive.worldNamePlaceholder')"
-                class="flex-1 min-w-0 h-6 px-2 text-xs font-bold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="flex-1 min-w-0 h-6 px-2 text-xs font-bold rounded border border-border bg-card text-foreground outline-none"
                 @input="markModified"
               />
               <button
                 type="button"
-                class="p-1 rounded text-[#8E807C] hover:text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0 transition-colors"
+                class="p-1 rounded text-muted-foreground hover:text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0 transition-colors"
                 :title="t('player.archive.removeSpawnTitle')"
                 @click="removeSpawn(idx)"
               >
@@ -914,30 +914,30 @@ function resetBuilderAcc() {
               </button>
             </div>
             <div class="grid grid-cols-3 gap-1.5 text-[10px]">
-              <label class="flex items-center gap-1 text-[#8E807C] min-w-0">
+              <label class="flex items-center gap-1 text-muted-foreground min-w-0">
                 <span class="shrink-0">ID</span>
                 <input
                   v-model.number="sp.wid"
                   type="number"
-                  class="w-full min-w-0 h-6 px-1 text-center font-mono rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                  class="w-full min-w-0 h-6 px-1 text-center font-mono rounded border border-border bg-card text-foreground outline-none"
                   @input="markModified"
                 />
               </label>
-              <label class="flex items-center gap-1 text-[#8E807C] min-w-0">
+              <label class="flex items-center gap-1 text-muted-foreground min-w-0">
                 <span class="shrink-0">X</span>
                 <input
                   v-model.number="sp.sx"
                   type="number"
-                  class="w-full min-w-0 h-6 px-1 text-center font-mono rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                  class="w-full min-w-0 h-6 px-1 text-center font-mono rounded border border-border bg-card text-foreground outline-none"
                   @input="markModified"
                 />
               </label>
-              <label class="flex items-center gap-1 text-[#8E807C] min-w-0">
+              <label class="flex items-center gap-1 text-muted-foreground min-w-0">
                 <span class="shrink-0">Y</span>
                 <input
                   v-model.number="sp.sy"
                   type="number"
-                  class="w-full min-w-0 h-6 px-1 text-center font-mono rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                  class="w-full min-w-0 h-6 px-1 text-center font-mono rounded border border-border bg-card text-foreground outline-none"
                   @input="markModified"
                 />
               </label>
@@ -948,26 +948,26 @@ function resetBuilderAcc() {
     </Card>
 
     <!-- 6. 底层暂存与记录编辑 (三项默认折叠，展开可改) -->
-    <Card class="bg-white border-[#EADFD9] shadow-sm">
+    <Card class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(3099, 14)"></span>
           <span>{{ t('player.archive.lowLevelTitle') }}</span>
         </CardTitle>
       </CardHeader>
-      <CardContent class="p-3 pt-0 flex flex-col divide-y divide-[#EADFD9]/60 text-xs">
+      <CardContent class="p-3 pt-0 flex flex-col divide-y divide-border/60 text-xs">
         <!-- 6.1 界面临时占用 (4 固定槽位) -->
         <div class="py-2 first:pt-0.5 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] text-[#4A3F3D] whitespace-nowrap">
+            <span class="text-[11px] text-foreground whitespace-nowrap">
               {{ t('player.archive.tempSlotsLabel') }} <strong>{{ p.tempItems.length }}</strong>/4
-              <span class="text-[10px] text-[#8E807C] ml-1 hidden sm:inline">{{ t('player.archive.tempSlotsHint') }}</span>
+              <span class="text-[10px] text-muted-foreground ml-1 hidden sm:inline">{{ t('player.archive.tempSlotsHint') }}</span>
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
               <Button
                 variant="outline"
                 size="xs"
-                class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                class="h-5 text-[10px] px-1.5 border-border text-foreground hover:bg-muted"
                 @click="tempOpen = !tempOpen"
               >
                 {{ tempOpen ? t('player.common.collapse') : t('player.common.edit') }}
@@ -984,7 +984,7 @@ function resetBuilderAcc() {
             </div>
           </div>
           <div v-if="tempOpen" class="flex flex-col gap-2 pt-1">
-            <span class="text-[10px] text-[#8E807C]">{{ t('player.archive.tempSlotsGuide') }}</span>
+            <span class="text-[10px] text-muted-foreground">{{ t('player.archive.tempSlotsGuide') }}</span>
             <div class="grid grid-cols-4 gap-2 max-w-xs" data-slot="radix-petal-frame">
               <div
                 v-for="(slot, idx) in unpackedTempSlots"
@@ -997,7 +997,7 @@ function resetBuilderAcc() {
                   :index="idx"
                   :label="`${idx + 1}`"
                 />
-                <span class="text-[10px] text-[#8E807C] whitespace-nowrap">{{ tempSlotLabels[idx] }}</span>
+                <span class="text-[10px] text-muted-foreground whitespace-nowrap">{{ tempSlotLabels[idx] }}</span>
               </div>
             </div>
           </div>
@@ -1006,14 +1006,14 @@ function resetBuilderAcc() {
         <!-- 6.2 跨箱合成待退还 -->
         <div class="py-2 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] text-[#4A3F3D] whitespace-nowrap">
+            <span class="text-[11px] text-foreground whitespace-nowrap">
               {{ t('player.archive.refundsLabel') }} <strong>{{ p.refunds.length }}</strong>
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
               <Button
                 variant="outline"
                 size="xs"
-                class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                class="h-5 text-[10px] px-1.5 border-border text-foreground hover:bg-muted"
                 @click="refundsOpen = !refundsOpen"
               >
                 {{ refundsOpen ? t('player.common.collapse') : t('player.common.edit') }}
@@ -1031,17 +1031,17 @@ function resetBuilderAcc() {
           </div>
           <div v-if="refundsOpen" class="flex flex-col gap-2 pt-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] text-[#8E807C]">{{ t('player.archive.refundsGuide') }}</span>
+              <span class="text-[10px] text-muted-foreground">{{ t('player.archive.refundsGuide') }}</span>
               <Button
                 variant="outline"
                 size="xs"
-                class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] shrink-0"
+                class="h-5 text-[10px] px-2 border-border text-foreground hover:bg-muted shrink-0"
                 @click="addRefundSlot"
               >
                 {{ t('player.archive.addRefundSlot') }}
               </Button>
             </div>
-            <div v-if="p.refunds.length === 0" class="text-[10px] text-[#8E807C] px-2 py-1 rounded bg-[#FFF7F2]/60">
+            <div v-if="p.refunds.length === 0" class="text-[10px] text-muted-foreground px-2 py-1 rounded bg-background/60">
               {{ t('player.archive.refundsEmpty') }}
             </div>
             <div v-else class="flex flex-wrap gap-2" data-slot="radix-petal-frame">
@@ -1058,7 +1058,7 @@ function resetBuilderAcc() {
                 />
                 <button
                   type="button"
-                  class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-white border border-[#EADFD9] text-[#8E807C] hover:text-rose-600 hover:border-rose-300 flex items-center justify-center shadow-2xs cursor-pointer z-20"
+                  class="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-card border border-border text-muted-foreground hover:text-rose-600 hover:border-rose-300 flex items-center justify-center shadow-2xs cursor-pointer z-20"
                   :title="t('player.archive.removeRefundTitle')"
                   @click.stop="removeRefundItem(idx)"
                 >
@@ -1074,14 +1074,14 @@ function resetBuilderAcc() {
         <!-- 6.3 NPC 首次对话记录 -->
         <div class="py-2 last:pb-0.5 flex flex-col gap-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] text-[#4A3F3D] whitespace-nowrap">
+            <span class="text-[11px] text-foreground whitespace-nowrap">
               {{ t('player.archive.dialoguesLabel') }} <strong>{{ p.dialogues.length }}</strong>
             </span>
             <div class="flex items-center gap-1.5 shrink-0">
               <Button
                 variant="outline"
                 size="xs"
-                class="h-5 text-[10px] px-1.5 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                class="h-5 text-[10px] px-1.5 border-border text-foreground hover:bg-muted"
                 @click="dialoguesOpen = !dialoguesOpen"
               >
                 {{ dialoguesOpen ? t('player.common.collapse') : t('player.common.edit') }}
@@ -1099,17 +1099,17 @@ function resetBuilderAcc() {
           </div>
           <div v-if="dialoguesOpen" class="flex flex-col gap-1.5 pt-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] text-[#8E807C]">{{ t('player.archive.dialoguesGuide') }}</span>
+              <span class="text-[10px] text-muted-foreground">{{ t('player.archive.dialoguesGuide') }}</span>
               <Button
                 variant="outline"
                 size="xs"
-                class="h-5 text-[10px] px-2 border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] shrink-0"
+                class="h-5 text-[10px] px-2 border-border text-foreground hover:bg-muted shrink-0"
                 @click="addDialogue"
               >
                 {{ t('player.archive.addDialogueKey') }}
               </Button>
             </div>
-            <div v-if="p.dialogues.length === 0" class="text-[10px] text-[#8E807C] px-2 py-1 rounded bg-[#FFF7F2]/60">
+            <div v-if="p.dialogues.length === 0" class="text-[10px] text-muted-foreground px-2 py-1 rounded bg-background/60">
               {{ t('player.archive.dialoguesEmpty') }}
             </div>
             <div
@@ -1121,12 +1121,12 @@ function resetBuilderAcc() {
                 v-model="p.dialogues[idx]"
                 type="text"
                 :placeholder="t('player.archive.dialoguePlaceholder')"
-                class="flex-1 min-w-0 h-6.5 px-2 text-[11px] font-mono rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="flex-1 min-w-0 h-6.5 px-2 text-[11px] font-mono rounded border border-border bg-card text-foreground outline-none"
                 @input="markModified"
               />
               <button
                 type="button"
-                class="p-1 rounded text-[#8E807C] hover:text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0"
+                class="p-1 rounded text-muted-foreground hover:text-rose-700 hover:bg-rose-50 cursor-pointer shrink-0"
                 :title="t('player.archive.removeDialogueTitle')"
                 @click="removeDialogue(idx)"
               >
@@ -1140,16 +1140,16 @@ function resetBuilderAcc() {
       </CardContent>
     </Card>
 
-    <Card v-if="canManageMaps" class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-if="canManageMaps" class="bg-card border-border shadow-sm">
       <CardContent class="p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="font-bold text-[#4A3F3D] flex items-center gap-1.5">
-          <MapIcon class="w-3.5 h-3.5 text-[#739CBF]" />
+        <div class="font-bold text-foreground flex items-center gap-1.5">
+          <MapIcon class="w-3.5 h-3.5 text-primary" />
           <span>{{ t('player.archive.minimapTitle') }}</span>
         </div>
         <Button
           size="xs"
           variant="secondary"
-          class="h-7 px-2.5 bg-[#EEF4F9] hover:bg-[#DFEBF5] text-[#2F658D] border border-[#C4D6E5] font-semibold shrink-0"
+          class="h-7 px-2.5 bg-info-soft hover:bg-info-hover text-info-foreground border border-info-border font-semibold shrink-0"
           @click="mapManagerOpen = true"
         >
           {{ t('player.archive.manageMapBtn') }}

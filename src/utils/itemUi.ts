@@ -12,8 +12,9 @@ const CATEGORY_KEY_MAP: Record<string, string> = {
   item: 'player.itemCat.item',
 };
 
+// 注意：0 级普通品质返回 CSS 变量表达式，仅限 DOM 内联样式（:style）使用，不可直接传入 Canvas 2D ctx.fillStyle
 const RARITY_COLORS = [
-  '#4A3F3D', // 0 普通
+  'rgb(var(--tf-ink))', // 0 普通
   '#3b82f6', // 1 蓝
   '#16a34a', // 2 绿
   '#ea580c', // 3 橙

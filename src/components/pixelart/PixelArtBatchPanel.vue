@@ -333,19 +333,19 @@ function grantMaterialsToPlayer() {
 <template>
   <div class="flex flex-col gap-3">
     <!-- 区块 1：画面调节与材料范围 -->
-    <Card class="border-[#EADFD9]">
+    <Card class="border-border">
       <CardHeader class="p-3.5 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(1071, 14)"></span>
           <span>{{ t('pixelart.batch.adjustmentsTitle') }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3.5 pt-0 flex flex-col gap-2.5">
         <!-- 限制配色数量 -->
-        <div class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 flex-wrap">
+        <div class="bg-background border border-border rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('pixelart.batch.maxColorsLabel') }}</span>
-            <div class="flex items-center bg-white border border-[#EADFD9] rounded-lg p-0.5 gap-0.5 flex-wrap">
+            <span class="text-[11px] font-semibold text-muted-foreground">{{ t('pixelart.batch.maxColorsLabel') }}</span>
+            <div class="flex items-center bg-card border border-border rounded-lg p-0.5 gap-0.5 flex-wrap">
               <button
                 v-for="preset in colorLimitPresets"
                 :key="preset === null ? 'unlimited' : preset"
@@ -353,8 +353,8 @@ function grantMaterialsToPlayer() {
                 :class="[
                   'px-2 py-1 rounded-md text-[11px] transition-all cursor-pointer select-none border font-mono',
                   maxColors === preset && !customMaxColorsText
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                    : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]'
+                    ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                    : 'text-foreground font-semibold border-transparent hover:bg-muted'
                 ]"
                 @click="selectColorLimitPreset(preset)"
               >
@@ -370,18 +370,18 @@ function grantMaterialsToPlayer() {
               inputmode="numeric"
               :placeholder="t('pixelart.batch.customPlaceholder')"
               :title="t('pixelart.batch.customTitle')"
-              class="w-16 h-7 text-center font-mono text-[11px] font-semibold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none focus:border-[#739CBF] placeholder:text-[#A89A96]"
+              class="w-16 h-7 text-center font-mono text-[11px] font-semibold rounded-lg border border-border bg-card text-foreground outline-none focus:border-primary placeholder:text-[#A89A96]"
               @input="onCustomColorInput"
               @keydown.enter="commitCustomColorLimit(true)"
               @blur="commitCustomColorLimit(true)"
             />
-            <span class="text-[11px] text-[#8E807C]">{{ t('pixelart.batch.colorsUnit') }}</span>
+            <span class="text-[11px] text-muted-foreground">{{ t('pixelart.batch.colorsUnit') }}</span>
           </div>
         </div>
 
         <!-- 抖动、去杂点与透明开关 -->
-        <div class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl px-2.5 py-2 flex items-center gap-3.5 flex-wrap">
-          <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#4A3F3D]">
+        <div class="bg-background border border-border rounded-xl px-2.5 py-2 flex items-center gap-3.5 flex-wrap">
+          <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-foreground">
             <Switch
               :checked="dithering"
               @update:checked="emit('update:dithering', $event)"
@@ -392,7 +392,7 @@ function grantMaterialsToPlayer() {
           <label
             :class="[
               'flex items-center gap-2 text-xs font-semibold',
-              dithering ? 'opacity-50 cursor-not-allowed text-[#8E807C]' : 'cursor-pointer text-[#4A3F3D]'
+              dithering ? 'opacity-50 cursor-not-allowed text-muted-foreground' : 'cursor-pointer text-foreground'
             ]"
             :title="dithering ? t('pixelart.batch.despeckleDisabledTitle') : t('pixelart.batch.despeckleTitle')"
           >
@@ -404,7 +404,7 @@ function grantMaterialsToPlayer() {
             <span>{{ t('pixelart.batch.despeckle') }}</span>
           </label>
 
-          <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-[#4A3F3D]">
+          <label class="flex items-center gap-2 cursor-pointer text-xs font-semibold text-foreground">
             <Switch
               :checked="skipTransparent"
               @update:checked="emit('update:skipTransparent', $event)"
@@ -424,18 +424,18 @@ function grantMaterialsToPlayer() {
     </Card>
 
     <!-- 区块 2：导出与材料清单 -->
-    <Card class="border-[#EADFD9]">
+    <Card class="border-border">
       <CardHeader class="p-3.5 pb-2 flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2 flex-wrap">
-          <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+          <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
             <span :style="getItemSpriteStyle(149, 14)"></span>
             <span>{{ t('pixelart.batch.exportSectionTitle') }}</span>
           </CardTitle>
           <div class="text-[11px] flex items-center gap-1.5 flex-wrap">
-            <span class="px-2 py-0.5 rounded-md bg-[#FFF7F2] border border-[#EADFD9] text-[#4A3F3D] font-semibold">
+            <span class="px-2 py-0.5 rounded-md bg-background border border-border text-foreground font-semibold">
               {{ t('pixelart.batch.colorCountBadge', { count: result.bom.length }) }}
             </span>
-            <span class="text-[#8E807C] font-mono">{{ result.durationMs }}ms</span>
+            <span class="text-muted-foreground font-mono">{{ result.durationMs }}ms</span>
           </div>
         </div>
       </CardHeader>
@@ -446,28 +446,28 @@ function grantMaterialsToPlayer() {
           <Button
             variant="outline"
             size="sm"
-            class="h-8 text-xs font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1.5"
+            class="h-8 text-xs font-semibold border-border bg-card text-foreground hover:bg-secondary/40 px-2.5 gap-1.5"
             @click="copyBomText"
           >
-            <Copy class="w-3.5 h-3.5 text-[#739CBF]" />
+            <Copy class="w-3.5 h-3.5 text-primary" />
             <span>{{ t('pixelart.batch.copyBom') }}</span>
           </Button>
 
           <Button
             variant="outline"
             size="sm"
-            class="h-8 text-xs font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1.5"
+            class="h-8 text-xs font-semibold border-border bg-card text-foreground hover:bg-secondary/40 px-2.5 gap-1.5"
             :disabled="exportingBlueprint"
             @click="downloadBlueprint"
           >
-            <Download class="w-3.5 h-3.5 text-[#739CBF]" />
+            <Download class="w-3.5 h-3.5 text-primary" />
             <span>{{ exportingBlueprint ? t('pixelart.batch.generating') : t('pixelart.batch.exportBlueprint') }}</span>
           </Button>
 
           <Button
             variant="outline"
             size="sm"
-            class="h-8 text-xs font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1.5"
+            class="h-8 text-xs font-semibold border-border bg-card text-foreground hover:bg-secondary/40 px-2.5 gap-1.5"
             @click="downloadRawPixelPng"
           >
             <Download class="w-3.5 h-3.5" />
@@ -478,7 +478,7 @@ function grantMaterialsToPlayer() {
             v-if="store.player"
             variant="default"
             size="sm"
-            class="h-8 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-3 gap-1.5"
+            class="h-8 text-xs font-bold bg-primary hover:bg-primary-hover text-white px-3 gap-1.5"
             :title="t('pixelart.batch.grantToPlayerTitle', { slots: availableEmptySlotCount })"
             @click="grantMaterialsToPlayer"
           >
@@ -492,8 +492,8 @@ function grantMaterialsToPlayer() {
             :class="[
               'h-8 text-xs font-bold px-3 gap-1.5',
               store.worldData?.canEditProperties
-                ? 'bg-[#2F658D] hover:bg-[#255274] text-white'
-                : 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#DFEBF5]',
+                ? 'bg-info-foreground hover:bg-[#255274] text-white'
+                : 'border-info-border bg-info-soft text-info-foreground hover:bg-info-hover',
             ]"
             :title="t('pixelart.batch.stampWorldTitle')"
             @click="showStampModal = true"
@@ -512,7 +512,7 @@ function grantMaterialsToPlayer() {
         <!-- 折叠材料与油漆明细（平时隐藏，需要屏蔽或核对再展开） -->
         <div
           v-if="result.bom.length === 0"
-          class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl py-6 px-4 text-center text-xs text-[#8E807C] flex flex-col items-center gap-2"
+          class="bg-background border border-border rounded-xl py-6 px-4 text-center text-xs text-muted-foreground flex flex-col items-center gap-2"
         >
           <span>
             {{
@@ -524,7 +524,7 @@ function grantMaterialsToPlayer() {
           <button
             v-if="(options.filterMode ?? 'exclude') === 'include'"
             type="button"
-            class="text-[11px] px-2.5 py-1 rounded-lg bg-white border border-[#EADFD9] text-[#4A3F3D] font-semibold hover:bg-[#F9D6DB]/40 cursor-pointer"
+            class="text-[11px] px-2.5 py-1 rounded-lg bg-card border border-border text-foreground font-semibold hover:bg-secondary/40 cursor-pointer"
             @click="emit('update:options', { ...options, filterMode: 'exclude' })"
           >
             {{ t('pixelart.common.switchBackToAll') }}
@@ -534,17 +534,17 @@ function grantMaterialsToPlayer() {
         <template v-else>
           <button
             type="button"
-            class="w-full flex items-center justify-between gap-2 bg-[#FFF7F2] border border-[#EADFD9] hover:border-[#C4D6E5] rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer select-none"
+            class="w-full flex items-center justify-between gap-2 bg-background border border-border hover:border-info-border rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer select-none"
             @click="showDetails = !showDetails"
           >
             <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-              <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('pixelart.batch.detailsLabel') }}</span>
-              <span class="text-xs font-bold text-[#4A3F3D]">
+              <span class="text-[11px] font-semibold text-muted-foreground">{{ t('pixelart.batch.detailsLabel') }}</span>
+              <span class="text-xs font-bold text-foreground">
                 {{ t('pixelart.batch.colorCountBadge', { count: result.bom.length }) }}
                 <template v-if="paintSummaries.length > 0">{{ t('pixelart.batch.detailsPaintCount', { count: paintSummaries.length }) }}</template>
               </span>
             </div>
-            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F658D] shrink-0">
+            <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-info-foreground shrink-0">
               <span>{{ showDetails ? t('pixelart.common.collapse') : t('pixelart.batch.expandDetails') }}</span>
               <ChevronUp v-if="showDetails" class="w-3.5 h-3.5" />
               <ChevronDown v-else class="w-3.5 h-3.5" />
@@ -553,38 +553,38 @@ function grantMaterialsToPlayer() {
 
           <div v-if="showDetails" class="flex flex-col gap-2.5">
             <!-- 油漆汇总条 -->
-            <div v-if="paintSummaries.length > 0" class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-2.5 flex flex-col gap-1.5">
-              <div class="text-[11px] font-bold text-[#4A3F3D]">{{ t('pixelart.batch.paintSummaryTitle') }}</div>
+            <div v-if="paintSummaries.length > 0" class="bg-background border border-border rounded-xl p-2.5 flex flex-col gap-1.5">
+              <div class="text-[11px] font-bold text-foreground">{{ t('pixelart.batch.paintSummaryTitle') }}</div>
               <div class="flex items-center gap-1.5 flex-wrap">
                 <div
                   v-for="p in paintSummaries"
                   :key="p.paintId"
-                  class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-[#EADFD9] text-xs"
+                  class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-card border border-border text-xs"
                 >
                   <span :style="getItemSpriteStyle(p.paintItemId, 16)"></span>
-                  <span class="font-semibold text-[#4A3F3D]">{{ p.paintName }}</span>
-                  <span class="font-mono text-[#2F658D] font-bold">×{{ p.count.toLocaleString() }}</span>
+                  <span class="font-semibold text-foreground">{{ p.paintName }}</span>
+                  <span class="font-mono text-info-foreground font-bold">×{{ p.count.toLocaleString() }}</span>
                 </div>
               </div>
             </div>
 
             <!-- 方块/墙壁材料清单 -->
-            <div class="bg-white border border-[#EADFD9] rounded-xl divide-y divide-[#EADFD9]/70 max-h-[360px] overflow-y-auto">
+            <div class="bg-card border border-border rounded-xl divide-y divide-border/70 max-h-[360px] overflow-y-auto">
               <div
                 v-for="b in result.bom"
                 :key="b.key"
-                class="px-3 py-2 flex items-center gap-2.5 hover:bg-[#FFF7F2] transition-colors"
+                class="px-3 py-2 flex items-center gap-2.5 hover:bg-background transition-colors"
               >
                 <div
-                  class="w-6 h-6 rounded-lg border border-[#EADFD9] shrink-0"
+                  class="w-6 h-6 rounded-lg border border-border shrink-0"
                   :style="{ backgroundColor: `#${b.hex}` }"
                 ></div>
 
-                <div class="relative w-8 h-8 rounded-lg bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
+                <div class="relative w-8 h-8 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0">
                   <span :style="getItemSpriteStyle(b.material.itemId, 24)"></span>
                   <span
                     v-if="b.paintItemId"
-                    class="absolute -bottom-1 -right-1 w-4 h-4 rounded-md bg-white border border-[#EADFD9] flex items-center justify-center shadow-2xs"
+                    class="absolute -bottom-1 -right-1 w-4 h-4 rounded-md bg-card border border-border flex items-center justify-center shadow-2xs"
                     :title="displayPaintName(b.paintId, b.paintName)"
                   >
                     <span :style="getItemSpriteStyle(b.paintItemId, 12)"></span>
@@ -593,25 +593,25 @@ function grantMaterialsToPlayer() {
 
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-xs font-bold text-[#4A3F3D] truncate">{{ b.material.name }}</span>
+                    <span class="text-xs font-bold text-foreground truncate">{{ b.material.name }}</span>
                     <span
                       :class="[
                         'text-[10px] px-1.5 py-0 rounded font-semibold border',
                         b.material.kind === 'tile'
-                          ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                          : 'bg-[#F9D6DB]/60 text-[#4A3F3D] border-[#E598A3]/50'
+                          ? 'bg-info-soft text-info-foreground border-info-border'
+                          : 'bg-secondary/60 text-foreground border-highlight/50'
                       ]"
                     >
                       {{ b.material.kind === 'tile' ? t('pixelart.common.blockBadge') : t('pixelart.common.wallBadge') }}
                     </span>
                   </div>
-                  <div class="text-[11px] font-mono text-[#5E504D] mt-0.5 truncate">
+                  <div class="text-[11px] font-mono text-foreground-soft mt-0.5 truncate">
                     {{ t('pixelart.common.itemId', { id: b.material.itemId }) }}-{{ displayPaintName(b.paintId, b.paintName) }}-#{{ b.hex }}
                   </div>
                 </div>
 
                 <div class="text-right shrink-0">
-                  <div class="text-xs font-bold font-mono text-[#4A3F3D] tabular-nums">
+                  <div class="text-xs font-bold font-mono text-foreground tabular-nums">
                     {{ t('pixelart.batch.itemCount', { count: b.count.toLocaleString() }) }}
                   </div>
                 </div>
@@ -619,7 +619,7 @@ function grantMaterialsToPlayer() {
                 <button
                   v-if="(options.filterMode ?? 'exclude') === 'include'"
                   type="button"
-                  class="p-1.5 rounded-lg text-[#8E807C] hover:text-[#B84A5A] hover:bg-[#FDECEF] transition-colors cursor-pointer shrink-0"
+                  class="p-1.5 rounded-lg text-muted-foreground hover:text-danger-foreground hover:bg-danger-soft transition-colors cursor-pointer shrink-0"
                   :title="t('pixelart.batch.removeCustomRecalcTitle')"
                   @click="toggleIncludeBom(b)"
                 >
@@ -632,8 +632,8 @@ function grantMaterialsToPlayer() {
                     :class="[
                       'p-1.5 rounded-lg transition-colors cursor-pointer shrink-0',
                       includedSet.has(materialKey(b.material))
-                        ? 'bg-[#EEF4F9] text-[#2F658D] hover:bg-[#FDECEF] hover:text-[#B84A5A]'
-                        : 'text-[#8E807C] hover:text-[#2F658D] hover:bg-[#EEF4F9]'
+                        ? 'bg-info-soft text-info-foreground hover:bg-danger-soft hover:text-danger-foreground'
+                        : 'text-muted-foreground hover:text-info-foreground hover:bg-info-soft'
                     ]"
                     :title="includedSet.has(materialKey(b.material)) ? t('pixelart.result.inCustomTitle') : t('pixelart.result.addToCustomTitle')"
                     @click="toggleIncludeBom(b)"
@@ -647,7 +647,7 @@ function grantMaterialsToPlayer() {
 
                   <button
                     type="button"
-                    class="p-1.5 rounded-lg text-[#8E807C] hover:text-[#B84A5A] hover:bg-[#FDECEF] transition-colors cursor-pointer shrink-0"
+                    class="p-1.5 rounded-lg text-muted-foreground hover:text-danger-foreground hover:bg-danger-soft transition-colors cursor-pointer shrink-0"
                     :title="t('pixelart.batch.excludeRecalcTitle')"
                     @click="excludeBomMaterial(b)"
                   >

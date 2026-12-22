@@ -171,21 +171,21 @@ function clearAllClaimable() {
 
 <template>
   <div v-if="worldData && p" class="flex flex-col gap-3">
-    <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5">
+    <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="font-semibold text-[#4A3F3D] flex items-center gap-1.5">
+          <span class="font-semibold text-foreground flex items-center gap-1.5">
             <GuideIcon :item-id="1615" :size="14">
-              <Flag class="w-3.5 h-3.5 text-[#739CBF]" />
+              <Flag class="w-3.5 h-3.5 text-primary" />
             </GuideIcon>
             <span>{{ isBannerIndexed ? t('world.kills.titleBanner') : t('world.kills.titleLegacy') }}</span>
           </span>
-          <span class="px-2 py-0.5 rounded-md bg-white border border-[#EADFD9] text-[11px] font-mono text-[#2F658D]">
+          <span class="px-2 py-0.5 rounded-md bg-card border border-border text-[11px] font-mono text-info-foreground">
             {{ t('world.kills.recorded', { killed: stats.killedTypes, total: stats.total }) }}
           </span>
           <span
             v-if="isBannerIndexed"
-            class="px-2 py-0.5 rounded-md bg-[#F9D6DB]/35 border border-[#E598A3]/50 text-[11px] font-mono text-[#B84A5A]"
+            class="px-2 py-0.5 rounded-md bg-secondary/35 border border-highlight/50 text-[11px] font-mono text-danger-foreground"
           >
             {{ t('world.kills.claimableCount', { count: stats.totalClaimable }) }}
           </span>
@@ -195,7 +195,7 @@ function clearAllClaimable() {
           <Button
             variant="secondary"
             size="xs"
-            class="h-6 text-[11px] px-2 text-[#2F658D] bg-[#EEF4F9] hover:bg-[#dce9f5] font-semibold"
+            class="h-6 text-[11px] px-2 text-info-foreground bg-info-soft hover:bg-[#dce9f5] font-semibold"
             @click="ensureFiftyAll"
           >
             {{ t('world.kills.setAll50') }}
@@ -203,7 +203,7 @@ function clearAllClaimable() {
           <Button
             variant="outline"
             size="xs"
-            class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D]"
+            class="h-6 text-[11px] px-2 border-border bg-card text-foreground"
             @click="clearAllKills"
           >
             {{ t('world.kills.clearKills') }}
@@ -212,7 +212,7 @@ function clearAllClaimable() {
             <Button
               variant="secondary"
               size="xs"
-              class="h-6 text-[11px] px-2 text-[#739CBF] bg-[#F9D6DB]/40 hover:bg-[#F9D6DB] font-semibold"
+              class="h-6 text-[11px] px-2 text-primary bg-secondary/40 hover:bg-secondary font-semibold"
               @click="addOneBannerAll"
             >
               {{ t('world.kills.claimableAtLeast1') }}
@@ -220,7 +220,7 @@ function clearAllClaimable() {
             <Button
               variant="outline"
               size="xs"
-              class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#8E807C]"
+              class="h-6 text-[11px] px-2 border-border bg-card text-muted-foreground"
               @click="clearAllClaimable"
             >
               {{ t('world.kills.clearClaimable') }}
@@ -231,12 +231,12 @@ function clearAllClaimable() {
 
       <div class="flex flex-wrap items-center gap-2">
         <div class="relative flex-1 min-w-[180px]">
-          <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             v-model="searchQuery"
             type="text"
             :placeholder="t('world.kills.searchPlaceholder')"
-            class="h-7 pl-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
+            class="h-7 pl-8 text-xs bg-card border-border text-foreground"
           />
         </div>
 
@@ -248,8 +248,8 @@ function clearAllClaimable() {
             :class="[
               'h-7 px-2.5 rounded-lg text-[11px] border transition-colors cursor-pointer',
               filterMode === tab.id
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+                ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                : 'bg-card text-foreground font-semibold border-border hover:bg-muted',
             ]"
             @click="filterMode = tab.id"
           >
@@ -261,7 +261,7 @@ function clearAllClaimable() {
 
     <div
       v-if="filteredRows.length === 0"
-      class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] text-center text-xs text-[#8E807C]"
+      class="p-6 rounded-xl bg-background border border-border text-center text-xs text-muted-foreground"
     >
       {{ t('world.kills.empty') }}
     </div>
@@ -269,7 +269,7 @@ function clearAllClaimable() {
     <div
       v-else
       ref="scrollEl"
-      class="relative w-full overflow-y-auto border border-[#EADFD9] rounded-xl bg-[#FFF7F2] p-2"
+      class="relative w-full overflow-y-auto border border-border rounded-xl bg-background p-2"
       :style="{ height: `${containerHeight}px` }"
       @scroll="onScroll"
     >
@@ -290,47 +290,47 @@ function clearAllClaimable() {
           <div
             v-for="row in vRow.items"
             :key="row.idx"
-            class="h-[50px] flex items-center justify-between gap-2 p-2 rounded-xl bg-white border border-[#EADFD9] text-xs"
+            class="h-[50px] flex items-center justify-between gap-2 p-2 rounded-xl bg-card border border-border text-xs"
           >
             <div class="flex items-center gap-2 min-w-0">
-              <div class="w-7 h-7 rounded-lg bg-[#FFF7F2] border border-[#EADFD9] flex items-center justify-center shrink-0">
+              <div class="w-7 h-7 rounded-lg bg-background border border-border flex items-center justify-center shrink-0">
                 <GuideIcon :item-id="row.itemId" :size="18">
-                  <Flag class="w-3.5 h-3.5 text-[#739CBF]" />
+                  <Flag class="w-3.5 h-3.5 text-primary" />
                 </GuideIcon>
               </div>
               <div class="flex flex-col min-w-0">
-                <span class="font-semibold text-[#4A3F3D] truncate">{{ row.name }}</span>
-                <span class="text-[10px] font-mono text-[#8E807C]">#{{ row.idx }}</span>
+                <span class="font-semibold text-foreground truncate">{{ row.name }}</span>
+                <span class="text-[10px] font-mono text-muted-foreground">#{{ row.idx }}</span>
               </div>
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
-              <label class="flex items-center gap-1 text-[11px] text-[#8E807C]">
+              <label class="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <span>{{ t('world.kills.killLabel') }}</span>
                 <input
                   :value="row.kills"
                   type="number"
                   min="0"
-                  class="w-16 h-7 text-center font-mono font-bold rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  class="w-16 h-7 text-center font-mono font-bold rounded-lg border border-border bg-background text-foreground outline-none"
                   @input="setKills(row.idx, Number(($event.target as HTMLInputElement).value))"
                 />
               </label>
               <button
                 type="button"
-                class="h-7 px-1.5 rounded-lg border border-[#EADFD9] bg-[#FFF7F2] hover:bg-[#EFE7E2] text-[10px] font-bold text-[#2F658D] cursor-pointer"
+                class="h-7 px-1.5 rounded-lg border border-border bg-background hover:bg-muted text-[10px] font-bold text-info-foreground cursor-pointer"
                 :title="t('world.kills.add50Title')"
                 @click="setKills(row.idx, row.kills + 50)"
               >
                 +50
               </button>
-              <label v-if="isBannerIndexed" class="flex items-center gap-1 text-[11px] text-[#8E807C]">
+              <label v-if="isBannerIndexed" class="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <span>{{ t('world.kills.bannerShort') }}</span>
                 <input
                   :value="row.claimable"
                   type="number"
                   min="0"
                   max="65535"
-                  class="w-12 h-7 text-center font-mono font-bold rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-[#B84A5A] outline-none"
+                  class="w-12 h-7 text-center font-mono font-bold rounded-lg border border-border bg-background text-danger-foreground outline-none"
                   @input="setClaimable(row.idx, Number(($event.target as HTMLInputElement).value))"
                 />
               </label>

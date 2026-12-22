@@ -61,5 +61,5 @@ const spriteStyle = computed(() => {
     :style="spriteStyle"
     aria-hidden="true"
   ></span>
-  <Globe v-else class="w-7 h-7 text-[#8E807C]" aria-hidden="true" />
+  <Globe v-else class="w-7 h-7 text-muted-foreground" aria-hidden="true" />
 </template>

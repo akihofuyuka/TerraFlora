@@ -313,7 +313,7 @@ function onScroll(e: Event) {
 
 function getRarityColor(r: number) {
   const colors = [
-    '#4A3F3D', // 0 普通常见
+    'rgb(var(--tf-ink))', // 0 普通常见
     '#3b82f6', // 1 蓝
     '#22c55e', // 2 绿
     '#eab308', // 3 橙
@@ -326,7 +326,7 @@ function getRarityColor(r: number) {
     '#dc2626', // 10 红色
     '#7c3aed', // 11 紫色
   ];
-  return colors[r] || '#4A3F3D';
+  return colors[r] || 'rgb(var(--tf-ink))';
 }
 </script>
 
@@ -337,7 +337,7 @@ function getRarityColor(r: number) {
       <!-- 非旅途模式提示 (引导一键切换) -->
       <div
         v-if="!isJourney"
-        class="p-3 rounded-xl bg-amber-50/90 border border-amber-200 text-[#4A3F3D] text-xs flex flex-row md:flex-col items-center md:items-start justify-between gap-2 shadow-2xs"
+        class="p-3 rounded-xl bg-amber-50/90 border border-amber-200 text-foreground text-xs flex flex-row md:flex-col items-center md:items-start justify-between gap-2 shadow-2xs"
       >
         <div class="flex items-center gap-2">
           <span class="shrink-0" :style="getItemSpriteStyle(5011, 14)"></span>
@@ -346,7 +346,7 @@ function getRarityColor(r: number) {
         <Button
           variant="outline"
           size="sm"
-          class="h-7 text-xs font-semibold bg-white border-amber-300 text-amber-900 hover:bg-amber-100/60 shrink-0"
+          class="h-7 text-xs font-semibold bg-card border-amber-300 text-amber-900 hover:bg-amber-100/60 shrink-0"
           @click="setJourney"
         >
           {{ t('player.research.switchToJourney') }}
@@ -354,14 +354,14 @@ function getRarityColor(r: number) {
       </div>
 
       <!-- 研究图鉴总览与一键控制卡片 (紧凑压缩结构) -->
-      <Card class="bg-white border-[#EADFD9] shadow-sm flex flex-col justify-between">
+      <Card class="bg-card border-border shadow-sm flex flex-col justify-between">
         <CardHeader class="p-2.5 sm:p-3 pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
-            <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+            <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
               <span :style="getItemSpriteStyle(149, 14)"></span>
               <span>{{ t('player.research.title') }}</span>
             </CardTitle>
-            <span class="text-[10px] font-mono font-bold text-[#739CBF] px-1.5 py-0.5 rounded bg-[#FFF7F2] border border-[#EADFD9]">
+            <span class="text-[10px] font-mono font-bold text-primary px-1.5 py-0.5 rounded bg-background border border-border">
               {{ researchedCount }} / {{ totalItemsCount }} ({{ progressPercent }}%)
             </span>
           </div>
@@ -371,7 +371,7 @@ function getRarityColor(r: number) {
             <Button
               variant="default"
               size="xs"
-              class="h-6.5 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-2xs px-2.5"
+              class="h-6.5 text-xs font-semibold bg-primary hover:bg-primary-hover text-white shadow-2xs px-2.5"
               @click="unlockAll"
             >
               {{ t('player.research.unlockAll') }}
@@ -388,9 +388,9 @@ function getRarityColor(r: number) {
         </CardHeader>
         <CardContent class="p-2.5 sm:p-3 pt-0">
           <!-- 进度条 -->
-          <div class="w-full bg-[#EFE7E2] h-2 rounded-full overflow-hidden">
+          <div class="w-full bg-muted h-2 rounded-full overflow-hidden">
             <div
-              class="bg-[#739CBF] h-full transition-all duration-300 rounded-full"
+              class="bg-primary h-full transition-all duration-300 rounded-full"
               :style="{ width: `${progressPercent}%` }"
             ></div>
           </div>
@@ -399,14 +399,14 @@ function getRarityColor(r: number) {
     </div>
 
     <!-- 旅途专属特权与世界调控 (支持折叠) -->
-    <Card class="bg-white border-[#EADFD9] shadow-sm">
+    <Card class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(5337, 14)"></span>
           <span>{{ t('player.research.powersTitle') }}</span>
         </CardTitle>
         <button
-          class="text-xs text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer"
+          class="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
           @click="powersPanelOpen = !powersPanelOpen"
         >
           {{ powersPanelOpen ? t('player.common.collapse') : t('player.common.expand') }}
@@ -415,32 +415,32 @@ function getRarityColor(r: number) {
       <CardContent v-if="powersPanelOpen" class="p-3 pt-0 flex flex-col gap-3">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <!-- 无敌模式 -->
-          <div class="flex items-center justify-between p-2.5 rounded-lg bg-[#FFF7F2] border border-[#EADFD9]">
+          <div class="flex items-center justify-between p-2.5 rounded-lg bg-background border border-border">
             <div class="flex items-center gap-2">
               <span :style="getItemSpriteStyle(5337, 18)"></span>
-              <span class="text-xs font-bold text-[#4A3F3D]">{{ t('player.research.godMode') }}</span>
+              <span class="text-xs font-bold text-foreground">{{ t('player.research.godMode') }}</span>
             </div>
             <Switch :checked="godMode" @update:checked="godMode = $event" />
           </div>
 
           <!-- 扩大交互与放置范围 -->
-          <div class="flex items-center justify-between p-2.5 rounded-lg bg-[#FFF7F2] border border-[#EADFD9]">
+          <div class="flex items-center justify-between p-2.5 rounded-lg bg-background border border-border">
             <div class="flex items-center gap-2">
               <span :style="getItemSpriteStyle(5010, 18)"></span>
-              <span class="text-xs font-bold text-[#4A3F3D]">{{ t('player.research.placementRange') }}</span>
+              <span class="text-xs font-bold text-foreground">{{ t('player.research.placementRange') }}</span>
             </div>
             <Switch :checked="placementRange" @update:checked="placementRange = $event" />
           </div>
         </div>
 
         <!-- 刷怪倍率调节 -->
-        <div class="flex flex-col gap-1.5 p-2.5 rounded-lg bg-[#FFF7F2] border border-[#EADFD9]">
+        <div class="flex flex-col gap-1.5 p-2.5 rounded-lg bg-background border border-border">
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-1.5">
               <span :style="getItemSpriteStyle(5043, 14)"></span>
-              <span class="text-xs font-bold text-[#4A3F3D]">{{ t('player.research.spawnRate') }}</span>
+              <span class="text-xs font-bold text-foreground">{{ t('player.research.spawnRate') }}</span>
             </div>
-            <span class="text-xs font-mono font-bold text-[#739CBF]">{{ spawnRate.toFixed(1) }}x</span>
+            <span class="text-xs font-mono font-bold text-primary">{{ spawnRate.toFixed(1) }}x</span>
           </div>
           <div class="flex items-center gap-2">
             <input
@@ -449,7 +449,7 @@ function getRarityColor(r: number) {
               max="10"
               step="0.1"
               :value="spawnRate"
-              class="flex-1 h-1.5 bg-[#EFE7E2] rounded-lg appearance-none cursor-pointer accent-[#739CBF]"
+              class="flex-1 h-1.5 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
               @input="spawnRate = parseFloat(($event.target as HTMLInputElement).value) || 0"
             />
           </div>
@@ -460,8 +460,8 @@ function getRarityColor(r: number) {
               :class="[
                 'text-[10px] px-2 py-0.5 rounded font-semibold border transition-all cursor-pointer',
                 Math.abs(spawnRate - preset.val) < 0.05
-                  ? 'bg-[#739CBF] text-white border-[#739CBF]'
-                  : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-card text-foreground border-border hover:bg-muted'
               ]"
               @click="spawnRate = preset.val"
             >
@@ -473,14 +473,14 @@ function getRarityColor(r: number) {
     </Card>
 
     <!-- 物品搜索与研究状态检索库 (虚拟滚动) -->
-    <Card class="bg-white border-[#EADFD9] shadow-sm">
+    <Card class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center justify-between">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center justify-between">
           <div class="flex items-center gap-1.5">
             <span :style="getItemSpriteStyle(5011, 14)"></span>
             <span>{{ t('player.research.itemListTitle') }}</span>
           </div>
-          <span class="text-xs font-normal text-[#8E807C]">{{ t('player.research.itemCount', { count: filteredItems.length }) }}</span>
+          <span class="text-xs font-normal text-muted-foreground">{{ t('player.research.itemCount', { count: filteredItems.length }) }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col gap-2.5">
@@ -490,12 +490,12 @@ function getRarityColor(r: number) {
             v-model="searchQuery"
             type="text"
             :placeholder="t('player.itemSearch.placeholder')"
-            class="w-full h-8 text-xs rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] px-2.5 outline-none focus:border-[#739CBF] transition-colors"
+            class="w-full h-8 text-xs rounded-lg border border-border bg-background text-foreground px-2.5 outline-none focus:border-primary transition-colors"
           />
           <button
             v-if="searchQuery"
             @click="searchQuery = ''"
-            class="absolute right-2 top-2 text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer"
+            class="absolute right-2 top-2 text-muted-foreground hover:text-foreground cursor-pointer"
           >
             <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
@@ -511,8 +511,8 @@ function getRarityColor(r: number) {
               :class="[
                 'text-[11px] px-2 py-0.5 rounded-lg font-semibold border transition-all cursor-pointer whitespace-nowrap',
                 selectedCat === cat.id
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                  : 'bg-[#FFF7F2] text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
+                  ? 'bg-info-soft text-info-foreground border-info-border'
+                  : 'bg-background text-foreground border-border hover:bg-muted'
               ]"
               @click="selectedCat = cat.id"
             >
@@ -528,8 +528,8 @@ function getRarityColor(r: number) {
               :class="[
                 'text-[11px] px-2 py-0.5 rounded-lg font-semibold border transition-all cursor-pointer whitespace-nowrap',
                 filterStatus === s.id
-                  ? 'bg-[#F9D6DB]/70 text-[#4A3F3D] border-[#E598A3]/70'
-                  : 'bg-[#FFF7F2] text-[#8E807C] border-[#EADFD9] hover:bg-[#EFE7E2]'
+                  ? 'bg-secondary/70 text-foreground border-highlight/70'
+                  : 'bg-background text-muted-foreground border-border hover:bg-muted'
               ]"
               @click="filterStatus = s.id"
             >
@@ -540,7 +540,7 @@ function getRarityColor(r: number) {
 
         <!-- 虚拟滚动列表 -->
         <div
-          class="relative w-full overflow-y-auto border border-[#EADFD9] rounded-lg bg-[#FFF7F2]"
+          class="relative w-full overflow-y-auto border border-border rounded-lg bg-background"
           :style="{ height: `${containerHeight}px` }"
           @scroll="onScroll"
           data-slot="radix-petal-frame"
@@ -557,11 +557,11 @@ function getRarityColor(r: number) {
                 height: `${ROW_HEIGHT}px`,
                 transform: `translateY(${offsetY}px)`
               }"
-              class="flex items-center justify-between px-2.5 py-1.5 border-b border-[#EADFD9]/60 hover:bg-[#EFE7E2]/50 transition-colors"
+              class="flex items-center justify-between px-2.5 py-1.5 border-b border-border/60 hover:bg-muted/50 transition-colors"
             >
               <!-- 物品信息 (图标 + 名称 + 分类 + ID) -->
               <div class="flex items-center gap-2 min-w-0 flex-1 pr-2">
-                <div class="w-8 h-8 rounded bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
+                <div class="w-8 h-8 rounded bg-muted border border-border flex items-center justify-center shrink-0">
                   <div :style="getItemSpriteStyle(item.id, 28)"></div>
                 </div>
                 <div class="flex flex-col min-w-0">
@@ -575,7 +575,7 @@ function getRarityColor(r: number) {
                     <!-- 进度徽章 -->
                     <span
                       v-if="isUnlocked"
-                      class="text-[10px] px-1.5 py-0.2 rounded-md bg-[#EEF5F1] text-[#3F6D57] border border-[#CFE0D6] font-semibold shrink-0"
+                      class="text-[10px] px-1.5 py-0.2 rounded-md bg-success-soft text-success-foreground border border-success-border font-semibold shrink-0"
                     >
                       {{ t('player.research.statusUnlocked') }}
                     </span>
@@ -586,7 +586,7 @@ function getRarityColor(r: number) {
                       {{ percent }}%
                     </span>
                   </div>
-                  <span class="text-[11px] text-[#8E807C] truncate">
+                  <span class="text-[11px] text-muted-foreground truncate">
                     #{{ item.id }} · {{ getItemCategoryLabel(item.cat) }}
                   </span>
                 </div>
@@ -596,13 +596,13 @@ function getRarityColor(r: number) {
               <div class="flex items-center gap-2 shrink-0">
                 <!-- 进度指示器与微型进度条 -->
                 <div class="hidden sm:flex flex-col items-end gap-0.5 w-20">
-                  <span class="text-[10px] font-mono font-bold text-[#4A3F3D]">
+                  <span class="text-[10px] font-mono font-bold text-foreground">
                     {{ count }} / {{ needed }}
                   </span>
-                  <div class="w-full bg-[#EADFD9] h-1.5 rounded-full overflow-hidden">
+                  <div class="w-full bg-border h-1.5 rounded-full overflow-hidden">
                     <div
                       class="h-full rounded-full transition-all"
-                      :class="isUnlocked ? 'bg-emerald-500' : 'bg-[#739CBF]'"
+                      :class="isUnlocked ? 'bg-emerald-500' : 'bg-primary'"
                       :style="{ width: `${percent}%` }"
                     ></div>
                   </div>
@@ -615,15 +615,15 @@ function getRarityColor(r: number) {
                     min="0"
                     max="9999"
                     :value="count"
-                    class="w-14 h-6 text-center font-mono font-bold text-xs rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none shadow-2xs focus:border-[#739CBF]"
+                    class="w-14 h-6 text-center font-mono font-bold text-xs rounded border border-border bg-card text-foreground outline-none shadow-2xs focus:border-primary"
                     @change="setItemSacrificeCount(item, parseInt(($event.target as HTMLInputElement).value) || 0)"
                   />
-                  <span class="text-[10px] text-[#8E807C] font-mono sm:hidden">/{{ needed }}</span>
+                  <span class="text-[10px] text-muted-foreground font-mono sm:hidden">/{{ needed }}</span>
                 </div>
 
                 <!-- 放入随身背包 -->
                 <button
-                  class="h-6 px-1.5 text-[10px] font-semibold rounded border border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/50 transition-colors cursor-pointer hidden md:inline-flex items-center whitespace-nowrap"
+                  class="h-6 px-1.5 text-[10px] font-semibold rounded border border-border bg-card text-foreground hover:bg-secondary/50 transition-colors cursor-pointer hidden md:inline-flex items-center whitespace-nowrap"
                   @click="handleTakeToInventory(item)"
                 >
                   {{ t('player.research.takeStack') }}
@@ -632,14 +632,14 @@ function getRarityColor(r: number) {
                 <!-- 直接解锁 / 重置按钮 -->
                 <button
                   v-if="!isUnlocked"
-                  class="h-6 px-2 text-[10px] font-semibold rounded border bg-[#739CBF] text-white hover:bg-[#5f87a8] transition-colors cursor-pointer whitespace-nowrap"
+                  class="h-6 px-2 text-[10px] font-semibold rounded border bg-primary text-white hover:bg-primary-hover transition-colors cursor-pointer whitespace-nowrap"
                   @click="unlockItemDirectly(item)"
                 >
                   {{ t('player.research.unlockBtn') }}
                 </button>
                 <button
                   v-else
-                  class="h-6 px-2 text-[10px] font-semibold rounded-md border border-[#CFE0D6] bg-[#EEF5F1] text-[#3F6D57] hover:bg-[#CFE0D6]/50 transition-colors cursor-pointer whitespace-nowrap"
+                  class="h-6 px-2 text-[10px] font-semibold rounded-md border border-success-border bg-success-soft text-success-foreground hover:bg-success-border/50 transition-colors cursor-pointer whitespace-nowrap"
                   @click="resetItemResearch(item)"
                 >
                   {{ t('player.research.resetBtn') }}
@@ -650,7 +650,7 @@ function getRarityColor(r: number) {
 
           <div
             v-if="filteredItems.length === 0"
-            class="flex items-center justify-center h-full text-xs text-[#8E807C]"
+            class="flex items-center justify-center h-full text-xs text-muted-foreground"
           >
             {{ t('player.itemSearch.empty') }}
           </div>

@@ -166,10 +166,10 @@ onMounted(() => {
 <template>
   <div
     v-if="shouldRender"
-    class="rounded-xl bg-[#EEF4F9]/60 border border-[#C4D6E5] p-3 flex flex-col gap-2"
+    class="rounded-xl bg-info-soft/60 border border-info-border p-3 flex flex-col gap-2"
   >
     <div class="flex items-center justify-between gap-2">
-      <div class="text-xs font-bold text-[#2F658D] flex items-center gap-1.5 min-w-0">
+      <div class="text-xs font-bold text-info-foreground flex items-center gap-1.5 min-w-0">
         <FolderOpen class="w-3.5 h-3.5 shrink-0" />
         <span class="truncate">
           {{
@@ -184,7 +184,7 @@ onMounted(() => {
 
       <button
         type="button"
-        class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-[#C4D6E5] text-[#2F658D] hover:bg-[#EEF4F9] text-[11px] font-semibold shrink-0 cursor-pointer transition-colors disabled:opacity-50"
+        class="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-card border border-info-border text-info-foreground hover:bg-info-soft text-[11px] font-semibold shrink-0 cursor-pointer transition-colors disabled:opacity-50"
         :disabled="loading"
         :title="t('guide.detected.refresh')"
         @click="scan"
@@ -196,19 +196,19 @@ onMounted(() => {
 
     <!-- Android 未授权 Shizuku 快捷授权 -->
     <div v-if="androidMode && !shizukuGranted" class="flex items-center justify-between gap-2 flex-wrap">
-      <span class="text-[11px] text-[#5E504D]">
+      <span class="text-[11px] text-foreground-soft">
         {{ t('guide.detected.androidNeedShizukuDesc') }}
       </span>
       <div class="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#739CBF] hover:bg-[#5f87a8] text-white text-xs font-semibold cursor-pointer transition-colors"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-semibold cursor-pointer transition-colors"
           @click="handleAuthorizeShizuku"
         >
           <ShieldCheck class="w-3.5 h-3.5" />
           <span>{{ t('guide.detected.authorizeShizuku') }}</span>
         </button>
-        <span v-if="!shizukuAvailable" class="text-[11px] text-[#8E807C]">
+        <span v-if="!shizukuAvailable" class="text-[11px] text-muted-foreground">
           shizuku.rikka.app
         </span>
       </div>
@@ -217,7 +217,7 @@ onMounted(() => {
     <!-- 已识别的目录清单 -->
     <div
       v-if="visiblePaths.length > 0"
-      class="rounded-lg bg-white border border-[#D8E5F0] divide-y divide-[#E7EFF6] overflow-hidden"
+      class="rounded-lg bg-card border border-info-border divide-y divide-info-border/60 overflow-hidden"
     >
       <div
         v-for="item in visiblePaths"
@@ -225,13 +225,13 @@ onMounted(() => {
         class="px-2.5 py-2 flex flex-col gap-1"
       >
         <div class="flex items-center justify-between gap-1.5 min-w-0">
-          <span class="text-xs font-bold text-[#4A3F3D] truncate min-w-0 flex-1" :title="labelFor(item)">{{ labelFor(item) }}</span>
+          <span class="text-xs font-bold text-foreground truncate min-w-0 flex-1" :title="labelFor(item)">{{ labelFor(item) }}</span>
 
           <div class="flex items-center gap-1 shrink-0">
             <button
               v-if="desktopMode && item.exists"
               type="button"
-              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#739CBF] hover:bg-[#5f87a8] text-white text-[11px] font-semibold cursor-pointer transition-colors"
+              class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary hover:bg-primary-hover text-white text-[11px] font-semibold cursor-pointer transition-colors"
               @click="handleOpenDesktop(item)"
             >
               <FolderOpen class="w-3 h-3" />
@@ -241,7 +241,7 @@ onMounted(() => {
             <template v-if="androidMode && shizukuGranted">
               <button
                 type="button"
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#739CBF] hover:bg-[#5f87a8] text-white text-[11px] font-semibold cursor-pointer transition-colors"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary hover:bg-primary-hover text-white text-[11px] font-semibold cursor-pointer transition-colors"
                 @click="handleBrowseAndroid(item)"
               >
                 <FolderSearch class="w-3 h-3" />
@@ -249,7 +249,7 @@ onMounted(() => {
               </button>
               <button
                 type="button"
-                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#FFF7F2] border border-[#C4D6E5] text-[#2F658D] hover:bg-[#EEF4F9] text-[11px] font-semibold cursor-pointer transition-colors"
+                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-background border border-info-border text-info-foreground hover:bg-info-soft text-[11px] font-semibold cursor-pointer transition-colors"
                 @click="handleOpenAndroidExternal(item)"
               >
                 <ExternalLink class="w-3 h-3" />
@@ -259,7 +259,7 @@ onMounted(() => {
 
             <button
               type="button"
-              class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-[#FAF7F5] border border-[#EADFD9] text-[#5E504D] hover:bg-[#EFE7E2] cursor-pointer transition-colors"
+              class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-surface border border-border text-foreground-soft hover:bg-muted cursor-pointer transition-colors"
               :title="t('guide.copy.title')"
               @click="handleCopyPath(item.path)"
             >
@@ -268,7 +268,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <code class="text-[11px] font-mono text-[#6E625F] break-all select-text">
+        <code class="text-[11px] font-mono text-foreground-soft break-all select-text">
           {{ item.path }}
         </code>
       </div>

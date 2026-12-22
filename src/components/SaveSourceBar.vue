@@ -34,8 +34,8 @@ const emit = defineEmits<{
         :class="[
           'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border transition-colors cursor-pointer shrink-0',
           activeSourceId === 'all'
-            ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
-            : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]'
+            ? 'bg-primary border-primary text-white shadow-2xs font-semibold'
+            : 'bg-card border-border text-foreground-soft hover:bg-background'
         ]"
         @click="emit('select', 'all')"
       >
@@ -49,8 +49,8 @@ const emit = defineEmits<{
         :class="[
           'inline-flex items-center rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0',
           (sources.length === 1 || activeSourceId === src.id)
-            ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
-            : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]'
+            ? 'bg-primary border-primary text-white shadow-2xs font-semibold'
+            : 'bg-card border-border text-foreground-soft hover:bg-background'
         ]"
       >
         <button
@@ -74,7 +74,7 @@ const emit = defineEmits<{
 
       <button
         type="button"
-        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-dashed border-[#D8CAC4] bg-[#FFF7F2]/80 text-[#6E625F] hover:text-[#4A3F3D] hover:border-[#739CBF] transition-colors cursor-pointer shrink-0"
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-dashed border-border bg-background/80 text-foreground-soft hover:text-foreground hover:border-primary transition-colors cursor-pointer shrink-0"
         @click="emit('add')"
       >
         <Plus class="w-3 h-3" />
@@ -86,14 +86,14 @@ const emit = defineEmits<{
       <button
         type="button"
         :title="t('common.sourceBar.openSingleFile')"
-        class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
+        class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-foreground-soft hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
         @click="emit('pick-file')"
       >
         <FolderOpen class="w-3.5 h-3.5" />
       </button>
       <button
         type="button"
-        class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer disabled:opacity-50"
+        class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-foreground-soft hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer disabled:opacity-50"
         :title="refreshTitle || t('common.sourceBar.refreshList')"
         :disabled="loading || refreshing"
         @click="emit('refresh')"

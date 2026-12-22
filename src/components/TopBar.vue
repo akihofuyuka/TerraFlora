@@ -35,7 +35,7 @@ const navItems = computed(() => [
 </script>
 
 <template>
-  <header class="bg-white border-b border-[#EADFD9] sticky top-0 z-40 px-3 md:px-4 py-2 pt-[calc(0.5rem+env(safe-area-inset-top))] shadow-xs">
+  <header class="bg-card border-b border-border sticky top-0 z-40 px-3 md:px-4 py-2 pt-[calc(0.5rem+env(safe-area-inset-top))] shadow-xs">
     <div class="max-w-6xl mx-auto flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2 min-h-[36px]">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -48,14 +48,14 @@ const navItems = computed(() => [
 
           <div class="flex items-center gap-1.5 flex-wrap">
             <h1
-              class="text-sm font-bold text-[#4A3F3D] leading-tight cursor-pointer"
+              class="text-sm font-bold text-foreground leading-tight cursor-pointer"
               @click="setActiveTool('plr')"
             >
               TerraFlora
             </h1>
 
             <!-- 桌面端内联功能切换器 -->
-            <div class="hidden md:flex items-center gap-1 ml-2 bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5">
+            <div class="hidden md:flex items-center gap-1 ml-2 bg-background border border-border rounded-xl p-0.5">
               <button
                 v-for="nav in navItems"
                 :key="nav.id"
@@ -64,8 +64,8 @@ const navItems = computed(() => [
                 :class="[
                   'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none',
                   store.activeTool === nav.id
-                    ? 'bg-[#739CBF] text-white shadow-2xs'
-                    : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
+                    ? 'bg-primary text-white shadow-2xs'
+                    : 'text-foreground hover:bg-muted'
                 ]"
                 @click="setActiveTool(nav.id)"
               >
@@ -95,8 +95,8 @@ const navItems = computed(() => [
                 :class="[
                   'h-8 text-xs font-semibold px-2.5 gap-1.5',
                   store.isModified
-                    ? 'bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm'
-                    : 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#dfeBF5]'
+                    ? 'bg-primary hover:bg-primary-hover text-white shadow-sm'
+                    : 'border-info-border bg-info-soft text-info-foreground hover:bg-info-hover'
                 ]"
                 @click="savePlrToDisk"
               >
@@ -109,8 +109,8 @@ const navItems = computed(() => [
                 :class="[
                   'h-8 text-xs font-semibold px-2.5',
                   canSavePlrDirect
-                    ? 'border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]'
-                    : 'bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm'
+                    ? 'border-border bg-card text-foreground hover:bg-muted'
+                    : 'bg-primary hover:bg-primary-hover text-white shadow-sm'
                 ]"
                 @click="savePlrAs"
               >
@@ -121,7 +121,7 @@ const navItems = computed(() => [
               v-else
               variant="default"
               size="sm"
-              class="h-8 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm px-2.5"
+              class="h-8 text-xs font-semibold bg-primary hover:bg-primary-hover text-white shadow-sm px-2.5"
               @click="exportPlrFile"
             >
               {{ t('common.actions.exportPlr') }}
@@ -136,8 +136,8 @@ const navItems = computed(() => [
                 :class="[
                   'h-8 text-xs font-semibold px-2.5 gap-1.5',
                   store.worldModified
-                    ? 'bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm'
-                    : 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#dfeBF5]'
+                    ? 'bg-primary hover:bg-primary-hover text-white shadow-sm'
+                    : 'border-info-border bg-info-soft text-info-foreground hover:bg-info-hover'
                 ]"
                 @click="saveWldToDisk"
               >
@@ -150,8 +150,8 @@ const navItems = computed(() => [
                 :class="[
                   'h-8 text-xs font-semibold px-2.5',
                   store.worldSourcePath
-                    ? 'border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]'
-                    : 'bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm'
+                    ? 'border-border bg-card text-foreground hover:bg-muted'
+                    : 'bg-primary hover:bg-primary-hover text-white shadow-sm'
                 ]"
                 @click="saveWldAs"
               >
@@ -162,7 +162,7 @@ const navItems = computed(() => [
               v-else
               variant="default"
               size="sm"
-              class="h-8 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm px-2.5"
+              class="h-8 text-xs font-semibold bg-primary hover:bg-primary-hover text-white shadow-sm px-2.5"
               @click="exportWldFile"
             >
               {{ t('common.actions.exportWld') }}
@@ -176,8 +176,8 @@ const navItems = computed(() => [
                 :class="[
                   'h-8 text-xs font-semibold px-2.5 gap-1.5',
                   activeGameAction.modified
-                    ? 'bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm'
-                    : 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#dfeBF5]'
+                    ? 'bg-primary hover:bg-primary-hover text-white shadow-sm'
+                    : 'border-info-border bg-info-soft text-info-foreground hover:bg-info-hover'
                 ]"
                 @click="activeGameAction.save()"
               >
@@ -187,7 +187,7 @@ const navItems = computed(() => [
               <Button
                 variant="outline"
                 size="sm"
-                class="h-8 text-xs font-semibold px-2.5 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                class="h-8 text-xs font-semibold px-2.5 border-border bg-card text-foreground hover:bg-muted"
                 @click="activeGameAction.exportFile()"
               >
                 {{ t(activeGameAction.exportLabelKey) }}
@@ -197,7 +197,7 @@ const navItems = computed(() => [
               v-else
               variant="default"
               size="sm"
-              class="h-8 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-sm px-2.5"
+              class="h-8 text-xs font-semibold bg-primary hover:bg-primary-hover text-white shadow-sm px-2.5"
               @click="activeGameAction.exportFile()"
             >
               {{ t(activeGameAction.exportLabelKey) }}
@@ -207,7 +207,7 @@ const navItems = computed(() => [
       </div>
 
       <!-- 移动端紧凑功能切换栏 -->
-      <div class="grid grid-cols-6 gap-1 md:hidden bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5">
+      <div class="grid grid-cols-6 gap-1 md:hidden bg-background border border-border rounded-xl p-0.5">
         <button
           v-for="nav in navItems"
           :key="nav.id"
@@ -216,8 +216,8 @@ const navItems = computed(() => [
           :class="[
             'flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer select-none whitespace-nowrap min-w-0',
             store.activeTool === nav.id
-              ? 'bg-[#739CBF] text-white shadow-2xs'
-              : 'text-[#4A3F3D] hover:bg-[#EFE7E2]'
+              ? 'bg-primary text-white shadow-2xs'
+              : 'text-foreground hover:bg-muted'
           ]"
           @click="setActiveTool(nav.id)"
         >

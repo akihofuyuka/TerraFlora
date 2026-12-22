@@ -157,12 +157,12 @@ onMounted(() => {
 </script>
 
 <template>
-  <Card class="bg-white border-[#EADFD9] shadow-sm">
+  <Card class="bg-card border-border shadow-sm">
     <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
-      <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+      <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
         <span :style="getItemSpriteStyle(1071, 14)"></span>
         <span>{{ t('common.gameConfig.packs.title') }}</span>
-        <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]">
+        <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-info-soft text-info-foreground border border-info-border">
           {{ enabledPacks.length }} / {{ packs.length }}
         </span>
       </CardTitle>
@@ -172,7 +172,7 @@ onMounted(() => {
           v-if="missingCount > 0"
           variant="outline"
           size="xs"
-          class="h-6 text-[11px] px-2 border-[#E598A3]/60 bg-[#F9D6DB]/40 text-[#B84A5A] hover:bg-[#F9D6DB]/70 gap-1"
+          class="h-6 text-[11px] px-2 border-highlight/60 bg-secondary/40 text-danger-foreground hover:bg-secondary/70 gap-1"
           @click="cleanupMissingPacks"
         >
           <Trash2 class="w-3 h-3" />
@@ -181,7 +181,7 @@ onMounted(() => {
         <button
           v-if="desktop && (configDir || workshopPacksDir)"
           type="button"
-          class="inline-flex items-center justify-center w-6 h-6 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer disabled:opacity-50"
+          class="inline-flex items-center justify-center w-6 h-6 rounded-lg text-foreground-soft hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer disabled:opacity-50"
           :disabled="scanning"
           :title="t('common.sourceBar.refreshList')"
           @click="refreshDiskPacks"
@@ -193,7 +193,7 @@ onMounted(() => {
 
     <CardContent class="p-3 pt-0 flex flex-col gap-3">
       <!-- 筛选与搜索条 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80">
+      <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-background border border-border/80">
         <div class="flex items-center gap-1.5 flex-wrap">
           <button
             v-for="tab in [
@@ -206,8 +206,8 @@ onMounted(() => {
             :class="[
               'px-2.5 py-1 rounded-lg text-xs border transition-colors cursor-pointer',
               originFilter === tab.id
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                : 'bg-white text-[#4A3F3D] border-[#EADFD9] font-semibold hover:bg-[#EFE7E2]'
+                ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                : 'bg-card text-foreground border-border font-semibold hover:bg-muted'
             ]"
             @click="originFilter = tab.id"
           >
@@ -216,12 +216,12 @@ onMounted(() => {
         </div>
 
         <div class="relative flex-1 sm:flex-initial sm:w-52">
-          <Search class="w-3.5 h-3.5 text-[#B0A6A2] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search class="w-3.5 h-3.5 text-ink-subtle absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             v-model="search"
             type="text"
             :placeholder="t('common.gameConfig.packs.searchPlaceholder')"
-            class="h-8 pl-8 pr-2.5 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
+            class="h-8 pl-8 pr-2.5 text-xs bg-card border-border text-foreground"
           />
         </div>
       </div>
@@ -229,9 +229,9 @@ onMounted(() => {
       <!-- 1. 已启用（按加载优先级） -->
       <div
         v-if="filteredEnabledPacks.length > 0"
-        class="p-3 rounded-xl bg-[#FFF7F2] border border-[#C4D6E5]/80 flex flex-col gap-2"
+        class="p-3 rounded-xl bg-background border border-info-border/80 flex flex-col gap-2"
       >
-        <div class="text-xs font-bold text-[#2F658D]">
+        <div class="text-xs font-bold text-info-foreground">
           {{ t('common.gameConfig.packs.enabledSectionTitle') }} ({{ enabledPacks.length }})
         </div>
         <div class="flex flex-col gap-1.5">
@@ -255,17 +255,17 @@ onMounted(() => {
       <!-- 2. 本地资源包（未启用） -->
       <div
         v-if="originFilter !== 'workshop' && (disabledLocalPacks.length > 0 || (desktop && configDir))"
-        class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2"
+        class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2"
       >
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-[#4A3F3D]">
+          <span class="text-xs font-bold text-foreground">
             {{ t('common.gameConfig.packs.localSectionTitle') }} ({{ disabledLocalPacks.length }})
           </span>
           <Button
             v-if="desktop && configDir"
             variant="outline"
             size="xs"
-            class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-muted gap-1"
             @click="openFolder(configDir ? resourcePacksDirFor(configDir) : null)"
           >
             <FolderOpen class="w-3 h-3" />
@@ -273,7 +273,7 @@ onMounted(() => {
           </Button>
         </div>
 
-        <div v-if="disabledLocalPacks.length === 0" class="py-3 text-center text-xs text-[#8E807C]">
+        <div v-if="disabledLocalPacks.length === 0" class="py-3 text-center text-xs text-muted-foreground">
           {{ t('common.gameConfig.packs.empty') }}
         </div>
         <div v-else class="flex flex-col gap-1.5">
@@ -293,17 +293,17 @@ onMounted(() => {
       <!-- 3. Steam 创意工坊（未启用） -->
       <div
         v-if="originFilter !== 'local' && (disabledWorkshopPacks.length > 0 || (desktop && workshopPacksDir))"
-        class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2"
+        class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2"
       >
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-[#2F658D]">
+          <span class="text-xs font-bold text-info-foreground">
             {{ t('common.gameConfig.packs.workshopSectionTitle') }} ({{ disabledWorkshopPacks.length }})
           </span>
           <Button
             v-if="desktop && workshopPacksDir"
             variant="outline"
             size="xs"
-            class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-muted gap-1"
             @click="openFolder(workshopPacksDir)"
           >
             <FolderOpen class="w-3 h-3" />
@@ -311,7 +311,7 @@ onMounted(() => {
           </Button>
         </div>
 
-        <div v-if="disabledWorkshopPacks.length === 0" class="py-3 text-center text-xs text-[#8E807C]">
+        <div v-if="disabledWorkshopPacks.length === 0" class="py-3 text-center text-xs text-muted-foreground">
           {{ t('common.gameConfig.packs.empty') }}
         </div>
         <div v-else class="flex flex-col gap-1.5">

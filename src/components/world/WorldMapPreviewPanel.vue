@@ -46,6 +46,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import AppModal from '@/components/ui/AppModal.vue';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
+import { readThemeRgb, themeState } from '@/utils/theme';
 import WorldMapExportPanel from '@/components/world/WorldMapExportPanel.vue';
 import WorldMapRadarBar, { type ActiveRadarQuery } from '@/components/world/WorldMapRadarBar.vue';
 import {
@@ -253,6 +254,18 @@ function zoomBy(factor: number, centerX?: number, centerY?: number) {
   scheduleDraw();
 }
 
+const markerThemeColors = {
+  labelBg: 'rgba(255, 247, 242, 0.94)',
+  labelBorder: 'rgba(74, 63, 61, 0.35)',
+  labelText: '#4A3F3D',
+};
+
+function refreshMarkerThemeColors() {
+  markerThemeColors.labelBg = readThemeRgb('--tf-canvas', 'rgba(255, 247, 242, 0.94)', 0.94);
+  markerThemeColors.labelBorder = readThemeRgb('--tf-ink', 'rgba(74, 63, 61, 0.35)', 0.35);
+  markerThemeColors.labelText = readThemeRgb('--tf-ink', '#4A3F3D');
+}
+
 function drawMarkerPin(
   ctx: CanvasRenderingContext2D,
   sx: number,
@@ -275,12 +288,12 @@ function drawMarkerPin(
     const textW = ctx.measureText(label).width;
     const bx = sx + radius + 4;
     const by = sy - 8;
-    ctx.fillStyle = 'rgba(255, 247, 242, 0.94)';
+    ctx.fillStyle = markerThemeColors.labelBg;
     ctx.fillRect(bx - 3, by - 2, textW + 6, 15);
-    ctx.strokeStyle = 'rgba(74, 63, 61, 0.35)';
+    ctx.strokeStyle = markerThemeColors.labelBorder;
     ctx.lineWidth = 1;
     ctx.strokeRect(bx - 3, by - 2, textW + 6, 15);
-    ctx.fillStyle = '#4A3F3D';
+    ctx.fillStyle = markerThemeColors.labelText;
     ctx.textBaseline = 'top';
     ctx.fillText(label, bx, by);
   }
@@ -1152,6 +1165,14 @@ watch([showMarkers, showNpcs, showRadarMask, dimRadarTerrain, locale], () => {
 });
 
 watch(
+  () => [themeState.palette, themeState.resolvedDark],
+  () => {
+    refreshMarkerThemeColors();
+    if (!props.compact) scheduleDraw();
+  }
+);
+
+watch(
   () => props.requestSeq,
   () => {
     if (!props.compact && offscreenCanvas.value) {
@@ -1174,6 +1195,7 @@ watch(
 );
 
 onMounted(() => {
+  refreshMarkerThemeColors();
   generatePreview();
   if (!props.compact && canvasWrapRef.value) {
     resizeObserver = new ResizeObserver(() => scheduleDraw());
@@ -1196,15 +1218,15 @@ onUnmounted(() => {
   <!-- 紧凑模式（嵌入基础信息卡片，点击即可秒开全屏交互雷达） -->
   <div
     v-if="compact && worldData && worldData.canEditProperties"
-    class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5"
+    class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2.5"
   >
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5">
+      <span class="text-xs font-semibold text-foreground flex items-center gap-1.5">
         <GuideIcon :item-id="893" :size="14">
-          <Compass class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Compass class="w-3.5 h-3.5 text-primary" />
         </GuideIcon>
         <span>{{ t('world.map.compactTitle') }}</span>
-        <span v-if="mapWidth > 0" class="text-[11px] font-mono font-normal text-[#8E807C]">
+        <span v-if="mapWidth > 0" class="text-[11px] font-mono font-normal text-muted-foreground">
           ({{ mapWidth }} × {{ mapHeight }})
         </span>
       </span>
@@ -1213,7 +1235,7 @@ onUnmounted(() => {
         <Button
           variant="default"
           size="xs"
-          class="h-7 px-2.5 bg-[#739CBF] hover:bg-[#5f87a8] text-white font-semibold text-[11px]"
+          class="h-7 px-2.5 bg-primary hover:bg-primary-hover text-white font-semibold text-[11px]"
           :disabled="!offscreenCanvas || isRendering"
           @click="openInteractiveWorldMap()"
         >
@@ -1223,28 +1245,28 @@ onUnmounted(() => {
         <Button
           variant="secondary"
           size="xs"
-          class="h-7 px-2.5 bg-[#F9D6DB]/60 hover:bg-[#F9D6DB] text-[#4A3F3D] border border-[#E598A3]/50 font-semibold text-[11px]"
+          class="h-7 px-2.5 bg-secondary/60 hover:bg-secondary text-foreground border border-highlight/50 font-semibold text-[11px]"
           :disabled="!offscreenCanvas || isRendering || isExportingPng"
           @click="exportMapPng"
         >
-          <Loader2 v-if="isExportingPng" class="w-3.5 h-3.5 mr-1 animate-spin text-[#739CBF]" />
-          <Download v-else class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+          <Loader2 v-if="isExportingPng" class="w-3.5 h-3.5 mr-1 animate-spin text-primary" />
+          <Download v-else class="w-3.5 h-3.5 mr-1 text-primary" />
           {{ isExportingPng ? t('world.map.exportingPng') : t('world.map.downloadPng') }}
         </Button>
         <Button
           variant="outline"
           size="xs"
-          class="h-7 px-2.5 bg-[#EEF4F9] hover:bg-[#DFEBF5] text-[#2F658D] border-[#C4D6E5] font-semibold text-[11px]"
+          class="h-7 px-2.5 bg-info-soft hover:bg-info-hover text-info-foreground border-info-border font-semibold text-[11px]"
           @click="showMapExportModal = true"
         >
-          <MapIcon class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+          <MapIcon class="w-3.5 h-3.5 mr-1 text-primary" />
           {{ t('world.map.playerMapBtn') }}
         </Button>
       </div>
     </div>
 
     <div
-      class="group relative w-full rounded-lg overflow-hidden border border-[#EADFD9] bg-[#1E2430] min-h-[120px] flex items-center justify-center cursor-pointer"
+      class="group relative w-full rounded-lg overflow-hidden border border-border bg-[#1E2430] min-h-[120px] flex items-center justify-center cursor-pointer"
       :title="t('world.map.compactCanvasTitle')"
       @click="offscreenCanvas && !isRendering && openInteractiveWorldMap()"
     >
@@ -1264,12 +1286,12 @@ onUnmounted(() => {
         v-if="isRendering"
         class="absolute inset-0 bg-[#1E2430]/80 backdrop-blur-2xs flex flex-col items-center justify-center gap-1.5 text-white text-xs"
       >
-        <Loader2 class="w-5 h-5 animate-spin text-[#739CBF]" />
+        <Loader2 class="w-5 h-5 animate-spin text-primary" />
         <span>{{ t('world.map.generating') }}</span>
       </div>
       <div
         v-else-if="renderError"
-        class="absolute inset-0 bg-[#1E2430]/90 flex flex-col items-center justify-center gap-2 text-[#F9D6DB] text-xs p-3 text-center"
+        class="absolute inset-0 bg-[#1E2430]/90 flex flex-col items-center justify-center gap-2 text-secondary text-xs p-3 text-center"
         @click.stop
       >
         <span>{{ renderError }}</span>
@@ -1282,16 +1304,16 @@ onUnmounted(() => {
   <component
     :is="embedded ? 'div' : Card"
     v-else-if="worldData && worldData.canEditProperties"
-    :class="embedded ? 'flex flex-col gap-2.5' : 'bg-white border-[#EADFD9] shadow-sm'"
+    :class="embedded ? 'flex flex-col gap-2.5' : 'bg-card border-border shadow-sm'"
   >
     <div :class="embedded ? 'flex flex-wrap items-center justify-between gap-2' : 'p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2'">
-      <div v-if="!embedded" class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+      <div v-if="!embedded" class="text-xs font-bold text-foreground flex items-center gap-1.5">
         <GuideIcon :item-id="props.title ? 3102 : 893" :size="14">
-          <Radar v-if="props.title" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Compass v-else class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Radar v-if="props.title" class="w-3.5 h-3.5 text-primary" />
+          <Compass v-else class="w-3.5 h-3.5 text-primary" />
         </GuideIcon>
         <span>{{ props.title || t('world.map.fullTitle') }}</span>
-        <span v-if="mapWidth > 0" class="text-[11px] font-mono font-normal text-[#8E807C]">
+        <span v-if="mapWidth > 0" class="text-[11px] font-mono font-normal text-muted-foreground">
           ({{ mapWidth }} × {{ mapHeight }})
         </span>
       </div>
@@ -1302,7 +1324,7 @@ onUnmounted(() => {
           type="button"
           :class="[
             'px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors',
-            showMarkers ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]' : 'bg-[#FFF7F2] text-[#8E807C] border-[#EADFD9]',
+            showMarkers ? 'bg-info-soft text-info-foreground border-info-border' : 'bg-background text-muted-foreground border-border',
           ]"
           @click="showMarkers = !showMarkers"
         >
@@ -1312,14 +1334,14 @@ onUnmounted(() => {
           type="button"
           :class="[
             'px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors',
-            showNpcs ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]' : 'bg-[#FFF7F2] text-[#8E807C] border-[#EADFD9]',
+            showNpcs ? 'bg-info-soft text-info-foreground border-info-border' : 'bg-background text-muted-foreground border-border',
           ]"
           @click="showNpcs = !showNpcs"
         >
           {{ t('world.map.npcsBtn') }}
         </button>
 
-        <div class="h-4 w-px bg-[#EADFD9] mx-0.5 hidden sm:block"></div>
+        <div class="h-4 w-px bg-border mx-0.5 hidden sm:block"></div>
 
         <button
           type="button"
@@ -1327,7 +1349,7 @@ onUnmounted(() => {
             'inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors',
             pickMode === 'spawn'
               ? 'bg-[#F43F5E] text-white border-[#E11D48] shadow-2xs'
-              : 'bg-[#FFF7F2] text-[#B84A5A] border-[#E598A3]/60 hover:bg-[#F9D6DB]/50',
+              : 'bg-background text-danger-foreground border-highlight/60 hover:bg-secondary/50',
           ]"
           @click="togglePickMode('spawn')"
         >
@@ -1340,7 +1362,7 @@ onUnmounted(() => {
             'inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-colors',
             pickMode === 'dungeon'
               ? 'bg-[#9333EA] text-white border-[#7E22CE] shadow-2xs'
-              : 'bg-[#FFF7F2] text-[#6B21A8] border-[#D8B4FE] hover:bg-[#F3E8FF]',
+              : 'bg-background text-[#6B21A8] border-[#D8B4FE] hover:bg-[#F3E8FF]',
           ]"
           @click="togglePickMode('dungeon')"
         >
@@ -1354,7 +1376,7 @@ onUnmounted(() => {
         <Button
           variant="outline"
           size="xs"
-          class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+          class="h-7 px-2 border-border bg-card text-foreground hover:bg-muted"
           :title="t('world.map.zoomOut')"
           @click="zoomBy(0.75)"
         >
@@ -1363,7 +1385,7 @@ onUnmounted(() => {
         <Button
           variant="outline"
           size="xs"
-          class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] text-[11px]"
+          class="h-7 px-2 border-border bg-card text-foreground hover:bg-muted text-[11px]"
           :title="t('world.map.fitTitle')"
           @click="fitToView"
         >
@@ -1373,7 +1395,7 @@ onUnmounted(() => {
         <Button
           variant="outline"
           size="xs"
-          class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+          class="h-7 px-2 border-border bg-card text-foreground hover:bg-muted"
           :title="t('world.map.zoomIn')"
           @click="zoomBy(1.33)"
         >
@@ -1382,32 +1404,32 @@ onUnmounted(() => {
         <Button
           variant="secondary"
           size="xs"
-          class="h-7 px-2.5 bg-[#F9D6DB]/60 hover:bg-[#F9D6DB] text-[#4A3F3D] border border-[#E598A3]/50 font-semibold text-[11px]"
+          class="h-7 px-2.5 bg-secondary/60 hover:bg-secondary text-foreground border border-highlight/50 font-semibold text-[11px]"
           :disabled="!offscreenCanvas || isRendering || isExportingPng"
           @click="exportMapPng"
         >
-          <Loader2 v-if="isExportingPng" class="w-3.5 h-3.5 mr-1 animate-spin text-[#739CBF]" />
-          <Download v-else class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+          <Loader2 v-if="isExportingPng" class="w-3.5 h-3.5 mr-1 animate-spin text-primary" />
+          <Download v-else class="w-3.5 h-3.5 mr-1 text-primary" />
           {{ isExportingPng ? t('world.map.exportingPng') : t('world.map.exportPng') }}
         </Button>
         <Button
           variant="outline"
           size="xs"
-          class="h-7 px-2.5 bg-[#EEF4F9] hover:bg-[#DFEBF5] text-[#2F658D] border-[#C4D6E5] font-semibold text-[11px]"
+          class="h-7 px-2.5 bg-info-soft hover:bg-info-hover text-info-foreground border-info-border font-semibold text-[11px]"
           @click="showMapExportModal = true"
         >
-          <MapIcon class="w-3.5 h-3.5 mr-1 text-[#739CBF]" />
+          <MapIcon class="w-3.5 h-3.5 mr-1 text-primary" />
           {{ t('world.map.exportMap') }}
         </Button>
         <Button
           v-if="!embedded"
           variant="outline"
           size="xs"
-          class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] text-[11px]"
+          class="h-7 px-2 border-border bg-card text-foreground hover:bg-muted text-[11px]"
           :title="t('world.map.expandTitle')"
           @click="openInteractiveWorldMap()"
         >
-          <Maximize2 class="w-3 h-3 mr-1 text-[#739CBF]" />
+          <Maximize2 class="w-3 h-3 mr-1 text-primary" />
           {{ t('world.map.expand') }}
         </Button>
       </div>
@@ -1468,7 +1490,7 @@ onUnmounted(() => {
       <!-- 主预览画布 -->
       <div
         ref="canvasWrapRef"
-        class="relative w-full h-[46vh] sm:h-[52vh] min-h-[280px] max-h-[600px] rounded-xl overflow-hidden border border-[#EADFD9] bg-[#1E2430] select-none touch-none"
+        class="relative w-full h-[46vh] sm:h-[52vh] min-h-[280px] max-h-[600px] rounded-xl overflow-hidden border border-border bg-[#1E2430] select-none touch-none"
       >
         <canvas
           ref="canvasRef"
@@ -1490,13 +1512,13 @@ onUnmounted(() => {
           v-if="isRendering"
           class="absolute inset-0 bg-[#1E2430]/80 backdrop-blur-2xs flex flex-col items-center justify-center gap-2 text-white text-xs"
         >
-          <Loader2 class="w-6 h-6 animate-spin text-[#739CBF]" />
+          <Loader2 class="w-6 h-6 animate-spin text-primary" />
           <span>{{ t('world.map.rendering') }}</span>
         </div>
 
         <div
           v-else-if="renderError"
-          class="absolute inset-0 bg-[#1E2430]/90 flex flex-col items-center justify-center gap-2 text-[#F9D6DB] text-xs p-4 text-center"
+          class="absolute inset-0 bg-[#1E2430]/90 flex flex-col items-center justify-center gap-2 text-secondary text-xs p-4 text-center"
         >
           <span>{{ renderError }}</span>
           <Button variant="secondary" size="xs" @click="generatePreview">{{ t('world.map.retryRender') }}</Button>
@@ -1504,22 +1526,22 @@ onUnmounted(() => {
       </div>
 
       <!-- 底部坐标状态栏 -->
-      <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#FFF7F2] border border-[#EADFD9] text-[11px] text-[#4A3F3D]">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-background border border-border text-[11px] text-foreground">
         <div v-if="hoverInfo" class="flex flex-wrap items-center gap-2 min-w-0">
-          <span class="font-mono font-bold text-[#2F658D]">({{ hoverInfo.x }}, {{ hoverInfo.y }})</span>
-          <span class="px-1.5 py-0.2 rounded bg-white border border-[#EADFD9] text-[#8E807C]">
+          <span class="font-mono font-bold text-info-foreground">({{ hoverInfo.x }}, {{ hoverInfo.y }})</span>
+          <span class="px-1.5 py-0.2 rounded bg-card border border-border text-muted-foreground">
             {{ hoverInfo.depthLabel }}
           </span>
           <span class="font-semibold truncate">{{ hoverInfo.name }}</span>
-          <span v-if="hoverInfo.extra" class="text-[#B84A5A] font-semibold truncate">
+          <span v-if="hoverInfo.extra" class="text-danger-foreground font-semibold truncate">
             · {{ hoverInfo.extra }}
           </span>
         </div>
-        <span v-else class="text-[#8E807C]">
+        <span v-else class="text-muted-foreground">
           {{ t('world.map.statusHint') }}
         </span>
 
-        <span v-if="renderMs > 0" class="font-mono text-[#8E807C] shrink-0">
+        <span v-if="renderMs > 0" class="font-mono text-muted-foreground shrink-0">
           {{ t('world.map.statusZoomRender', { zoom: Math.round(view.scale * 100), ms: renderMs }) }}
         </span>
       </div>

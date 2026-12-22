@@ -343,14 +343,14 @@ const filteredBuffs = computed(() => {
 <template>
   <div v-if="p" class="flex flex-col gap-4">
     <!-- 状态增益卡片 (整合快捷操作与 44 个槽位网格) -->
-    <Card class="bg-white border-[#EADFD9] shadow-sm">
-      <CardHeader class="p-3 pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#EADFD9]/60">
+    <Card class="bg-card border-border shadow-sm">
+      <CardHeader class="p-3 pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60">
         <div class="flex items-center gap-2">
-          <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+          <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
             <span :style="getItemSpriteStyle(292, 14)"></span>
             <span>{{ t('player.buff.title') }}</span>
           </CardTitle>
-          <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#FFF7F2] border border-[#EADFD9] text-[#739CBF]">
+          <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-background border border-border text-primary">
             {{ activeBuffsCount }} / 44
           </span>
         </div>
@@ -360,7 +360,7 @@ const filteredBuffs = computed(() => {
           <Button
             variant="default"
             size="xs"
-            class="h-6.5 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-2xs px-2.5 flex items-center gap-1"
+            class="h-6.5 text-xs font-semibold bg-primary hover:bg-primary-hover text-white shadow-2xs px-2.5 flex items-center gap-1"
             @click="applyAllCombatBuffs"
           >
             <span :style="getItemSpriteStyle(292, 12)"></span>
@@ -393,23 +393,23 @@ const filteredBuffs = computed(() => {
           v-if="store.copiedBuff"
           :class="[
             'mb-2.5 p-2 rounded-xl border flex items-center justify-between gap-2 flex-wrap transition-colors',
-            quickPasteMode ? 'bg-[#EEF4F9] border-[#739CBF]' : 'bg-[#FFF7F2] border-[#EADFD9]'
+            quickPasteMode ? 'bg-info-soft border-primary' : 'bg-background border-border'
           ]"
         >
           <div class="flex items-center gap-2 min-w-0">
-            <div class="w-7 h-7 rounded-lg bg-white border border-[#EADFD9] flex items-center justify-center shrink-0">
+            <div class="w-7 h-7 rounded-lg bg-card border border-border flex items-center justify-center shrink-0">
               <div :style="getBuffSpriteStyle(store.copiedBuff.type, 22)"></div>
             </div>
             <div class="flex flex-col min-w-0">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="text-[11px] font-bold text-[#4A3F3D] truncate">
+                <span class="text-[11px] font-bold text-foreground truncate">
                   {{ getBuffDisplayName(store.copiedBuff.type) }}
                 </span>
-                <span class="text-[10px] font-mono font-semibold text-[#2F658D] shrink-0">
+                <span class="text-[10px] font-mono font-semibold text-info-foreground shrink-0">
                   {{ formatDuration(store.copiedBuff.time) }}
                 </span>
               </div>
-              <span class="text-[10px] text-[#8E807C] truncate">
+              <span class="text-[10px] text-muted-foreground truncate">
                 {{ quickPasteMode ? t('player.buff.quickPasteHintOn') : t('player.buff.quickPasteHintOff') }}
               </span>
             </div>
@@ -422,8 +422,8 @@ const filteredBuffs = computed(() => {
               :class="[
                 'h-7 text-xs font-semibold gap-1 px-2.5',
                 quickPasteMode
-                  ? 'bg-[#739CBF] hover:bg-[#5f87a8] text-white'
-                  : 'border-[#C4D6E5] bg-white text-[#2F658D] hover:bg-[#EEF4F9]'
+                  ? 'bg-primary hover:bg-primary-hover text-white'
+                  : 'border-info-border bg-card text-info-foreground hover:bg-info-soft'
               ]"
               @click="quickPasteMode = !quickPasteMode"
             >
@@ -433,7 +433,7 @@ const filteredBuffs = computed(() => {
             <Button
               variant="ghost"
               size="xs"
-              class="h-7 w-7 p-0 text-[#8E807C] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]"
+              class="h-7 w-7 p-0 text-muted-foreground hover:text-foreground hover:bg-muted"
               :title="t('player.buff.clearClipboard')"
               @click="handleClearCopiedBuff"
             >
@@ -450,21 +450,21 @@ const filteredBuffs = computed(() => {
             :class="[
               'p-1.5 rounded-lg border transition-all cursor-pointer flex flex-col items-center justify-between text-center relative group min-h-[68px] sm:min-h-[76px]',
               selectedSlotIndex === idx
-                ? 'bg-[#EEF4F9] border-[#739CBF] ring-2 ring-[#739CBF]/60 shadow-xs'
+                ? 'bg-info-soft border-primary ring-2 ring-primary/60 shadow-xs'
                 : [
-                    slot.type > 0 ? 'bg-[#FFF7F2]' : 'bg-[#EFE7E2]',
-                    'border-[#EADFD9]',
+                    slot.type > 0 ? 'bg-background' : 'bg-muted',
+                    'border-border',
                     quickPasteMode && store.copiedBuff
-                      ? 'hover:border-[#739CBF] hover:bg-[#EEF4F9]/75 hover:ring-1 hover:ring-[#739CBF]/50'
+                      ? 'hover:border-primary hover:bg-info-soft/75 hover:ring-1 hover:ring-primary/50'
                       : slot.type > 0
-                        ? 'hover:bg-[#EFE7E2] hover:border-[#C4D6E5]'
-                        : 'hover:bg-[#E8DFD9]',
+                        ? 'hover:bg-muted hover:border-info-border'
+                        : 'hover:bg-border/70',
                   ]
             ]"
             @click="selectSlot(idx)"
           >
             <!-- 槽位序号徽章 -->
-            <span class="absolute top-0.5 left-1 text-[9px] font-mono text-[#8E807C]/70">#{{ idx + 1 }}</span>
+            <span class="absolute top-0.5 left-1 text-[9px] font-mono text-muted-foreground/70">#{{ idx + 1 }}</span>
 
             <!-- 图标展示 -->
             <div class="w-7 h-7 flex items-center justify-center mt-2 shrink-0">
@@ -477,10 +477,10 @@ const filteredBuffs = computed(() => {
 
             <!-- 名称展示与时长 -->
             <div v-if="slot.type > 0" class="flex flex-col items-center w-full px-0.5 mt-0.5">
-              <span class="text-[10px] sm:text-[11px] font-bold truncate max-w-full leading-tight text-[#4A3F3D]">
+              <span class="text-[10px] sm:text-[11px] font-bold truncate max-w-full leading-tight text-foreground">
                 {{ store.buffsMap.get(slot.type)?.name || `Buff #${slot.type}` }}
               </span>
-              <span class="text-[9px] font-mono font-semibold text-[#2F658D] leading-tight">
+              <span class="text-[9px] font-mono font-semibold text-info-foreground leading-tight">
                 {{ formatDuration(slot.time) }}
               </span>
             </div>
@@ -506,19 +506,19 @@ const filteredBuffs = computed(() => {
 
       <template v-if="selectedSlotIndex !== null">
         <!-- 当前槽位状态概览 -->
-        <div class="p-2 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex items-center justify-between gap-2">
+        <div class="p-2 rounded-xl bg-background border border-border flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-9 h-9 rounded-lg bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
+            <div class="w-9 h-9 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0">
               <div
                 v-if="buffs[selectedSlotIndex].type > 0"
                 :style="getBuffSpriteStyle(buffs[selectedSlotIndex].type, 26)"
               ></div>
             </div>
             <div class="flex flex-col min-w-0">
-              <span class="text-xs font-bold text-[#4A3F3D] truncate">
+              <span class="text-xs font-bold text-foreground truncate">
                 {{ buffs[selectedSlotIndex].type > 0 ? store.buffsMap.get(buffs[selectedSlotIndex].type)?.name : t('player.buff.emptySlot') }}
               </span>
-              <span v-if="buffs[selectedSlotIndex].type > 0 && store.buffsMap.get(buffs[selectedSlotIndex].type)?.tip" class="text-[11px] text-[#8E807C] truncate">
+              <span v-if="buffs[selectedSlotIndex].type > 0 && store.buffsMap.get(buffs[selectedSlotIndex].type)?.tip" class="text-[11px] text-muted-foreground truncate">
                 {{ store.buffsMap.get(buffs[selectedSlotIndex].type)?.tip }}
               </span>
             </div>
@@ -530,7 +530,7 @@ const filteredBuffs = computed(() => {
               v-if="buffs[selectedSlotIndex].type > 0"
               variant="outline"
               size="xs"
-              class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+              class="h-7 px-2 border-border bg-card text-foreground hover:bg-muted gap-1"
               :title="t('player.buff.copySlotTitle')"
               @click="copySlotBuff(selectedSlotIndex)"
             >
@@ -541,7 +541,7 @@ const filteredBuffs = computed(() => {
               v-if="store.copiedBuff"
               variant="outline"
               size="xs"
-              class="h-7 px-2 border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#739CBF]/20 gap-1"
+              class="h-7 px-2 border-info-border bg-info-soft text-info-foreground hover:bg-primary/20 gap-1"
               :title="t('player.buff.pasteSlotTitle')"
               @click="pasteToSlot(selectedSlotIndex)"
             >
@@ -561,25 +561,25 @@ const filteredBuffs = computed(() => {
         </div>
 
         <!-- 持续时间调节 -->
-        <div v-if="buffs[selectedSlotIndex].type > 0" class="flex flex-col gap-2 p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]">
+        <div v-if="buffs[selectedSlotIndex].type > 0" class="flex flex-col gap-2 p-2.5 rounded-xl bg-background border border-border">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-xs font-bold text-[#4A3F3D]">{{ t('player.buff.durationLabel') }}</span>
+            <span class="text-xs font-bold text-foreground">{{ t('player.buff.durationLabel') }}</span>
             <!-- 快捷预设按钮: 5 分钟 / 1 小时 / 超长 / Ticks 切换 -->
             <div class="flex items-center gap-1 flex-wrap">
               <button
-                class="px-2 py-0.5 text-[11px] font-semibold rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2] cursor-pointer text-[#4A3F3D] shadow-2xs"
+                class="px-2 py-0.5 text-[11px] font-semibold rounded-lg border border-border bg-card hover:bg-muted cursor-pointer text-foreground shadow-2xs"
                 @click="setSlotTicks(18000)"
               >
                 {{ t('player.buff.preset5m') }}
               </button>
               <button
-                class="px-2 py-0.5 text-[11px] font-semibold rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2] cursor-pointer text-[#4A3F3D] shadow-2xs"
+                class="px-2 py-0.5 text-[11px] font-semibold rounded-lg border border-border bg-card hover:bg-muted cursor-pointer text-foreground shadow-2xs"
                 @click="setSlotTicks(216000)"
               >
                 {{ t('player.buff.preset1h') }}
               </button>
               <button
-                class="px-2 py-0.5 text-[11px] font-semibold rounded-lg border border-[#C4D6E5] bg-[#EEF4F9] hover:bg-[#739CBF]/20 cursor-pointer text-[#2F658D] shadow-2xs"
+                class="px-2 py-0.5 text-[11px] font-semibold rounded-lg border border-info-border bg-info-soft hover:bg-primary/20 cursor-pointer text-info-foreground shadow-2xs"
                 @click="setSlotTicks(MAX_BUFF_TICKS)"
                 :title="t('player.buff.presetMaxTitle')"
               >
@@ -588,7 +588,7 @@ const filteredBuffs = computed(() => {
               <button
                 type="button"
                 class="px-1.5 py-0.5 text-[10px] font-mono font-medium rounded-md border cursor-pointer transition-colors"
-                :class="showRawTicks ? 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D]' : 'border-transparent text-[#8E807C] hover:text-[#4A3F3D]'"
+                :class="showRawTicks ? 'border-info-border bg-info-soft text-info-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'"
                 :title="t('player.buff.toggleTicksTitle')"
                 @click="showRawTicks = !showRawTicks"
               >
@@ -605,9 +605,9 @@ const filteredBuffs = computed(() => {
                 type="number"
                 min="0"
                 max="414"
-                class="w-12 h-7 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-12 h-7 text-center font-mono font-bold text-xs rounded-lg border border-border bg-card text-foreground outline-none"
               />
-              <span class="text-xs text-[#8E807C]">{{ t('player.buff.unitDay') }}</span>
+              <span class="text-xs text-muted-foreground">{{ t('player.buff.unitDay') }}</span>
             </div>
             <div class="flex items-center gap-1">
               <input
@@ -615,9 +615,9 @@ const filteredBuffs = computed(() => {
                 type="number"
                 min="0"
                 max="23"
-                class="w-11 h-7 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-11 h-7 text-center font-mono font-bold text-xs rounded-lg border border-border bg-card text-foreground outline-none"
               />
-              <span class="text-xs text-[#8E807C]">{{ t('player.buff.unitHour') }}</span>
+              <span class="text-xs text-muted-foreground">{{ t('player.buff.unitHour') }}</span>
             </div>
             <div class="flex items-center gap-1">
               <input
@@ -625,9 +625,9 @@ const filteredBuffs = computed(() => {
                 type="number"
                 min="0"
                 max="59"
-                class="w-11 h-7 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-11 h-7 text-center font-mono font-bold text-xs rounded-lg border border-border bg-card text-foreground outline-none"
               />
-              <span class="text-xs text-[#8E807C]">{{ t('player.buff.unitMinute') }}</span>
+              <span class="text-xs text-muted-foreground">{{ t('player.buff.unitMinute') }}</span>
             </div>
             <div class="flex items-center gap-1">
               <input
@@ -635,31 +635,31 @@ const filteredBuffs = computed(() => {
                 type="number"
                 min="0"
                 max="59"
-                class="w-11 h-7 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-11 h-7 text-center font-mono font-bold text-xs rounded-lg border border-border bg-card text-foreground outline-none"
               />
-              <span class="text-xs text-[#8E807C]">{{ t('player.buff.unitSecond') }}</span>
+              <span class="text-xs text-muted-foreground">{{ t('player.buff.unitSecond') }}</span>
             </div>
           </div>
 
           <!-- 原始 Ticks 输入（按需展开） -->
-          <div v-if="showRawTicks" class="flex items-center gap-1.5 pt-1 border-t border-[#EADFD9]/60">
-            <span class="text-[11px] font-mono text-[#8E807C]">Ticks:</span>
+          <div v-if="showRawTicks" class="flex items-center gap-1.5 pt-1 border-t border-border/60">
+            <span class="text-[11px] font-mono text-muted-foreground">Ticks:</span>
             <input
               :value="buffs[selectedSlotIndex].time"
               type="number"
               min="0"
               :max="MAX_BUFF_TICKS"
-              class="w-28 h-7 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+              class="w-28 h-7 text-center font-mono font-bold text-xs rounded-lg border border-border bg-card text-foreground outline-none"
               @input="setSlotTicks(parseInt(($event.target as HTMLInputElement).value) || 0)"
             />
-            <span class="text-[10px] text-[#8E807C]">{{ t('player.buff.ticksHint') }}</span>
+            <span class="text-[10px] text-muted-foreground">{{ t('player.buff.ticksHint') }}</span>
           </div>
         </div>
 
         <!-- 搜索与筛选全部 Buff -->
-        <div class="flex flex-col gap-1.5 pt-1 border-t border-[#EADFD9] flex-1 min-h-0">
+        <div class="flex flex-col gap-1.5 pt-1 border-t border-border flex-1 min-h-0">
           <div class="flex flex-wrap items-center justify-between gap-1.5">
-            <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('player.buff.selectEffect') }}</label>
+            <label class="text-xs font-semibold text-foreground">{{ t('player.buff.selectEffect') }}</label>
             <div class="flex items-center gap-1 flex-wrap">
               <button
                 v-for="cat in buffCategories"
@@ -667,14 +667,14 @@ const filteredBuffs = computed(() => {
                 :class="[
                   'text-[11px] px-2 py-0.5 rounded-lg font-semibold border transition-all cursor-pointer',
                   selectedCategory === cat.id
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] shadow-2xs'
-                    : 'bg-[#FFF7F2] text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
+                    ? 'bg-info-soft text-info-foreground border-info-border shadow-2xs'
+                    : 'bg-background text-foreground border-border hover:bg-muted'
                 ]"
                 @click="selectedCategory = cat.id"
               >
                 {{ cat.label }}
               </button>
-              <span class="text-[11px] text-[#8E807C] ml-1">{{ t('player.buff.totalCount', { count: filteredBuffs.length }) }}</span>
+              <span class="text-[11px] text-muted-foreground ml-1">{{ t('player.buff.totalCount', { count: filteredBuffs.length }) }}</span>
             </div>
           </div>
 
@@ -683,23 +683,23 @@ const filteredBuffs = computed(() => {
               v-model="buffSearchQuery"
               type="text"
               :placeholder="t('player.buff.searchPlaceholder')"
-              class="h-8 text-xs bg-[#FFF7F2] border-[#EADFD9]"
+              class="h-8 text-xs bg-background border-border"
             />
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-[46dvh] sm:max-h-80 overflow-y-auto overscroll-contain p-1.5 border border-[#EADFD9] rounded-xl bg-white shadow-2xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 max-h-[46dvh] sm:max-h-80 overflow-y-auto overscroll-contain p-1.5 border border-border rounded-xl bg-card shadow-2xs">
             <button
               v-for="b in filteredBuffs"
               :key="b.id"
               :class="[
                 'p-2 rounded-lg border text-left flex items-center gap-2.5 transition-all cursor-pointer',
                 buffs[selectedSlotIndex].type === b.id
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] shadow-2xs'
-                  : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
+                  ? 'bg-info-soft text-info-foreground border-info-border shadow-2xs'
+                  : 'bg-card text-foreground border-border hover:bg-muted'
               ]"
               @click="setSlotBuff(b)"
             >
-              <div class="w-8 h-8 shrink-0 flex items-center justify-center bg-[#EFE7E2] rounded-lg">
+              <div class="w-8 h-8 shrink-0 flex items-center justify-center bg-muted rounded-lg">
                 <div :style="getBuffSpriteStyle(b.id, 28)"></div>
               </div>
               <div class="flex flex-col min-w-0 flex-1">
@@ -721,7 +721,7 @@ const filteredBuffs = computed(() => {
           <Button
             variant="outline"
             size="sm"
-            class="h-8 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-3"
+            class="h-8 text-xs border-border bg-card text-foreground hover:bg-secondary/40 px-3"
             @click="cancelSlotEditor"
           >
             {{ t('player.common.cancel') }}
@@ -729,7 +729,7 @@ const filteredBuffs = computed(() => {
           <Button
             variant="default"
             size="sm"
-            class="h-8 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-4"
+            class="h-8 text-xs font-bold bg-primary hover:bg-primary-hover text-white px-4"
             @click="confirmSlotEditor"
           >
             {{ t('player.buff.confirmSave') }}

@@ -281,7 +281,7 @@ function removeTeamSpawn(idx: number) {
 
 <template>
   <div v-if="worldData && p" class="flex flex-col gap-3">
-    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_#EADFD9] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
       <button
         v-for="tab in subTabs"
         :key="tab.id"
@@ -289,32 +289,32 @@ function removeTeamSpawn(idx: number) {
         :class="[
           'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
           activeSubTab === tab.id
-            ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
-            : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40',
+            ? 'border-primary text-info-foreground bg-card/80 font-bold'
+            : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40',
         ]"
         @click="activeSubTab = tab.id"
       >
         <GuideIcon :item-id="tab.itemId" :size="15">
-          <Clock v-if="tab.id === 'time'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <CloudRain v-else-if="tab.id === 'weather'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Compass v-else-if="tab.id === 'world'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Palette v-else class="w-3.5 h-3.5 text-[#E598A3]" />
+          <Clock v-if="tab.id === 'time'" class="w-3.5 h-3.5 text-primary" />
+          <CloudRain v-else-if="tab.id === 'weather'" class="w-3.5 h-3.5 text-primary" />
+          <Compass v-else-if="tab.id === 'world'" class="w-3.5 h-3.5 text-primary" />
+          <Palette v-else class="w-3.5 h-3.5 text-highlight" />
         </GuideIcon>
         <span>{{ tab.label }}</span>
       </button>
     </div>
 
-    <Card v-if="activeSubTab === 'time'" class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-if="activeSubTab === 'time'" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <GuideIcon :item-id="3064" :size="14">
-            <Clock class="w-3.5 h-3.5 text-[#739CBF]" />
+            <Clock class="w-3.5 h-3.5 text-primary" />
           </GuideIcon>
           <span>{{ t('world.env.titles.time') }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5">
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
               <button
@@ -322,8 +322,8 @@ function removeTeamSpawn(idx: number) {
                 :class="[
                   'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border transition-colors cursor-pointer',
                   p.dayTime
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                    : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+                    ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                    : 'bg-card text-foreground font-semibold border-border hover:bg-muted',
                 ]"
                 @click="setDayPhase(true)"
               >
@@ -335,15 +335,15 @@ function removeTeamSpawn(idx: number) {
                 :class="[
                   'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border transition-colors cursor-pointer',
                   !p.dayTime
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                    : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+                    ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                    : 'bg-card text-foreground font-semibold border-border hover:bg-muted',
                 ]"
                 @click="setDayPhase(false)"
               >
                 <Moon class="w-3.5 h-3.5" />
                 <span>{{ t('world.env.time.night') }}</span>
               </button>
-              <span class="px-2 py-1 rounded-lg bg-white border border-[#EADFD9] font-mono text-xs font-bold text-[#2F658D]">
+              <span class="px-2 py-1 rounded-lg bg-card border border-border font-mono text-xs font-bold text-info-foreground">
                 {{ clockText }}
               </span>
             </div>
@@ -354,7 +354,7 @@ function removeTeamSpawn(idx: number) {
                 :key="preset.id"
                 variant="outline"
                 size="xs"
-                class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-muted"
                 @click="applyTimePreset(preset.dayTime, preset.time)"
               >
                 {{ preset.label }}
@@ -369,50 +369,50 @@ function removeTeamSpawn(idx: number) {
               min="0"
               :max="maxTimeForPhase"
               step="300"
-              class="flex-1 accent-[#739CBF] cursor-pointer"
+              class="flex-1 accent-primary cursor-pointer"
               @input="p.time = Number(($event.target as HTMLInputElement).value); markWorldModified()"
             />
-            <span class="font-mono text-[11px] text-[#8E807C] w-24 text-right shrink-0">
+            <span class="font-mono text-[11px] text-muted-foreground w-24 text-right shrink-0">
               {{ Math.round(p.time) }} / {{ maxTimeForPhase }}
             </span>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-1.5">
-            <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5">
+          <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-1.5">
+            <span class="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <GuideIcon :item-id="3096" :size="14">
-                <Moon class="w-3.5 h-3.5 text-[#739CBF]" />
+                <Moon class="w-3.5 h-3.5 text-primary" />
               </GuideIcon>
               <span>{{ t('world.env.time.moonPhase') }}</span>
             </span>
             <button
               type="button"
-              class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2]/60 text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors"
+              class="h-8 px-2.5 rounded-lg border border-border bg-card hover:bg-muted/60 text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors"
               @click="moonPhaseModalOpen = true"
             >
-              <span class="font-bold text-[#2F658D] truncate">{{ currentMoonPhaseLabel }}</span>
-              <span class="inline-flex items-center gap-1 text-[11px] text-[#8E807C] shrink-0">
+              <span class="font-bold text-info-foreground truncate">{{ currentMoonPhaseLabel }}</span>
+              <span class="inline-flex items-center gap-1 text-[11px] text-muted-foreground shrink-0">
                 <span class="font-mono">#{{ p.moonPhase }}</span>
                 <ChevronRight class="w-3.5 h-3.5" />
               </span>
             </button>
           </div>
 
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-1.5">
-            <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5">
+          <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-1.5">
+            <span class="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <GuideIcon :item-id="5381" :size="14">
-                <Moon class="w-3.5 h-3.5 text-[#E598A3]" />
+                <Moon class="w-3.5 h-3.5 text-highlight" />
               </GuideIcon>
               <span>{{ t('world.env.time.moonStyle') }}</span>
             </span>
             <button
               type="button"
-              class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2]/60 text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors"
+              class="h-8 px-2.5 rounded-lg border border-border bg-card hover:bg-muted/60 text-xs flex items-center justify-between gap-2 cursor-pointer transition-colors"
               @click="moonStyleModalOpen = true"
             >
-              <span class="font-bold text-[#2F658D] truncate">{{ currentMoonStyleLabel }}</span>
-              <span class="inline-flex items-center gap-1 text-[11px] text-[#8E807C] shrink-0">
+              <span class="font-bold text-info-foreground truncate">{{ currentMoonStyleLabel }}</span>
+              <span class="inline-flex items-center gap-1 text-[11px] text-muted-foreground shrink-0">
                 <span class="font-mono">#{{ p.moonType }}</span>
                 <ChevronRight class="w-3.5 h-3.5" />
               </span>
@@ -421,8 +421,8 @@ function removeTeamSpawn(idx: number) {
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-            <div class="flex items-center justify-between text-xs font-bold text-[#4A3F3D]">
+          <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
+            <div class="flex items-center justify-between text-xs font-bold text-foreground">
               <span class="flex items-center gap-1.5">
                 <GuideIcon :item-id="3064" :size="14" />
                 <span>{{ t('world.env.time.sundialCooldown') }}</span>
@@ -430,7 +430,7 @@ function removeTeamSpawn(idx: number) {
               <Button
                 variant="outline"
                 size="xs"
-                class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-muted"
                 @click="p.sundialCooldown = 0; markWorldModified()"
               >
                 {{ t('world.env.time.resetZero') }}
@@ -442,11 +442,11 @@ function removeTeamSpawn(idx: number) {
                 type="number"
                 min="0"
                 max="255"
-                class="w-20 h-7 text-center font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-20 h-7 text-center font-bold rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="markWorldModified()"
               />
               <div class="flex items-center gap-2">
-                <span class="text-[#8E807C]">{{ t('world.env.time.fastForward') }}</span>
+                <span class="text-muted-foreground">{{ t('world.env.time.fastForward') }}</span>
                 <Switch
                   :checked="p.fastForwardTimeToDawn"
                   @update:checked="(val: boolean) => { if (p) { p.fastForwardTimeToDawn = val; markWorldModified(); } }"
@@ -457,11 +457,11 @@ function removeTeamSpawn(idx: number) {
 
           <div
             :class="[
-              'p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2',
+              'p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2',
               worldData.version < 264 ? 'opacity-60' : '',
             ]"
           >
-            <div class="flex items-center justify-between text-xs font-bold text-[#4A3F3D]">
+            <div class="flex items-center justify-between text-xs font-bold text-foreground">
               <span class="flex items-center gap-1.5">
                 <GuideIcon :item-id="5381" :size="14" />
                 <span>{{ t('world.env.time.moondialCooldown') }}</span>
@@ -470,7 +470,7 @@ function removeTeamSpawn(idx: number) {
                 variant="outline"
                 size="xs"
                 :disabled="worldData.version < 264"
-                class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+                class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-muted"
                 @click="p.moondialCooldown = 0; markWorldModified()"
               >
                 {{ t('world.env.time.resetZero') }}
@@ -483,11 +483,11 @@ function removeTeamSpawn(idx: number) {
                 min="0"
                 max="255"
                 :disabled="worldData.version < 264"
-                class="w-20 h-7 text-center font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-20 h-7 text-center font-bold rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="markWorldModified()"
               />
               <div class="flex items-center gap-2">
-                <span class="text-[#8E807C]">{{ t('world.env.time.fastForward') }}</span>
+                <span class="text-muted-foreground">{{ t('world.env.time.fastForward') }}</span>
                 <Switch
                   :checked="p.fastForwardTimeToDusk"
                   :disabled="worldData.version < 264"
@@ -500,22 +500,22 @@ function removeTeamSpawn(idx: number) {
       </CardContent>
     </Card>
 
-    <Card v-else-if="activeSubTab === 'weather'" class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-else-if="activeSubTab === 'weather'" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <GuideIcon :item-id="3037" :size="14">
-            <CloudRain class="w-3.5 h-3.5 text-[#739CBF]" />
+            <CloudRain class="w-3.5 h-3.5 text-primary" />
           </GuideIcon>
           <span>{{ t('world.env.titles.weather') }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-            <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.env.weather.eventsTitle') }}</span>
+          <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
+            <span class="text-[11px] font-bold text-muted-foreground">{{ t('world.env.weather.eventsTitle') }}</span>
             <div class="grid grid-cols-2 gap-2">
-              <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1">
-                <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+              <div class="flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1">
+                <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                   <GuideIcon :item-id="4271" :size="14" />
                   <span class="truncate">{{ t('world.env.weather.bloodMoon') }}</span>
                 </span>
@@ -525,8 +525,8 @@ function removeTeamSpawn(idx: number) {
                 />
               </div>
 
-              <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1">
-                <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+              <div class="flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1">
+                <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                   <GuideIcon :item-id="2767" :size="14" />
                   <span class="truncate">{{ t('world.env.weather.eclipse') }}</span>
                 </span>
@@ -536,8 +536,8 @@ function removeTeamSpawn(idx: number) {
                 />
               </div>
 
-              <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1">
-                <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+              <div class="flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1">
+                <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                   <GuideIcon :item-id="765" :size="14" />
                   <span class="truncate">{{ t('world.env.weather.raining') }}</span>
                 </span>
@@ -549,11 +549,11 @@ function removeTeamSpawn(idx: number) {
 
               <div
                 :class="[
-                  'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1',
+                  'flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1',
                   worldData.version < 174 ? 'opacity-60' : '',
                 ]"
               >
-                <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                   <GuideIcon :item-id="857" :size="14" />
                   <span class="truncate">{{ t('world.env.weather.sandstorm') }}</span>
                 </span>
@@ -566,11 +566,11 @@ function removeTeamSpawn(idx: number) {
 
               <div
                 :class="[
-                  'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1',
+                  'flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1',
                   worldData.version < 170 ? 'opacity-60' : '',
                 ]"
               >
-                <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                   <GuideIcon :item-id="3732" :size="14" />
                   <span class="truncate">{{ t('world.env.weather.party') }}</span>
                 </span>
@@ -583,11 +583,11 @@ function removeTeamSpawn(idx: number) {
 
               <div
                 :class="[
-                  'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1',
+                  'flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1',
                   worldData.version < 207 ? 'opacity-60' : '',
                 ]"
               >
-                <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                   <GuideIcon :item-id="4702" :size="14" />
                   <span class="truncate">{{ t('world.env.weather.lanternNight') }}</span>
                 </span>
@@ -600,16 +600,16 @@ function removeTeamSpawn(idx: number) {
             </div>
           </div>
 
-          <div class="p-3 rounded-xl bg-[#F9D6DB]/20 border border-[#E598A3]/40 flex flex-col gap-2">
-            <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.env.weather.holidaysTitle') }}</span>
+          <div class="p-3 rounded-xl bg-secondary/20 border border-highlight/40 flex flex-col gap-2">
+            <span class="text-[11px] font-bold text-muted-foreground">{{ t('world.env.weather.holidaysTitle') }}</span>
             <div class="grid grid-cols-2 gap-2">
               <div
                 :class="[
-                  'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1',
+                  'flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1',
                   worldData.version < 212 ? 'opacity-60' : '',
                 ]"
               >
-                <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                   <GuideIcon :item-id="1725" :size="14" />
                   <span class="truncate">{{ t('world.env.weather.halloweenToday') }}</span>
                 </span>
@@ -622,11 +622,11 @@ function removeTeamSpawn(idx: number) {
 
               <div
                 :class="[
-                  'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1',
+                  'flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1',
                   worldData.version < 212 ? 'opacity-60' : '',
                 ]"
               >
-                <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                   <GuideIcon :item-id="1869" :size="14" />
                   <span class="truncate">{{ t('world.env.weather.xmasToday') }}</span>
                 </span>
@@ -639,11 +639,11 @@ function removeTeamSpawn(idx: number) {
 
               <div
                 :class="[
-                  'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1',
+                  'flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1',
                   worldData.version < 287 ? 'opacity-60' : '',
                 ]"
               >
-                <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                   <GuideIcon :item-id="1844" :size="14" />
                   <span class="truncate">{{ t('world.env.weather.halloweenForever') }}</span>
                 </span>
@@ -656,11 +656,11 @@ function removeTeamSpawn(idx: number) {
 
               <div
                 :class="[
-                  'flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs gap-1',
+                  'flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs gap-1',
                   worldData.version < 287 ? 'opacity-60' : '',
                 ]"
               >
-                <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+                <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                   <GuideIcon :item-id="1958" :size="14" />
                   <span class="truncate">{{ t('world.env.weather.xmasForever') }}</span>
                 </span>
@@ -675,16 +675,16 @@ function removeTeamSpawn(idx: number) {
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
+          <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-1">
-              <span class="font-semibold text-[#4A3F3D]">{{ t('world.env.weather.rainDurationIntensity') }}</span>
+              <span class="font-semibold text-foreground">{{ t('world.env.weather.rainDurationIntensity') }}</span>
               <button
                 type="button"
                 :class="[
                   'h-5 px-1.5 rounded text-[10px] border transition-colors cursor-pointer',
                   isPermanentRain
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                    : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                    ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                    : 'bg-card text-foreground border-border hover:bg-muted',
                 ]"
                 @click="togglePermanentRain"
               >
@@ -697,32 +697,32 @@ function removeTeamSpawn(idx: number) {
                 type="number"
                 min="0"
                 :disabled="isPermanentRain"
-                class="w-16 h-7 text-center font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none disabled:opacity-50"
+                class="w-16 h-7 text-center font-bold rounded-lg border border-border bg-card text-foreground outline-none disabled:opacity-50"
               />
-              <span class="text-[#8E807C] shrink-0">{{ t('world.env.weather.minutes') }}</span>
+              <span class="text-muted-foreground shrink-0">{{ t('world.env.weather.minutes') }}</span>
               <input
                 :value="p.maxRain"
                 type="range"
                 min="0"
                 max="1"
                 step="0.05"
-                class="flex-1 min-w-0 accent-[#739CBF] cursor-pointer"
+                class="flex-1 min-w-0 accent-primary cursor-pointer"
                 @input="p.maxRain = Number(($event.target as HTMLInputElement).value); markWorldModified()"
               />
-              <span class="font-mono text-[11px] text-[#4A3F3D] w-8 text-right shrink-0">
+              <span class="font-mono text-[11px] text-foreground w-8 text-right shrink-0">
                 {{ Math.round((p.maxRain || 0) * 100) }}%
               </span>
             </div>
           </div>
 
-          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
+          <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-1">
-              <span class="font-semibold text-[#4A3F3D]">{{ t('world.env.weather.slimeRain') }}</span>
+              <span class="font-semibold text-foreground">{{ t('world.env.weather.slimeRain') }}</span>
               <div class="flex items-center gap-1">
                 <Button
                   variant="outline"
                   size="xs"
-                  class="h-5 text-[10px] px-1.5 border-[#EADFD9] bg-white text-[#4A3F3D]"
+                  class="h-5 text-[10px] px-1.5 border-border bg-card text-foreground"
                   @click="toggleSlimeRain(true)"
                 >
                   {{ t('world.env.weather.start') }}
@@ -730,7 +730,7 @@ function removeTeamSpawn(idx: number) {
                 <Button
                   variant="outline"
                   size="xs"
-                  class="h-5 text-[10px] px-1.5 border-[#EADFD9] bg-white text-[#4A3F3D]"
+                  class="h-5 text-[10px] px-1.5 border-border bg-card text-foreground"
                   @click="toggleSlimeRain(false)"
                 >
                   {{ t('world.env.weather.stop') }}
@@ -738,44 +738,44 @@ function removeTeamSpawn(idx: number) {
               </div>
             </div>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-semibold text-[#2F658D] truncate">{{ slimeRainStatus }}</span>
+              <span class="text-[11px] font-semibold text-info-foreground truncate">{{ slimeRainStatus }}</span>
               <input
                 v-model.number="p.slimeRainTime"
                 type="number"
-                class="w-20 h-7 px-1.5 text-center font-mono font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-20 h-7 px-1.5 text-center font-mono font-bold rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="markWorldModified()"
               />
             </div>
           </div>
 
-          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-            <span class="font-semibold text-[#4A3F3D]">{{ t('world.env.weather.cooldownTitle') }}</span>
+          <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
+            <span class="font-semibold text-foreground">{{ t('world.env.weather.cooldownTitle') }}</span>
             <div class="flex items-center gap-1.5">
-              <span class="text-[#8E807C] shrink-0">{{ t('world.env.weather.partyShort') }}</span>
+              <span class="text-muted-foreground shrink-0">{{ t('world.env.weather.partyShort') }}</span>
               <input
                 v-model.number="p.partyCooldown"
                 type="number"
                 min="0"
-                class="w-14 h-7 text-center font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-14 h-7 text-center font-bold rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="markWorldModified()"
               />
-              <span class="text-[#8E807C] shrink-0">{{ t('world.env.weather.lanternShort') }}</span>
+              <span class="text-muted-foreground shrink-0">{{ t('world.env.weather.lanternShort') }}</span>
               <input
                 v-model.number="p.lanternNightCooldown"
                 type="number"
                 min="0"
-                class="w-14 h-7 text-center font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-14 h-7 text-center font-bold rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="markWorldModified()"
               />
             </div>
             <div
               :class="[
-                'flex items-center justify-between pt-1.5 border-t border-[#EADFD9]/60 gap-2',
+                'flex items-center justify-between pt-1.5 border-t border-border/60 gap-2',
                 worldData.version < 207 ? 'opacity-60' : '',
               ]"
               :title="t('world.env.weather.nextNightLanternTitle')"
             >
-              <span class="text-[11px] font-medium text-[#4A3F3D] flex items-center gap-1.5">
+              <span class="text-[11px] font-medium text-foreground flex items-center gap-1.5">
                 <GuideIcon :item-id="4702" :size="13" />
                 <span>{{ t('world.env.weather.nextNightLantern') }}</span>
               </span>
@@ -789,59 +789,59 @@ function removeTeamSpawn(idx: number) {
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex items-center gap-3">
-            <span class="font-semibold text-[#4A3F3D] shrink-0">{{ t('world.env.weather.clouds') }}</span>
+          <div class="p-2.5 rounded-xl bg-background border border-border/80 flex items-center gap-3">
+            <span class="font-semibold text-foreground shrink-0">{{ t('world.env.weather.clouds') }}</span>
             <input
               :value="p.numClouds"
               type="range"
               min="0"
               max="200"
               step="5"
-              class="flex-1 accent-[#739CBF] cursor-pointer"
+              class="flex-1 accent-primary cursor-pointer"
               @input="p.numClouds = Number(($event.target as HTMLInputElement).value); markWorldModified()"
             />
-            <span class="font-mono font-bold text-[#4A3F3D] w-10 text-right shrink-0">{{ p.numClouds }}</span>
+            <span class="font-mono font-bold text-foreground w-10 text-right shrink-0">{{ p.numClouds }}</span>
           </div>
 
-          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex items-center gap-3">
-            <span class="font-semibold text-[#4A3F3D] shrink-0">{{ t('world.env.weather.windSpeed') }}</span>
+          <div class="p-2.5 rounded-xl bg-background border border-border/80 flex items-center gap-3">
+            <span class="font-semibold text-foreground shrink-0">{{ t('world.env.weather.windSpeed') }}</span>
             <input
               :value="p.windSpeedTarget"
               type="range"
               min="-0.8"
               max="0.8"
               step="0.02"
-              class="flex-1 accent-[#739CBF] cursor-pointer"
+              class="flex-1 accent-primary cursor-pointer"
               @input="p.windSpeedTarget = Number(($event.target as HTMLInputElement).value); markWorldModified()"
             />
-            <span class="font-mono font-bold text-[#4A3F3D] w-24 text-right shrink-0">{{ windSpeedText }}</span>
+            <span class="font-mono font-bold text-foreground w-24 text-right shrink-0">{{ windSpeedText }}</span>
           </div>
         </div>
 
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5">
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5 shrink-0">
+              <span class="text-xs font-semibold text-foreground flex items-center gap-1.5 shrink-0">
                 <GuideIcon :item-id="361" :size="14">
-                  <Swords class="w-3.5 h-3.5 text-[#739CBF]" />
+                  <Swords class="w-3.5 h-3.5 text-primary" />
                 </GuideIcon>
                 <span>{{ t('world.env.weather.currentInvasion') }}</span>
               </span>
               <button
                 type="button"
-                class="h-7 px-2.5 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2]/60 text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
+                class="h-7 px-2.5 rounded-lg border border-border bg-card hover:bg-muted/60 text-xs flex items-center gap-1.5 cursor-pointer transition-colors"
                 @click="invasionModalOpen = true"
               >
                 <GuideIcon v-if="currentInvasionOption.itemId > 0" :item-id="currentInvasionOption.itemId" :size="13" />
-                <span class="font-bold text-[#2F658D]">{{ currentInvasionOption.label }}</span>
-                <span class="text-[11px] text-[#8E807C]">{{ t('world.env.weather.change') }}</span>
-                <ChevronRight class="w-3.5 h-3.5 text-[#8E807C]" />
+                <span class="font-bold text-info-foreground">{{ currentInvasionOption.label }}</span>
+                <span class="text-[11px] text-muted-foreground">{{ t('world.env.weather.change') }}</span>
+                <ChevronRight class="w-3.5 h-3.5 text-muted-foreground" />
               </button>
             </div>
             <Button
               variant="outline"
               size="xs"
-              class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+              class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-muted"
               @click="clearInvasion"
             >
               {{ t('world.env.weather.clearInvasion') }}
@@ -849,34 +849,34 @@ function removeTeamSpawn(idx: number) {
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-[#EADFD9]">
-              <span class="text-[#8E807C]">{{ t('world.env.weather.invasionRemaining') }}</span>
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-card border border-border">
+              <span class="text-muted-foreground">{{ t('world.env.weather.invasionRemaining') }}</span>
               <input
                 v-model.number="p.invasionSize"
                 type="number"
                 min="0"
-                class="w-20 h-7 text-center font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                class="w-20 h-7 text-center font-bold rounded border border-border bg-background text-foreground outline-none"
                 @input="markWorldModified()"
               />
             </div>
-            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-[#EADFD9]">
-              <span class="text-[#8E807C]">{{ t('world.env.weather.invasionDelay') }}</span>
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-card border border-border">
+              <span class="text-muted-foreground">{{ t('world.env.weather.invasionDelay') }}</span>
               <input
                 v-model.number="p.invasionDelay"
                 type="number"
                 min="0"
-                class="w-20 h-7 text-center font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                class="w-20 h-7 text-center font-bold rounded border border-border bg-background text-foreground outline-none"
                 @input="markWorldModified()"
               />
             </div>
-            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-[#EADFD9]">
-              <span class="text-[#8E807C]">{{ t('world.env.weather.invasionCenterX') }}</span>
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-card border border-border">
+              <span class="text-muted-foreground">{{ t('world.env.weather.invasionCenterX') }}</span>
               <input
                 v-model.number="p.invasionX"
                 type="number"
                 min="0"
                 :max="p.maxTilesX"
-                class="w-20 h-7 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                class="w-20 h-7 text-center font-mono font-bold rounded border border-border bg-background text-foreground outline-none"
                 @input="markWorldModified()"
               />
             </div>
@@ -886,10 +886,10 @@ function removeTeamSpawn(idx: number) {
           v-if="worldData.version >= 174"
           class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 text-xs"
         >
-          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
+          <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-semibold text-[#4A3F3D]">{{ t('world.env.weather.sandstormDuration') }}</span>
-              <span class="font-mono text-[11px] text-[#2F658D]">
+              <span class="font-semibold text-foreground">{{ t('world.env.weather.sandstormDuration') }}</span>
+              <span class="font-mono text-[11px] text-info-foreground">
                 {{ Math.round((p.sandstormSeverity || 0) * 100) }}%
               </span>
             </div>
@@ -898,31 +898,31 @@ function removeTeamSpawn(idx: number) {
                 v-model.number="sandstormMinutes"
                 type="number"
                 min="0"
-                class="w-16 h-7 text-center font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-16 h-7 text-center font-bold rounded-lg border border-border bg-card text-foreground outline-none"
               />
-              <span class="text-[#8E807C] shrink-0">{{ t('world.env.weather.minutes') }}</span>
+              <span class="text-muted-foreground shrink-0">{{ t('world.env.weather.minutes') }}</span>
               <input
                 :value="p.sandstormSeverity"
                 type="range"
                 min="0"
                 max="1"
                 step="0.05"
-                class="flex-1 min-w-0 accent-[#739CBF] cursor-pointer"
+                class="flex-1 min-w-0 accent-primary cursor-pointer"
                 @input="p.sandstormSeverity = Number(($event.target as HTMLInputElement).value); p.sandstormIntendedSeverity = p.sandstormSeverity; markWorldModified()"
               />
             </div>
           </div>
 
-          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
+          <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-semibold text-[#4A3F3D]">{{ t('world.env.weather.extraEvents') }}</span>
+              <span class="font-semibold text-foreground">{{ t('world.env.weather.extraEvents') }}</span>
               <div v-if="worldData.version >= 170" class="flex items-center gap-1.5">
-                <span class="text-[11px] text-[#8E807C]">{{ t('world.env.weather.partyingNpcs', { count: p.partyingNpcs.length }) }}</span>
+                <span class="text-[11px] text-muted-foreground">{{ t('world.env.weather.partyingNpcs', { count: p.partyingNpcs.length }) }}</span>
                 <Button
                   v-if="p.partyingNpcs.length > 0"
                   variant="outline"
                   size="xs"
-                  class="h-5 text-[10px] px-1.5 border-[#EADFD9] bg-white text-[#4A3F3D]"
+                  class="h-5 text-[10px] px-1.5 border-border bg-card text-foreground"
                   @click="p.partyingNpcs = []; markWorldModified()"
                 >
                   {{ t('world.env.weather.clear') }}
@@ -930,50 +930,50 @@ function removeTeamSpawn(idx: number) {
               </div>
             </div>
             <div v-if="worldData.version >= 291" class="grid grid-cols-2 gap-2">
-              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-white border border-[#EADFD9]">
-                <span class="text-[#8E807C]">{{ t('world.env.weather.meteorShower') }}</span>
+              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-card border border-border">
+                <span class="text-muted-foreground">{{ t('world.env.weather.meteorShower') }}</span>
                 <input
                   v-model.number="p.tempMeteorShowerCount"
                   type="number"
                   min="0"
-                  class="w-16 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  class="w-16 h-6 text-center font-mono font-bold rounded border border-border bg-background text-foreground outline-none"
                   @input="markWorldModified()"
                 />
               </label>
-              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-white border border-[#EADFD9]">
-                <span class="text-[#8E807C]">{{ t('world.env.weather.coinRain') }}</span>
+              <label class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-card border border-border">
+                <span class="text-muted-foreground">{{ t('world.env.weather.coinRain') }}</span>
                 <input
                   v-model.number="p.tempCoinRain"
                   type="number"
                   min="0"
-                  class="w-16 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  class="w-16 h-6 text-center font-mono font-bold rounded border border-border bg-background text-foreground outline-none"
                   @input="markWorldModified()"
                 />
               </label>
             </div>
-            <span v-else class="text-[11px] text-[#8E807C]">{{ t('world.env.weather.extraEventsRequires') }}</span>
+            <span v-else class="text-[11px] text-muted-foreground">{{ t('world.env.weather.extraEventsRequires') }}</span>
           </div>
         </div>
       </CardContent>
     </Card>
 
-    <Card v-else-if="activeSubTab === 'world'" class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-else-if="activeSubTab === 'world'" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <GuideIcon :item-id="393" :size="14">
-            <Compass class="w-3.5 h-3.5 text-[#739CBF]" />
+            <Compass class="w-3.5 h-3.5 text-primary" />
           </GuideIcon>
           <span>{{ t('world.env.titles.world') }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-1.5">
+          <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col gap-1.5">
             <div class="flex items-center justify-between gap-1.5">
-              <span class="font-semibold text-[#4A3F3D]">{{ t('world.env.world.spawnPoint') }}</span>
+              <span class="font-semibold text-foreground">{{ t('world.env.world.spawnPoint') }}</span>
               <button
                 type="button"
-                class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white hover:bg-[#EEF4F9] border border-[#EADFD9] text-[10px] font-semibold text-[#2F658D] transition-colors cursor-pointer"
+                class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-card hover:bg-info-soft border border-border text-[10px] font-semibold text-info-foreground transition-colors cursor-pointer"
                 :title="t('world.env.world.pickSpawnTitle')"
                 @click="openInteractiveWorldMap({ pickMode: 'spawn' })"
               >
@@ -987,27 +987,27 @@ function removeTeamSpawn(idx: number) {
                 type="number"
                 min="0"
                 :max="p.maxTilesX"
-                class="w-full h-7 text-center font-mono font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-full h-7 text-center font-mono font-bold rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="markWorldModified()"
               />
-              <span class="text-[#8E807C]">,</span>
+              <span class="text-muted-foreground">,</span>
               <input
                 v-model.number="p.spawnY"
                 type="number"
                 min="0"
                 :max="p.maxTilesY"
-                class="w-full h-7 text-center font-mono font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-full h-7 text-center font-mono font-bold rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="markWorldModified()"
               />
             </div>
           </div>
 
-          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-1.5">
+          <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col gap-1.5">
             <div class="flex items-center justify-between gap-1.5">
-              <span class="font-semibold text-[#4A3F3D]">{{ t('world.env.world.dungeonEntrance') }}</span>
+              <span class="font-semibold text-foreground">{{ t('world.env.world.dungeonEntrance') }}</span>
               <button
                 type="button"
-                class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-white hover:bg-[#EEF4F9] border border-[#EADFD9] text-[10px] font-semibold text-[#2F658D] transition-colors cursor-pointer"
+                class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-card hover:bg-info-soft border border-border text-[10px] font-semibold text-info-foreground transition-colors cursor-pointer"
                 :title="t('world.env.world.pickDungeonTitle')"
                 @click="openInteractiveWorldMap({ pickMode: 'dungeon' })"
               >
@@ -1021,33 +1021,33 @@ function removeTeamSpawn(idx: number) {
                 type="number"
                 min="-1"
                 :max="p.maxTilesX"
-                class="w-full h-7 text-center font-mono font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-full h-7 text-center font-mono font-bold rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="markWorldModified()"
               />
-              <span class="text-[#8E807C]">,</span>
+              <span class="text-muted-foreground">,</span>
               <input
                 v-model.number="p.dungeonY"
                 type="number"
                 min="-1"
                 :max="p.maxTilesY"
-                class="w-full h-7 text-center font-mono font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-full h-7 text-center font-mono font-bold rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="markWorldModified()"
               />
             </div>
           </div>
 
-          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-1.5">
-            <span class="font-semibold text-[#4A3F3D]">{{ t('world.env.world.layerHeights') }}</span>
-            <div class="h-7 px-2.5 rounded-lg border border-[#EADFD9] bg-white font-mono text-[#4A3F3D] flex items-center justify-between">
+          <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col gap-1.5">
+            <span class="font-semibold text-foreground">{{ t('world.env.world.layerHeights') }}</span>
+            <div class="h-7 px-2.5 rounded-lg border border-border bg-card font-mono text-foreground flex items-center justify-between">
               <span>{{ t('world.env.world.surface', { value: Math.round(p.surfaceLayer) }) }}</span>
-              <span class="text-[#8E807C]">{{ t('world.env.world.cavern', { value: Math.round(p.rockLayer) }) }}</span>
+              <span class="text-muted-foreground">{{ t('world.env.world.cavern', { value: Math.round(p.rockLayer) }) }}</span>
             </div>
           </div>
         </div>
 
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
-          <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9]">
-            <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
+        <div class="p-3 rounded-xl bg-background border border-border/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs">
+          <div class="flex items-center justify-between p-2 rounded-lg bg-card border border-border">
+            <span class="font-medium text-foreground flex items-center gap-1.5">
               <GuideIcon :item-id="115" :size="14" />
               <span>{{ t('world.env.world.shadowOrbSmashed') }}</span>
             </span>
@@ -1057,8 +1057,8 @@ function removeTeamSpawn(idx: number) {
             />
           </div>
 
-          <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9]">
-            <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
+          <div class="flex items-center justify-between p-2 rounded-lg bg-card border border-border">
+            <span class="font-medium text-foreground flex items-center gap-1.5">
               <GuideIcon :item-id="116" :size="14" />
               <span>{{ t('world.env.world.spawnMeteor') }}</span>
             </span>
@@ -1068,46 +1068,46 @@ function removeTeamSpawn(idx: number) {
             />
           </div>
 
-          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9]">
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-card border border-border">
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-[11px] text-[#8E807C] shrink-0">{{ t('world.env.world.orbCount') }}</span>
+              <span class="text-[11px] text-muted-foreground shrink-0">{{ t('world.env.world.orbCount') }}</span>
               <input
                 v-model.number="p.shadowOrbCount"
                 type="number"
                 min="0"
                 max="2"
-                class="w-11 h-6.5 text-center font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                class="w-11 h-6.5 text-center font-bold rounded border border-border bg-background text-foreground outline-none"
                 :title="t('world.env.world.orbCountTitle')"
                 @input="markWorldModified()"
               />
             </div>
             <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-[11px] text-[#8E807C] shrink-0">{{ t('world.env.world.altarCount') }}</span>
+              <span class="text-[11px] text-muted-foreground shrink-0">{{ t('world.env.world.altarCount') }}</span>
               <input
                 v-model.number="p.altarCount"
                 type="number"
                 min="0"
-                class="w-12 h-6.5 text-center font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                class="w-12 h-6.5 text-center font-bold rounded border border-border bg-background text-foreground outline-none"
                 :title="t('world.env.world.altarCountTitle')"
                 @input="markWorldModified()"
               />
             </div>
           </div>
 
-          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9]">
-            <span class="font-medium text-[#4A3F3D] shrink-0">{{ t('world.env.world.cultistDelay') }}</span>
+          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-card border border-border">
+            <span class="font-medium text-foreground shrink-0">{{ t('world.env.world.cultistDelay') }}</span>
             <div class="flex items-center gap-1">
               <input
                 v-model.number="p.cultistDelay"
                 type="number"
                 min="0"
-                class="w-16 h-6.5 text-center font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                class="w-16 h-6.5 text-center font-bold rounded border border-border bg-background text-foreground outline-none"
                 @input="markWorldModified()"
               />
               <Button
                 variant="outline"
                 size="xs"
-                class="h-6 text-[10px] px-1.5 border-[#EADFD9] bg-white text-[#4A3F3D]"
+                class="h-6 text-[10px] px-1.5 border-border bg-card text-foreground"
                 @click="p.cultistDelay = 0; markWorldModified(); showToast(t('world.env.toast.cultistReset'))"
               >
                 {{ t('world.env.world.resetCultist') }}
@@ -1119,16 +1119,16 @@ function removeTeamSpawn(idx: number) {
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
           <div
             v-if="worldData.version >= 216"
-            class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2"
+            class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2"
           >
-            <span class="font-semibold text-[#4A3F3D]">{{ t('world.env.world.preHardmodeOres') }}</span>
+            <span class="font-semibold text-foreground">{{ t('world.env.world.preHardmodeOres') }}</span>
             <div class="grid grid-cols-2 gap-2">
               <div
                 v-for="tier in preHardmodeOreTiers"
                 :key="tier.key"
-                class="p-2 rounded-lg bg-white border border-[#EADFD9] flex flex-col gap-1.5"
+                class="p-2 rounded-lg bg-card border border-border flex flex-col gap-1.5"
               >
-                <span class="text-[11px] font-semibold text-[#8E807C]">{{ tier.label }}</span>
+                <span class="text-[11px] font-semibold text-muted-foreground">{{ tier.label }}</span>
                 <div class="grid grid-cols-2 gap-1">
                   <button
                     v-for="opt in tier.options"
@@ -1137,8 +1137,8 @@ function removeTeamSpawn(idx: number) {
                     :class="[
                       'py-1 px-1.5 rounded-md border flex items-center justify-center gap-1 transition-colors cursor-pointer',
                       p[tier.key] === opt.tileId
-                        ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                        : 'bg-[#FFF7F2] text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                        ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                        : 'bg-background text-foreground border-border hover:bg-muted',
                     ]"
                     @click="p[tier.key] = opt.tileId; markWorldModified()"
                   >
@@ -1152,18 +1152,18 @@ function removeTeamSpawn(idx: number) {
 
           <div
             :class="[
-              'p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2',
+              'p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2',
               worldData.version < 216 ? 'lg:col-span-2' : '',
             ]"
           >
-            <span class="font-semibold text-[#4A3F3D]">{{ t('world.env.world.hardmodeOres') }}</span>
+            <span class="font-semibold text-foreground">{{ t('world.env.world.hardmodeOres') }}</span>
             <div class="flex flex-col gap-2">
               <div
                 v-for="tier in hardmodeOreTiers"
                 :key="tier.key"
-                class="p-2 rounded-lg bg-white border border-[#EADFD9] flex flex-col gap-1.5"
+                class="p-2 rounded-lg bg-card border border-border flex flex-col gap-1.5"
               >
-                <span class="text-[11px] font-semibold text-[#8E807C]">{{ tier.label }}</span>
+                <span class="text-[11px] font-semibold text-muted-foreground">{{ tier.label }}</span>
                 <div class="grid grid-cols-3 gap-1">
                   <button
                     v-for="opt in tier.options"
@@ -1172,8 +1172,8 @@ function removeTeamSpawn(idx: number) {
                     :class="[
                       'py-1 px-1 rounded-md border flex items-center justify-center gap-1 transition-colors cursor-pointer text-[11px]',
                       p[tier.key] === opt.tileId
-                        ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                        : 'bg-[#FFF7F2] text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                        ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                        : 'bg-background text-foreground border-border hover:bg-muted',
                     ]"
                     @click="p[tier.key] = opt.tileId; markWorldModified()"
                   >
@@ -1188,34 +1188,34 @@ function removeTeamSpawn(idx: number) {
 
         <div
           v-if="worldData.version >= 297 && p.teamBasedSpawnsSeed"
-          class="p-3 rounded-xl bg-[#F9D6DB]/20 border border-[#E598A3]/40 flex flex-col gap-2 text-xs"
+          class="p-3 rounded-xl bg-secondary/20 border border-highlight/40 flex flex-col gap-2 text-xs"
         >
           <div class="flex items-center justify-between gap-2">
-            <span class="font-semibold text-[#4A3F3D]">{{ t('world.env.world.teamSpawnsTitle') }}</span>
+            <span class="font-semibold text-foreground">{{ t('world.env.world.teamSpawnsTitle') }}</span>
             <Button
               variant="outline"
               size="xs"
               :disabled="p.teamSpawns.length >= 6"
-              class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] gap-1"
+              class="h-6 text-[11px] px-2 border-border bg-card text-foreground gap-1"
               @click="addTeamSpawn"
             >
               <Plus class="w-3 h-3" />
               <span>{{ t('world.env.world.addTeamSpawn') }}</span>
             </Button>
           </div>
-          <div v-if="p.teamSpawns.length === 0" class="text-[11px] text-[#8E807C]">
+          <div v-if="p.teamSpawns.length === 0" class="text-[11px] text-muted-foreground">
             {{ t('world.env.world.noTeamSpawns') }}
           </div>
           <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             <div
               v-for="(sp, idx) in p.teamSpawns"
               :key="idx"
-              class="p-2 rounded-lg bg-white border border-[#EADFD9] flex items-center justify-between gap-1.5"
+              class="p-2 rounded-lg bg-card border border-border flex items-center justify-between gap-1.5"
             >
-              <span class="flex items-center gap-1.5 shrink-0 font-medium text-[#4A3F3D]">
+              <span class="flex items-center gap-1.5 shrink-0 font-medium text-foreground">
                 <span
                   class="w-2.5 h-2.5 rounded-full border border-black/15"
-                  :style="{ background: TEAM_SPAWN_COLORS[idx]?.dot ?? '#739CBF' }"
+                  :style="{ background: TEAM_SPAWN_COLORS[idx]?.dot ?? 'rgb(var(--tf-primary))' }"
                 ></span>
                 <span>{{ TEAM_SPAWN_COLORS[idx] ? t(TEAM_SPAWN_COLORS[idx].labelKey) : t('world.env.world.teamFallback', { index: idx + 1 }) }}</span>
               </span>
@@ -1225,7 +1225,7 @@ function removeTeamSpawn(idx: number) {
                   type="number"
                   min="0"
                   :max="p.maxTilesX"
-                  class="w-14 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  class="w-14 h-6 text-center font-mono font-bold rounded border border-border bg-background text-foreground outline-none"
                   @input="markWorldModified()"
                 />
                 <input
@@ -1233,12 +1233,12 @@ function removeTeamSpawn(idx: number) {
                   type="number"
                   min="0"
                   :max="p.maxTilesY"
-                  class="w-14 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  class="w-14 h-6 text-center font-mono font-bold rounded border border-border bg-background text-foreground outline-none"
                   @input="markWorldModified()"
                 />
                 <button
                   type="button"
-                  class="p-1 text-[#8E807C] hover:text-[#B84A5A] cursor-pointer"
+                  class="p-1 text-muted-foreground hover:text-danger-foreground cursor-pointer"
                   @click="removeTeamSpawn(idx)"
                 >
                   <Trash2 class="w-3.5 h-3.5" />
@@ -1250,18 +1250,18 @@ function removeTeamSpawn(idx: number) {
       </CardContent>
     </Card>
 
-    <Card v-else class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-else class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <GuideIcon :item-id="4765" :size="14">
-            <Palette class="w-3.5 h-3.5 text-[#E598A3]" />
+            <Palette class="w-3.5 h-3.5 text-highlight" />
           </GuideIcon>
           <span>{{ t('world.env.titles.appearance') }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3 pt-0 grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-          <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.env.appearance.surfaceBg') }}</span>
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
+          <span class="text-[11px] font-bold text-muted-foreground">{{ t('world.env.appearance.surfaceBg') }}</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
               v-for="field in SURFACE_BG_FIELDS"
@@ -1269,63 +1269,63 @@ function removeTeamSpawn(idx: number) {
               type="button"
               :disabled="worldData.version < field.minVersion"
               :class="[
-                'p-2 rounded-lg border bg-white border-[#EADFD9] flex items-center justify-between gap-2 transition-colors',
+                'p-2 rounded-lg border bg-card border-border flex items-center justify-between gap-2 transition-colors',
                 worldData.version < field.minVersion
                   ? 'opacity-55 cursor-not-allowed'
-                  : 'hover:bg-[#EFE7E2]/60 cursor-pointer',
+                  : 'hover:bg-muted/60 cursor-pointer',
               ]"
               @click="worldData.version >= field.minVersion && openBgFieldModal(field)"
             >
-              <span class="flex items-center gap-1.5 font-medium text-[#4A3F3D] min-w-0">
+              <span class="flex items-center gap-1.5 font-medium text-foreground min-w-0">
                 <GuideIcon :item-id="field.itemId" :size="14" />
                 <span class="truncate">{{ t(field.labelKey) }}</span>
               </span>
-              <span class="inline-flex items-center gap-1 font-mono font-bold text-[#2F658D] shrink-0">
+              <span class="inline-flex items-center gap-1 font-mono font-bold text-info-foreground shrink-0">
                 <span>#{{ getBgFieldValue(field) }}</span>
-                <ChevronRight class="w-3.5 h-3.5 text-[#8E807C]" />
+                <ChevronRight class="w-3.5 h-3.5 text-muted-foreground" />
               </span>
             </button>
           </div>
         </div>
 
         <div class="flex flex-col gap-3">
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-            <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.env.appearance.undergroundBg') }}</span>
+          <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
+            <span class="text-[11px] font-bold text-muted-foreground">{{ t('world.env.appearance.undergroundBg') }}</span>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <button
                 v-for="field in UNDERGROUND_BG_FIELDS"
                 :key="field.id"
                 type="button"
-                class="p-2 rounded-lg border bg-white border-[#EADFD9] hover:bg-[#EFE7E2]/60 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                class="p-2 rounded-lg border bg-card border-border hover:bg-muted/60 flex items-center justify-between gap-2 transition-colors cursor-pointer"
                 @click="openBgFieldModal(field)"
               >
-                <span class="flex items-center gap-1.5 font-medium text-[#4A3F3D] min-w-0">
+                <span class="flex items-center gap-1.5 font-medium text-foreground min-w-0">
                   <GuideIcon :item-id="field.itemId" :size="14" />
                   <span class="truncate">{{ t(field.labelKey) }}</span>
                 </span>
-                <span class="inline-flex items-center gap-1 font-mono font-bold text-[#2F658D] shrink-0">
+                <span class="inline-flex items-center gap-1 font-mono font-bold text-info-foreground shrink-0">
                   <span>#{{ getBgFieldValue(field) }}</span>
-                  <ChevronRight class="w-3.5 h-3.5 text-[#8E807C]" />
+                  <ChevronRight class="w-3.5 h-3.5 text-muted-foreground" />
                 </span>
               </button>
 
-              <label class="p-2 rounded-lg border bg-white border-[#EADFD9] flex items-center justify-between gap-2">
-                <span class="font-medium text-[#4A3F3D]">{{ t('world.env.appearance.cloudBg') }}</span>
+              <label class="p-2 rounded-lg border bg-card border-border flex items-center justify-between gap-2">
+                <span class="font-medium text-foreground">{{ t('world.env.appearance.cloudBg') }}</span>
                 <input
                   v-model.number="p.cloudBgActive"
                   type="number"
-                  class="w-16 h-6 text-center font-mono font-bold rounded border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  class="w-16 h-6 text-center font-mono font-bold rounded border border-border bg-background text-foreground outline-none"
                   @input="markWorldModified()"
                 />
               </label>
             </div>
           </div>
 
-          <div class="p-3 rounded-xl bg-[#F9D6DB]/20 border border-[#E598A3]/40 flex flex-col gap-2.5">
+          <div class="p-3 rounded-xl bg-secondary/20 border border-highlight/40 flex flex-col gap-2.5">
             <div class="flex flex-col gap-1.5">
               <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.env.appearance.treePartitions') }}</span>
-                <span class="text-[10px] font-mono text-[#8E807C]">
+                <span class="text-[11px] font-bold text-muted-foreground">{{ t('world.env.appearance.treePartitions') }}</span>
+                <span class="text-[10px] font-mono text-muted-foreground">
                   {{ t('world.env.appearance.boundaryX', { values: p.treeX.join(' / ') }) }}
                 </span>
               </div>
@@ -1334,19 +1334,19 @@ function removeTeamSpawn(idx: number) {
                   v-for="(val, idx) in p.treeStyle"
                   :key="idx"
                   type="button"
-                  class="p-2 rounded-lg border bg-white border-[#EADFD9] hover:bg-[#EFE7E2]/60 flex items-center justify-between gap-1 cursor-pointer"
+                  class="p-2 rounded-lg border bg-card border-border hover:bg-muted/60 flex items-center justify-between gap-1 cursor-pointer"
                   @click="openPartitionStyleModal('tree', idx)"
                 >
-                  <span class="text-[11px] text-[#4A3F3D]">{{ t('world.env.appearance.partition', { index: idx + 1 }) }}</span>
-                  <span class="font-mono font-bold text-[#2F658D]">#{{ val }}</span>
+                  <span class="text-[11px] text-foreground">{{ t('world.env.appearance.partition', { index: idx + 1 }) }}</span>
+                  <span class="font-mono font-bold text-info-foreground">#{{ val }}</span>
                 </button>
               </div>
             </div>
 
-            <div class="flex flex-col gap-1.5 pt-2 border-t border-[#E598A3]/30">
+            <div class="flex flex-col gap-1.5 pt-2 border-t border-highlight/30">
               <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.env.appearance.cavePartitions') }}</span>
-                <span class="text-[10px] font-mono text-[#8E807C]">
+                <span class="text-[11px] font-bold text-muted-foreground">{{ t('world.env.appearance.cavePartitions') }}</span>
+                <span class="text-[10px] font-mono text-muted-foreground">
                   {{ t('world.env.appearance.boundaryX', { values: p.caveBackX.join(' / ') }) }}
                 </span>
               </div>
@@ -1355,11 +1355,11 @@ function removeTeamSpawn(idx: number) {
                   v-for="(val, idx) in p.caveBackStyle"
                   :key="idx"
                   type="button"
-                  class="p-2 rounded-lg border bg-white border-[#EADFD9] hover:bg-[#EFE7E2]/60 flex items-center justify-between gap-1 cursor-pointer"
+                  class="p-2 rounded-lg border bg-card border-border hover:bg-muted/60 flex items-center justify-between gap-1 cursor-pointer"
                   @click="openPartitionStyleModal('cave', idx)"
                 >
-                  <span class="text-[11px] text-[#4A3F3D]">{{ t('world.env.appearance.partition', { index: idx + 1 }) }}</span>
-                  <span class="font-mono font-bold text-[#2F658D]">#{{ val }}</span>
+                  <span class="text-[11px] text-foreground">{{ t('world.env.appearance.partition', { index: idx + 1 }) }}</span>
+                  <span class="font-mono font-bold text-info-foreground">#{{ val }}</span>
                 </button>
               </div>
             </div>
@@ -1377,7 +1377,7 @@ function removeTeamSpawn(idx: number) {
     >
       <template #icon>
         <GuideIcon :item-id="3096" :size="16">
-          <Moon class="w-4 h-4 text-[#739CBF]" />
+          <Moon class="w-4 h-4 text-primary" />
         </GuideIcon>
       </template>
 
@@ -1388,8 +1388,8 @@ function removeTeamSpawn(idx: number) {
         :class="[
           'p-2 rounded-lg border text-xs flex items-center justify-between gap-1.5 transition-all cursor-pointer',
           p.moonPhase === idx
-            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-            : 'bg-[#FFF7F2] text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+            ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+            : 'bg-background text-foreground font-semibold border-border hover:bg-muted',
         ]"
         @click="p.moonPhase = idx; markWorldModified(); moonPhaseModalOpen = false"
       >
@@ -1407,7 +1407,7 @@ function removeTeamSpawn(idx: number) {
     >
       <template #icon>
         <GuideIcon :item-id="5381" :size="16">
-          <Moon class="w-4 h-4 text-[#E598A3]" />
+          <Moon class="w-4 h-4 text-highlight" />
         </GuideIcon>
       </template>
 
@@ -1418,8 +1418,8 @@ function removeTeamSpawn(idx: number) {
         :class="[
           'p-2 rounded-lg border text-xs flex items-center justify-between gap-1.5 transition-all cursor-pointer',
           p.moonType === idx
-            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-            : 'bg-[#FFF7F2] text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+            ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+            : 'bg-background text-foreground font-semibold border-border hover:bg-muted',
         ]"
         @click="p.moonType = idx; markWorldModified(); moonStyleModalOpen = false"
       >
@@ -1437,7 +1437,7 @@ function removeTeamSpawn(idx: number) {
     >
       <template #icon>
         <GuideIcon :item-id="361" :size="16">
-          <Swords class="w-4 h-4 text-[#739CBF]" />
+          <Swords class="w-4 h-4 text-primary" />
         </GuideIcon>
       </template>
 
@@ -1448,8 +1448,8 @@ function removeTeamSpawn(idx: number) {
         :class="[
           'p-2 rounded-lg border text-xs flex items-center gap-2 transition-all cursor-pointer text-left',
           p.invasionType === inv.val
-            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-            : 'bg-[#FFF7F2] text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+            ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+            : 'bg-background text-foreground font-semibold border-border hover:bg-muted',
         ]"
         @click="selectInvasion(inv.val)"
       >
@@ -1473,8 +1473,8 @@ function removeTeamSpawn(idx: number) {
           :class="[
             'p-2 rounded-lg border text-xs font-mono flex items-center justify-center transition-all cursor-pointer',
             styleModalTarget.getValue() === n - 1
-              ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-              : 'bg-[#FFF7F2] text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+              ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+              : 'bg-background text-foreground font-semibold border-border hover:bg-muted',
           ]"
           @click="styleModalTarget.setValue(n - 1); styleModalTarget = null"
         >

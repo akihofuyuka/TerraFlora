@@ -22,6 +22,7 @@ import {
   type ShizukuDirFileEntry,
 } from '@/platform/saveStorage';
 import type { AndroidBrowserKind, AndroidBrowserMode } from '@/platform/androidBrowser';
+import { formatByteSize } from '@/utils/format';
 
 const props = withDefaults(
   defineProps<{
@@ -104,13 +105,6 @@ const allFilteredFilesSelected = computed(
     filteredFiles.value.length > 0 &&
     filteredFiles.value.every((f) => selectedFiles.value.has(f.path))
 );
-
-function formatFileSize(bytes: number): string {
-  if (!bytes || bytes <= 0) return '0 B';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
 
 function formatModified(ms: number): string {
   if (!ms || ms <= 0) return '';
@@ -277,8 +271,8 @@ watch(
     @close="emit('close')"
   >
     <template #icon>
-      <div class="w-8 h-8 rounded-lg bg-[#EEF4F9] border border-[#C4D6E5] flex items-center justify-center shrink-0">
-        <FolderOpen class="w-4 h-4 text-[#2F658D]" />
+      <div class="w-8 h-8 rounded-lg bg-info-soft border border-info-border flex items-center justify-center shrink-0">
+        <FolderOpen class="w-4 h-4 text-info-foreground" />
       </div>
     </template>
 
@@ -291,8 +285,8 @@ watch(
         :class="[
           'px-2.5 py-1 rounded-full border text-[11px] font-medium transition-colors cursor-pointer',
           currentPath === q.path
-            ? 'bg-[#739CBF] text-white border-[#739CBF]'
-            : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#FFF7F2]'
+            ? 'bg-primary text-white border-primary'
+            : 'bg-card text-foreground border-border hover:bg-background'
         ]"
         @click="openPath(q.path)"
       >
@@ -301,22 +295,22 @@ watch(
     </div>
 
     <!-- 当前路径与返回上一级 -->
-    <div class="flex items-center gap-1.5 bg-[#FFF7F2] border border-[#EADFD9] rounded-lg px-2.5 py-1.5 text-[11px]">
+    <div class="flex items-center gap-1.5 bg-background border border-border rounded-lg px-2.5 py-1.5 text-[11px]">
       <button
         type="button"
-        class="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed shrink-0"
+        class="inline-flex items-center gap-1 px-2 py-1 rounded border border-border bg-card text-foreground hover:bg-muted disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed shrink-0"
         :disabled="!canGoUp || loading"
         @click="goUp"
       >
         <ArrowUp class="w-3 h-3" />
         <span>{{ t('common.shizukuPicker.upDir') }}</span>
       </button>
-      <span class="font-mono text-[#4A3F3D] truncate flex-1 select-text" :title="currentPath">
+      <span class="font-mono text-foreground truncate flex-1 select-text" :title="currentPath">
         {{ currentPath }}
       </span>
       <button
         type="button"
-        class="p-1 rounded text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer shrink-0"
+        class="p-1 rounded text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
         :title="t('common.shizukuPicker.refreshDir')"
         :disabled="loading"
         @click="openPath(currentPath)"
@@ -328,7 +322,7 @@ watch(
     <!-- 存档检测提示（目录选择模式） -->
     <div
       v-if="mode === 'folder' && shizukuState === 'ready' && saveCount > 0"
-      class="px-2.5 py-1.5 rounded-lg bg-[#EEF4F9] border border-[#C4D6E5] text-[11px] text-[#2F658D] font-medium"
+      class="px-2.5 py-1.5 rounded-lg bg-info-soft border border-info-border text-[11px] text-info-foreground font-medium"
     >
       {{
         t('common.shizukuPicker.detectedSaves', {
@@ -341,7 +335,7 @@ watch(
     <!-- 多选提示栏（批量导入模式） -->
     <div
       v-else-if="mode === 'files' && shizukuState === 'ready' && (filteredFiles.length > 0 || selectedFileList.length > 0)"
-      class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#EEF4F9] border border-[#C4D6E5] text-[11px] text-[#2F658D]"
+      class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-info-soft border border-info-border text-[11px] text-info-foreground"
     >
       <span class="font-medium">
         {{
@@ -354,7 +348,7 @@ watch(
       <button
         v-if="filteredFiles.length > 0"
         type="button"
-        class="px-2 py-0.5 rounded border border-[#C4D6E5] bg-white text-[#2F658D] font-semibold hover:bg-[#FFF7F2] cursor-pointer shrink-0"
+        class="px-2 py-0.5 rounded border border-info-border bg-card text-info-foreground font-semibold hover:bg-background cursor-pointer shrink-0"
         @click="toggleSelectAllInDir"
       >
         {{ allFilteredFilesSelected ? t('common.shizukuPicker.deselectAll') : t('common.shizukuPicker.selectAllInDir') }}
@@ -365,13 +359,13 @@ watch(
     <Input
       v-model="filterQuery"
       :placeholder="isFileMode ? t('common.shizukuPicker.filterFilesPlaceholder') : t('common.shizukuPicker.filterDirsPlaceholder')"
-      class="h-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
+      class="h-8 text-xs bg-card border-border text-foreground"
     />
 
     <!-- 目录列表 -->
-    <div class="border border-[#EADFD9] rounded-xl bg-white flex-1 min-h-[180px] max-h-[42dvh] overflow-y-auto overscroll-contain divide-y divide-[#EADFD9]/60">
-      <div v-if="loading" class="h-36 flex items-center justify-center gap-2 text-xs text-[#8E807C]">
-        <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
+    <div class="border border-border rounded-xl bg-card flex-1 min-h-[180px] max-h-[42dvh] overflow-y-auto overscroll-contain divide-y divide-border/60">
+      <div v-if="loading" class="h-36 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+        <Loader2 class="w-4 h-4 animate-spin text-primary" />
         <span>{{ t('common.shizukuPicker.readingDir') }}</span>
       </div>
 
@@ -383,7 +377,7 @@ watch(
           <ShieldAlert class="w-4 h-4" />
         </div>
         <div class="space-y-1 max-w-xs">
-          <div class="text-xs font-bold text-[#4A3F3D]">
+          <div class="text-xs font-bold text-foreground">
             {{
               shizukuState === 'not_installed'
                 ? t('common.shizukuPicker.notInstalledTitle')
@@ -392,7 +386,7 @@ watch(
                   : t('common.shizukuPicker.notGrantedTitle')
             }}
           </div>
-          <p class="text-[11px] text-[#8E807C] leading-relaxed">
+          <p class="text-[11px] text-muted-foreground leading-relaxed">
             {{
               shizukuState === 'not_installed'
                 ? t('common.shizukuPicker.notInstalledDesc')
@@ -406,7 +400,7 @@ watch(
           <Button
             variant="default"
             size="xs"
-            class="h-7.5 px-3 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white"
+            class="h-7.5 px-3 text-xs font-semibold bg-primary hover:bg-primary-hover text-white"
             @click="prepareAndBrowse(currentPath, true)"
           >
             {{
@@ -420,7 +414,7 @@ watch(
           <Button
             variant="outline"
             size="xs"
-            class="h-7.5 px-3 text-xs border-[#EADFD9] bg-white text-[#4A3F3D]"
+            class="h-7.5 px-3 text-xs border-border bg-card text-foreground"
             @click="emit('fallbackSaf')"
           >
             {{ t('common.shizukuPicker.systemPicker') }}
@@ -428,12 +422,12 @@ watch(
         </div>
       </div>
 
-      <div v-else-if="error" class="h-36 flex flex-col items-center justify-center gap-2 p-4 text-center text-xs text-[#B84A5A]">
+      <div v-else-if="error" class="h-36 flex flex-col items-center justify-center gap-2 p-4 text-center text-xs text-danger-foreground">
         <span>{{ error }}</span>
-        <Button variant="outline" size="xs" class="border-[#EADFD9]" @click="prepareAndBrowse(currentPath, true)">{{ t('common.actions.retry') }}</Button>
+        <Button variant="outline" size="xs" class="border-border" @click="prepareAndBrowse(currentPath, true)">{{ t('common.actions.retry') }}</Button>
       </div>
 
-      <div v-else-if="filteredDirs.length === 0 && filteredFiles.length === 0" class="h-28 flex items-center justify-center text-xs text-[#8E807C] px-4 text-center">
+      <div v-else-if="filteredDirs.length === 0 && filteredFiles.length === 0" class="h-28 flex items-center justify-center text-xs text-muted-foreground px-4 text-center">
         <template v-if="isFileMode">
           {{ dirs.length === 0 && files.length === 0 ? t('common.shizukuPicker.emptyDirWithFiles') : t('common.shizukuPicker.noMatchedFiles') }}
         </template>
@@ -447,14 +441,14 @@ watch(
           v-for="dirName in filteredDirs"
           :key="`dir:${dirName}`"
           type="button"
-          class="w-full px-3 py-2 flex items-center justify-between gap-2 text-left text-xs text-[#4A3F3D] hover:bg-[#FFF7F2] transition-colors cursor-pointer"
+          class="w-full px-3 py-2 flex items-center justify-between gap-2 text-left text-xs text-foreground hover:bg-background transition-colors cursor-pointer"
           @click="enterDir(dirName)"
         >
           <span class="flex items-center gap-2 min-w-0">
-            <Folder class="w-4 h-4 text-[#739CBF] shrink-0" />
+            <Folder class="w-4 h-4 text-primary shrink-0" />
             <span class="truncate">{{ dirName }}</span>
           </span>
-          <ChevronRight class="w-3.5 h-3.5 text-[#8E807C] shrink-0" />
+          <ChevronRight class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
         </button>
 
         <button
@@ -464,8 +458,8 @@ watch(
           :class="[
             'w-full px-3 py-2 flex items-center justify-between gap-2 text-left text-xs transition-colors cursor-pointer',
             mode === 'files' && selectedFiles.has(file.path)
-              ? 'bg-[#EEF4F9] text-[#2F658D]'
-              : 'text-[#4A3F3D] hover:bg-[#FFF7F2]',
+              ? 'bg-info-soft text-info-foreground'
+              : 'text-foreground hover:bg-background',
           ]"
           @click="onFileClick(file)"
         >
@@ -473,8 +467,8 @@ watch(
             <FileCode2 class="w-4 h-4 text-[#5A86AC] shrink-0" />
             <span class="min-w-0 flex-1">
               <span class="block truncate font-medium">{{ file.name }}</span>
-              <span class="block text-[10px] text-[#8E807C] font-mono">
-                {{ formatFileSize(file.size) }}
+              <span class="block text-[10px] text-muted-foreground font-mono">
+                {{ formatByteSize(file.size) }}
                 <template v-if="file.modifiedMs"> · {{ formatModified(file.modifiedMs) }}</template>
               </span>
             </span>
@@ -484,8 +478,8 @@ watch(
             :class="[
               'w-4 h-4 rounded flex items-center justify-center shrink-0 border',
               selectedFiles.has(file.path)
-                ? 'bg-[#739CBF] border-[#739CBF] text-white'
-                : 'bg-white border-[#DECFC8]',
+                ? 'bg-primary border-primary text-white'
+                : 'bg-card border-border',
             ]"
           >
             <Check v-if="selectedFiles.has(file.path)" class="w-3 h-3" />
@@ -499,7 +493,7 @@ watch(
         <Button
           variant="outline"
           size="sm"
-          class="h-8 text-xs border-[#EADFD9] bg-white text-[#8E807C] hover:text-[#4A3F3D] px-2.5"
+          class="h-8 text-xs border-border bg-card text-muted-foreground hover:text-foreground px-2.5"
           @click="emit('fallbackSaf')"
         >
           {{ t('common.shizukuPicker.systemPicker') }}
@@ -509,7 +503,7 @@ watch(
           <Button
             variant="outline"
             size="sm"
-            class="h-8 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] px-3"
+            class="h-8 text-xs border-border bg-card text-foreground px-3"
             @click="emit('close')"
           >
             {{ t('common.actions.cancel') }}
@@ -518,7 +512,7 @@ watch(
             v-if="mode === 'folder'"
             variant="default"
             size="sm"
-            class="h-8 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-3.5"
+            class="h-8 text-xs font-bold bg-primary hover:bg-primary-hover text-white px-3.5"
             :disabled="loading || shizukuState !== 'ready' || Boolean(error)"
             @click="emit('select', currentPath)"
           >
@@ -528,7 +522,7 @@ watch(
             v-else-if="mode === 'files'"
             variant="default"
             size="sm"
-            class="h-8 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-3.5"
+            class="h-8 text-xs font-bold bg-primary hover:bg-primary-hover text-white px-3.5"
             :disabled="loading || shizukuState !== 'ready' || selectedFileList.length === 0"
             @click="confirmSelectedFiles"
           >
@@ -536,7 +530,7 @@ watch(
           </Button>
           <span
             v-else
-            class="text-[11px] text-[#8E807C] px-1"
+            class="text-[11px] text-muted-foreground px-1"
           >
             {{ t('common.shizukuPicker.tapFileToOpen') }}
           </span>

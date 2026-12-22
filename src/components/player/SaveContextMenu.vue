@@ -87,14 +87,14 @@ function act(action: MenuAction) {
     @close="emit('close')"
   >
     <template v-if="isOrphan">
-      <button type="button" class="sheet-row text-[#2F658D]" @click="act('restore')">{{ t('player.contextMenu.restorePrimary') }}</button>
+      <button type="button" class="sheet-row text-info-foreground" @click="act('restore')">{{ t('player.contextMenu.restorePrimary') }}</button>
       <button v-if="backupCount > 0" type="button" class="sheet-row" @click="act('backups')">
         {{ t('player.contextMenu.viewAllBackups', { count: backupCount }) }}
       </button>
       <button v-if="showInFolder" type="button" class="sheet-row" @click="act('reveal')">{{ t('player.contextMenu.revealInFolder') }}</button>
       <button v-if="shareFile" type="button" class="sheet-row" @click="act('share')">{{ t('player.contextMenu.share') }}</button>
-      <div class="my-1 h-px bg-[#EADFD9]" />
-      <button type="button" class="sheet-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">
+      <div class="my-1 h-px bg-border" />
+      <button type="button" class="sheet-row text-[#C0392B] hover:bg-danger-soft" @click="act('delete')">
         {{ t('player.contextMenu.deleteOrphan') }}
       </button>
     </template>
@@ -105,15 +105,15 @@ function act(action: MenuAction) {
       <button type="button" class="sheet-row" @click="act('copy')">{{ t('player.contextMenu.copyTo') }}</button>
       <button v-if="shareFile" type="button" class="sheet-row" @click="act('share')">{{ t('player.contextMenu.share') }}</button>
       <button type="button" class="sheet-row" @click="act('backup')">{{ t('player.contextMenu.createBackup') }}</button>
-      <button v-if="backupCount > 0" type="button" class="sheet-row text-[#2F658D]" @click="act('backups')">
+      <button v-if="backupCount > 0" type="button" class="sheet-row text-info-foreground" @click="act('backups')">
         {{ t('player.contextMenu.manageBackups', { count: backupCount }) }}
       </button>
-      <button v-if="mapFolder" type="button" class="sheet-row text-[#2F658D]" @click="act('map-folder')">
+      <button v-if="mapFolder" type="button" class="sheet-row text-info-foreground" @click="act('map-folder')">
         {{ t('player.contextMenu.mapFolder') }}
       </button>
       <button v-if="showInFolder" type="button" class="sheet-row" @click="act('reveal')">{{ t('player.contextMenu.revealInFolder') }}</button>
-      <div class="my-1 h-px bg-[#EADFD9]" />
-      <button type="button" class="sheet-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">{{ t('player.common.delete') }}</button>
+      <div class="my-1 h-px bg-border" />
+      <button type="button" class="sheet-row text-[#C0392B] hover:bg-danger-soft" @click="act('delete')">{{ t('player.common.delete') }}</button>
     </template>
   </AppModal>
 
@@ -125,19 +125,19 @@ function act(action: MenuAction) {
       @contextmenu.prevent="emit('close')"
     >
       <div
-        class="absolute w-56 rounded-xl border border-[#EADFD9] bg-white shadow-lg py-1 text-xs"
+        class="absolute w-56 rounded-xl border border-border bg-card shadow-lg py-1 text-xs"
         :style="{ left: `${pos.x}px`, top: `${pos.y}px` }"
         @click.stop
       >
         <template v-if="isOrphan">
-          <button type="button" class="menu-row text-[#2F658D]" @click="act('restore')">{{ t('player.contextMenu.restorePrimary') }}</button>
+          <button type="button" class="menu-row text-info-foreground" @click="act('restore')">{{ t('player.contextMenu.restorePrimary') }}</button>
           <button v-if="backupCount > 0" type="button" class="menu-row" @click="act('backups')">
             {{ t('player.contextMenu.viewAllBackups', { count: backupCount }) }}
           </button>
           <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">{{ t('player.contextMenu.revealInFolder') }}</button>
           <button v-if="shareFile" type="button" class="menu-row" @click="act('share')">{{ t('player.contextMenu.share') }}</button>
-          <div class="my-1 h-px bg-[#EADFD9]" />
-          <button type="button" class="menu-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">
+          <div class="my-1 h-px bg-border" />
+          <button type="button" class="menu-row text-[#C0392B] hover:bg-danger-soft" @click="act('delete')">
             {{ t('player.contextMenu.deleteOrphan') }}
           </button>
         </template>
@@ -148,15 +148,15 @@ function act(action: MenuAction) {
           <button type="button" class="menu-row" @click="act('copy')">{{ t('player.contextMenu.copyTo') }}</button>
           <button v-if="shareFile" type="button" class="menu-row" @click="act('share')">{{ t('player.contextMenu.share') }}</button>
           <button type="button" class="menu-row" @click="act('backup')">{{ t('player.contextMenu.createBackup') }}</button>
-          <button v-if="backupCount > 0" type="button" class="menu-row text-[#2F658D]" @click="act('backups')">
+          <button v-if="backupCount > 0" type="button" class="menu-row text-info-foreground" @click="act('backups')">
             {{ t('player.contextMenu.manageBackups', { count: backupCount }) }}
           </button>
-          <button v-if="mapFolder" type="button" class="menu-row text-[#2F658D]" @click="act('map-folder')">
+          <button v-if="mapFolder" type="button" class="menu-row text-info-foreground" @click="act('map-folder')">
             {{ t('player.contextMenu.mapFolder') }}
           </button>
           <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">{{ t('player.contextMenu.revealInFolder') }}</button>
-          <div class="my-1 h-px bg-[#EADFD9]" />
-          <button type="button" class="menu-row text-[#C0392B] hover:bg-[#FDECEF]" @click="act('delete')">{{ t('player.common.delete') }}</button>
+          <div class="my-1 h-px bg-border" />
+          <button type="button" class="menu-row text-[#C0392B] hover:bg-danger-soft" @click="act('delete')">{{ t('player.common.delete') }}</button>
         </template>
       </div>
     </div>
@@ -170,12 +170,12 @@ function act(action: MenuAction) {
   padding: 0.42rem 0.75rem;
   text-align: left;
   font-weight: 500;
-  color: #4a3f3d;
+  color: rgb(var(--tf-ink));
   cursor: pointer;
   transition: background-color 0.12s;
 }
 .menu-row:hover {
-  background: #fff7f2;
+  background: rgb(var(--tf-canvas));
 }
 .sheet-row {
   display: flex;
@@ -187,11 +187,11 @@ function act(action: MenuAction) {
   text-align: left;
   font-size: 0.875rem;
   font-weight: 600;
-  color: #4a3f3d;
+  color: rgb(var(--tf-ink));
   cursor: pointer;
   transition: background-color 0.12s;
 }
 .sheet-row:hover {
-  background: #fff7f2;
+  background: rgb(var(--tf-canvas));
 }
 </style>

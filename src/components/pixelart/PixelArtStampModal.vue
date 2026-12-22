@@ -915,14 +915,14 @@ onUnmounted(() => {
     <!-- 未加载可编辑地图时的快捷引导 -->
     <div
       v-if="!canStampWorld"
-      class="py-8 px-4 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-col items-center text-center gap-3"
+      class="py-8 px-4 rounded-xl bg-background border border-border flex flex-col items-center text-center gap-3"
     >
-      <Globe class="w-9 h-9 text-[#739CBF]" />
+      <Globe class="w-9 h-9 text-primary" />
       <div class="flex flex-col gap-1">
-        <p class="text-sm font-bold text-[#4A3F3D]">
+        <p class="text-sm font-bold text-foreground">
           {{ worldFile ? t('pixelart.stamp.unsupportedTitle') : t('pixelart.stamp.noWorldTitle') }}
         </p>
-        <p class="text-xs text-[#8E807C] max-w-md">
+        <p class="text-xs text-muted-foreground max-w-md">
           {{
             worldFile
               ? (worldData?.editDisabledCode
@@ -937,7 +937,7 @@ onUnmounted(() => {
           v-if="nativeLibrary"
           variant="default"
           size="sm"
-          class="h-8 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-3.5 gap-1.5"
+          class="h-8 text-xs font-bold bg-primary hover:bg-primary-hover text-white px-3.5 gap-1.5"
           @click="goToWorldTab"
         >
           <FolderOpen class="w-3.5 h-3.5" />
@@ -949,8 +949,8 @@ onUnmounted(() => {
           :class="[
             'h-8 text-xs font-bold px-3.5 gap-1.5',
             nativeLibrary
-              ? 'border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]'
-              : 'bg-[#739CBF] hover:bg-[#5f87a8] text-white',
+              ? 'border-border bg-card text-foreground hover:bg-muted'
+              : 'bg-primary hover:bg-primary-hover text-white',
           ]"
           @click="pickWldDirectly"
         >
@@ -964,7 +964,7 @@ onUnmounted(() => {
     <div v-else class="flex flex-col gap-2.5">
       <div
         v-if="!fitsInWorld"
-        class="px-3 py-2 rounded-xl bg-[#F9D6DB]/45 border border-[#E598A3] text-xs text-[#B84A5A] flex items-center gap-2"
+        class="px-3 py-2 rounded-xl bg-secondary/45 border border-highlight text-xs text-danger-foreground flex items-center gap-2"
       >
         <AlertTriangle class="w-4 h-4 shrink-0" />
         <span>
@@ -990,30 +990,30 @@ onUnmounted(() => {
         </span>
       </div>
 
-      <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="p-2.5 rounded-xl bg-background border border-border flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="font-bold text-[#4A3F3D]">{{ t('pixelart.stamp.topLeftCoords') }}</span>
+          <span class="font-bold text-foreground">{{ t('pixelart.stamp.topLeftCoords') }}</span>
           <div class="flex items-center gap-1">
-            <span class="text-[11px] text-[#8E807C] font-mono">X</span>
+            <span class="text-[11px] text-muted-foreground font-mono">X</span>
             <input
               :value="originX"
               type="number"
               min="0"
               :max="Math.max(0, worldWidth - artCols)"
-              class="w-20 h-7 text-center font-mono font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none focus:border-[#739CBF]"
+              class="w-20 h-7 text-center font-mono font-bold rounded-lg border border-border bg-card text-foreground outline-none focus:border-primary"
               @input="clampOrigin(parseInt(($event.target as HTMLInputElement).value) || 0, originY)"
             />
-            <span class="text-[11px] text-[#8E807C] font-mono ml-1">Y</span>
+            <span class="text-[11px] text-muted-foreground font-mono ml-1">Y</span>
             <input
               :value="originY"
               type="number"
               min="0"
               :max="Math.max(0, worldHeight - artRows)"
-              class="w-20 h-7 text-center font-mono font-bold rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none focus:border-[#739CBF]"
+              class="w-20 h-7 text-center font-mono font-bold rounded-lg border border-border bg-card text-foreground outline-none focus:border-primary"
               @input="clampOrigin(originX, parseInt(($event.target as HTMLInputElement).value) || 0)"
             />
           </div>
-          <span v-if="centerDepthLabel" class="px-1.5 py-0.5 rounded bg-white border border-[#EADFD9] text-[11px] text-[#8E807C]">
+          <span v-if="centerDepthLabel" class="px-1.5 py-0.5 rounded bg-card border border-border text-[11px] text-muted-foreground">
             {{ centerDepthLabel }}
           </span>
         </div>
@@ -1021,20 +1021,20 @@ onUnmounted(() => {
         <div class="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            class="h-7 px-2.5 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EEF4F9] text-[11px] font-semibold text-[#4A3F3D] inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            class="h-7 px-2.5 rounded-lg border border-border bg-card hover:bg-info-soft text-[11px] font-semibold text-foreground inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             :disabled="!fitsInWorld || isRendering"
             @click="autoFindEmptySpot({ notify: true })"
           >
-            <Search class="w-3 h-3 text-[#739CBF]" />
+            <Search class="w-3 h-3 text-primary" />
             <span>{{ t('pixelart.stamp.findEmptySpot') }}</span>
           </button>
 
-          <div class="h-4 w-px bg-[#EADFD9] mx-0.5 hidden sm:block"></div>
+          <div class="h-4 w-px bg-border mx-0.5 hidden sm:block"></div>
 
           <Button
             variant="outline"
             size="xs"
-            class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            class="h-7 px-2 border-border bg-card text-foreground hover:bg-muted"
             :title="t('pixelart.stamp.zoomOut')"
             @click="zoomBy(0.75)"
           >
@@ -1043,7 +1043,7 @@ onUnmounted(() => {
           <Button
             variant="outline"
             size="xs"
-            class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] text-[11px]"
+            class="h-7 px-2 border-border bg-card text-foreground hover:bg-muted text-[11px]"
             :title="t('pixelart.stamp.fitWorldTitle')"
             @click="fitToView"
           >
@@ -1053,7 +1053,7 @@ onUnmounted(() => {
           <Button
             variant="outline"
             size="xs"
-            class="h-7 px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            class="h-7 px-2 border-border bg-card text-foreground hover:bg-muted"
             :title="t('pixelart.stamp.zoomIn')"
             @click="zoomBy(1.33)"
           >
@@ -1065,7 +1065,7 @@ onUnmounted(() => {
       <!-- 交互式落点预览画布 -->
       <div
         ref="canvasWrapRef"
-        class="relative w-full h-[42vh] sm:h-[48vh] min-h-[260px] max-h-[540px] rounded-xl overflow-hidden border border-[#EADFD9] bg-[#1E2430] select-none touch-none"
+        class="relative w-full h-[42vh] sm:h-[48vh] min-h-[260px] max-h-[540px] rounded-xl overflow-hidden border border-border bg-[#1E2430] select-none touch-none"
       >
         <canvas
           ref="canvasRef"
@@ -1088,13 +1088,13 @@ onUnmounted(() => {
           v-if="isRendering"
           class="absolute inset-0 bg-[#1E2430]/80 backdrop-blur-2xs flex flex-col items-center justify-center gap-2 text-white text-xs"
         >
-          <Loader2 class="w-6 h-6 animate-spin text-[#739CBF]" />
+          <Loader2 class="w-6 h-6 animate-spin text-primary" />
           <span>{{ t('pixelart.stamp.renderingMap') }}</span>
         </div>
 
         <div
           v-else-if="renderError"
-          class="absolute inset-0 bg-[#1E2430]/90 flex flex-col items-center justify-center gap-2 text-[#F9D6DB] text-xs p-4 text-center"
+          class="absolute inset-0 bg-[#1E2430]/90 flex flex-col items-center justify-center gap-2 text-secondary text-xs p-4 text-center"
         >
           <span>{{ renderError }}</span>
           <Button variant="secondary" size="xs" @click="ensureMapPreview(true)">{{ t('pixelart.common.retry') }}</Button>
@@ -1102,14 +1102,14 @@ onUnmounted(() => {
       </div>
 
       <!-- 覆盖选项与碰撞提示 -->
-      <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-col gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[#4A3F3D]">
+      <div class="p-2.5 rounded-xl bg-background border border-border flex flex-col gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-foreground">
           <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-            <input v-model="clearWallsAndLiquids" type="checkbox" class="rounded accent-[#739CBF]" />
+            <input v-model="clearWallsAndLiquids" type="checkbox" class="rounded accent-primary" />
             <span>{{ t('pixelart.stamp.clearWallsAndLiquids') }}</span>
           </label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-            <input v-model="clearTransparent" type="checkbox" class="rounded accent-[#739CBF]" />
+            <input v-model="clearTransparent" type="checkbox" class="rounded accent-primary" />
             <span>{{ t('pixelart.stamp.clearTransparent') }}</span>
           </label>
           <label
@@ -1117,11 +1117,11 @@ onUnmounted(() => {
             class="inline-flex items-center gap-1.5 cursor-pointer select-none"
             :title="t('pixelart.stamp.fullbrightTitle')"
           >
-            <input v-model="fullbright" type="checkbox" class="rounded accent-[#739CBF]" />
+            <input v-model="fullbright" type="checkbox" class="rounded accent-primary" />
             <span>{{ t('pixelart.stamp.fullbright') }}</span>
           </label>
           <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-            <input v-model="removeContainers" type="checkbox" class="rounded accent-[#739CBF]" />
+            <input v-model="removeContainers" type="checkbox" class="rounded accent-primary" />
             <span>{{ t('pixelart.stamp.removeContainers') }}</span>
           </label>
         </div>
@@ -1134,7 +1134,7 @@ onUnmounted(() => {
               overlapReport.touchesWorldEdgeBorder ||
               overlapReport.outOfVersionCells > 0)
           "
-          class="flex flex-wrap items-center gap-2 text-[11px] pt-1 border-t border-[#EADFD9]/70"
+          class="flex flex-wrap items-center gap-2 text-[11px] pt-1 border-t border-border/70"
         >
           <span
             v-if="overlapReport.chestIndices.length > 0 || overlapReport.signIndices.length > 0"
@@ -1149,7 +1149,7 @@ onUnmounted(() => {
           </span>
           <span
             v-if="overlapReport.touchesWorldEdgeBorder"
-            class="px-2 py-0.5 rounded-md bg-[#F9D6DB]/45 border border-[#E598A3]/70 text-[#B84A5A] font-medium"
+            class="px-2 py-0.5 rounded-md bg-secondary/45 border border-highlight/70 text-danger-foreground font-medium"
           >
             {{ t('pixelart.stamp.touchesBorder') }}
           </span>
@@ -1170,7 +1170,7 @@ onUnmounted(() => {
             v-if="hasPixelArtUndo"
             variant="outline"
             size="sm"
-            class="h-8 text-xs font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            class="h-8 text-xs font-semibold border-border bg-card text-foreground hover:bg-muted gap-1"
             :disabled="stamping || store.isLoading"
             @click="handleUndoStamp"
           >
@@ -1180,10 +1180,10 @@ onUnmounted(() => {
           <Button
             variant="outline"
             size="sm"
-            class="h-8 text-xs font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            class="h-8 text-xs font-semibold border-border bg-card text-foreground hover:bg-muted gap-1"
             @click="pickWldDirectly"
           >
-            <Globe class="w-3.5 h-3.5 text-[#739CBF]" />
+            <Globe class="w-3.5 h-3.5 text-primary" />
             <span>{{ t('pixelart.stamp.switchWorld') }}</span>
           </Button>
         </div>
@@ -1193,7 +1193,7 @@ onUnmounted(() => {
             v-if="justStamped || store.worldModified"
             variant="outline"
             size="sm"
-            class="h-8 text-xs font-semibold border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#DFEBF5] gap-1.5"
+            class="h-8 text-xs font-semibold border-info-border bg-info-soft text-info-foreground hover:bg-info-hover gap-1.5"
             :disabled="stamping || store.isLoading"
             @click="handleSaveOrExport"
           >
@@ -1204,7 +1204,7 @@ onUnmounted(() => {
           <Button
             variant="default"
             size="sm"
-            class="h-8 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-3.5 gap-1.5"
+            class="h-8 text-xs font-bold bg-primary hover:bg-primary-hover text-white px-3.5 gap-1.5"
             :disabled="!fitsInWorld || stamping || isRendering || store.isLoading"
             @click="performStamp"
           >
