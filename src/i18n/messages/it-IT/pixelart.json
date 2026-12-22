@@ -232,7 +232,7 @@
     "transparentBadge": "Trasparente (usa colore sfondo)",
     "customOverrideTitle": "Assegna manualmente qualsiasi blocco/muro e vernice a questo colore",
     "customOverrideButton": "Mappa custom",
-    "topCount": "Top {count}",
+    "topCount": "",
     "lockedSummary": "Bloccato: {name} · {paint} (#{hex})",
     "unlockButton": "Sblocca",
     "invalidHexPrompt": "Inserisci un colore esadecimale valido a 6 cifre (es. {example})",
