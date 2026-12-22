@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "Nieprawidłowa składnia wyrażenia regularnego",
     "CORE_WORKER_NO_CACHE": "Worker nie zapisał jeszcze w pamięci podręcznej danych kafelków świata",
     "CORE_WORKER_FAILED": "Błąd wykonania Workera"
+  },
+  "zip": {
+    "deflateUnsupported": "",
+    "tooManyEntries": "",
+    "fileTooSmall": "",
+    "eocdNotFound": "",
+    "corruptCentralDir": "",
+    "corruptLocalHeader": "",
+    "truncatedEntry": "",
+    "unsupportedMethod": "",
+    "uncompressedTooLarge": "",
+    "crcMismatch": ""
+  },
+  "webdav": {
+    "invalidUrl": "",
+    "authFailed": "",
+    "requestFailed": "",
+    "responseTooLarge": "",
+    "uploadTooLarge": ""
   }
 }
