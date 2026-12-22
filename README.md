@@ -23,7 +23,7 @@ Edit characters, explore & purify worlds, turn images into in-game pixel art, an
 
 - **100% Local & Private** — Everything runs directly on your device. Your saves and images are never uploaded to any server, and the web app works offline (PWA).
 - **Web · Windows · macOS · Linux · Android** — Open right in your browser, install the lightweight desktop app (Windows / macOS / Linux), or use the native Android app with **Shizuku** to edit `Android/data` saves directly without root.
-- **Multi-Language Ready** — 11 UI languages (简体中文, English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Русский, 日本語, 한국어) with official *Terraria* game item/NPC/buff translations.
+- **Multi-Language & Themes** — 11 UI languages (简体中文, English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Русский, 日本語, 한국어) with official *Terraria* game item/NPC/buff translations, plus Light / Dark / System modes and 5 color themes.
 
 ---
 
