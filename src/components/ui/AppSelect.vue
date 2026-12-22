@@ -80,16 +80,16 @@ onBeforeUnmount(() => {
       :disabled="disabled"
       aria-haspopup="listbox"
       :aria-expanded="open"
-      class="w-full h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] hover:border-[#C4D6E5] text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed"
-      :class="open ? 'border-[#739CBF] ring-1 ring-[#739CBF]/25' : ''"
+      class="w-full h-8 px-2.5 rounded-lg border border-border bg-card text-foreground hover:border-info-border text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed"
+      :class="open ? 'border-primary ring-1 ring-primary/25' : ''"
       @click="toggle"
     >
       <span class="truncate text-left">
         {{ selectedOption ? selectedOption.label : (placeholder || String(modelValue)) }}
       </span>
       <ChevronDown
-        class="w-3.5 h-3.5 text-[#8E807C] transition-transform duration-150 shrink-0"
-        :class="open ? 'rotate-180 text-[#2F658D]' : ''"
+        class="w-3.5 h-3.5 text-muted-foreground transition-transform duration-150 shrink-0"
+        :class="open ? 'rotate-180 text-info-foreground' : ''"
       />
     </button>
 
@@ -97,7 +97,7 @@ onBeforeUnmount(() => {
       v-if="open"
       role="listbox"
       :class="[
-        'absolute left-0 right-0 min-w-[140px] max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-[#EADFD9] bg-white shadow-lg py-1 z-50',
+        'absolute left-0 right-0 min-w-[140px] max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-lg py-1 z-50',
         openUpward ? 'bottom-full mb-1' : 'top-full mt-1',
       ]"
     >
@@ -110,15 +110,15 @@ onBeforeUnmount(() => {
         :class="[
           'w-full px-2.5 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer',
           opt.value === modelValue
-            ? 'bg-[#EEF4F9] text-[#2F658D] font-bold'
-            : 'text-[#4A3F3D] hover:bg-[#FFF7F2] font-medium',
+            ? 'bg-info-soft text-info-foreground font-bold'
+            : 'text-foreground hover:bg-background font-medium',
         ]"
         @click="selectOption(opt.value)"
       >
         <span class="truncate">{{ opt.label }}</span>
         <span class="flex items-center gap-1 shrink-0">
           <span v-if="opt.hint" class="text-[10px] font-mono opacity-60">{{ opt.hint }}</span>
-          <Check v-if="opt.value === modelValue" class="w-3.5 h-3.5 text-[#2F658D]" />
+          <Check v-if="opt.value === modelValue" class="w-3.5 h-3.5 text-info-foreground" />
         </span>
       </button>
     </div>

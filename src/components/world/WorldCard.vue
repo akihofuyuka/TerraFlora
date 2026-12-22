@@ -75,13 +75,13 @@ const modeText = computed(() => {
 const modeClass = computed(() => {
   switch (gameMode.value) {
     case 3:
-      return 'bg-[#EBF4FA] text-[#2F658D]';
+      return 'bg-info-soft text-info-foreground';
     case 2:
-      return 'bg-[#FDEEEF] text-[#B84A5A]';
+      return 'bg-danger-soft text-danger-foreground';
     case 1:
-      return 'bg-[#FEF5E7] text-[#A46016]';
+      return 'bg-warning-soft text-warning-foreground';
     default:
-      return 'bg-[#F5EFEA] text-[#6B5E5B]';
+      return 'bg-surface text-foreground-soft';
   }
 });
 
@@ -114,8 +114,8 @@ function cancelPress() {
 <template>
   <div
     :class="[
-      'world-card group relative flex items-center gap-2.5 sm:gap-3 rounded-2xl border bg-white p-2 sm:p-2.5 select-none cursor-pointer transition-all hover:shadow-sm',
-      isOrphan ? 'border-amber-200 hover:border-amber-300' : 'border-[#EADFD9] hover:border-[#C4D6E5]'
+      'world-card group relative flex items-center gap-2.5 sm:gap-3 rounded-2xl border bg-card p-2 sm:p-2.5 select-none cursor-pointer transition-all hover:shadow-sm',
+      isOrphan ? 'border-amber-200 hover:border-amber-300' : 'border-border hover:border-info-border'
     ]"
     @click="emit('open')"
     @contextmenu.prevent.stop="openMenu"
@@ -125,7 +125,7 @@ function cancelPress() {
     @pointermove="cancelPress"
     @pointercancel="cancelPress"
   >
-    <div class="relative w-16 h-16 shrink-0 flex items-center justify-center rounded-xl bg-[#FAF4F0]/90 overflow-hidden">
+    <div class="relative w-16 h-16 shrink-0 flex items-center justify-center rounded-xl bg-surface/90 overflow-hidden">
       <div class="absolute bottom-1 w-10 h-1.5 rounded-full bg-[#4A5568]/15 blur-[1px] pointer-events-none"></div>
       <WorldTreeIcon :header="header" class="relative z-10" />
     </div>
@@ -133,21 +133,21 @@ function cancelPress() {
     <div class="flex flex-col flex-1 min-w-0 min-h-[54px] sm:min-h-[60px] justify-between">
       <div class="flex items-start justify-between gap-1.5">
         <div class="flex items-baseline gap-1.5 min-w-0 flex-wrap">
-          <span class="text-sm sm:text-[15px] font-bold text-[#4A3F3D] group-hover:text-[#2F658D] transition-colors truncate max-w-full leading-tight">
+          <span class="text-sm sm:text-[15px] font-bold text-foreground group-hover:text-info-foreground transition-colors truncate max-w-full leading-tight">
             {{ displayName }}
           </span>
-          <span v-if="showFile" class="text-[11px] font-mono text-[#A69B97] truncate max-w-[110px] sm:max-w-[150px]">
+          <span v-if="showFile" class="text-[11px] font-mono text-ink-subtle truncate max-w-[110px] sm:max-w-[150px]">
             {{ summary.previewName }}
           </span>
           <span
             v-if="sourceBadge"
-            class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#EEF4F8] text-[#2F658D] shrink-0"
+            class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-info-soft text-info-foreground shrink-0"
           >
             {{ sourceBadge }}
           </span>
           <span
             v-if="isXindong"
-            class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#F9D6DB]/55 text-[#9C3B4B] shrink-0"
+            class="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-secondary/55 text-danger-foreground shrink-0"
           >
             {{ t('common.edition.xindong') }}
           </span>
@@ -166,19 +166,19 @@ function cancelPress() {
           <button
             v-if="!isOrphan"
             type="button"
-            class="p-1 rounded-lg hover:bg-[#F5EFEA] transition-colors cursor-pointer"
+            class="p-1 rounded-lg hover:bg-surface transition-colors cursor-pointer"
             :class="favorite ? 'opacity-100' : 'opacity-45 group-hover:opacity-100'"
             :title="favorite ? t('common.actions.unfavorite') : t('common.actions.favorite')"
             @click.stop="emit('toggle-favorite')"
           >
             <Star
               class="w-3.5 h-3.5 sm:w-4 sm:h-4"
-              :class="favorite ? 'fill-[#E9B949] text-[#E9B949]' : 'text-[#B0A6A2]'"
+              :class="favorite ? 'fill-[#E9B949] text-[#E9B949]' : 'text-ink-subtle'"
             />
           </button>
           <button
             type="button"
-            class="p-1 rounded-lg hover:bg-[#F5EFEA] text-[#8E807C] opacity-60 group-hover:opacity-100 transition-all cursor-pointer"
+            class="p-1 rounded-lg hover:bg-surface text-muted-foreground opacity-60 group-hover:opacity-100 transition-all cursor-pointer"
             :title="t('common.actions.more')"
             @click.stop="openMenu"
           >
@@ -187,9 +187,9 @@ function cancelPress() {
         </div>
       </div>
 
-      <div class="flex items-center justify-between gap-1.5 pt-1.5 border-t border-[#F3ECE7] text-xs">
+      <div class="flex items-center justify-between gap-1.5 pt-1.5 border-t border-border/60 text-xs">
         <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-          <span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold bg-[#F5EFEA] text-[#5E504D] shrink-0 leading-none">
+          <span class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold bg-surface text-foreground-soft shrink-0 leading-none">
             {{ sizeText }}
           </span>
           <span :class="['px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold shrink-0 leading-none', modeClass]">
@@ -197,7 +197,7 @@ function cancelPress() {
           </span>
           <span
             v-if="evilText"
-            class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold bg-[#F5EFEA] text-[#6B5E5B] shrink-0 leading-none"
+            class="px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-semibold bg-surface text-foreground-soft shrink-0 leading-none"
           >
             {{ evilText }}{{ header?.hardMode ? ` · ${t('world.hardMode')}` : '' }}
           </span>
@@ -213,7 +213,7 @@ function cancelPress() {
           <ArchiveRestore class="w-3 h-3" />
           <span>{{ t('common.actions.restoreSave') }}</span>
         </button>
-        <span v-else class="hidden sm:inline font-mono text-[11px] tabular-nums text-[#9A8E8A] shrink-0">
+        <span v-else class="hidden sm:inline font-mono text-[11px] tabular-nums text-ink-subtle shrink-0">
           {{ fileSizeText }}
         </span>
       </div>

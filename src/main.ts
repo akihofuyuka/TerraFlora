@@ -7,6 +7,9 @@ import { i18n, initLocale, t } from './i18n';
 import { translateNativeErrorMessage } from './i18n/nativeErrors';
 import { registerErrorDefaultsProvider, registerErrorMessageTranslator } from './core/errors';
 import { reportError, store } from './store';
+import { initTheme } from './utils/theme';
+
+initTheme();
 
 registerErrorMessageTranslator(translateNativeErrorMessage);
 registerErrorDefaultsProvider(() => ({

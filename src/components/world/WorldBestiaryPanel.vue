@@ -239,16 +239,16 @@ function clearAllBestiary() {
 
 <template>
   <div v-if="worldData && bestiary" class="flex flex-col gap-3">
-    <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5 text-xs">
+    <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2.5 text-xs">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="font-semibold text-[#4A3F3D] flex items-center gap-1.5">
+          <span class="font-semibold text-foreground flex items-center gap-1.5">
             <GuideIcon :item-id="4767" :size="14">
-              <BookOpen class="w-3.5 h-3.5 text-[#739CBF]" />
+              <BookOpen class="w-3.5 h-3.5 text-primary" />
             </GuideIcon>
             <span>{{ t('world.bestiary.title') }}</span>
           </span>
-          <span class="px-2 py-0.5 rounded-md bg-white border border-[#EADFD9] font-mono text-[11px] font-bold text-[#2F658D]">
+          <span class="px-2 py-0.5 rounded-md bg-card border border-border font-mono text-[11px] font-bold text-info-foreground">
             {{ stats.unlocked }} / {{ stats.total }} ({{ stats.pct }}%)
           </span>
         </div>
@@ -257,7 +257,7 @@ function clearAllBestiary() {
           <Button
             variant="secondary"
             size="xs"
-            class="h-6 text-[11px] px-2 text-[#739CBF] bg-[#F9D6DB]/40 hover:bg-[#F9D6DB] font-semibold"
+            class="h-6 text-[11px] px-2 text-primary bg-secondary/40 hover:bg-secondary font-semibold"
             @click="unlockAllBestiary"
           >
             {{ t('world.bestiary.unlockAll') }}
@@ -265,7 +265,7 @@ function clearAllBestiary() {
           <Button
             variant="outline"
             size="xs"
-            class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D]"
+            class="h-6 text-[11px] px-2 border-border bg-card text-foreground"
             @click="maxOutDiscovered"
           >
             {{ t('world.bestiary.maxDiscovered') }}
@@ -273,7 +273,7 @@ function clearAllBestiary() {
           <Button
             variant="outline"
             size="xs"
-            class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#8E807C]"
+            class="h-6 text-[11px] px-2 border-border bg-card text-muted-foreground"
             @click="clearAllBestiary"
           >
             {{ t('world.bestiary.clearAll') }}
@@ -281,21 +281,21 @@ function clearAllBestiary() {
         </div>
       </div>
 
-      <div class="w-full h-2 rounded-full bg-white border border-[#EADFD9] overflow-hidden">
+      <div class="w-full h-2 rounded-full bg-card border border-border overflow-hidden">
         <div
-          class="h-full bg-[#739CBF] transition-all duration-300"
+          class="h-full bg-primary transition-all duration-300"
           :style="{ width: `${Math.min(100, Number(stats.pct))}%` }"
         ></div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
         <div class="relative flex-1 min-w-[180px]">
-          <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             v-model="searchQuery"
             type="text"
             :placeholder="t('world.bestiary.searchPlaceholder')"
-            class="h-7 pl-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
+            class="h-7 pl-8 text-xs bg-card border-border text-foreground"
           />
         </div>
 
@@ -307,8 +307,8 @@ function clearAllBestiary() {
             :class="[
               'h-7 px-2 rounded-lg text-[11px] border transition-colors cursor-pointer',
               filterCat === tab.id
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+                ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                : 'bg-card text-foreground font-semibold border-border hover:bg-muted',
             ]"
             @click="filterCat = tab.id"
           >
@@ -320,7 +320,7 @@ function clearAllBestiary() {
 
     <div
       v-if="filteredRows.length === 0"
-      class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] text-center text-xs text-[#8E807C]"
+      class="p-6 rounded-xl bg-background border border-border text-center text-xs text-muted-foreground"
     >
       {{ t('world.bestiary.empty') }}
     </div>
@@ -328,7 +328,7 @@ function clearAllBestiary() {
     <div
       v-else
       ref="scrollEl"
-      class="relative w-full overflow-y-auto border border-[#EADFD9] rounded-xl bg-[#FFF7F2] p-2"
+      class="relative w-full overflow-y-auto border border-border rounded-xl bg-background p-2"
       :style="{ height: `${containerHeight}px` }"
       @scroll="onScroll"
     >
@@ -349,11 +349,11 @@ function clearAllBestiary() {
           <div
             v-for="row in vRow.items"
             :key="row.key"
-            class="h-[44px] p-2 rounded-xl bg-white border border-[#EADFD9] flex items-center justify-between gap-2 text-xs"
+            class="h-[44px] p-2 rounded-xl bg-card border border-border flex items-center justify-between gap-2 text-xs"
           >
             <div class="flex items-center gap-1.5 min-w-0" :title="row.key">
-              <span class="font-semibold text-[#4A3F3D] truncate">{{ row.name }}</span>
-              <span class="px-1.5 py-0.5 rounded bg-[#FFF7F2] border border-[#EADFD9] text-[10px] text-[#8E807C] shrink-0">
+              <span class="font-semibold text-foreground truncate">{{ row.name }}</span>
+              <span class="px-1.5 py-0.5 rounded bg-background border border-border text-[10px] text-muted-foreground shrink-0">
                 {{ catLabelMap[row.cat] }}
               </span>
             </div>
@@ -364,12 +364,12 @@ function clearAllBestiary() {
                   :value="row.kills"
                   type="number"
                   min="0"
-                  class="w-14 h-7 text-center font-mono font-bold rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  class="w-14 h-7 text-center font-mono font-bold rounded-lg border border-border bg-background text-foreground outline-none"
                   @input="setBestiaryKills(row.key, Number(($event.target as HTMLInputElement).value))"
                 />
                 <button
                   type="button"
-                  class="h-7 px-1.5 rounded-lg border border-[#EADFD9] bg-[#FFF7F2] hover:bg-[#EFE7E2] text-[10px] font-bold text-[#2F658D] cursor-pointer"
+                  class="h-7 px-1.5 rounded-lg border border-border bg-background hover:bg-muted text-[10px] font-bold text-info-foreground cursor-pointer"
                   :title="t('world.bestiary.maxKillsTitle', { max: row.maxKills })"
                   @click="setBestiaryKills(row.key, row.maxKills)"
                 >
@@ -377,7 +377,7 @@ function clearAllBestiary() {
                 </button>
               </template>
 
-              <label class="flex items-center gap-1 text-[11px] text-[#8E807C]">
+              <label class="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <span>{{ t('world.bestiary.sighted') }}</span>
                 <Switch
                   :checked="row.sighted"
@@ -385,7 +385,7 @@ function clearAllBestiary() {
                 />
               </label>
 
-              <label v-if="row.cat === 't'" class="flex items-center gap-1 text-[11px] text-[#8E807C]">
+              <label v-if="row.cat === 't'" class="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <span>{{ t('world.bestiary.chatted') }}</span>
                 <Switch
                   :checked="row.chatted"

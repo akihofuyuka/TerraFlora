@@ -597,18 +597,18 @@ onUnmounted(() => {
       />
 
       <!-- 搜索、分段排序与主操作 -->
-      <div class="flex flex-wrap items-center gap-2 bg-white rounded-2xl border border-[#EADFD9] p-2 sm:px-3 sm:py-2.5 shadow-2xs">
+      <div class="flex flex-wrap items-center gap-2 bg-card rounded-2xl border border-border p-2 sm:px-3 sm:py-2.5 shadow-2xs">
         <div class="relative w-full sm:w-auto sm:flex-1 sm:min-w-[180px] sm:max-w-xs">
-          <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#B0A6A2] pointer-events-none" />
+          <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-subtle pointer-events-none" />
           <Input
             v-model="search"
             :placeholder="t('player.select.searchPlaceholder')"
-            class="h-8 pl-8 pr-7 text-xs bg-[#FFF7F2]/70 border-[#EADFD9] text-[#4A3F3D] focus-visible:ring-[#739CBF]"
+            class="h-8 pl-8 pr-7 text-xs bg-background/70 border-border text-foreground focus-visible:ring-primary"
           />
           <button
             v-if="search"
             type="button"
-            class="absolute right-2 top-1/2 -translate-y-1/2 text-[#B0A6A2] hover:text-[#4A3F3D] cursor-pointer"
+            class="absolute right-2 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-foreground cursor-pointer"
             :title="t('player.select.clearSearch')"
             @click="search = ''"
           >
@@ -616,7 +616,7 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <div class="inline-flex items-center bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5 text-xs mr-auto">
+        <div class="inline-flex items-center bg-background border border-border rounded-xl p-0.5 text-xs mr-auto">
           <button
             v-for="opt in sortOptions"
             :key="opt.id"
@@ -624,8 +624,8 @@ onUnmounted(() => {
             :class="[
               'px-2.5 py-1 rounded-lg transition-colors cursor-pointer font-medium',
               sortMode === opt.id
-                ? 'bg-white text-[#4A3F3D] shadow-2xs font-semibold'
-                : 'text-[#8E807C] hover:text-[#4A3F3D]'
+                ? 'bg-card text-foreground shadow-2xs font-semibold'
+                : 'text-muted-foreground hover:text-foreground'
             ]"
             @click="sortMode = opt.id"
           >
@@ -635,7 +635,7 @@ onUnmounted(() => {
 
         <Button
           size="xs"
-          class="h-8 px-3.5 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-2xs gap-1.5 shrink-0"
+          class="h-8 px-3.5 text-xs font-semibold bg-primary hover:bg-primary-hover text-white shadow-2xs gap-1.5 shrink-0"
           @click="onCreateNewPlayer"
         >
           <Plus class="w-3.5 h-3.5" />
@@ -644,28 +644,28 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div v-if="loading" class="py-16 flex items-center justify-center gap-2 text-xs text-[#8E807C]">
-      <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
+    <div v-if="loading" class="py-16 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+      <Loader2 class="w-4 h-4 animate-spin text-primary" />
       <span>{{ t('player.select.loading') }}</span>
     </div>
 
-    <div v-else-if="error" class="py-16 text-center text-xs text-[#B84A5A]">{{ error }}</div>
+    <div v-else-if="error" class="py-16 text-center text-xs text-danger-foreground">{{ error }}</div>
 
     <div
       v-else-if="needsAndroidAuth"
-      class="bg-white rounded-2xl border border-[#EADFD9] p-6 sm:p-8 text-center flex flex-col items-center gap-3 shadow-2xs"
+      class="bg-card rounded-2xl border border-border p-6 sm:p-8 text-center flex flex-col items-center gap-3 shadow-2xs"
     >
-      <div class="w-10 h-10 rounded-full bg-[#EEF4F8] text-[#739CBF] flex items-center justify-center">
+      <div class="w-10 h-10 rounded-full bg-info-soft text-primary flex items-center justify-center">
         <ShieldCheck class="w-5 h-5" />
       </div>
       <div class="space-y-1 max-w-md">
-        <div class="text-sm font-semibold text-[#4A3F3D]">{{ t('player.select.authTitle') }}</div>
-        <p class="text-xs text-[#8E807C] leading-relaxed">
+        <div class="text-sm font-semibold text-foreground">{{ t('player.select.authTitle') }}</div>
+        <p class="text-xs text-muted-foreground leading-relaxed">
           {{ t('player.select.authDesc') }}
         </p>
       </div>
       <div class="flex flex-col items-center gap-2 pt-1 w-full max-w-xs">
-        <Button size="sm" class="w-full bg-[#739CBF] hover:bg-[#5f87a8] text-white gap-1.5" @click="authorizeViaShizuku">
+        <Button size="sm" class="w-full bg-primary hover:bg-primary-hover text-white gap-1.5" @click="authorizeViaShizuku">
           <ShieldCheck class="w-4 h-4" />
           <span>{{ t('player.select.authShizuku') }}</span>
         </Button>
@@ -673,7 +673,7 @@ onUnmounted(() => {
           <Button
             variant="outline"
             size="sm"
-            class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            class="border-border bg-card text-foreground hover:bg-muted"
             @click="authorizeBuiltInSaf('global')"
           >
             {{ t('player.select.authGlobal') }}
@@ -681,7 +681,7 @@ onUnmounted(() => {
           <Button
             variant="outline"
             size="sm"
-            class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            class="border-border bg-card text-foreground hover:bg-muted"
             @click="authorizeBuiltInSaf('cn')"
           >
             {{ t('player.select.authCn') }}
@@ -691,7 +691,7 @@ onUnmounted(() => {
           <Button
             variant="outline"
             size="sm"
-            class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            class="border-border bg-card text-foreground hover:bg-muted gap-1"
             @click="addCustomFolder"
           >
             <FolderSearch class="w-3.5 h-3.5" />
@@ -700,7 +700,7 @@ onUnmounted(() => {
           <Button
             variant="outline"
             size="sm"
-            class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            class="border-border bg-card text-foreground hover:bg-muted gap-1"
             @click="triggerFile"
           >
             <FolderOpen class="w-3.5 h-3.5" />
@@ -710,14 +710,14 @@ onUnmounted(() => {
       </div>
       <button
         type="button"
-        class="text-xs text-[#739CBF] hover:text-[#5f87a8] hover:underline cursor-pointer pt-0.5"
+        class="text-xs text-primary hover:text-primary-hover hover:underline cursor-pointer pt-0.5"
         @click="onCreateNewPlayer"
       >
         {{ t('player.select.orCreateNew') }}
       </button>
     </div>
 
-    <div v-else-if="visible.length === 0" class="py-16 text-center text-xs text-[#8E807C]">
+    <div v-else-if="visible.length === 0" class="py-16 text-center text-xs text-muted-foreground">
       {{ search ? t('player.select.emptySearch') : t('player.select.emptyFolder') }}
     </div>
 
@@ -793,60 +793,60 @@ onUnmounted(() => {
 
     <AppModal :open="renameOpen" :title="t('player.select.renameTitle')" max-width-class="max-w-sm" @close="renameOpen = false">
       <div class="p-4 flex flex-col gap-3 text-xs">
-        <p class="text-[11px] text-[#8E807C] leading-relaxed">
-          {{ t('player.select.renameHintBefore') }}<code class="font-mono text-[#4A3F3D]">.plr</code>{{ t('player.select.renameHintAfter') }}
+        <p class="text-[11px] text-muted-foreground leading-relaxed">
+          {{ t('player.select.renameHintBefore') }}<code class="font-mono text-foreground">.plr</code>{{ t('player.select.renameHintAfter') }}
         </p>
-        <Input v-model="renameValue" :placeholder="t('player.select.renamePlaceholder')" class="h-9 md:h-8 bg-white border-[#EADFD9] text-[#4A3F3D]" @keyup.enter="confirmRename" />
+        <Input v-model="renameValue" :placeholder="t('player.select.renamePlaceholder')" class="h-9 md:h-8 bg-card border-border text-foreground" @keyup.enter="confirmRename" />
         <div class="flex justify-end gap-2">
-          <Button variant="outline" size="xs" class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]" @click="renameOpen = false">{{ t('player.common.cancel') }}</Button>
-          <Button size="xs" class="h-8 md:h-7 bg-[#739CBF] hover:bg-[#5f87a8] text-white" @click="confirmRename">{{ t('player.common.confirm') }}</Button>
+          <Button variant="outline" size="xs" class="h-8 md:h-7 border-border bg-card text-foreground" @click="renameOpen = false">{{ t('player.common.cancel') }}</Button>
+          <Button size="xs" class="h-8 md:h-7 bg-primary hover:bg-primary-hover text-white" @click="confirmRename">{{ t('player.common.confirm') }}</Button>
         </div>
       </div>
     </AppModal>
 
     <AppModal :open="mapConflictOpen" :title="t('player.select.mapConflictTitle')" max-width-class="max-w-md" @close="mapConflictOpen = false">
       <div class="p-4 flex flex-col gap-3 text-xs">
-        <p class="text-[11px] text-[#8E807C] leading-relaxed">
+        <p class="text-[11px] text-muted-foreground leading-relaxed">
           {{ t('player.select.mapConflictDesc', { oldName: mapConflictOldBase, newName: mapConflictNewBase }) }}
         </p>
         <div class="flex flex-col gap-2">
           <button
             type="button"
             class="text-left rounded-lg border px-3 py-2.5 transition-colors"
-            :class="mapConflictMode === 'replace' ? 'border-[#739CBF] bg-[#739CBF]/10' : 'border-[#EADFD9] bg-white hover:bg-[#FAF6F3]'"
+            :class="mapConflictMode === 'replace' ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-surface'"
             @click="mapConflictMode = 'replace'"
           >
-            <div class="font-medium text-[#4A3F3D]">{{ t('player.select.mapConflictReplaceTitle') }}</div>
-            <div class="text-[11px] text-[#8E807C] mt-0.5 leading-relaxed">
+            <div class="font-medium text-foreground">{{ t('player.select.mapConflictReplaceTitle') }}</div>
+            <div class="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
               {{ t('player.select.mapConflictReplaceDesc', { oldName: mapConflictOldBase, newName: mapConflictNewBase }) }}
             </div>
           </button>
           <button
             type="button"
             class="text-left rounded-lg border px-3 py-2.5 transition-colors"
-            :class="mapConflictMode === 'merge' ? 'border-[#739CBF] bg-[#739CBF]/10' : 'border-[#EADFD9] bg-white hover:bg-[#FAF6F3]'"
+            :class="mapConflictMode === 'merge' ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-surface'"
             @click="mapConflictMode = 'merge'"
           >
-            <div class="font-medium text-[#4A3F3D]">{{ t('player.select.mapConflictMergeTitle') }}</div>
-            <div class="text-[11px] text-[#8E807C] mt-0.5 leading-relaxed">
+            <div class="font-medium text-foreground">{{ t('player.select.mapConflictMergeTitle') }}</div>
+            <div class="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
               {{ t('player.select.mapConflictMergeDesc', { oldName: mapConflictOldBase, newName: mapConflictNewBase }) }}
             </div>
           </button>
           <button
             type="button"
             class="text-left rounded-lg border px-3 py-2.5 transition-colors"
-            :class="mapConflictMode === 'keep-existing' ? 'border-[#739CBF] bg-[#739CBF]/10' : 'border-[#EADFD9] bg-white hover:bg-[#FAF6F3]'"
+            :class="mapConflictMode === 'keep-existing' ? 'border-primary bg-primary/10' : 'border-border bg-card hover:bg-surface'"
             @click="mapConflictMode = 'keep-existing'"
           >
-            <div class="font-medium text-[#4A3F3D]">{{ t('player.select.mapConflictKeepTitle') }}</div>
-            <div class="text-[11px] text-[#8E807C] mt-0.5 leading-relaxed">
+            <div class="font-medium text-foreground">{{ t('player.select.mapConflictKeepTitle') }}</div>
+            <div class="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
               {{ t('player.select.mapConflictKeepDesc', { oldName: mapConflictOldBase, newName: mapConflictNewBase }) }}
             </div>
           </button>
         </div>
         <div class="flex justify-end gap-2 pt-1">
-          <Button variant="outline" size="xs" class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]" :disabled="mapConflictSubmitting" @click="mapConflictOpen = false">{{ t('player.common.cancel') }}</Button>
-          <Button size="xs" class="h-8 md:h-7 bg-[#739CBF] hover:bg-[#5f87a8] text-white" :disabled="mapConflictSubmitting" @click="confirmMapConflictRename">{{ t('player.common.confirm') }}</Button>
+          <Button variant="outline" size="xs" class="h-8 md:h-7 border-border bg-card text-foreground" :disabled="mapConflictSubmitting" @click="mapConflictOpen = false">{{ t('player.common.cancel') }}</Button>
+          <Button size="xs" class="h-8 md:h-7 bg-primary hover:bg-primary-hover text-white" :disabled="mapConflictSubmitting" @click="confirmMapConflictRename">{{ t('player.common.confirm') }}</Button>
         </div>
       </div>
     </AppModal>

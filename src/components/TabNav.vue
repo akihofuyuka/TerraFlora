@@ -56,34 +56,34 @@ async function handleFileChange(e: Event) {
       @change="handleFileChange"
     />
 
-    <div class="bg-white border border-[#EADFD9] rounded-xl px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+    <div class="bg-card border border-border rounded-xl px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
       <div class="flex items-center gap-2 min-w-0 flex-1">
         <button
           type="button"
-          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FFF7F2] border border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] transition-colors cursor-pointer shrink-0"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-background border border-border text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
           @click="requestClosePlrFile"
         >
-          <ArrowLeft class="w-3.5 h-3.5 text-[#739CBF]" />
+          <ArrowLeft class="w-3.5 h-3.5 text-primary" />
           <span>{{ nativeLibrary ? t('player.nav.backToList') : t('player.nav.back') }}</span>
         </button>
-        <span class="font-mono text-xs font-semibold text-[#4A3F3D] truncate" :title="store.plrSourcePath || store.fileName">
+        <span class="font-mono text-xs font-semibold text-foreground truncate" :title="store.plrSourcePath || store.fileName">
           {{ store.fileName }}
         </span>
         <span
           v-if="store.isModified"
-          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#F9D6DB]/60 border border-[#E598A3]/60 text-[#B84A5A] shrink-0"
+          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-secondary/60 border border-highlight/60 text-danger-foreground shrink-0"
         >
           {{ nativeWriteBack ? t('player.nav.unsavedChanges') : t('player.nav.unexportedChanges') }}
         </span>
         <span
           v-else-if="nativeWriteBack && store.plrSourcePath"
-          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EEF4F9] border border-[#C4D6E5] text-[#2F658D] shrink-0"
+          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-info-soft border border-info-border text-info-foreground shrink-0"
         >
           {{ t('player.nav.saved') }}
         </span>
         <span
           v-else-if="nativeWriteBack"
-          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EFE7E2] border border-[#EADFD9] text-[#6E5D59] shrink-0"
+          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-muted border border-border text-foreground-soft shrink-0"
         >
           {{ t('player.nav.unsaved') }}
         </span>
@@ -91,15 +91,15 @@ async function handleFileChange(e: Event) {
 
       <button
         type="button"
-        class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer shrink-0"
+        class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:bg-muted/70 transition-colors cursor-pointer shrink-0"
         @click="triggerUpload"
       >
-        <FolderUp class="w-3.5 h-3.5 text-[#739CBF]" />
+        <FolderUp class="w-3.5 h-3.5 text-primary" />
         <span>{{ t('player.nav.switchPlayer') }}</span>
       </button>
     </div>
 
-    <nav class="bg-white border border-[#EADFD9] rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
+    <nav class="bg-card border border-border rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
       <button
         v-for="tab in tabs"
         :key="tab.id"
@@ -109,10 +109,10 @@ async function handleFileChange(e: Event) {
         :class="[
           'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer select-none border shrink-0',
           isDragHoverNav('main-tab', tab.id)
-            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#739CBF] font-bold ring-2 ring-inset ring-[#739CBF]/65'
+            ? 'bg-info-soft text-info-foreground border-primary font-bold ring-2 ring-inset ring-primary/65'
             : store.activeTab === tab.id
-              ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-              : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]/70'
+              ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+              : 'text-foreground font-semibold border-transparent hover:bg-muted/70'
         ]"
         @click="store.activeTab = tab.id"
       >

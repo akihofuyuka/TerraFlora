@@ -25,12 +25,12 @@ function handleConfirm() {
   >
     <template #header>
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-[#FFF7F2] flex items-center justify-center shrink-0 border border-[#EADFD9]">
+        <div class="w-8 h-8 rounded-lg bg-background flex items-center justify-center shrink-0 border border-border">
           <img src="/logo.png" alt="TerraFlora Logo" class="w-6 h-6 object-contain" />
         </div>
         <div class="flex items-center gap-2 min-w-0">
-          <h3 class="text-sm font-bold text-[#4A3F3D] truncate">{{ t('common.backupNotice.title') }}</h3>
-          <span class="text-[11px] font-mono text-[#8E807C] px-1.5 py-0.2 rounded bg-white border border-[#EADFD9] shrink-0">
+          <h3 class="text-sm font-bold text-foreground truncate">{{ t('common.backupNotice.title') }}</h3>
+          <span class="text-[11px] font-mono text-muted-foreground px-1.5 py-0.2 rounded bg-card border border-border shrink-0">
             v{{ appVersion }}
           </span>
         </div>
@@ -41,11 +41,11 @@ function handleConfirm() {
 
     <template #footer>
       <div class="flex items-center justify-between">
-        <label class="flex items-center gap-1.5 cursor-pointer text-xs text-[#8E807C] hover:text-[#4A3F3D]">
+        <label class="flex items-center gap-1.5 cursor-pointer text-xs text-muted-foreground hover:text-foreground">
           <input
             type="checkbox"
             v-model="dontShowAgain"
-            class="rounded border-[#EADFD9] text-[#739CBF] focus:ring-[#739CBF] h-3.5 w-3.5 cursor-pointer"
+            class="rounded border-border text-primary focus:ring-primary h-3.5 w-3.5 cursor-pointer"
           />
           <span>{{ t('common.actions.dontShowAgain') }}</span>
         </label>
@@ -53,7 +53,7 @@ function handleConfirm() {
         <Button
           variant="default"
           size="sm"
-          class="text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white shadow-xs h-8 px-4"
+          class="text-xs font-bold bg-primary hover:bg-primary-hover text-white shadow-xs h-8 px-4"
           @click="handleConfirm"
         >
           {{ t('common.actions.gotIt') }}

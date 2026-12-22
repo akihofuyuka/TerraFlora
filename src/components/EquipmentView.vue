@@ -101,7 +101,7 @@ function handleTabClick(tabKey: EquipmentTabKey) {
 <template>
   <div class="flex flex-col gap-3">
     <!-- 顶部横向切换栏（轻量化文字底线）：配置 1、配置 2、配置 3、特殊装备 -->
-    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_#EADFD9] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
       <button
         v-for="tab in equipmentTabs"
         :key="tab.id"
@@ -110,10 +110,10 @@ function handleTabClick(tabKey: EquipmentTabKey) {
         :class="[
           'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
           isDragHoverNav('equipment-sub', String(tab.id))
-            ? 'border-[#739CBF] text-[#2F658D] bg-[#EEF4F9] font-bold ring-2 ring-inset ring-[#739CBF]/65'
+            ? 'border-primary text-info-foreground bg-info-soft font-bold ring-2 ring-inset ring-primary/65'
             : currentTab === tab.id
-              ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
-              : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40'
+              ? 'border-primary text-info-foreground bg-card/80 font-bold'
+              : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40'
         ]"
         @click="handleTabClick(tab.id)"
       >
@@ -128,15 +128,15 @@ function handleTabClick(tabKey: EquipmentTabKey) {
           <!-- 生效中标识 -->
           <span
             v-if="(store.player?.currentLoadoutIndex ?? 0) === tab.id"
-            class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0 rounded-md font-semibold bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]"
+            class="inline-flex items-center gap-1 text-[10px] px-1.5 py-0 rounded-md font-semibold bg-info-soft text-info-foreground border border-info-border"
           >
-            <span class="w-1.5 h-1.5 rounded-full bg-[#739CBF]"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
             <span>{{ t('player.equipment.activeBadge') }}</span>
           </span>
           <!-- 首次点击选中后的二次点击提示 -->
           <span
             v-else-if="currentTab === tab.id"
-            class="text-[10px] px-1.5 py-0 rounded-md font-semibold bg-[#F9D6DB]/70 text-[#4A3F3D] border border-[#E598A3]/60"
+            class="text-[10px] px-1.5 py-0 rounded-md font-semibold bg-secondary/70 text-foreground border border-highlight/60"
           >
             {{ t('player.equipment.tapToActivate') }}
           </span>
@@ -145,9 +145,9 @@ function handleTabClick(tabKey: EquipmentTabKey) {
     </div>
 
     <!-- 装备主大卡片 (包含角色立绘内嵌预览与槽位列表) -->
-    <Card class="bg-white border-[#EADFD9] shadow-sm overflow-hidden">
+    <Card class="bg-card border-border shadow-sm overflow-hidden">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center justify-between">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center justify-between">
           <div class="flex items-center gap-2">
             <span
               class="inline-block shrink-0"
@@ -176,7 +176,7 @@ function handleTabClick(tabKey: EquipmentTabKey) {
             <!-- 1. 常规装备与饰品槽位列表 (配置 1~3) -->
             <div v-if="currentTab !== 'misc'" class="flex flex-col">
               <!-- 表头 -->
-              <div class="grid grid-cols-[minmax(76px,1.25fr)_minmax(44px,1fr)_minmax(44px,1fr)_minmax(34px,auto)_minmax(44px,1fr)] sm:grid-cols-[100px_54px_54px_38px_54px] gap-1.5 sm:gap-2 pb-1.5 border-b border-[#EADFD9] text-[11px] font-semibold text-[#8E807C] items-center">
+              <div class="grid grid-cols-[minmax(76px,1.25fr)_minmax(44px,1fr)_minmax(44px,1fr)_minmax(34px,auto)_minmax(44px,1fr)] sm:grid-cols-[100px_54px_54px_38px_54px] gap-1.5 sm:gap-2 pb-1.5 border-b border-border text-[11px] font-semibold text-muted-foreground items-center">
                 <div class="truncate whitespace-nowrap">{{ t('player.equipment.colSlot') }}</div>
                 <div class="text-center truncate whitespace-nowrap">{{ t('player.equipment.colEquip') }}</div>
                 <div class="text-center truncate whitespace-nowrap">{{ t('player.equipment.colVanity') }}</div>
@@ -191,7 +191,7 @@ function handleTabClick(tabKey: EquipmentTabKey) {
                   :key="'equip-row-' + activeLoadoutNum + '-' + i"
                   class="grid grid-cols-[minmax(76px,1.25fr)_minmax(44px,1fr)_minmax(44px,1fr)_minmax(34px,auto)_minmax(44px,1fr)] sm:grid-cols-[100px_54px_54px_38px_54px] gap-1.5 sm:gap-2 items-center"
                 >
-                  <span class="text-xs font-medium text-[#4A3F3D] truncate" :title="label">
+                  <span class="text-xs font-medium text-foreground truncate" :title="label">
                     {{ label }}
                   </span>
 
@@ -223,8 +223,8 @@ function handleTabClick(tabKey: EquipmentTabKey) {
                       :class="[
                         'w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer',
                         isSlotHidden(activeLoadoutNum, i)
-                          ? 'text-[#8E807C]/40 hover:text-[#8E807C] bg-transparent'
-                          : 'text-[#739CBF] hover:bg-[#739CBF]/10'
+                          ? 'text-muted-foreground/40 hover:text-muted-foreground bg-transparent'
+                          : 'text-primary hover:bg-primary/10'
                       ]"
                       @click="toggleSlotVisibility(activeLoadoutNum, i)"
                     >
@@ -250,7 +250,7 @@ function handleTabClick(tabKey: EquipmentTabKey) {
             <!-- 2. 特殊装备槽位列表 (特殊装备选项) -->
             <div v-else class="flex flex-col">
               <!-- 表头 -->
-              <div class="grid grid-cols-[minmax(84px,1.25fr)_minmax(48px,1fr)_minmax(36px,auto)_minmax(48px,1fr)] sm:grid-cols-[100px_54px_38px_54px] gap-1.5 sm:gap-2 pb-1.5 border-b border-[#EADFD9] text-[11px] font-semibold text-[#8E807C] items-center">
+              <div class="grid grid-cols-[minmax(84px,1.25fr)_minmax(48px,1fr)_minmax(36px,auto)_minmax(48px,1fr)] sm:grid-cols-[100px_54px_38px_54px] gap-1.5 sm:gap-2 pb-1.5 border-b border-border text-[11px] font-semibold text-muted-foreground items-center">
                 <div class="truncate whitespace-nowrap">{{ t('player.equipment.colSlot') }}</div>
                 <div class="text-center truncate whitespace-nowrap">{{ t('player.equipment.colGear') }}</div>
                 <div class="text-center truncate whitespace-nowrap">{{ t('player.equipment.colShow') }}</div>
@@ -264,7 +264,7 @@ function handleTabClick(tabKey: EquipmentTabKey) {
                   :key="'misc-row-' + i"
                   class="grid grid-cols-[minmax(84px,1.25fr)_minmax(48px,1fr)_minmax(36px,auto)_minmax(48px,1fr)] sm:grid-cols-[100px_54px_38px_54px] gap-1.5 sm:gap-2 items-center"
                 >
-                  <span class="text-xs font-medium text-[#4A3F3D] truncate" :title="label">
+                  <span class="text-xs font-medium text-foreground truncate" :title="label">
                     {{ label }}
                   </span>
 
@@ -284,8 +284,8 @@ function handleTabClick(tabKey: EquipmentTabKey) {
                       :class="[
                         'w-6 h-6 flex items-center justify-center rounded transition-colors cursor-pointer',
                         isMiscHidden(i)
-                          ? 'text-[#8E807C]/40 hover:text-[#8E807C] bg-transparent'
-                          : 'text-[#739CBF] hover:bg-[#739CBF]/10'
+                          ? 'text-muted-foreground/40 hover:text-muted-foreground bg-transparent'
+                          : 'text-primary hover:bg-primary/10'
                       ]"
                       @click="toggleMiscVisibility(i)"
                     >

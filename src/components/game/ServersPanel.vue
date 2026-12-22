@@ -174,14 +174,14 @@ async function onImportFile(e: Event) {
 </script>
 
 <template>
-  <Card class="bg-white border-[#EADFD9] shadow-sm">
+  <Card class="bg-card border-border shadow-sm">
     <input ref="fileInputRef" type="file" accept=".dat" class="hidden" @change="onImportFile" />
 
     <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
-      <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-2">
+      <CardTitle class="text-xs font-bold text-foreground flex items-center gap-2">
         <span :style="getItemSpriteStyle(3099, 14)"></span>
         <span>{{ t('common.gameConfig.extras.serversTitle') }}</span>
-        <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]">
+        <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-info-soft text-info-foreground border border-info-border">
           {{ entries.length }}
         </span>
       </CardTitle>
@@ -189,7 +189,7 @@ async function onImportFile(e: Event) {
       <Button
         variant="outline"
         size="xs"
-        class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+        class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-muted gap-1"
         @click="fileInputRef?.click()"
       >
         <Upload class="w-3 h-3" />
@@ -199,18 +199,18 @@ async function onImportFile(e: Event) {
 
     <CardContent class="p-3 pt-0 flex flex-col gap-3">
       <!-- 新增服务器 -->
-      <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-wrap items-center gap-1.5">
+      <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-wrap items-center gap-1.5">
         <Input
           v-model="newName"
           type="text"
           :placeholder="t('common.gameConfig.extras.serverNamePlaceholder')"
-          class="h-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D] w-32 sm:w-40"
+          class="h-8 text-xs bg-card border-border text-foreground w-32 sm:w-40"
         />
         <Input
           v-model="newIp"
           type="text"
           :placeholder="t('common.gameConfig.extras.serverIpPlaceholder')"
-          class="h-8 text-xs font-mono bg-white border-[#EADFD9] text-[#4A3F3D] flex-1 min-w-[140px]"
+          class="h-8 text-xs font-mono bg-card border-border text-foreground flex-1 min-w-[140px]"
           @keyup.enter="addServer"
         />
         <Input
@@ -218,13 +218,13 @@ async function onImportFile(e: Event) {
           type="number"
           min="1"
           max="65535"
-          class="h-8 text-xs font-mono bg-white border-[#EADFD9] text-[#4A3F3D] w-20"
+          class="h-8 text-xs font-mono bg-card border-border text-foreground w-20"
           @keyup.enter="addServer"
         />
         <Button
           variant="outline"
           size="sm"
-          class="h-8 text-xs border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#dfeBF5] font-semibold gap-1"
+          class="h-8 text-xs border-info-border bg-info-soft text-info-foreground hover:bg-info-hover font-semibold gap-1"
           @click="addServer"
         >
           <Plus class="w-3.5 h-3.5" />
@@ -234,14 +234,14 @@ async function onImportFile(e: Event) {
 
       <div
         v-if="entries.length === 0"
-        class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 text-center text-xs text-[#8E807C]"
+        class="p-6 rounded-xl bg-background border border-border/80 text-center text-xs text-muted-foreground"
       >
         {{ t('common.gameConfig.extras.serversEmpty') }}
       </div>
 
       <div
         v-else
-        class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-1.5"
+        class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col gap-1.5"
       >
         <div
           v-for="(srv, idx) in entries"
@@ -249,8 +249,8 @@ async function onImportFile(e: Event) {
           :class="[
             'p-2 rounded-lg border transition-colors',
             editingIdx === idx
-              ? 'bg-[#EEF4F9]/60 border-[#C4D6E5]'
-              : 'bg-white border-[#EADFD9]'
+              ? 'bg-info-soft/60 border-info-border'
+              : 'bg-card border-border'
           ]"
         >
           <!-- 行内编辑态 -->
@@ -259,14 +259,14 @@ async function onImportFile(e: Event) {
               v-model="editName"
               type="text"
               :placeholder="t('common.gameConfig.extras.serverNamePlaceholder')"
-              class="h-7 text-xs bg-white border-[#C4D6E5] text-[#4A3F3D] w-32 sm:w-40"
+              class="h-7 text-xs bg-card border-info-border text-foreground w-32 sm:w-40"
               @keyup.enter="commitEdit(idx)"
             />
             <Input
               v-model="editIp"
               type="text"
               :placeholder="t('common.gameConfig.extras.serverIpPlaceholder')"
-              class="h-7 text-xs font-mono bg-white border-[#C4D6E5] text-[#4A3F3D] flex-1 min-w-[130px]"
+              class="h-7 text-xs font-mono bg-card border-info-border text-foreground flex-1 min-w-[130px]"
               @keyup.enter="commitEdit(idx)"
             />
             <Input
@@ -274,12 +274,12 @@ async function onImportFile(e: Event) {
               type="number"
               min="1"
               max="65535"
-              class="h-7 text-xs font-mono bg-white border-[#C4D6E5] text-[#4A3F3D] w-20"
+              class="h-7 text-xs font-mono bg-card border-info-border text-foreground w-20"
               @keyup.enter="commitEdit(idx)"
             />
             <button
               type="button"
-              class="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#dfeBF5] cursor-pointer"
+              class="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-info-border bg-info-soft text-info-foreground hover:bg-info-hover cursor-pointer"
               :title="t('common.actions.confirm')"
               @click="commitEdit(idx)"
             >
@@ -287,7 +287,7 @@ async function onImportFile(e: Event) {
             </button>
             <button
               type="button"
-              class="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-[#EADFD9] bg-white text-[#6E625F] hover:bg-[#EFE7E2] cursor-pointer"
+              class="w-7 h-7 inline-flex items-center justify-center rounded-lg border border-border bg-card text-foreground-soft hover:bg-muted cursor-pointer"
               :title="t('common.actions.cancel')"
               @click="cancelEdit"
             >
@@ -298,10 +298,10 @@ async function onImportFile(e: Event) {
           <!-- 展示态 -->
           <div v-else class="flex items-center justify-between gap-2">
             <div class="min-w-0 flex-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-              <span class="text-xs font-semibold text-[#4A3F3D] truncate">{{ srv.name }}</span>
+              <span class="text-xs font-semibold text-foreground truncate">{{ srv.name }}</span>
               <button
                 type="button"
-                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]/80 hover:bg-[#dfeBF5] transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-mono bg-info-soft text-info-foreground border border-info-border/80 hover:bg-info-hover transition-colors cursor-pointer"
                 :title="t('common.gameConfig.extras.copyIp')"
                 @click="copyField(`ip:${idx}`, srv.ip, 'IP')"
               >
@@ -311,7 +311,7 @@ async function onImportFile(e: Event) {
               </button>
               <button
                 type="button"
-                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-mono bg-[#FFF7F2] text-[#6E625F] border border-[#EADFD9] hover:border-[#C4D6E5] hover:text-[#2F658D] transition-colors cursor-pointer"
+                class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-mono bg-background text-foreground-soft border border-border hover:border-info-border hover:text-info-foreground transition-colors cursor-pointer"
                 :title="t('common.gameConfig.extras.copyPort')"
                 @click="copyField(`port:${idx}`, String(srv.port), t('common.gameConfig.extras.portLabel'))"
               >
@@ -323,7 +323,7 @@ async function onImportFile(e: Event) {
             <div class="flex items-center gap-0.5 shrink-0">
               <button
                 type="button"
-                class="w-6 h-6 inline-flex items-center justify-center rounded-md text-[#6E625F] hover:bg-[#EFE7E2] cursor-pointer"
+                class="w-6 h-6 inline-flex items-center justify-center rounded-md text-foreground-soft hover:bg-muted cursor-pointer"
                 :title="t('common.gameConfig.extras.copyFullAddr')"
                 @click="copyField(`full:${idx}`, `${srv.ip}:${srv.port}`, t('common.gameConfig.extras.addrLabel'))"
               >
@@ -332,7 +332,7 @@ async function onImportFile(e: Event) {
               </button>
               <button
                 type="button"
-                class="w-6 h-6 inline-flex items-center justify-center rounded-md text-[#6E625F] hover:bg-[#EFE7E2] cursor-pointer"
+                class="w-6 h-6 inline-flex items-center justify-center rounded-md text-foreground-soft hover:bg-muted cursor-pointer"
                 :title="t('common.gameConfig.extras.editServer')"
                 @click="startEdit(idx)"
               >
@@ -340,7 +340,7 @@ async function onImportFile(e: Event) {
               </button>
               <button
                 type="button"
-                class="w-6 h-6 inline-flex items-center justify-center rounded-md text-[#6E625F] hover:bg-[#EFE7E2] disabled:opacity-30 cursor-pointer"
+                class="w-6 h-6 inline-flex items-center justify-center rounded-md text-foreground-soft hover:bg-muted disabled:opacity-30 cursor-pointer"
                 :disabled="idx === 0"
                 @click="moveServer(idx, -1)"
               >
@@ -348,7 +348,7 @@ async function onImportFile(e: Event) {
               </button>
               <button
                 type="button"
-                class="w-6 h-6 inline-flex items-center justify-center rounded-md text-[#6E625F] hover:bg-[#EFE7E2] disabled:opacity-30 cursor-pointer"
+                class="w-6 h-6 inline-flex items-center justify-center rounded-md text-foreground-soft hover:bg-muted disabled:opacity-30 cursor-pointer"
                 :disabled="idx >= entries.length - 1"
                 @click="moveServer(idx, 1)"
               >
@@ -356,7 +356,7 @@ async function onImportFile(e: Event) {
               </button>
               <button
                 type="button"
-                class="w-6 h-6 inline-flex items-center justify-center rounded-md text-[#B84A5A] hover:bg-[#FDECEF] cursor-pointer"
+                class="w-6 h-6 inline-flex items-center justify-center rounded-md text-danger-foreground hover:bg-danger-soft cursor-pointer"
                 :title="t('common.actions.delete')"
                 @click="deleteServer(idx)"
               >

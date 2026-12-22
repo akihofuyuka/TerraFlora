@@ -364,19 +364,19 @@ function onImportFileChange(e: Event) {
     @close="emit('close')"
   >
     <template #icon>
-      <div class="w-7 h-7 rounded-lg bg-white border border-[#EADFD9] flex items-center justify-center shrink-0">
-        <Pin class="w-4 h-4 text-[#739CBF]" />
+      <div class="w-7 h-7 rounded-lg bg-card border border-border flex items-center justify-center shrink-0">
+        <Pin class="w-4 h-4 text-primary" />
       </div>
     </template>
 
     <div class="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col">
       <!-- 区块 1：新增 / 编辑固定映射 -->
-      <div class="p-3 sm:px-4 border-b border-[#EADFD9] bg-[#FFF7F2] flex flex-col gap-2.5">
+      <div class="p-3 sm:px-4 border-b border-border bg-background flex flex-col gap-2.5">
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-xs font-bold text-[#4A3F3D]">{{ t('pixelart.overridesModal.targetHex') }}</span>
+            <span class="text-xs font-bold text-foreground">{{ t('pixelart.overridesModal.targetHex') }}</span>
             <label
-              class="relative w-7 h-7 rounded-lg border border-[#EADFD9] shadow-2xs cursor-pointer overflow-hidden shrink-0"
+              class="relative w-7 h-7 rounded-lg border border-border shadow-2xs cursor-pointer overflow-hidden shrink-0"
               :style="{ backgroundColor: nativePickerHex }"
               :title="t('pixelart.overridesModal.pickColorTitle')"
             >
@@ -390,34 +390,34 @@ function onImportFileChange(e: Event) {
             <Input
               v-model="targetHexInput"
               placeholder="#FF3366"
-              class="w-28 h-7 text-xs font-mono uppercase bg-white border-[#EADFD9]"
+              class="w-28 h-7 text-xs font-mono uppercase bg-card border-border"
             />
             <span
               v-if="normalizedTargetHex && currentOverrides[normalizedTargetHex]"
-              class="text-[10px] px-1.5 py-0.5 rounded bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5] font-semibold"
+              class="text-[10px] px-1.5 py-0.5 rounded bg-info-soft text-info-foreground border border-info-border font-semibold"
             >
               {{ t('pixelart.overridesModal.alreadyMappedBadge') }}
             </span>
           </div>
 
-          <span class="text-[11px] text-[#8E807C]">
+          <span class="text-[11px] text-muted-foreground">
             {{ t('pixelart.overridesModal.ruleHint') }}
           </span>
         </div>
 
         <!-- 物品选择 -->
-        <div class="flex flex-col gap-1.5 bg-white border border-[#EADFD9] rounded-xl p-2">
+        <div class="flex flex-col gap-1.5 bg-card border border-border rounded-xl p-2">
           <div class="flex items-center gap-1.5 flex-wrap">
             <div class="relative flex-1 min-w-[150px]">
-              <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 v-model="searchText"
                 :placeholder="t('pixelart.overridesModal.searchPlaceholder')"
-                class="pl-7 h-7 text-xs bg-[#FFF7F2] border-[#EADFD9]"
+                class="pl-7 h-7 text-xs bg-background border-border"
               />
             </div>
 
-            <div class="flex items-center bg-[#FFF7F2] border border-[#EADFD9] rounded-lg p-0.5 gap-0.5 text-[11px]">
+            <div class="flex items-center bg-background border border-border rounded-lg p-0.5 gap-0.5 text-[11px]">
               <button
                 v-for="tab in kindTabs"
                 :key="tab.id"
@@ -425,8 +425,8 @@ function onImportFileChange(e: Event) {
                 :class="[
                   'px-2 py-0.5 rounded-md transition-all cursor-pointer border',
                   kindFilter === tab.id
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                    : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]'
+                    ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                    : 'text-foreground font-semibold border-transparent hover:bg-muted'
                 ]"
                 @click="kindFilter = tab.id"
               >
@@ -435,10 +435,10 @@ function onImportFileChange(e: Event) {
             </div>
           </div>
 
-          <div class="max-h-[148px] overflow-y-auto overscroll-contain divide-y divide-[#EADFD9]/60 border border-[#EADFD9]/70 rounded-lg">
+          <div class="max-h-[148px] overflow-y-auto overscroll-contain divide-y divide-border/60 border border-border/70 rounded-lg">
             <div
               v-if="filteredMaterials.length === 0"
-              class="py-5 text-center text-xs text-[#8E807C]"
+              class="py-5 text-center text-xs text-muted-foreground"
             >
               {{ t('pixelart.overridesModal.emptyMaterials') }}
             </div>
@@ -449,33 +449,33 @@ function onImportFileChange(e: Event) {
               :class="[
                 'w-full px-2 py-1.5 flex items-center gap-2 text-left transition-colors cursor-pointer',
                 selectedMaterial && materialKey(selectedMaterial) === materialKey(m)
-                  ? 'bg-[#EEF4F9]'
-                  : 'hover:bg-[#FFF7F2]'
+                  ? 'bg-info-soft'
+                  : 'hover:bg-background'
               ]"
               @click="selectMaterial(m)"
             >
               <span
-                class="w-4 h-4 rounded border border-[#EADFD9] shrink-0"
+                class="w-4 h-4 rounded border border-border shrink-0"
                 :style="{ backgroundColor: `#${m.baseHex}` }"
               ></span>
-              <span class="w-6 h-6 rounded bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
+              <span class="w-6 h-6 rounded bg-muted border border-border flex items-center justify-center shrink-0">
                 <span :style="getItemSpriteStyle(m.itemId, 18)"></span>
               </span>
-              <span class="text-xs font-bold text-[#4A3F3D] truncate flex-1">{{ m.name }}</span>
+              <span class="text-xs font-bold text-foreground truncate flex-1">{{ m.name }}</span>
               <span
                 :class="[
                   'text-[10px] px-1.5 py-0 rounded font-semibold shrink-0 border',
                   m.kind === 'tile'
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                    : 'bg-[#F9D6DB]/60 text-[#4A3F3D] border-[#E598A3]/50'
+                    ? 'bg-info-soft text-info-foreground border-info-border'
+                    : 'bg-secondary/60 text-foreground border-highlight/50'
                 ]"
               >
                 {{ m.kind === 'tile' ? t('pixelart.common.blockBadge') : t('pixelart.common.wallBadge') }}
               </span>
-              <span class="text-[10px] font-mono text-[#8E807C] shrink-0">#{{ m.itemId }}</span>
+              <span class="text-[10px] font-mono text-muted-foreground shrink-0">#{{ m.itemId }}</span>
               <Check
                 v-if="selectedMaterial && materialKey(selectedMaterial) === materialKey(m)"
-                class="w-3.5 h-3.5 text-[#2F658D] shrink-0"
+                class="w-3.5 h-3.5 text-info-foreground shrink-0"
               />
             </button>
           </div>
@@ -483,7 +483,7 @@ function onImportFileChange(e: Event) {
 
         <!-- 固定漆选择 -->
         <div v-if="selectedMaterial" class="flex flex-col gap-1.5">
-          <div class="flex items-center justify-between text-[11px] text-[#5E504D]">
+          <div class="flex items-center justify-between text-[11px] text-foreground-soft">
             <span class="font-semibold">
               {{
                 t('pixelart.overridesModal.fixedPaintHeading', {
@@ -492,9 +492,9 @@ function onImportFileChange(e: Event) {
                 })
               }}
             </span>
-            <span class="text-[#8E807C]">{{ t('pixelart.overridesModal.paintOptionCount', { count: paintChoices.length }) }}</span>
+            <span class="text-muted-foreground">{{ t('pixelart.overridesModal.paintOptionCount', { count: paintChoices.length }) }}</span>
           </div>
-          <div class="max-h-[112px] overflow-y-auto overscroll-contain flex flex-wrap gap-1 bg-white border border-[#EADFD9] rounded-xl p-2">
+          <div class="max-h-[112px] overflow-y-auto overscroll-contain flex flex-wrap gap-1 bg-card border border-border rounded-xl p-2">
             <button
               v-for="pc in paintChoices"
               :key="pc.paintId"
@@ -502,8 +502,8 @@ function onImportFileChange(e: Event) {
               :class="[
                 'inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] border transition-colors cursor-pointer',
                 selectedPaintId === pc.paintId
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                  : 'bg-[#FFF7F2] text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2] font-medium'
+                  ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                  : 'bg-background text-foreground border-border hover:bg-muted font-medium'
               ]"
               :title="`${pc.name} (#${pc.hex})`"
               @click="selectedPaintId = pc.paintId"
@@ -525,41 +525,41 @@ function onImportFileChange(e: Event) {
         <!-- 实时预览 + 保存按钮 -->
         <div
           v-if="previewCandidate"
-          class="flex items-center justify-between gap-2 flex-wrap bg-white border border-[#EADFD9] rounded-xl px-2.5 py-2"
+          class="flex items-center justify-between gap-2 flex-wrap bg-card border border-border rounded-xl px-2.5 py-2"
         >
           <div class="flex items-center gap-2 min-w-0 flex-wrap">
             <div class="flex items-center gap-1.5">
               <span
-                class="w-5 h-5 rounded border border-[#EADFD9] shrink-0"
+                class="w-5 h-5 rounded border border-border shrink-0"
                 :style="{ backgroundColor: nativePickerHex }"
               ></span>
-              <span class="font-mono text-xs font-bold text-[#4A3F3D]">
+              <span class="font-mono text-xs font-bold text-foreground">
                 {{ normalizedTargetHex ? `#${normalizedTargetHex}` : t('pixelart.overridesModal.invalidHex') }}
               </span>
             </div>
 
-            <ArrowRight class="w-3.5 h-3.5 text-[#8E807C] shrink-0" />
+            <ArrowRight class="w-3.5 h-3.5 text-muted-foreground shrink-0" />
 
             <div class="flex items-center gap-1.5 min-w-0">
               <span
-                class="w-5 h-5 rounded border border-[#EADFD9] shrink-0"
+                class="w-5 h-5 rounded border border-border shrink-0"
                 :style="{ backgroundColor: `#${previewCandidate.hex}` }"
               ></span>
-              <span class="relative w-6 h-6 rounded bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
+              <span class="relative w-6 h-6 rounded bg-muted border border-border flex items-center justify-center shrink-0">
                 <span :style="getItemSpriteStyle(previewCandidate.material.itemId, 18)"></span>
                 <span
                   v-if="previewCandidate.paintItemId"
-                  class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-white border border-[#EADFD9] flex items-center justify-center"
+                  class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-card border border-border flex items-center justify-center"
                 >
                   <span :style="getItemSpriteStyle(previewCandidate.paintItemId, 10)"></span>
                 </span>
               </span>
-              <span class="text-xs font-bold text-[#4A3F3D] truncate">
+              <span class="text-xs font-bold text-foreground truncate">
                 {{ previewCandidate.material.name }} · {{ displayPaintName(previewCandidate.paintId, previewCandidate.paintName) }}
               </span>
               <span
                 v-if="normalizedTargetHex"
-                class="text-[11px] font-mono text-[#739CBF] font-bold shrink-0"
+                class="text-[11px] font-mono text-primary font-bold shrink-0"
               >
                 {{ (previewCandidate.similarity * 100).toFixed(1) }}%
               </span>
@@ -569,7 +569,7 @@ function onImportFileChange(e: Event) {
           <Button
             variant="default"
             size="sm"
-            class="h-7 text-xs font-semibold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-3 shrink-0"
+            class="h-7 text-xs font-semibold bg-primary hover:bg-primary-hover text-white px-3 shrink-0"
             :disabled="!normalizedTargetHex"
             @click="saveMapping"
           >
@@ -582,7 +582,7 @@ function onImportFileChange(e: Event) {
       <!-- 区块 2：已锁定映射列表 -->
       <div class="p-3 sm:px-4 flex flex-col gap-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-[#4A3F3D]">
+          <span class="text-xs font-bold text-foreground">
             {{ t('pixelart.overridesModal.listHeading', { count: overrideRows.length }) }}
           </span>
           <button
@@ -598,58 +598,58 @@ function onImportFileChange(e: Event) {
 
         <div
           v-if="overrideRows.length === 0"
-          class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl py-7 px-4 text-center text-xs text-[#8E807C]"
+          class="bg-background border border-border rounded-xl py-7 px-4 text-center text-xs text-muted-foreground"
         >
           {{ t('pixelart.overridesModal.emptyList') }}
         </div>
 
         <div
           v-else
-          class="bg-white border border-[#EADFD9] rounded-xl divide-y divide-[#EADFD9]/70"
+          class="bg-card border border-border rounded-xl divide-y divide-border/70"
         >
           <div
             v-for="row in overrideRows"
             :key="row.hex"
-            class="px-2.5 py-2 flex items-center gap-2 hover:bg-[#FFF7F2] transition-colors"
+            class="px-2.5 py-2 flex items-center gap-2 hover:bg-background transition-colors"
           >
             <div class="flex items-center gap-1.5 shrink-0">
               <span
-                class="w-5 h-5 rounded border border-[#EADFD9]"
+                class="w-5 h-5 rounded border border-border"
                 :style="{ backgroundColor: `#${row.hex}` }"
               ></span>
-              <span class="font-mono text-xs font-bold text-[#4A3F3D]">#{{ row.hex }}</span>
+              <span class="font-mono text-xs font-bold text-foreground">#{{ row.hex }}</span>
             </div>
 
-            <ArrowRight class="w-3 h-3 text-[#8E807C] shrink-0" />
+            <ArrowRight class="w-3 h-3 text-muted-foreground shrink-0" />
 
             <span
-              class="w-5 h-5 rounded border border-[#EADFD9] shrink-0"
+              class="w-5 h-5 rounded border border-border shrink-0"
               :style="{ backgroundColor: `#${row.candidate.hex}` }"
             ></span>
 
-            <div class="relative w-7 h-7 rounded bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
+            <div class="relative w-7 h-7 rounded bg-muted border border-border flex items-center justify-center shrink-0">
               <span :style="getItemSpriteStyle(row.candidate.material.itemId, 20)"></span>
               <span
                 v-if="row.candidate.paintItemId"
-                class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-white border border-[#EADFD9] flex items-center justify-center"
+                class="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full bg-card border border-border flex items-center justify-center"
               >
                 <span :style="getItemSpriteStyle(row.candidate.paintItemId, 10)"></span>
               </span>
             </div>
 
             <div class="flex-1 min-w-0">
-              <div class="text-xs font-bold text-[#4A3F3D] truncate">
+              <div class="text-xs font-bold text-foreground truncate">
                 {{ row.candidate.material.name }}
-                <span class="font-normal text-[#2F658D]">· {{ displayPaintName(row.candidate.paintId, row.candidate.paintName) }}</span>
+                <span class="font-normal text-info-foreground">· {{ displayPaintName(row.candidate.paintId, row.candidate.paintName) }}</span>
               </div>
-              <div class="text-[10px] font-mono text-[#8E807C] truncate">
+              <div class="text-[10px] font-mono text-muted-foreground truncate">
                 {{ row.entry.materialKey }} · #{{ row.candidate.hex }}
               </div>
             </div>
 
             <button
               type="button"
-              class="p-1.5 rounded-lg text-[#8E807C] hover:text-[#2F658D] hover:bg-[#EEF4F9] transition-colors cursor-pointer shrink-0"
+              class="p-1.5 rounded-lg text-muted-foreground hover:text-info-foreground hover:bg-info-soft transition-colors cursor-pointer shrink-0"
               :title="t('pixelart.overridesModal.editMappingTitle')"
               @click="loadRowToEditor(row.hex, row.entry)"
             >
@@ -658,7 +658,7 @@ function onImportFileChange(e: Event) {
 
             <button
               type="button"
-              class="p-1.5 rounded-lg text-[#8E807C] hover:text-[#B84A5A] hover:bg-[#FDECEF] transition-colors cursor-pointer shrink-0"
+              class="p-1.5 rounded-lg text-muted-foreground hover:text-danger-foreground hover:bg-danger-soft transition-colors cursor-pointer shrink-0"
               :title="t('pixelart.overridesModal.removeMappingTitle')"
               @click="removeMapping(row.hex)"
             >
@@ -670,11 +670,11 @@ function onImportFileChange(e: Event) {
     </div>
 
     <!-- 粘贴导入展开区 -->
-    <div v-if="pasteOpen" class="px-3 sm:px-4 py-2 border-t border-[#EADFD9] bg-[#FFF7F2] flex flex-col gap-1.5 shrink-0">
+    <div v-if="pasteOpen" class="px-3 sm:px-4 py-2 border-t border-border bg-background flex flex-col gap-1.5 shrink-0">
       <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
-        <span class="font-semibold text-[#4A3F3D]">{{ t('pixelart.overridesModal.pasteHeading') }}</span>
-        <label class="inline-flex items-center gap-1 cursor-pointer text-[#5E504D]">
-          <input v-model="importMerge" type="checkbox" class="accent-[#739CBF]" />
+        <span class="font-semibold text-foreground">{{ t('pixelart.overridesModal.pasteHeading') }}</span>
+        <label class="inline-flex items-center gap-1 cursor-pointer text-foreground-soft">
+          <input v-model="importMerge" type="checkbox" class="accent-primary" />
           <span>{{ t('pixelart.common.mergeImport') }}</span>
         </label>
       </div>
@@ -682,7 +682,7 @@ function onImportFileChange(e: Event) {
         v-model="pasteText"
         rows="2"
         :placeholder="t('pixelart.overridesModal.pastePlaceholder')"
-        class="w-full rounded-lg border border-[#EADFD9] bg-white p-2 text-[11px] font-mono focus:outline-none focus:border-[#739CBF]"
+        class="w-full rounded-lg border border-border bg-card p-2 text-[11px] font-mono focus:outline-none focus:border-primary"
       />
       <div class="flex items-center justify-end gap-1.5">
         <Button variant="outline" size="sm" class="h-7 text-xs px-2.5" @click="pasteOpen = false">
@@ -691,7 +691,7 @@ function onImportFileChange(e: Event) {
         <Button
           variant="default"
           size="sm"
-          class="h-7 text-xs px-3 bg-[#739CBF] hover:bg-[#5f87a8] text-white"
+          class="h-7 text-xs px-3 bg-primary hover:bg-primary-hover text-white"
           @click="applyImportedText(pasteText)"
         >
           {{ t('pixelart.common.confirmImport') }}
@@ -711,37 +711,37 @@ function onImportFileChange(e: Event) {
         <Button
           variant="outline"
           size="sm"
-          class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1"
+          class="h-7 text-[11px] font-semibold border-border bg-card text-foreground hover:bg-secondary/40 px-2.5 gap-1"
           :title="t('pixelart.overridesModal.exportTitle')"
           @click="exportJsonFile"
         >
-          <Download class="w-3 h-3 text-[#739CBF]" />
+          <Download class="w-3 h-3 text-primary" />
           <span>{{ t('pixelart.common.export') }}</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1"
+          class="h-7 text-[11px] font-semibold border-border bg-card text-foreground hover:bg-secondary/40 px-2.5 gap-1"
           :title="t('pixelart.overridesModal.copyTitle')"
           @click="copyPresetText"
         >
-          <Copy class="w-3 h-3 text-[#739CBF]" />
+          <Copy class="w-3 h-3 text-primary" />
           <span>{{ t('pixelart.common.copy') }}</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1"
+          class="h-7 text-[11px] font-semibold border-border bg-card text-foreground hover:bg-secondary/40 px-2.5 gap-1"
           :title="t('pixelart.overridesModal.importTitle')"
           @click="triggerImportFile"
         >
-          <FileUp class="w-3 h-3 text-[#739CBF]" />
+          <FileUp class="w-3 h-3 text-primary" />
           <span>{{ t('pixelart.common.import') }}</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5"
+          class="h-7 text-[11px] font-semibold border-border bg-card text-foreground hover:bg-secondary/40 px-2.5"
           :title="t('pixelart.overridesModal.pasteTitle')"
           @click="pasteOpen = !pasteOpen"
         >

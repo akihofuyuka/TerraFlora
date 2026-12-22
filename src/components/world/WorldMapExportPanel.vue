@@ -385,12 +385,12 @@ watch(
 <template>
   <component
     :is="embedded ? 'div' : Card"
-    :class="embedded ? 'flex flex-col gap-3' : 'bg-white border-[#EADFD9] shadow-sm'"
+    :class="embedded ? 'flex flex-col gap-3' : 'bg-card border-border shadow-sm'"
   >
-    <CardHeader v-if="!embedded" class="p-3 pb-2 border-b border-[#EADFD9]/60">
-      <CardTitle class="text-sm font-bold text-[#4A3F3D] flex items-center gap-2">
+    <CardHeader v-if="!embedded" class="p-3 pb-2 border-b border-border/60">
+      <CardTitle class="text-sm font-bold text-foreground flex items-center gap-2">
         <GuideIcon :item-id="893" :size="16">
-          <MapIcon class="w-4 h-4 text-[#739CBF]" />
+          <MapIcon class="w-4 h-4 text-primary" />
         </GuideIcon>
         <span>{{ t('world.mapExport.title') }}</span>
       </CardTitle>
@@ -402,23 +402,23 @@ watch(
     >
       <div
         v-if="!canGenerateMap"
-        class="rounded-xl border border-[#EADFD9] bg-[#FFF7F2] px-3 py-4 text-xs text-[#8E807C] text-center"
+        class="rounded-xl border border-border bg-background px-3 py-4 text-xs text-muted-foreground text-center"
       >
         {{ t('world.mapExport.unavailable') }}
       </div>
 
       <template v-else>
         <!-- 世界名称、文件名与版本 -->
-        <div class="rounded-xl border border-[#EADFD9] bg-[#FFF7F2] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="rounded-xl border border-border bg-background px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2 min-w-0">
-            <span class="font-bold text-[#4A3F3D] truncate">
+            <span class="font-bold text-foreground truncate">
               {{ worldData?.props?.worldName || worldData?.fileName }}
             </span>
-            <code class="px-1.5 py-0.5 rounded bg-white border border-[#EADFD9] font-mono text-[11px] text-[#4A3F3D] truncate max-w-[240px]">
+            <code class="px-1.5 py-0.5 rounded bg-card border border-border font-mono text-[11px] text-foreground truncate max-w-[240px]">
               {{ resolvedFileName }}
             </code>
           </div>
-          <span class="text-[11px] font-semibold text-[#2F658D] shrink-0">
+          <span class="text-[11px] font-semibold text-info-foreground shrink-0">
             {{ worldEditionLabel }} · {{ worldVersionLabel }}
           </span>
         </div>
@@ -426,7 +426,7 @@ watch(
         <!-- 区服、版本 + 导出按钮 -->
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
-            <div class="inline-flex rounded-lg border border-[#EADFD9] bg-[#FFF7F2] p-0.5 text-xs">
+            <div class="inline-flex rounded-lg border border-border bg-background p-0.5 text-xs">
               <button
                 v-for="opt in editionOptions"
                 :key="opt.id"
@@ -434,8 +434,8 @@ watch(
                 :class="[
                   'px-2.5 py-1 rounded-md font-semibold transition-colors cursor-pointer',
                   editionChoice === opt.id
-                    ? 'bg-white text-[#2F658D] shadow-2xs border border-[#EADFD9]'
-                    : 'text-[#6E5D59] hover:text-[#4A3F3D]',
+                    ? 'bg-card text-info-foreground shadow-2xs border border-border'
+                    : 'text-foreground-soft hover:text-foreground',
                 ]"
                 @click="
                   editionChoice = opt.id;
@@ -451,7 +451,7 @@ watch(
 
             <span
               v-if="editionChoice === 'xindong'"
-              class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-xs font-semibold text-[#6E5D59] inline-flex items-center"
+              class="h-8 px-2.5 rounded-lg border border-border bg-background text-xs font-semibold text-foreground-soft inline-flex items-center"
             >
               {{ t('world.mapExport.versionXindong', { version: formatMapGameVersion(XINDONG_CURRENT_VERSION, 'xindong') }) }}
             </span>
@@ -462,8 +462,8 @@ watch(
               :class="[
                 'h-8 px-2.5 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer',
                 versionChoice !== 'auto'
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                  : 'bg-[#FFF7F2] text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                  ? 'bg-info-soft text-info-foreground border-info-border'
+                  : 'bg-background text-foreground border-border hover:bg-muted',
               ]"
               @click="versionPanelOpen = !versionPanelOpen"
             >
@@ -475,27 +475,27 @@ watch(
           <Button
             size="sm"
             variant="secondary"
-            class="h-8 px-3 bg-[#F9D6DB]/70 hover:bg-[#F9D6DB] text-[#4A3F3D] border border-[#E598A3]/60 font-bold"
+            class="h-8 px-3 bg-secondary/70 hover:bg-secondary text-foreground border border-highlight/60 font-bold"
             :disabled="exportingFile"
             @click="handleExportStandalone"
           >
-            <Loader2 v-if="exportingFile" class="w-3.5 h-3.5 mr-1.5 animate-spin text-[#739CBF]" />
-            <Download v-else class="w-3.5 h-3.5 mr-1.5 text-[#739CBF]" />
+            <Loader2 v-if="exportingFile" class="w-3.5 h-3.5 mr-1.5 animate-spin text-primary" />
+            <Download v-else class="w-3.5 h-3.5 mr-1.5 text-primary" />
             {{ exportingFile ? t('world.mapExport.exporting') : t('world.mapExport.exportBtn') }}
           </Button>
         </div>
 
         <div
           v-if="editionChoice !== 'xindong' && versionPanelOpen"
-          class="rounded-xl border border-[#EADFD9] bg-[#FFF7F2] p-2 flex flex-wrap gap-1.5"
+          class="rounded-xl border border-border bg-background p-2 flex flex-wrap gap-1.5"
         >
           <button
             type="button"
             :class="[
               'px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer',
               versionChoice === 'auto'
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                : 'bg-card text-foreground border-border hover:bg-muted',
             ]"
             @click="versionChoice = 'auto'; versionPanelOpen = false"
           >
@@ -508,10 +508,10 @@ watch(
             :class="[
               'px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer',
               versionChoice === v.version
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
+                ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
                 : v.highlight
-                  ? 'bg-[#F9D6DB]/55 text-[#4A3F3D] border-[#E598A3]/70 hover:bg-[#F9D6DB]'
-                  : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                  ? 'bg-secondary/55 text-foreground border-highlight/70 hover:bg-secondary'
+                  : 'bg-card text-foreground border-border hover:bg-muted',
             ]"
             @click="versionChoice = v.version; versionPanelOpen = false"
           >
@@ -522,11 +522,11 @@ watch(
         <!-- 写入角色目录 -->
         <div
           v-if="nativeAvailable"
-          class="rounded-xl border border-[#EADFD9] bg-[#FFFDFB] p-2.5 flex flex-col gap-2"
+          class="rounded-xl border border-border bg-[#FFFDFB] p-2.5 flex flex-col gap-2"
         >
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-              <FolderInput class="w-3.5 h-3.5 text-[#739CBF]" />
+            <div class="text-xs font-bold text-foreground flex items-center gap-1.5">
+              <FolderInput class="w-3.5 h-3.5 text-primary" />
               <span>{{ t('world.mapExport.writeToPlayersTitle') }}</span>
             </div>
 
@@ -535,7 +535,7 @@ watch(
                 v-if="filteredTargets.length > 0"
                 size="xs"
                 variant="outline"
-                class="h-6.5 px-2 border-[#EADFD9] text-[11px]"
+                class="h-6.5 px-2 border-border text-[11px]"
                 @click="selectAllFiltered"
               >
                 {{ t('world.mapExport.selectAll') }}
@@ -544,7 +544,7 @@ watch(
                 v-if="selectedTargets.length > 0"
                 size="xs"
                 variant="outline"
-                class="h-6.5 px-2 border-[#EADFD9] text-[11px]"
+                class="h-6.5 px-2 border-border text-[11px]"
                 @click="clearSelection"
               >
                 {{ t('world.mapExport.clearSelection') }}
@@ -552,7 +552,7 @@ watch(
               <Button
                 size="xs"
                 variant="outline"
-                class="h-6.5 px-2 border-[#EADFD9]"
+                class="h-6.5 px-2 border-border"
                 :disabled="loadingPlayers"
                 :title="t('world.mapExport.refreshTitle')"
                 @click="loadPlayerTargets"
@@ -569,8 +569,8 @@ watch(
               :class="[
                 'px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap border transition-colors cursor-pointer shrink-0',
                 activeSourceId === 'all'
-                  ? 'bg-[#739CBF] border-[#739CBF] text-white font-semibold'
-                  : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]',
+                  ? 'bg-primary border-primary text-white font-semibold'
+                  : 'bg-card border-border text-foreground-soft hover:bg-background',
               ]"
               @click="activeSourceId = 'all'"
             >
@@ -584,8 +584,8 @@ watch(
               :class="[
                 'px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap border transition-colors cursor-pointer shrink-0',
                 (sources.length === 1 ? 'all' : activeSourceId) === (sources.length === 1 ? 'all' : src.id)
-                  ? 'bg-[#739CBF] border-[#739CBF] text-white font-semibold'
-                  : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]',
+                  ? 'bg-primary border-primary text-white font-semibold'
+                  : 'bg-card border-border text-foreground-soft hover:bg-background',
               ]"
               @click="activeSourceId = sources.length === 1 ? 'all' : src.id"
             >
@@ -593,7 +593,7 @@ watch(
             </button>
             <button
               type="button"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap border border-dashed border-[#D8CAC4] bg-[#FFF7F2]/80 text-[#6E625F] hover:text-[#4A3F3D] hover:border-[#739CBF] transition-colors cursor-pointer shrink-0"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap border border-dashed border-border bg-background/80 text-foreground-soft hover:text-foreground hover:border-primary transition-colors cursor-pointer shrink-0"
               @click="addCustomFolder"
             >
               <Plus class="w-3 h-3" />
@@ -602,25 +602,25 @@ watch(
           </div>
 
           <div v-if="targets.length > 5" class="relative">
-            <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2" />
             <Input
               v-model="searchQuery"
               :placeholder="t('world.mapExport.searchPlaceholder')"
-              class="h-7.5 pl-8 text-xs bg-white border-[#EADFD9]"
+              class="h-7.5 pl-8 text-xs bg-card border-border"
             />
           </div>
 
           <div
             v-if="loadingPlayers && targets.length === 0"
-            class="py-4 flex items-center justify-center gap-2 text-xs text-[#8E807C]"
+            class="py-4 flex items-center justify-center gap-2 text-xs text-muted-foreground"
           >
-            <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
+            <Loader2 class="w-4 h-4 animate-spin text-primary" />
             <span>{{ t('world.mapExport.scanning') }}</span>
           </div>
 
           <div
             v-else-if="filteredTargets.length === 0"
-            class="py-3 text-center text-xs text-[#8E807C] bg-[#FFF7F2] rounded-lg border border-dashed border-[#EADFD9]"
+            class="py-3 text-center text-xs text-muted-foreground bg-background rounded-lg border border-dashed border-border"
           >
             {{ targets.length === 0 ? t('world.mapExport.emptyNoPlayers') : t('world.mapExport.emptyNoMatch') }}
           </div>
@@ -633,16 +633,16 @@ watch(
               :class="[
                 'flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors cursor-pointer',
                 selectedKeys.has(target.key)
-                  ? 'bg-[#EEF4F9] border-[#739CBF]'
-                  : 'bg-white border-[#EADFD9] hover:bg-[#FFF7F2]',
+                  ? 'bg-info-soft border-primary'
+                  : 'bg-card border-border hover:bg-background',
               ]"
               @click="toggleTarget(target.key)"
             >
               <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold text-[#4A3F3D] truncate">
+                <div class="text-xs font-bold text-foreground truncate">
                   {{ target.playerName }}
                 </div>
-                <div class="text-[10px] text-[#8E807C] truncate">
+                <div class="text-[10px] text-muted-foreground truncate">
                   <template v-if="showTargetSourceBadge">{{ target.sourceLabel }} · </template>
                   {{ target.edition === 'xindong' ? t('common.edition.xindong') : t('common.edition.relogic') }} · {{ formatMapGameVersion(target.playerVersion, target.edition) }}
                 </div>
@@ -651,8 +651,8 @@ watch(
                 :class="[
                   'w-4 h-4 rounded flex items-center justify-center shrink-0 border',
                   selectedKeys.has(target.key)
-                    ? 'bg-[#739CBF] border-[#739CBF] text-white'
-                    : 'bg-white border-[#DECFC8]',
+                    ? 'bg-primary border-primary text-white'
+                    : 'bg-card border-border',
                 ]"
               >
                 <Check v-if="selectedKeys.has(target.key)" class="w-3 h-3" />
@@ -663,7 +663,7 @@ watch(
           <div class="flex items-center justify-end pt-0.5">
             <Button
               size="sm"
-              class="h-8 px-3 bg-[#739CBF] hover:bg-[#5E86A8] text-white font-bold"
+              class="h-8 px-3 bg-primary hover:bg-[#5E86A8] text-white font-bold"
               :disabled="selectedTargets.length === 0 || importingTargets"
               @click="handleImportToPlayers"
             >

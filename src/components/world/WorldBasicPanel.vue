@@ -210,7 +210,7 @@ async function copyText(text: string, label: string) {
   <div v-if="worldData" class="flex flex-col gap-3">
     <div
       v-if="worldData.canEditProperties && p"
-      class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_#EADFD9] overflow-x-auto overflow-y-hidden no-scrollbar"
+      class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar"
     >
       <button
         v-for="tab in subTabs"
@@ -219,29 +219,29 @@ async function copyText(text: string, label: string) {
         :class="[
           'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
           activeSubTab === tab.id
-            ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
-            : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40',
+            ? 'border-primary text-info-foreground bg-card/80 font-bold'
+            : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40',
         ]"
         @click="activeSubTab = tab.id"
       >
         <GuideIcon :item-id="tab.itemId" :size="15">
-          <Globe v-if="tab.id === 'info'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Sparkles v-else class="w-3.5 h-3.5 text-[#E598A3]" />
+          <Globe v-if="tab.id === 'info'" class="w-3.5 h-3.5 text-primary" />
+          <Sparkles v-else class="w-3.5 h-3.5 text-highlight" />
         </GuideIcon>
         <span>{{ tab.label }}</span>
       </button>
     </div>
 
-    <Card v-if="activeSubTab === 'info' || !worldData.canEditProperties || !p" class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-if="activeSubTab === 'info' || !worldData.canEditProperties || !p" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
         <div class="flex items-center justify-between gap-2">
-          <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+          <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
             <GuideIcon :item-id="4766" :size="14">
-              <Globe class="w-3.5 h-3.5 text-[#739CBF]" />
+              <Globe class="w-3.5 h-3.5 text-primary" />
             </GuideIcon>
             <span>{{ t('world.basic.cardTitle') }}</span>
           </CardTitle>
-          <span class="text-[11px] font-mono text-[#8E807C] truncate">
+          <span class="text-[11px] font-mono text-muted-foreground truncate">
             {{ worldData.fileName }} · {{ formatFileSize(worldData.fileSize) }}
             <template v-if="worldData.revision > 0"> · #{{ worldData.revision }}</template>
           </span>
@@ -249,27 +249,27 @@ async function copyText(text: string, label: string) {
       </CardHeader>
 
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-3">
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-3">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.worldName') }}</label>
+              <label class="text-xs font-semibold text-foreground">{{ t('world.basic.worldName') }}</label>
               <Input
                 v-if="worldData.canEditProperties && p"
                 :model-value="p.worldName"
                 type="text"
-                class="h-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
+                class="h-8 text-xs bg-card border-border text-foreground"
                 @update:model-value="updateWorldName"
               />
               <div
                 v-else
-                class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white text-xs font-semibold text-[#4A3F3D] flex items-center truncate"
+                class="h-8 px-2.5 rounded-lg border border-border bg-card text-xs font-semibold text-foreground flex items-center truncate"
               >
                 <span class="truncate">{{ worldData.worldName || worldData.fileName }}</span>
               </div>
             </div>
 
             <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.gameMode') }}</label>
+              <label class="text-xs font-semibold text-foreground">{{ t('world.basic.gameMode') }}</label>
               <div class="grid grid-cols-4 gap-1.5">
                 <button
                   v-for="mode in gameModeOptions"
@@ -279,10 +279,10 @@ async function copyText(text: string, label: string) {
                   :class="[
                     'h-8 px-1 rounded-lg text-[11px] sm:text-xs border text-center transition-all select-none truncate',
                     (p ? p.gameMode : worldData.gameMode) === mode.val
-                      ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
+                      ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
                       : isModeDisabled(mode.minVersion, mode.val)
-                        ? 'bg-white/60 text-[#8E807C]/60 border-[#EADFD9]/70 cursor-not-allowed opacity-65'
-                        : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2] cursor-pointer',
+                        ? 'bg-card/60 text-muted-foreground/60 border-border/70 cursor-not-allowed opacity-65'
+                        : 'bg-card text-foreground font-semibold border-border hover:bg-muted cursor-pointer',
                   ]"
                   @click="setGameMode(mode.val)"
                 >
@@ -294,34 +294,34 @@ async function copyText(text: string, label: string) {
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.worldId') }}</label>
+              <label class="text-xs font-semibold text-foreground">{{ t('world.basic.worldId') }}</label>
               <Input
                 v-if="worldData.canEditProperties && p"
                 :model-value="p.worldId"
                 type="number"
-                class="h-8 text-xs font-mono bg-white border-[#EADFD9] text-[#4A3F3D]"
+                class="h-8 text-xs font-mono bg-card border-border text-foreground"
                 @update:model-value="updateWorldId"
               />
               <div
                 v-else
-                class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white text-xs font-mono text-[#4A3F3D] flex items-center truncate"
+                class="h-8 px-2.5 rounded-lg border border-border bg-card text-xs font-mono text-foreground flex items-center truncate"
               >
                 {{ worldData.worldId ?? '-' }}
               </div>
             </div>
 
             <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.seed') }}</label>
+              <label class="text-xs font-semibold text-foreground">{{ t('world.basic.seed') }}</label>
               <div v-if="worldData.canEditProperties && p && worldData.version >= 179" class="relative flex items-center">
                 <Input
                   :model-value="p.seed"
                   type="text"
-                  class="h-8 pr-8 text-xs font-mono bg-white border-[#EADFD9] text-[#4A3F3D]"
+                  class="h-8 pr-8 text-xs font-mono bg-card border-border text-foreground"
                   @update:model-value="updateSeed"
                 />
                 <button
                   type="button"
-                  class="absolute right-1.5 p-1 rounded hover:bg-[#EFE7E2] text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer transition-colors"
+                  class="absolute right-1.5 p-1 rounded hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                   :title="t('world.basic.copySeedTitle')"
                   @click="copyText(p.seed, t('world.basic.seed'))"
                 >
@@ -331,23 +331,23 @@ async function copyText(text: string, label: string) {
               <button
                 v-else-if="worldData.seed"
                 type="button"
-                class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2]/50 text-xs font-mono text-[#4A3F3D] flex items-center justify-between gap-1.5 cursor-pointer transition-colors text-left"
+                class="h-8 px-2.5 rounded-lg border border-border bg-card hover:bg-muted/50 text-xs font-mono text-foreground flex items-center justify-between gap-1.5 cursor-pointer transition-colors text-left"
                 :title="t('world.basic.clickCopySeedTitle')"
                 @click="copyText(worldData.seed!, t('world.basic.seed'))"
               >
                 <span class="truncate">{{ worldData.seed }}</span>
-                <Copy class="w-3 h-3 shrink-0 text-[#8E807C]" />
+                <Copy class="w-3 h-3 shrink-0 text-muted-foreground" />
               </button>
               <div
                 v-else
-                class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white text-xs font-mono text-[#8E807C] flex items-center"
+                class="h-8 px-2.5 rounded-lg border border-border bg-card text-xs font-mono text-muted-foreground flex items-center"
               >
                 -
               </div>
               <button
                 v-if="fullShareSeed"
                 type="button"
-                class="inline-flex items-center justify-between gap-1.5 px-2 py-1 rounded-md bg-white/90 hover:bg-white border border-[#EADFD9] text-[10px] font-mono text-[#8E807C] hover:text-[#2F658D] cursor-pointer transition-colors"
+                class="inline-flex items-center justify-between gap-1.5 px-2 py-1 rounded-md bg-card/90 hover:bg-card border border-border text-[10px] font-mono text-muted-foreground hover:text-info-foreground cursor-pointer transition-colors"
                 :title="t('world.basic.fullSeedTitle')"
                 @click="copyText(fullShareSeed, t('world.basic.fullSeedLabel'))"
               >
@@ -358,21 +358,21 @@ async function copyText(text: string, label: string) {
           </div>
 
           <div v-if="!worldData.canEditProperties || !p" class="flex flex-col gap-1.5">
-            <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.worldSize') }}</label>
-            <div class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white text-xs flex items-center justify-between gap-1.5">
-              <span class="font-semibold text-[#4A3F3D]">{{ worldSizeText }}</span>
-              <span v-if="worldData.maxTilesX && worldData.maxTilesY" class="font-mono text-[11px] text-[#8E807C]">
+            <label class="text-xs font-semibold text-foreground">{{ t('world.basic.worldSize') }}</label>
+            <div class="h-8 px-2.5 rounded-lg border border-border bg-card text-xs flex items-center justify-between gap-1.5">
+              <span class="font-semibold text-foreground">{{ worldSizeText }}</span>
+              <span v-if="worldData.maxTilesX && worldData.maxTilesY" class="font-mono text-[11px] text-muted-foreground">
                 {{ worldData.maxTilesX }} × {{ worldData.maxTilesY }}
               </span>
             </div>
           </div>
         </div>
 
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5">
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5">
+            <span class="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <GuideIcon :item-id="5011" :size="14">
-                <Globe class="w-3.5 h-3.5 text-[#739CBF]" />
+                <Globe class="w-3.5 h-3.5 text-primary" />
               </GuideIcon>
               <span>{{ t('world.basic.versionSectionTitle') }}</span>
             </span>
@@ -380,12 +380,12 @@ async function copyText(text: string, label: string) {
             <button
               v-if="canConvertVersion && store.worldTargetEdition === 'relogic'"
               type="button"
-              class="flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#EADFD9] text-[11px] font-semibold text-[#4A3F3D] hover:bg-[#EFE7E2] transition-colors cursor-pointer"
+              class="flex items-center gap-1 px-2 py-1 rounded-lg bg-card border border-border text-[11px] font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
               @click="versionPanelOpen = !versionPanelOpen"
             >
               <span>{{ t('world.basic.toggleTargetVersion') }}</span>
               <ChevronDown
-                :class="['w-3.5 h-3.5 text-[#8E807C] transition-transform', versionPanelOpen ? 'rotate-180' : '']"
+                :class="['w-3.5 h-3.5 text-muted-foreground transition-transform', versionPanelOpen ? 'rotate-180' : '']"
               />
             </button>
           </div>
@@ -398,8 +398,8 @@ async function copyText(text: string, label: string) {
               :class="[
                 'p-2 rounded-lg text-xs border transition-all cursor-pointer text-left flex flex-col gap-0.5',
                 store.worldTargetEdition === ed.id
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                  : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+                  ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                  : 'bg-card text-foreground font-semibold border-border hover:bg-muted',
               ]"
               @click="setWorldTargetEdition(ed.id)"
             >
@@ -409,35 +409,35 @@ async function copyText(text: string, label: string) {
           </div>
 
           <!-- 目标版本状态条 -->
-          <div class="flex flex-col gap-1 px-2.5 py-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
+          <div class="flex flex-col gap-1 px-2.5 py-2 rounded-lg bg-card border border-border text-xs">
             <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-xs font-bold text-[#8E807C]">{{ t('world.basic.targetProtocol') }}</span>
-                <span class="px-2 h-6.5 inline-flex items-center justify-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D]">
+                <span class="text-xs font-bold text-muted-foreground">{{ t('world.basic.targetProtocol') }}</span>
+                <span class="px-2 h-6.5 inline-flex items-center justify-center font-mono font-bold text-xs rounded-lg border border-border bg-background text-foreground">
                   v{{ store.worldTargetVersion }}
                 </span>
               </div>
               <div class="flex items-center gap-2 min-w-0">
-                <span class="font-bold text-[#2F658D] truncate text-xs">
+                <span class="font-bold text-info-foreground truncate text-xs">
                   Terraria {{ targetVersionInfo ? targetVersionInfo.gameVersion : `v${store.worldTargetVersion}` }}
                 </span>
-                <span class="text-[11px] text-[#8E807C] truncate hidden sm:inline">
+                <span class="text-[11px] text-muted-foreground truncate hidden sm:inline">
                   {{ t('world.basic.originalVersion', { version: versionInfo ? versionInfo.gameVersion : `v${worldData.version}` }) }}
                 </span>
                 <button
                   v-if="canConvertVersion && store.worldTargetEdition === 'relogic' && store.worldTargetVersion !== worldData.version"
                   type="button"
-                  class="px-1.5 py-0.5 rounded-md border border-[#EADFD9] bg-[#FFF7F2] hover:bg-[#EFE7E2] text-[11px] font-semibold text-[#4A3F3D] cursor-pointer transition-colors shrink-0"
+                  class="px-1.5 py-0.5 rounded-md border border-border bg-background hover:bg-muted text-[11px] font-semibold text-foreground cursor-pointer transition-colors shrink-0"
                   @click="setWorldTargetVersion(worldData.version)"
                 >
                   {{ t('world.basic.restoreOriginalVersion') }}
                 </button>
               </div>
             </div>
-            <p v-if="!canConvertVersion" class="text-[11px] text-[#8E807C]">
+            <p v-if="!canConvertVersion" class="text-[11px] text-muted-foreground">
               {{ t('world.basic.convertRangeHint', { min: WLD_CONVERT_MIN_GAME_VERSION, max: WLD_CONVERT_MAX_GAME_VERSION }) }}
             </p>
-            <p v-else-if="store.worldTargetEdition === 'xindong'" class="text-[11px] text-[#8E807C]">
+            <p v-else-if="store.worldTargetEdition === 'xindong'" class="text-[11px] text-muted-foreground">
               {{ t('world.basic.xindongLockedHint') }}
             </p>
           </div>
@@ -452,10 +452,10 @@ async function copyText(text: string, label: string) {
                 :class="[
                   'px-2 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer flex items-center gap-1',
                   store.worldTargetVersion === item.version
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
+                    ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
                     : item.highlight
-                      ? 'bg-[#F9D6DB]/65 text-[#4A3F3D] border-[#E598A3]/70 hover:bg-[#F9D6DB]'
-                      : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                      ? 'bg-secondary/65 text-foreground border-highlight/70 hover:bg-secondary'
+                      : 'bg-card text-foreground border-border hover:bg-muted',
                 ]"
                 @click="setWorldTargetVersion(item.version)"
               >
@@ -467,7 +467,7 @@ async function copyText(text: string, label: string) {
 
           <div
             v-if="canConvertVersion && versionCompatHints.length > 0"
-            class="px-2.5 py-2 rounded-lg bg-[#F9D6DB]/35 border border-[#E598A3]/60 text-[11px] text-[#4A3F3D] leading-relaxed flex flex-col gap-0.5"
+            class="px-2.5 py-2 rounded-lg bg-secondary/35 border border-highlight/60 text-[11px] text-foreground leading-relaxed flex flex-col gap-0.5"
           >
             <span v-for="(hint, idx) in versionCompatHints" :key="idx">
               {{ versionCompatHints.length > 1 ? `• ${hint}` : hint }}
@@ -482,19 +482,19 @@ async function copyText(text: string, label: string) {
 
         <div
           v-if="worldData.canEditProperties && p"
-          class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-3"
+          class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-3"
         >
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.evilType') }}</label>
+              <label class="text-xs font-semibold text-foreground">{{ t('world.basic.evilType') }}</label>
               <div class="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
                   :class="[
                     'h-8 rounded-lg text-xs border flex items-center justify-center gap-1.5 transition-colors cursor-pointer',
                     !p.isCrimson
-                      ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                      : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+                      ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                      : 'bg-card text-foreground font-semibold border-border hover:bg-muted',
                   ]"
                   @click="p.isCrimson = false; markWorldModified()"
                 >
@@ -506,8 +506,8 @@ async function copyText(text: string, label: string) {
                   :class="[
                     'h-8 rounded-lg text-xs border flex items-center justify-center gap-1.5 transition-colors cursor-pointer',
                     p.isCrimson
-                      ? 'bg-[#FDECEF] text-[#B84A5A] border-[#F2C4CD] font-bold shadow-2xs'
-                      : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+                      ? 'bg-danger-soft text-danger-foreground border-danger-border font-bold shadow-2xs'
+                      : 'bg-card text-foreground font-semibold border-border hover:bg-muted',
                   ]"
                   @click="p.isCrimson = true; markWorldModified()"
                 >
@@ -518,10 +518,10 @@ async function copyText(text: string, label: string) {
             </div>
 
             <div class="flex flex-col gap-1.5">
-              <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('world.basic.worldSize') }}</label>
-              <div class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white text-xs flex items-center justify-between gap-1.5">
-                <span class="font-semibold text-[#4A3F3D]">{{ worldSizeText }}</span>
-                <span v-if="worldData.maxTilesX && worldData.maxTilesY" class="font-mono text-[11px] text-[#8E807C]">
+              <label class="text-xs font-semibold text-foreground">{{ t('world.basic.worldSize') }}</label>
+              <div class="h-8 px-2.5 rounded-lg border border-border bg-card text-xs flex items-center justify-between gap-1.5">
+                <span class="font-semibold text-foreground">{{ worldSizeText }}</span>
+                <span v-if="worldData.maxTilesX && worldData.maxTilesY" class="font-mono text-[11px] text-muted-foreground">
                   {{ worldData.maxTilesX }} × {{ worldData.maxTilesY }}
                 </span>
               </div>
@@ -529,10 +529,10 @@ async function copyText(text: string, label: string) {
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div class="flex items-center justify-between p-2.5 rounded-lg bg-white border border-[#EADFD9] text-xs">
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+            <div class="flex items-center justify-between p-2.5 rounded-lg bg-card border border-border text-xs">
+              <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                 <GuideIcon :item-id="267" :size="14">
-                  <Shield class="w-3.5 h-3.5 text-[#B84A5A]" />
+                  <Shield class="w-3.5 h-3.5 text-danger-foreground" />
                 </GuideIcon>
                 <span class="truncate">{{ t('world.basic.hardModeLabel') }}</span>
               </span>
@@ -542,10 +542,10 @@ async function copyText(text: string, label: string) {
               />
             </div>
 
-            <div class="flex items-center justify-between p-2.5 rounded-lg bg-white border border-[#EADFD9] text-xs">
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+            <div class="flex items-center justify-between p-2.5 rounded-lg bg-card border border-border text-xs">
+              <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                 <GuideIcon :item-id="184" :size="14">
-                  <Star class="w-3.5 h-3.5 text-[#739CBF]" />
+                  <Star class="w-3.5 h-3.5 text-primary" />
                 </GuideIcon>
                 <span class="truncate">{{ t('world.basic.favoriteWorld') }}</span>
               </span>
@@ -557,14 +557,14 @@ async function copyText(text: string, label: string) {
 
             <div
               :class="[
-                'flex items-center justify-between p-2.5 rounded-lg bg-white border border-[#EADFD9] text-xs',
+                'flex items-center justify-between p-2.5 rounded-lg bg-card border border-border text-xs',
                 worldData.version < 257 ? 'opacity-60' : '',
               ]"
               :title="t('world.basic.afterPartyOfDoomTitle')"
             >
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+              <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                 <GuideIcon :item-id="3732" :size="14">
-                  <Sparkles class="w-3.5 h-3.5 text-[#E598A3]" />
+                  <Sparkles class="w-3.5 h-3.5 text-highlight" />
                 </GuideIcon>
                 <span class="truncate">{{ t('world.basic.afterPartyOfDoom') }}</span>
               </span>
@@ -579,10 +579,10 @@ async function copyText(text: string, label: string) {
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 text-xs">
             <div v-if="worldData.version >= 141" class="flex flex-col gap-1">
               <div class="flex items-center justify-between">
-                <label class="text-[11px] font-semibold text-[#8E807C]">{{ t('world.basic.creationTime') }}</label>
+                <label class="text-[11px] font-semibold text-muted-foreground">{{ t('world.basic.creationTime') }}</label>
                 <button
                   type="button"
-                  class="text-[11px] text-[#739CBF] hover:underline cursor-pointer"
+                  class="text-[11px] text-primary hover:underline cursor-pointer"
                   @click="setTimestampNow('creationTime')"
                 >
                   {{ t('world.basic.setNow') }}
@@ -591,16 +591,16 @@ async function copyText(text: string, label: string) {
               <input
                 v-model="createdAtInput"
                 type="datetime-local"
-                class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white font-mono text-xs text-[#4A3F3D] outline-none"
+                class="h-8 px-2.5 rounded-lg border border-border bg-card font-mono text-xs text-foreground outline-none"
               />
             </div>
 
             <div v-if="worldData.version >= 284" class="flex flex-col gap-1">
               <div class="flex items-center justify-between">
-                <label class="text-[11px] font-semibold text-[#8E807C]">{{ t('world.basic.lastPlayed') }}</label>
+                <label class="text-[11px] font-semibold text-muted-foreground">{{ t('world.basic.lastPlayed') }}</label>
                 <button
                   type="button"
-                  class="text-[11px] text-[#739CBF] hover:underline cursor-pointer"
+                  class="text-[11px] text-primary hover:underline cursor-pointer"
                   @click="setTimestampNow('lastPlayed')"
                 >
                   {{ t('world.basic.setNow') }}
@@ -609,21 +609,21 @@ async function copyText(text: string, label: string) {
               <input
                 v-model="lastPlayedInput"
                 type="datetime-local"
-                class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white font-mono text-xs text-[#4A3F3D] outline-none"
+                class="h-8 px-2.5 rounded-lg border border-border bg-card font-mono text-xs text-foreground outline-none"
               />
             </div>
           </div>
 
           <div v-if="worldData.version >= 181" class="flex flex-col gap-1">
             <div class="flex items-center justify-between">
-              <label class="text-[11px] font-semibold text-[#8E807C]">
+              <label class="text-[11px] font-semibold text-muted-foreground">
                 {{ t('world.basic.worldGuid') }}
-                <span v-if="guidInvalid" class="text-[#B84A5A] ml-1">{{ t('world.basic.guidInvalidHint') }}</span>
+                <span v-if="guidInvalid" class="text-danger-foreground ml-1">{{ t('world.basic.guidInvalidHint') }}</span>
               </label>
               <div class="flex items-center gap-2">
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1 text-[11px] text-[#739CBF] hover:underline cursor-pointer"
+                  class="inline-flex items-center gap-1 text-[11px] text-primary hover:underline cursor-pointer"
                   @click="randomizeGuid"
                 >
                   <RefreshCw class="w-3 h-3" />
@@ -631,7 +631,7 @@ async function copyText(text: string, label: string) {
                 </button>
                 <button
                   type="button"
-                  class="inline-flex items-center gap-1 text-[11px] text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer"
+                  class="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
                   @click="copyText(guidInputText, t('world.basic.worldGuid'))"
                 >
                   <Copy class="w-3 h-3" />
@@ -644,8 +644,8 @@ async function copyText(text: string, label: string) {
               type="text"
               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
               :class="[
-                'h-8 text-xs font-mono bg-white text-[#4A3F3D]',
-                guidInvalid ? 'border-[#E598A3] focus-visible:ring-[#E598A3]' : 'border-[#EADFD9]',
+                'h-8 text-xs font-mono bg-card text-foreground',
+                guidInvalid ? 'border-highlight focus-visible:ring-highlight' : 'border-border',
               ]"
               @update:model-value="onGuidInput"
             />

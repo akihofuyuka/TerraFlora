@@ -213,21 +213,21 @@ watch(
 </script>
 
 <template>
-  <Card class="bg-white border-[#EADFD9] shadow-sm">
+  <Card class="bg-card border-border shadow-sm">
     <input ref="fileInputRef" type="file" accept=".json" class="hidden" @change="onImportInputProfiles" />
     <input ref="mobileInputRef" type="file" accept=".json" class="hidden" @change="onImportMobileLayout" />
 
     <!-- 移动端：触屏按键布局 / 界面方案切换（统一走顶栏保存写回与导出） -->
     <template v-if="isMobileSource">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-2">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-2">
           <span :style="getItemSpriteStyle(3611, 14)"></span>
           <span>{{ t('common.gameConfig.extras.mobileLayoutsTitle') }}</span>
         </CardTitle>
         <Button
           variant="outline"
           size="xs"
-          class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+          class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-muted gap-1"
           @click="mobileInputRef?.click()"
         >
           <Upload class="w-3 h-3" />
@@ -236,7 +236,7 @@ watch(
       </CardHeader>
 
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
-        <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex items-center gap-1.5 flex-wrap">
+        <div class="p-2.5 rounded-xl bg-background border border-border/80 flex items-center gap-1.5 flex-wrap">
           <button
             v-for="opt in [
               { kind: 'virtualControls' as const, label: t('common.gameConfig.extras.virtualControls') },
@@ -247,8 +247,8 @@ watch(
             :class="[
               'px-2.5 py-1 rounded-lg text-xs border transition-colors cursor-pointer',
               store.mobileLayoutKind === opt.kind
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                : 'bg-white text-[#4A3F3D] border-[#EADFD9] font-semibold hover:bg-[#EFE7E2]'
+                ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                : 'bg-card text-foreground border-border font-semibold hover:bg-muted'
             ]"
             @click="selectMobileLayoutKind(opt.kind)"
           >
@@ -256,17 +256,17 @@ watch(
           </button>
         </div>
 
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80">
-          <div class="px-3 py-2.5 rounded-lg bg-white border border-[#EADFD9] flex items-center justify-between text-xs">
+        <div class="p-3 rounded-xl bg-background border border-border/80">
+          <div class="px-3 py-2.5 rounded-lg bg-card border border-border flex items-center justify-between text-xs">
             <div class="flex flex-col gap-0.5">
-              <span class="font-semibold text-[#4A3F3D]">{{ store.mobileLayoutFileName }}</span>
-              <span class="text-[11px] text-[#8E807C] font-mono">
+              <span class="font-semibold text-foreground">{{ store.mobileLayoutFileName }}</span>
+              <span class="text-[11px] text-muted-foreground font-mono">
                 {{ store.mobileLayoutText ? formatKb(store.mobileLayoutText) : t('common.gameConfig.extras.layoutNotFound') }}
               </span>
             </div>
             <span
               v-if="store.mobileLayoutText"
-              class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]"
+              class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-info-soft text-info-foreground border border-info-border"
             >
               {{ t('common.gameConfig.extras.layoutReady') }}
             </span>
@@ -278,12 +278,12 @@ watch(
     <!-- PC 端：input profiles.json 方案切换 + 全中文化可改键 -->
     <template v-else>
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-2">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-2">
           <span :style="getItemSpriteStyle(3611, 14)"></span>
           <span>{{ t('common.gameConfig.extras.inputProfilesTitle') }}</span>
           <span
             v-if="keybinds.length > 0"
-            class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]"
+            class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-info-soft text-info-foreground border border-info-border"
           >
             {{ keybinds.length }}
           </span>
@@ -291,7 +291,7 @@ watch(
         <Button
           variant="outline"
           size="xs"
-          class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+          class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-muted gap-1"
           @click="fileInputRef?.click()"
         >
           <Upload class="w-3 h-3" />
@@ -302,14 +302,14 @@ watch(
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
         <div
           v-if="!store.inputProfiles"
-          class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 text-center text-xs text-[#8E807C]"
+          class="p-6 rounded-xl bg-background border border-border/80 text-center text-xs text-muted-foreground"
         >
           {{ t('common.gameConfig.extras.inputProfilesEmpty') }}
         </div>
 
         <template v-else>
           <!-- 方案切换 -->
-          <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex items-center gap-1.5 flex-wrap">
+          <div class="p-2.5 rounded-xl bg-background border border-border/80 flex items-center gap-1.5 flex-wrap">
             <button
               v-for="name in profileNames"
               :key="name"
@@ -317,8 +317,8 @@ watch(
               :class="[
                 'px-2.5 py-1 rounded-lg text-xs border transition-colors cursor-pointer',
                 selectedProfile === name
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                  : 'bg-white text-[#4A3F3D] border-[#EADFD9] font-semibold hover:bg-[#EFE7E2]'
+                  ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                  : 'bg-card text-foreground border-border font-semibold hover:bg-muted'
               ]"
               @click="onSelectProfile(name)"
             >
@@ -327,18 +327,18 @@ watch(
           </div>
 
           <!-- 键位网格（点击按键可重新绑定） -->
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+          <div class="p-3 rounded-xl bg-background border border-border/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             <div
               v-for="kb in keybinds"
               :key="kb.action"
               :class="[
                 'flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border transition-colors',
                 listeningAction === kb.action
-                  ? 'bg-[#EEF4F9]/75 border-[#739CBF]'
-                  : 'bg-white border-[#EADFD9]'
+                  ? 'bg-info-soft/75 border-primary'
+                  : 'bg-card border-border'
               ]"
             >
-              <span class="text-xs font-medium text-[#4A3F3D] truncate" :title="kb.action">
+              <span class="text-xs font-medium text-foreground truncate" :title="kb.action">
                 {{ actionLabel(kb.action) }}
               </span>
 
@@ -350,10 +350,10 @@ watch(
                   :class="[
                     'px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors cursor-pointer min-w-[56px] text-center',
                     listeningAction === kb.action
-                      ? 'bg-[#739CBF] border-[#739CBF] text-white animate-pulse'
+                      ? 'bg-primary border-primary text-white animate-pulse'
                       : kb.keys.length > 0
-                        ? 'bg-[#EEF4F9] border-[#C4D6E5] text-[#2F658D] hover:bg-[#dfeBF5]'
-                        : 'bg-[#FFF7F2] border-[#EADFD9] text-[#8E807C] hover:border-[#C4D6E5] hover:text-[#2F658D]'
+                        ? 'bg-info-soft border-info-border text-info-foreground hover:bg-info-hover'
+                        : 'bg-background border-border text-muted-foreground hover:border-info-border hover:text-info-foreground'
                   ]"
                   @click="startRebind(kb.action)"
                 >
@@ -370,7 +370,7 @@ watch(
                 <button
                   v-if="kb.keys.length > 0 && listeningAction !== kb.action"
                   type="button"
-                  class="w-6 h-6 inline-flex items-center justify-center rounded-md text-[#B0A6A2] hover:text-[#B84A5A] hover:bg-[#FDECEF] cursor-pointer"
+                  class="w-6 h-6 inline-flex items-center justify-center rounded-md text-ink-subtle hover:text-danger-foreground hover:bg-danger-soft cursor-pointer"
                   :title="t('common.gameConfig.extras.clearKeybind')"
                   @click="clearKeybind(kb.action)"
                 >

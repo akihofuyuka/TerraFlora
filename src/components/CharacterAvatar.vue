@@ -163,7 +163,7 @@ function downloadAvatar() {
   <!-- 紧凑型展示 (适合嵌入侧边栏或列表) -->
   <div v-if="compact" class="flex flex-col items-center gap-1.5">
     <div
-      class="relative flex items-center justify-center p-1.5 rounded-xl bg-[#EAEFF4] border border-[#D8E2EC] shadow-inner"
+      class="relative flex items-center justify-center p-1.5 rounded-xl bg-muted border border-border shadow-inner"
     >
       <div
         class="absolute bottom-1.5 w-11 h-2 rounded-full bg-[#4A5568]/18 blur-[1px] pointer-events-none"
@@ -181,12 +181,12 @@ function downloadAvatar() {
   <!-- 嵌入卡片型展示 (专为装备大卡片内部左侧设计) -->
   <div
     v-else-if="embedded"
-    class="flex flex-row lg:flex-col items-center justify-center gap-3 p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] w-full lg:w-48 xl:w-52 shrink-0 shadow-2xs"
+    class="flex flex-row lg:flex-col items-center justify-center gap-3 p-3 rounded-xl bg-background border border-border w-full lg:w-48 xl:w-52 shrink-0 shadow-2xs"
   >
     <!-- 像素人物画布与地台效果 -->
     <div class="flex flex-col items-center shrink-0">
       <div
-        class="relative w-40 h-40 flex items-center justify-center rounded-xl bg-[#EAEFF4] border border-[#D8E2EC] shadow-inner group overflow-hidden"
+        class="relative w-40 h-40 flex items-center justify-center rounded-xl bg-muted border border-border shadow-inner group overflow-hidden"
       >
         <!-- 地台阴影环 -->
         <div
@@ -203,14 +203,14 @@ function downloadAvatar() {
         ></canvas>
         <span
           v-if="renderFailed"
-          class="absolute inset-0 z-10 flex items-center justify-center text-[10px] text-[#8E807C] bg-[#EAEFF4]/90 text-center px-2"
+          class="absolute inset-0 z-10 flex items-center justify-center text-[10px] text-muted-foreground bg-muted/90 text-center px-2"
         >
           {{ t('player.avatar.loadFailed') }}
         </span>
 
         <!-- 右上角快捷导出按钮 -->
         <button
-          class="absolute top-1.5 right-1.5 p-1 rounded-md bg-white/85 hover:bg-white text-[#4A3F3D] border border-[#D8E2EC] shadow-2xs opacity-75 group-hover:opacity-100 transition-opacity cursor-pointer z-20"
+          class="absolute top-1.5 right-1.5 p-1 rounded-md bg-card/85 hover:bg-card text-foreground border border-border shadow-2xs opacity-75 group-hover:opacity-100 transition-opacity cursor-pointer z-20"
           :title="t('player.avatar.exportPngTitle')"
           @click="downloadAvatar"
         >
@@ -223,7 +223,7 @@ function downloadAvatar() {
 
     <!-- 角色名称与穿戴/常服切换 -->
     <div class="flex flex-col items-center gap-2 min-w-0">
-      <span class="text-[11px] font-mono font-bold text-[#8E807C] truncate max-w-[140px] lg:max-w-full">
+      <span class="text-[11px] font-mono font-bold text-muted-foreground truncate max-w-[140px] lg:max-w-full">
         {{ store.player?.name || t('player.avatar.unnamed') }}
       </span>
 
@@ -233,7 +233,7 @@ function downloadAvatar() {
           :variant="showGear ? 'default' : 'outline'"
           size="xs"
           class="h-6 text-[11px] font-semibold px-2"
-          :class="showGear ? 'bg-[#739CBF] text-white hover:bg-[#6087A9]' : 'border-[#EADFD9] text-[#4A3F3D] bg-white'"
+          :class="showGear ? 'bg-primary text-white hover:bg-primary-hover' : 'border-border text-foreground bg-card'"
           @click="showGear = true"
         >
           {{ t('player.avatar.showGear') }}
@@ -242,7 +242,7 @@ function downloadAvatar() {
           :variant="!showGear ? 'default' : 'outline'"
           size="xs"
           class="h-6 text-[11px] font-semibold px-2"
-          :class="!showGear ? 'bg-[#739CBF] text-white hover:bg-[#6087A9]' : 'border-[#EADFD9] text-[#4A3F3D] bg-white'"
+          :class="!showGear ? 'bg-primary text-white hover:bg-primary-hover' : 'border-border text-foreground bg-card'"
           @click="showGear = false"
         >
           {{ t('player.avatar.showOutfit') }}
@@ -254,12 +254,12 @@ function downloadAvatar() {
   <!-- 完整型展示卡片 (角色属性页与装备页) -->
   <div
     v-else
-    class="flex flex-col sm:flex-row items-center gap-3 p-2.5 sm:p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] shadow-xs"
+    class="flex flex-col sm:flex-row items-center gap-3 p-2.5 sm:p-3 rounded-xl bg-background border border-border shadow-xs"
   >
     <!-- 左侧: 像素人物画布与地台效果 -->
     <div class="flex flex-col items-center gap-2 shrink-0">
       <div
-        class="relative w-40 h-40 flex items-center justify-center rounded-xl bg-[#EAEFF4] border border-[#D8E2EC] shadow-inner group overflow-hidden"
+        class="relative w-40 h-40 flex items-center justify-center rounded-xl bg-muted border border-border shadow-inner group overflow-hidden"
       >
         <!-- 地台阴影环 -->
         <div
@@ -276,14 +276,14 @@ function downloadAvatar() {
         ></canvas>
         <span
           v-if="renderFailed"
-          class="absolute inset-0 z-10 flex items-center justify-center text-[10px] text-[#8E807C] bg-[#EAEFF4]/90 text-center px-2"
+          class="absolute inset-0 z-10 flex items-center justify-center text-[10px] text-muted-foreground bg-muted/90 text-center px-2"
         >
           {{ t('player.avatar.loadFailed') }}
         </span>
 
         <!-- 右上角快捷导出按钮 -->
         <button
-          class="absolute top-1.5 right-1.5 p-1 rounded-md bg-white/85 hover:bg-white text-[#4A3F3D] border border-[#D8E2EC] shadow-2xs opacity-75 group-hover:opacity-100 transition-opacity cursor-pointer z-20"
+          class="absolute top-1.5 right-1.5 p-1 rounded-md bg-card/85 hover:bg-card text-foreground border border-border shadow-2xs opacity-75 group-hover:opacity-100 transition-opacity cursor-pointer z-20"
           :title="t('player.avatar.exportPngTitle')"
           @click="downloadAvatar"
         >
@@ -293,7 +293,7 @@ function downloadAvatar() {
         </button>
       </div>
 
-      <div class="text-[11px] font-mono text-[#8E807C]">
+      <div class="text-[11px] font-mono text-muted-foreground">
         {{ store.player?.name || t('player.avatar.unnamed') }}
       </div>
     </div>
@@ -307,7 +307,7 @@ function downloadAvatar() {
             :variant="showGear ? 'default' : 'outline'"
             size="xs"
             class="h-6 text-[11px] font-semibold px-2"
-            :class="showGear ? 'bg-[#739CBF] text-white hover:bg-[#6087A9]' : 'border-[#EADFD9] text-[#4A3F3D]'"
+            :class="showGear ? 'bg-primary text-white hover:bg-primary-hover' : 'border-border text-foreground'"
             @click="showGear = true"
           >
             {{ t('player.avatar.showGear') }}
@@ -316,7 +316,7 @@ function downloadAvatar() {
             :variant="!showGear ? 'default' : 'outline'"
             size="xs"
             class="h-6 text-[11px] font-semibold px-2"
-            :class="!showGear ? 'bg-[#739CBF] text-white hover:bg-[#6087A9]' : 'border-[#EADFD9] text-[#4A3F3D]'"
+            :class="!showGear ? 'bg-primary text-white hover:bg-primary-hover' : 'border-border text-foreground'"
             @click="showGear = false"
           >
             {{ t('player.avatar.showOutfit') }}
@@ -326,7 +326,7 @@ function downloadAvatar() {
         <!-- 配置切换 (若包含多套装备) -->
         <div
           v-if="!hideLoadoutSelector && showGear && store.player?.loadouts && store.player.loadouts.length > 1"
-          class="flex items-center gap-1.5 text-xs text-[#8E807C]"
+          class="flex items-center gap-1.5 text-xs text-muted-foreground"
         >
           <span class="text-[11px] shrink-0">{{ t('player.avatar.loadoutColon') }}</span>
           <div class="flex items-center gap-1">
@@ -336,8 +336,8 @@ function downloadAvatar() {
               :class="[
                 'px-2 py-0.5 rounded text-[11px] font-semibold border transition-all cursor-pointer',
                 activeLoadoutIdx === idx
-                  ? 'bg-[#739CBF] text-white border-[#739CBF]'
-                  : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-card text-foreground border-border hover:bg-muted'
               ]"
               @click="activeLoadoutIdx = idx"
             >

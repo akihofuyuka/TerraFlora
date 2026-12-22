@@ -165,13 +165,13 @@ function openGuide() {
   <template v-if="!store.worldFile || !worldData">
     <WorldSelectScreen v-if="desktop" />
     <div v-else class="max-w-xl w-full mx-auto flex flex-col gap-3.5">
-      <div class="bg-white rounded-2xl border border-[#EADFD9] shadow-sm p-5 md:p-6 text-center flex flex-col gap-4">
+      <div class="bg-card rounded-2xl border border-border shadow-sm p-5 md:p-6 text-center flex flex-col gap-4">
         <div
           :class="[
             'border-2 border-dashed rounded-xl p-6 flex flex-col items-center gap-2 cursor-pointer transition-colors',
             isDragging
-              ? 'border-[#739CBF] bg-[#EEF4F9]/70'
-              : 'border-[#739CBF]/60 bg-[#FFF7F2] hover:bg-[#F9D6DB]/40',
+              ? 'border-primary bg-info-soft/70'
+              : 'border-primary/60 bg-background hover:bg-secondary/40',
           ]"
           @click="triggerUpload"
           @dragover.prevent="isDragging = true"
@@ -179,9 +179,9 @@ function openGuide() {
           @drop.prevent="onDrop"
         >
           <GuideIcon :item-id="893" :size="32">
-            <Globe class="w-8 h-8 text-[#739CBF]" />
+            <Globe class="w-8 h-8 text-primary" />
           </GuideIcon>
-          <span class="text-xs font-bold text-[#739CBF]">{{ t('world.view.uploadHint') }}</span>
+          <span class="text-xs font-bold text-primary">{{ t('world.view.uploadHint') }}</span>
         </div>
 
         <WebSavePathHint kind="Worlds" @open-guide="openGuide" />
@@ -190,34 +190,34 @@ function openGuide() {
   </template>
 
   <div v-else class="max-w-4xl w-full mx-auto flex flex-col gap-3">
-    <div class="bg-white border border-[#EADFD9] rounded-xl px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+    <div class="bg-card border border-border rounded-xl px-2.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
       <div class="flex items-center gap-2 min-w-0 flex-1">
         <button
           type="button"
-          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-[#FFF7F2] border border-[#EADFD9] text-[#4A3F3D] hover:bg-[#EFE7E2] transition-colors cursor-pointer shrink-0"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-background border border-border text-foreground hover:bg-muted transition-colors cursor-pointer shrink-0"
           @click="requestCloseWldFile"
         >
-          <ArrowLeft class="w-3.5 h-3.5 text-[#739CBF]" />
+          <ArrowLeft class="w-3.5 h-3.5 text-primary" />
           <span>{{ desktop ? t('world.view.backToList') : t('world.view.back') }}</span>
         </button>
-        <span class="font-mono text-xs font-semibold text-[#4A3F3D] truncate" :title="store.worldSourcePath || worldData.fileName">
+        <span class="font-mono text-xs font-semibold text-foreground truncate" :title="store.worldSourcePath || worldData.fileName">
           {{ worldData.fileName || store.worldFile.name }}
         </span>
         <span
           v-if="store.worldModified"
-          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#F9D6DB]/60 border border-[#E598A3]/60 text-[#B84A5A] shrink-0"
+          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-secondary/60 border border-highlight/60 text-danger-foreground shrink-0"
         >
           {{ nativeWriteBack ? t('world.view.unsaved') : t('world.view.unexported') }}
         </span>
         <span
           v-else-if="nativeWriteBack && store.worldSourcePath"
-          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EEF4F9] border border-[#C4D6E5] text-[#2F658D] shrink-0"
+          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-info-soft border border-info-border text-info-foreground shrink-0"
         >
           {{ t('world.view.saved') }}
         </span>
         <span
           v-else-if="nativeWriteBack"
-          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#EFE7E2] border border-[#EADFD9] text-[#6E5D59] shrink-0"
+          class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-muted border border-border text-foreground-soft shrink-0"
         >
           {{ t('world.view.notSaved') }}
         </span>
@@ -225,15 +225,15 @@ function openGuide() {
 
       <button
         type="button"
-        class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer shrink-0"
+        class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:bg-muted/70 transition-colors cursor-pointer shrink-0"
         @click="triggerUpload"
       >
-        <FolderUp class="w-3.5 h-3.5 text-[#739CBF]" />
+        <FolderUp class="w-3.5 h-3.5 text-primary" />
         <span>{{ t('world.view.changeWorld') }}</span>
       </button>
     </div>
 
-    <nav class="bg-white border border-[#EADFD9] rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
+    <nav class="bg-card border border-border rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
       <button
         v-for="tab in worldTabs"
         :key="tab.id"
@@ -242,21 +242,21 @@ function openGuide() {
         :class="[
           'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all duration-150 select-none border shrink-0',
           store.worldActiveTab === tab.id
-            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs cursor-pointer'
+            ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs cursor-pointer'
             : tab.disabled
-              ? 'text-[#8E807C]/50 border-transparent cursor-not-allowed'
-              : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]/70 cursor-pointer',
+              ? 'text-muted-foreground/50 border-transparent cursor-not-allowed'
+              : 'text-foreground font-semibold border-transparent hover:bg-muted/70 cursor-pointer',
         ]"
         @click="!tab.disabled && (store.worldActiveTab = tab.id)"
       >
         <GuideIcon :item-id="tab.itemId" :size="16">
-          <Globe v-if="tab.id === 'basic'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Sun v-else-if="tab.id === 'environment'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Swords v-else-if="tab.id === 'bosses'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Users v-else-if="tab.id === 'npcs'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Package v-else-if="tab.id === 'containers'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Wrench v-else-if="tab.id === 'tools'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <Sparkles v-else class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Globe v-if="tab.id === 'basic'" class="w-3.5 h-3.5 text-primary" />
+          <Sun v-else-if="tab.id === 'environment'" class="w-3.5 h-3.5 text-primary" />
+          <Swords v-else-if="tab.id === 'bosses'" class="w-3.5 h-3.5 text-primary" />
+          <Users v-else-if="tab.id === 'npcs'" class="w-3.5 h-3.5 text-primary" />
+          <Package v-else-if="tab.id === 'containers'" class="w-3.5 h-3.5 text-primary" />
+          <Wrench v-else-if="tab.id === 'tools'" class="w-3.5 h-3.5 text-primary" />
+          <Sparkles v-else class="w-3.5 h-3.5 text-primary" />
         </GuideIcon>
         <span>{{ tab.label }}</span>
       </button>
@@ -264,15 +264,15 @@ function openGuide() {
 
     <div
       v-if="!worldData.canEditProperties && worldData.editDisabledCode"
-      class="px-3 py-2 rounded-xl bg-[#F9D6DB]/35 border border-[#E598A3]/60 text-xs text-[#4A3F3D] flex items-start gap-2 leading-relaxed"
+      class="px-3 py-2 rounded-xl bg-secondary/35 border border-highlight/60 text-xs text-foreground flex items-start gap-2 leading-relaxed"
     >
-      <AlertTriangle class="w-4 h-4 text-[#B84A5A] shrink-0 mt-0.5" />
+      <AlertTriangle class="w-4 h-4 text-danger-foreground shrink-0 mt-0.5" />
       <span>{{ t(`world.view.editDisabled.${worldData.editDisabledCode}`) }}</span>
     </div>
 
     <div
       v-if="oversizedChests"
-      class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300/80 text-xs text-[#4A3F3D] flex flex-wrap items-center justify-between gap-2"
+      class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300/80 text-xs text-foreground flex flex-wrap items-center justify-between gap-2"
     >
       <div class="flex items-center gap-2 min-w-0">
         <AlertTriangle class="w-4 h-4 text-amber-600 shrink-0" />
@@ -282,7 +282,7 @@ function openGuide() {
       </div>
       <Button
         size="xs"
-        class="h-7 px-2.5 bg-[#739CBF] hover:bg-[#5f87a8] text-white shrink-0"
+        class="h-7 px-2.5 bg-primary hover:bg-primary-hover text-white shrink-0"
         @click="onRepairOversizedChests"
       >
         {{ t('world.view.oversizedChests.repairBtn') }}

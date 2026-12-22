@@ -509,18 +509,18 @@ onUnmounted(() => {
       />
 
       <!-- 搜索与分段排序 -->
-      <div class="flex flex-wrap items-center gap-2 bg-white rounded-2xl border border-[#EADFD9] p-2 sm:px-3 sm:py-2.5 shadow-2xs">
+      <div class="flex flex-wrap items-center gap-2 bg-card rounded-2xl border border-border p-2 sm:px-3 sm:py-2.5 shadow-2xs">
         <div class="relative w-full sm:w-auto sm:flex-1 sm:min-w-[180px] sm:max-w-xs">
-          <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#B0A6A2] pointer-events-none" />
+          <Search class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ink-subtle pointer-events-none" />
           <Input
             v-model="search"
             :placeholder="t('world.select.searchPlaceholder')"
-            class="h-8 pl-8 pr-7 text-xs bg-[#FFF7F2]/70 border-[#EADFD9] text-[#4A3F3D] focus-visible:ring-[#739CBF]"
+            class="h-8 pl-8 pr-7 text-xs bg-background/70 border-border text-foreground focus-visible:ring-primary"
           />
           <button
             v-if="search"
             type="button"
-            class="absolute right-2 top-1/2 -translate-y-1/2 text-[#B0A6A2] hover:text-[#4A3F3D] cursor-pointer"
+            class="absolute right-2 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-foreground cursor-pointer"
             :title="t('world.select.clearSearch')"
             @click="search = ''"
           >
@@ -528,7 +528,7 @@ onUnmounted(() => {
           </button>
         </div>
 
-        <div class="inline-flex items-center bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-0.5 text-xs">
+        <div class="inline-flex items-center bg-background border border-border rounded-xl p-0.5 text-xs">
           <button
             v-for="opt in sortOptions"
             :key="opt.id"
@@ -536,8 +536,8 @@ onUnmounted(() => {
             :class="[
               'px-2.5 py-1 rounded-lg transition-colors cursor-pointer font-medium',
               sortMode === opt.id
-                ? 'bg-white text-[#4A3F3D] shadow-2xs font-semibold'
-                : 'text-[#8E807C] hover:text-[#4A3F3D]'
+                ? 'bg-card text-foreground shadow-2xs font-semibold'
+                : 'text-muted-foreground hover:text-foreground'
             ]"
             @click="sortMode = opt.id"
           >
@@ -547,28 +547,28 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div v-if="loading" class="py-16 flex items-center justify-center gap-2 text-xs text-[#8E807C]">
-      <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
+    <div v-if="loading" class="py-16 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+      <Loader2 class="w-4 h-4 animate-spin text-primary" />
       <span>{{ t('world.select.loading') }}</span>
     </div>
 
-    <div v-else-if="error" class="py-16 text-center text-xs text-[#B84A5A]">{{ error }}</div>
+    <div v-else-if="error" class="py-16 text-center text-xs text-danger-foreground">{{ error }}</div>
 
     <div
       v-else-if="needsAndroidAuth"
-      class="bg-white rounded-2xl border border-[#EADFD9] p-6 sm:p-8 text-center flex flex-col items-center gap-3 shadow-2xs"
+      class="bg-card rounded-2xl border border-border p-6 sm:p-8 text-center flex flex-col items-center gap-3 shadow-2xs"
     >
-      <div class="w-10 h-10 rounded-full bg-[#EEF4F8] text-[#739CBF] flex items-center justify-center">
+      <div class="w-10 h-10 rounded-full bg-info-soft text-primary flex items-center justify-center">
         <ShieldCheck class="w-5 h-5" />
       </div>
       <div class="space-y-1 max-w-md">
-        <div class="text-sm font-semibold text-[#4A3F3D]">{{ t('world.select.androidAuth.title') }}</div>
-        <p class="text-xs text-[#8E807C] leading-relaxed">
+        <div class="text-sm font-semibold text-foreground">{{ t('world.select.androidAuth.title') }}</div>
+        <p class="text-xs text-muted-foreground leading-relaxed">
           {{ t('world.select.androidAuth.desc') }}
         </p>
       </div>
       <div class="flex flex-col items-center gap-2 pt-1 w-full max-w-xs">
-        <Button size="sm" class="w-full bg-[#739CBF] hover:bg-[#5f87a8] text-white gap-1.5" @click="authorizeViaShizuku">
+        <Button size="sm" class="w-full bg-primary hover:bg-primary-hover text-white gap-1.5" @click="authorizeViaShizuku">
           <ShieldCheck class="w-4 h-4" />
           <span>{{ t('world.select.androidAuth.shizuku') }}</span>
         </Button>
@@ -576,7 +576,7 @@ onUnmounted(() => {
           <Button
             variant="outline"
             size="sm"
-            class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            class="border-border bg-card text-foreground hover:bg-muted"
             @click="authorizeBuiltInSaf('global')"
           >
             {{ t('world.select.androidAuth.global') }}
@@ -584,7 +584,7 @@ onUnmounted(() => {
           <Button
             variant="outline"
             size="sm"
-            class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]"
+            class="border-border bg-card text-foreground hover:bg-muted"
             @click="authorizeBuiltInSaf('cn')"
           >
             {{ t('world.select.androidAuth.cn') }}
@@ -594,7 +594,7 @@ onUnmounted(() => {
           <Button
             variant="outline"
             size="sm"
-            class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            class="border-border bg-card text-foreground hover:bg-muted gap-1"
             @click="addCustomFolder"
           >
             <FolderSearch class="w-3.5 h-3.5" />
@@ -603,7 +603,7 @@ onUnmounted(() => {
           <Button
             variant="outline"
             size="sm"
-            class="border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            class="border-border bg-card text-foreground hover:bg-muted gap-1"
             @click="triggerFile"
           >
             <FolderOpen class="w-3.5 h-3.5" />
@@ -613,7 +613,7 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <div v-else-if="visible.length === 0" class="py-16 text-center text-xs text-[#8E807C]">
+    <div v-else-if="visible.length === 0" class="py-16 text-center text-xs text-muted-foreground">
       {{ search ? t('world.select.emptySearch') : t('world.select.emptyDir') }}
     </div>
 
@@ -677,10 +677,10 @@ onUnmounted(() => {
 
     <AppModal :open="renameOpen" :title="t('world.select.renameModal.title')" max-width-class="max-w-sm" @close="renameOpen = false">
       <div class="p-4 flex flex-col gap-3 text-xs">
-        <Input v-model="renameValue" :placeholder="t('world.select.renameModal.placeholder')" class="h-9 md:h-8 bg-white border-[#EADFD9] text-[#4A3F3D]" @keyup.enter="confirmRename" />
+        <Input v-model="renameValue" :placeholder="t('world.select.renameModal.placeholder')" class="h-9 md:h-8 bg-card border-border text-foreground" @keyup.enter="confirmRename" />
         <div class="flex justify-end gap-2">
-          <Button variant="outline" size="xs" class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]" @click="renameOpen = false">{{ t('world.select.renameModal.cancel') }}</Button>
-          <Button size="xs" class="h-8 md:h-7 bg-[#739CBF] hover:bg-[#5f87a8] text-white" @click="confirmRename">{{ t('world.select.renameModal.confirm') }}</Button>
+          <Button variant="outline" size="xs" class="h-8 md:h-7 border-border bg-card text-foreground" @click="renameOpen = false">{{ t('world.select.renameModal.cancel') }}</Button>
+          <Button size="xs" class="h-8 md:h-7 bg-primary hover:bg-primary-hover text-white" @click="confirmRename">{{ t('world.select.renameModal.confirm') }}</Button>
         </div>
       </div>
     </AppModal>

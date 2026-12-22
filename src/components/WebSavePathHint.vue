@@ -55,30 +55,30 @@ const platformInfo = computed(() => {
   <div class="flex flex-col gap-2 text-left text-xs">
     <div
       v-if="isAndroid"
-      class="bg-[#F9D6DB]/35 border border-[#E598A3]/60 rounded-xl px-3 py-2.5 text-[#4A3F3D] leading-relaxed"
+      class="bg-secondary/35 border border-highlight/60 rounded-xl px-3 py-2.5 text-foreground leading-relaxed"
     >
       {{ t('common.webHint.androidNoticePrefix') }}
-      <code class="px-1 py-0.5 bg-white rounded border border-[#EADFD9] font-mono text-[11px]">Download</code>
+      <code class="px-1 py-0.5 bg-card rounded border border-border font-mono text-[11px]">Download</code>
       {{ t('common.webHint.androidNoticeSuffix') }}
     </div>
 
-    <div class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl px-3 py-2.5 text-[#8E807C] flex flex-col gap-1">
+    <div class="bg-background border border-border rounded-xl px-3 py-2.5 text-muted-foreground flex flex-col gap-1">
       <div class="flex items-center justify-between gap-2">
-        <div class="font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <div class="font-bold text-foreground flex items-center gap-1.5">
           <GuideIcon :item-id="149" :size="14">
-            <MapPin class="w-3.5 h-3.5 text-[#739CBF]" />
+            <MapPin class="w-3.5 h-3.5 text-primary" />
           </GuideIcon>
           <span>{{ t('common.webHint.defaultSavePath', { platform: platformInfo.label }) }}</span>
         </div>
         <button
           type="button"
-          class="font-bold text-[#739CBF] hover:underline cursor-pointer shrink-0"
+          class="font-bold text-primary hover:underline cursor-pointer shrink-0"
           @click="emit('open-guide')"
         >
           {{ t('common.webHint.openGuide') }}
         </button>
       </div>
-      <p class="font-mono text-[11px] text-[#5E504D] break-all">{{ platformInfo.path }}</p>
+      <p class="font-mono text-[11px] text-foreground-soft break-all">{{ platformInfo.path }}</p>
     </div>
   </div>
 </template>

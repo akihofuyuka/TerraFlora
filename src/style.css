@@ -4,45 +4,283 @@
 @tailwind utilities;
 
 @layer base {
+  /* 默认主题：经典浅色（Classic Light） */
   :root {
-    --radix-sakura-canvas: #FFF7F2;
-    --radix-petal-border: #EADFD9;
-    --radix-mist-shadow: 0 1px 3px 0 rgba(74, 63, 61, 0.06);
-    --akihofuyuka-badge-tone: #e598a3;
+    color-scheme: light;
 
-    --danger-soft-bg: #FDECEF;
-    --danger-soft-border: #F2C4CD;
-    --danger-soft-text: #B84A5A;
+    /* 语义色 RGB 通道变量（支持 Tailwind 透明度修饰符与多主题/暗黑模式切换） */
+    --tf-canvas: 255 247 242;          /* #FFF7F2 - 页面/分组底色 */
+    --tf-card: 255 255 255;            /* #FFFFFF - 卡片/弹窗/输入框底色 */
+    --tf-surface: 250 246 243;         /* #FAF6F3 - 次级柔和表面底色 */
+    --tf-muted: 239 231 226;           /* #EFE7E2 - 中性槽位/弱背景填充 */
+    --tf-border: 234 223 217;          /* #EADFD9 - 边框与分割线 */
+    --tf-ink: 74 63 61;                /* #4A3F3D - 主文字 */
+    --tf-ink-soft: 94 80 77;           /* #5E504D - 次主正文 */
+    --tf-ink-muted: 142 128 124;       /* #8E807C - 次级说明与图标 */
+    --tf-ink-subtle: 176 166 162;      /* #B0A6A2 - 弱占位与折叠图标 */
+    --tf-primary: 115 156 191;         /* #739CBF - 主题交互强调色 */
+    --tf-primary-hover: 95 135 168;    /* #5F87A8 - 主按钮悬停色 */
+    --tf-secondary: 249 214 219;       /* #F9D6DB - 柔和强调底色 */
+    --tf-highlight: 229 152 163;       /* #E598A3 - 高亮边框/徽章色 */
 
-    --background: 24 100% 98%; /* #FFF7F2 */
-    --foreground: 8 10% 26%;   /* #4A3F3D */
+    --tf-info-bg: 238 244 249;         /* #EEF4F9 - 信息提示柔和底色 */
+    --tf-info-hover: 223 235 245;      /* #DFEBF5 - 信息提示悬停底色 */
+    --tf-info-border: 196 214 229;     /* #C4D6E5 - 信息提示边框 */
+    --tf-info-ink: 47 101 141;         /* #2F658D - 信息提示文字 */
 
-    --card: 0 0% 100%;
-    --card-foreground: 8 10% 26%;
+    --tf-danger-soft-bg: 253 236 239;     /* #FDECEF - 柔和危险底色 */
+    --tf-danger-soft-border: 242 196 205; /* #F2C4CD - 柔和危险边框 */
+    --tf-danger-soft-text: 184 74 90;     /* #B84A5A - 柔和危险文字 */
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 8 10% 26%;
+    --tf-warning-bg: 254 245 231;         /* #FEF5E7 - 柔和提醒/警告底色 */
+    --tf-warning-border: 230 212 184;     /* #E6D4B8 - 柔和提醒边框 */
+    --tf-warning-ink: 164 96 22;          /* #A46016 - 柔和提醒文字 */
 
-    --primary: 207 38% 60%;    /* #739CBF */
-    --primary-foreground: 0 0% 100%;
+    --tf-success-bg: 238 245 241;         /* #EEF5F1 - 柔和成功/已解锁底色 */
+    --tf-success-border: 207 224 214;     /* #CFE0D6 - 柔和成功边框 */
+    --tf-success-ink: 63 109 87;          /* #3F6D57 - 柔和成功文字 */
 
-    --secondary: 350 78% 91%;  /* #F9D6DB */
-    --secondary-foreground: 8 10% 26%;
+    --tf-scrollbar: 232 207 218;       /* #E8CFDA */
+    --tf-scrollbar-hover: 217 175 197; /* #D9AFC5 */
 
-    --muted: 24 23% 91%;       /* #EFE7E2 */
-    --muted-foreground: 12 7% 52%; /* #8E807C */
+    --radix-sakura-canvas: rgb(var(--tf-canvas));
+    --radix-petal-border: rgb(var(--tf-border));
+    --radix-mist-shadow: 0 1px 3px 0 rgb(var(--tf-ink) / 0.06);
+    --akihofuyuka-badge-tone: rgb(var(--tf-highlight));
 
-    --accent: 350 78% 91%;
-    --accent-foreground: 8 10% 26%;
+    --danger-soft-bg: rgb(var(--tf-danger-soft-bg));
+    --danger-soft-border: rgb(var(--tf-danger-soft-border));
+    --danger-soft-text: rgb(var(--tf-danger-soft-text));
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 20 25% 89%;      /* #EADFD9 */
-    --input: 20 25% 89%;
-    --ring: 207 38% 60%;
-
     --radius: 0.625rem;
+  }
+
+  /* 樱花浅色（Sakura Light — 真·樱花粉） */
+  :root[data-theme="sakura"] {
+    --tf-canvas: 255 245 248;
+    --tf-card: 255 255 255;
+    --tf-surface: 253 239 243;
+    --tf-muted: 247 229 235;
+    --tf-border: 240 214 223;
+    --tf-ink: 79 56 64;
+    --tf-ink-soft: 108 79 90;
+    --tf-ink-muted: 152 122 134;
+    --tf-ink-subtle: 189 163 173;
+    --tf-primary: 208 108 134;
+    --tf-primary-hover: 188 88 114;
+    --tf-secondary: 252 219 229;
+    --tf-highlight: 235 148 172;
+    --tf-info-bg: 253 237 242;
+    --tf-info-hover: 249 222 231;
+    --tf-info-border: 240 194 208;
+    --tf-info-ink: 162 66 94;
+    --tf-scrollbar: 242 198 212;
+    --tf-scrollbar-hover: 229 164 185;
+  }
+
+  /* 海风浅色（Ocean Light） */
+  :root[data-theme="ocean"] {
+    --tf-canvas: 243 248 252;
+    --tf-card: 255 255 255;
+    --tf-surface: 237 244 250;
+    --tf-muted: 226 236 245;
+    --tf-border: 209 224 237;
+    --tf-ink: 44 59 74;
+    --tf-ink-soft: 66 84 102;
+    --tf-ink-muted: 109 130 150;
+    --tf-ink-subtle: 152 170 186;
+    --tf-primary: 79 134 184;
+    --tf-primary-hover: 62 114 162;
+    --tf-secondary: 214 235 248;
+    --tf-highlight: 112 174 214;
+    --tf-info-bg: 231 243 252;
+    --tf-info-hover: 214 233 248;
+    --tf-info-border: 179 210 234;
+    --tf-info-ink: 35 90 138;
+    --tf-scrollbar: 192 214 234;
+    --tf-scrollbar-hover: 156 189 218;
+  }
+
+  /* 森境浅色（Forest Light） */
+  :root[data-theme="forest"] {
+    --tf-canvas: 245 249 244;
+    --tf-card: 255 255 255;
+    --tf-surface: 238 244 237;
+    --tf-muted: 228 237 226;
+    --tf-border: 211 224 209;
+    --tf-ink: 51 65 57;
+    --tf-ink-soft: 72 90 79;
+    --tf-ink-muted: 116 135 123;
+    --tf-ink-subtle: 156 173 162;
+    --tf-primary: 84 140 106;
+    --tf-primary-hover: 67 119 88;
+    --tf-secondary: 217 238 223;
+    --tf-highlight: 122 184 145;
+    --tf-info-bg: 234 245 238;
+    --tf-info-hover: 218 236 225;
+    --tf-info-border: 185 216 196;
+    --tf-info-ink: 44 102 68;
+    --tf-scrollbar: 196 218 203;
+    --tf-scrollbar-hover: 162 194 173;
+  }
+
+  /* 神圣浅色（Hallow Light） */
+  :root[data-theme="hallow"] {
+    --tf-canvas: 250 245 252;
+    --tf-card: 255 255 255;
+    --tf-surface: 244 238 249;
+    --tf-muted: 235 227 244;
+    --tf-border: 222 211 236;
+    --tf-ink: 66 58 78;
+    --tf-ink-soft: 88 78 104;
+    --tf-ink-muted: 132 120 150;
+    --tf-ink-subtle: 168 158 184;
+    --tf-primary: 133 114 184;
+    --tf-primary-hover: 112 93 164;
+    --tf-secondary: 242 218 240;
+    --tf-highlight: 204 144 198;
+    --tf-info-bg: 240 235 250;
+    --tf-info-hover: 228 220 246;
+    --tf-info-border: 204 192 232;
+    --tf-info-ink: 88 68 142;
+    --tf-scrollbar: 214 198 232;
+    --tf-scrollbar-hover: 188 168 214;
+  }
+
+  /* 默认深色：经典暗夜（Classic Dark） */
+  :root.dark {
+    color-scheme: dark;
+
+    --tf-canvas: 25 22 23;
+    --tf-card: 36 31 33;
+    --tf-surface: 31 27 29;
+    --tf-muted: 48 41 44;
+    --tf-border: 68 58 62;
+    --tf-ink: 242 235 233;
+    --tf-ink-soft: 214 203 200;
+    --tf-ink-muted: 168 154 151;
+    --tf-ink-subtle: 124 112 110;
+    --tf-primary: 68 118 162;
+    --tf-primary-hover: 56 100 140;
+    --tf-secondary: 82 47 56;
+    --tf-highlight: 224 142 156;
+
+    --tf-info-bg: 33 49 64;
+    --tf-info-hover: 42 63 82;
+    --tf-info-border: 58 88 114;
+    --tf-info-ink: 158 201 235;
+
+    --tf-danger-soft-bg: 68 33 40;
+    --tf-danger-soft-border: 118 56 68;
+    --tf-danger-soft-text: 245 156 170;
+
+    --tf-warning-bg: 60 44 22;
+    --tf-warning-border: 114 84 40;
+    --tf-warning-ink: 242 194 120;
+
+    --tf-success-bg: 28 52 40;
+    --tf-success-border: 54 96 74;
+    --tf-success-ink: 146 218 178;
+
+    --tf-scrollbar: 86 72 78;
+    --tf-scrollbar-hover: 118 100 108;
+
+    --radix-mist-shadow: 0 2px 6px 0 rgb(0 0 0 / 0.28);
+  }
+
+  /* 樱花暗夜（Sakura Dark） */
+  :root.dark[data-theme="sakura"] {
+    --tf-canvas: 28 20 24;
+    --tf-card: 40 29 35;
+    --tf-surface: 34 24 29;
+    --tf-muted: 53 38 46;
+    --tf-border: 77 56 67;
+    --tf-ink: 247 236 240;
+    --tf-ink-soft: 222 203 211;
+    --tf-ink-muted: 176 150 162;
+    --tf-ink-subtle: 130 106 118;
+    --tf-primary: 178 76 104;
+    --tf-primary-hover: 156 62 88;
+    --tf-secondary: 88 46 62;
+    --tf-highlight: 240 158 182;
+    --tf-info-bg: 66 36 49;
+    --tf-info-hover: 82 46 62;
+    --tf-info-border: 118 66 88;
+    --tf-info-ink: 248 188 206;
+    --tf-scrollbar: 98 68 82;
+    --tf-scrollbar-hover: 132 92 110;
+  }
+
+  /* 海风暗夜（Ocean Dark） */
+  :root.dark[data-theme="ocean"] {
+    --tf-canvas: 17 25 35;
+    --tf-card: 25 36 51;
+    --tf-surface: 21 31 44;
+    --tf-muted: 33 47 66;
+    --tf-border: 48 67 92;
+    --tf-ink: 232 241 249;
+    --tf-ink-soft: 196 212 228;
+    --tf-ink-muted: 142 166 190;
+    --tf-ink-subtle: 102 124 146;
+    --tf-primary: 47 112 168;
+    --tf-primary-hover: 38 94 144;
+    --tf-secondary: 34 62 88;
+    --tf-highlight: 116 184 232;
+    --tf-info-bg: 28 50 72;
+    --tf-info-hover: 36 64 92;
+    --tf-info-border: 54 90 124;
+    --tf-info-ink: 154 206 246;
+    --tf-scrollbar: 58 80 108;
+    --tf-scrollbar-hover: 80 108 142;
+  }
+
+  /* 森境暗夜（Forest Dark） */
+  :root.dark[data-theme="forest"] {
+    --tf-canvas: 19 27 22;
+    --tf-card: 28 39 33;
+    --tf-surface: 24 33 28;
+    --tf-muted: 37 51 43;
+    --tf-border: 53 72 61;
+    --tf-ink: 234 242 236;
+    --tf-ink-soft: 198 214 203;
+    --tf-ink-muted: 146 168 154;
+    --tf-ink-subtle: 104 126 112;
+    --tf-primary: 48 122 82;
+    --tf-primary-hover: 38 102 68;
+    --tf-secondary: 38 66 49;
+    --tf-highlight: 132 198 158;
+    --tf-info-bg: 29 52 39;
+    --tf-info-hover: 38 66 50;
+    --tf-info-border: 56 94 72;
+    --tf-info-ink: 158 220 182;
+    --tf-scrollbar: 62 86 72;
+    --tf-scrollbar-hover: 86 116 98;
+  }
+
+  /* 神圣暗夜（Hallow Dark） */
+  :root.dark[data-theme="hallow"] {
+    --tf-canvas: 24 21 34;
+    --tf-card: 35 30 48;
+    --tf-surface: 30 26 42;
+    --tf-muted: 46 40 64;
+    --tf-border: 66 58 92;
+    --tf-ink: 240 236 248;
+    --tf-ink-soft: 210 202 226;
+    --tf-ink-muted: 162 152 184;
+    --tf-ink-subtle: 118 108 140;
+    --tf-primary: 114 90 178;
+    --tf-primary-hover: 96 74 156;
+    --tf-secondary: 72 48 76;
+    --tf-highlight: 218 156 212;
+    --tf-info-bg: 46 38 72;
+    --tf-info-hover: 58 48 90;
+    --tf-info-border: 84 70 126;
+    --tf-info-ink: 196 182 242;
+    --tf-scrollbar: 82 70 112;
+    --tf-scrollbar-hover: 110 96 146;
   }
 }
 
@@ -54,7 +292,7 @@
   }
   body {
     background-color: var(--radix-sakura-canvas);
-    color: #4A3F3D;
+    color: rgb(var(--tf-ink));
     font-feature-settings: "rlig" 1, "calt" 1;
     overflow-x: hidden;
   }
@@ -65,7 +303,7 @@
     outline: none;
   }
   :is(button, a, input, textarea, select, [tabindex]):focus-visible {
-    outline: 2px solid rgba(115, 156, 191, 0.55);
+    outline: 2px solid rgb(var(--tf-primary) / 0.55);
     outline-offset: 1px;
   }
 }
@@ -77,8 +315,8 @@
     border: 1px solid var(--danger-soft-border);
   }
   .btn-danger-soft:hover:not(:disabled) {
-    background-color: #F9D6DB;
-    border-color: #E598A3;
+    background-color: rgb(var(--tf-secondary));
+    border-color: rgb(var(--tf-highlight));
   }
 }
 
@@ -105,9 +343,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #E8CFDA;
+  background: rgb(var(--tf-scrollbar));
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #D9AFC5;
+  background: rgb(var(--tf-scrollbar-hover));
 }

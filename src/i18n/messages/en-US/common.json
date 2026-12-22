@@ -960,6 +960,16 @@
     "general": {
       "languageTitle": "Language",
       "languageDesc": "",
+      "appearanceTitle": "Appearance",
+      "modeLight": "Light",
+      "modeDark": "Dark",
+      "modeSystem": "System",
+      "paletteTitle": "Color Theme",
+      "paletteDefault": "Classic",
+      "paletteSakura": "Sakura",
+      "paletteOcean": "Ocean",
+      "paletteForest": "Forest",
+      "paletteHallow": "Hallow",
       "updateTitle": "Updates",
       "currentVersion": "v{version}"
     },
