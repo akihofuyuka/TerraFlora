@@ -31,25 +31,25 @@
     },
     "entries": {
       "pcWin": {
-        "title": "Windows · Steam",
+        "title": "",
         "savePath": "ドキュメント \\ My Games \\ Terraria",
         "copyLabel": "Win+R をコピー",
         "tip": "「ドキュメント」を開くか、Win + R で shell:Personal を実行"
       },
       "pcMac": {
-        "title": "macOS · Steam",
+        "title": "",
         "tip": "Finder → ⌘⇧G で移動"
       },
       "pcLinux": {
-        "title": "Linux · Steam",
+        "title": "",
         "tip": "ファイルマネージャー → Ctrl + L"
       },
       "extrasMods": {
-        "title": "tModLoader · MOD",
+        "title": "",
         "primaryLabel": "ローカル",
         "savePath": "ドキュメント \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "ワークショップ",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "patchPath": "",
         "copyLabel": "ID をコピー",
         "tip": "手動の .tmod はローカルへ、Steam サブスクライブはワークショップ 1281930"
       },
@@ -58,13 +58,13 @@
         "primaryLabel": "ローカル",
         "savePath": "ドキュメント \\ My Games \\ Terraria \\ ResourcePacks",
         "secondaryLabel": "ワークショップ",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\105600",
+        "patchPath": "",
         "copyLabel": "ID をコピー",
         "tip": "手動の zip/フォルダはローカルへ、サブスクライブはワークショップ 105600"
       },
       "androidXd": {
         "title": "Android · XD版",
-        "savePath": "Android/data/com.xd.terraria/[数字ID]",
+        "savePath": "",
         "copyLabel": "パッケージ名をコピー",
         "tip": "クラウドセーブは先にローカルへダウンロード"
       },
@@ -153,8 +153,8 @@
   "steps": {
     "start": "プラットフォーム",
     "select_os": "OS",
-    "select_goal": "目的",
-    "pc_goal": "目的",
+    "select_goal": "",
+    "pc_goal": "",
     "pc_final": "最終ステップ",
     "android_prep": "事前準備",
     "android_check_perm": "権限チェック",
@@ -231,7 +231,7 @@
       "pcModTitle": "MOD の導入（tModLoader）"
     },
     "pcFinal": {
-      "winRLabel": "Win + R：",
+      "winRLabel": "",
       "editorBadge": "最終ステップ · PC セーブエディタ",
       "editorTitle": "キャラクター・ワールドデータの編集",
       "editorPathIntro": "先にゲームが{mainMenu}にあることを確認し、フォルダを開きます（キャラは {players}、ワールドは {worlds}）：",
@@ -251,7 +251,7 @@
       "modStep2": "ワークショップで欲しい MOD を{subscribe}し、ダウンロード完了を待ちます。",
       "subscribeText": "サブスクライブ",
       "modStep3": "Steam ライブラリから {tml} を起動し、{manageMods} で有効化して {reloadMods} をクリックします。",
-      "manageModsText": "MOD 管理",
+      "manageModsText": "",
       "reloadModsText": "MOD を再読み込み",
       "modTipTitle": "マルチプレイとバージョンの注意",
       "modTipDesc": "マルチプレイでは全員が同じ MOD リストを有効にする必要があります。アップデート後にクラッシュする場合は MOD とゲームバージョンの互換性を確認してください。",
@@ -265,7 +265,7 @@
       "worldHint": ".wld ワールドファイルを配置",
       "playerHint": ".plr キャラクターファイルを配置",
       "tagIn": "入",
-      "tagOut": "出",
+      "tagOut": "",
       "importLabel": "インポート：",
       "importDesc": ".wld は Worlds に、.plr は Players に入れ、メインメニューからリストを開けば反映されます。",
       "exportLabel": "エクスポート：",
@@ -282,7 +282,7 @@
       "step1": "{dataDir} にアクセスできるファイルマネージャーをインストールします。{mt}（{mtLink}）または {za} が推奨です。インストール後に一度起動し、ストレージ権限を許可してください。",
       "mtName": "MTマネージャー",
       "mtLinkText": "公式サイト",
-      "zaName": "ZArchiver",
+      "zaName": "",
       "step2Editor": "キャラクター（{plr}）だけを編集する場合は本サイトの「キャラクターセーブ」を直接使えます。ワールド編集やスマホアプリを使う場合は、あらかじめインストールして起動確認してください。",
       "step2Patch": "パッチをスマホにダウンロードし（通常は Download）、MTマネージャーの片側のペインでそのファイルを開いておきます。",
       "step2Save": "インポートしたいセーブデータをスマホにダウンロードし、MTマネージャーの片側で表示しておきます（エクスポートのみの場合はスキップ可）。",
@@ -397,7 +397,7 @@
       "importStep2Global": "2. 移動先：{browse} → {onMyIphone} → {appName}（グローバル版は数字 ID フォルダなし）。",
       "browseText": "ブラウズ",
       "onMyIphoneText": "この iPhone 内",
-      "xdAppNameText": "泰拉瑞亚",
+      "xdAppNameText": "",
       "xdIdText": "数字の XD ID",
       "importStep3": "3. ワールドは {worlds}、キャラは {players} に保存し、ゲームのメインメニューからリストを開きます。",
       "exportDesc": "「ファイル」App を開き、同じ場所の {worlds} または {players} にある {wld} / {plr} を長押しして「共有」から送信・バックアップできます。",
