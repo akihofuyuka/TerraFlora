@@ -232,7 +232,7 @@
     "transparentBadge": "Przezroczysty (używa koloru tła)",
     "customOverrideTitle": "Ręcznie przypisz dowolny blok/ścianę i farbę do tego koloru",
     "customOverrideButton": "Własne przypisanie",
-    "topCount": "Top {count}",
+    "topCount": "",
     "lockedSummary": "Przypięto: {name} · {paint} (#{hex})",
     "unlockButton": "Odepnij",
     "invalidHexPrompt": "Wpisz prawidłowy 6-znakowy kod hex (np. {example})",
