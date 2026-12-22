@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "정규식 구문이 잘못되었습니다",
     "CORE_WORKER_NO_CACHE": "Worker에 아직 월드 타일 데이터가 캐시되지 않았습니다",
     "CORE_WORKER_FAILED": "Worker 실행에 실패했습니다"
+  },
+  "zip": {
+    "deflateUnsupported": "",
+    "tooManyEntries": "",
+    "fileTooSmall": "",
+    "eocdNotFound": "",
+    "corruptCentralDir": "",
+    "corruptLocalHeader": "",
+    "truncatedEntry": "",
+    "unsupportedMethod": "",
+    "uncompressedTooLarge": "",
+    "crcMismatch": ""
+  },
+  "webdav": {
+    "invalidUrl": "",
+    "authFailed": "",
+    "requestFailed": "",
+    "responseTooLarge": "",
+    "uploadTooLarge": ""
   }
 }
