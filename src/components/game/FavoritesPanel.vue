@@ -89,13 +89,13 @@ function stripSaveExt(name: string): string {
 function playerDifficultyTone(code: number): string {
   switch (code) {
     case 3:
-      return 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]';
+      return 'bg-info-soft text-info-foreground border-info-border';
     case 2:
-      return 'bg-[#FDECEF] text-[#B84A5A] border-[#E598A3]/60';
+      return 'bg-danger-soft text-danger-foreground border-highlight/60';
     case 1:
-      return 'bg-[#FEF5E7] text-[#A46016] border-[#F0D5A8]';
+      return 'bg-warning-soft text-warning-foreground border-[#F0D5A8]';
     default:
-      return 'bg-[#FFF7F2] text-[#6E625F] border-[#EADFD9]';
+      return 'bg-background text-foreground-soft border-border';
   }
 }
 
@@ -212,7 +212,7 @@ const allWorldRows = computed<UnifiedFavoriteRow[]>(() => {
       fileName,
       inGameName: s.header?.worldName?.trim() || '',
       metaText: parts.join(' · '),
-      metaToneClass: 'bg-[#FFF7F2] text-[#6E625F] border-[#EADFD9]',
+      metaToneClass: 'bg-background text-foreground-soft border-border',
       modifiedMs: s.modifiedMs,
       avatarUrl: null,
       worldHeader: s.header,
@@ -471,17 +471,17 @@ onMounted(() => {
 </script>
 
 <template>
-  <Card class="bg-white border-[#EADFD9] shadow-sm">
+  <Card class="bg-card border-border shadow-sm">
     <input ref="fileInputRef" type="file" accept=".json" class="hidden" @change="onImportFile" />
 
     <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
-      <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-2">
+      <CardTitle class="text-xs font-bold text-foreground flex items-center gap-2">
         <span :style="getItemSpriteStyle(75, 14)"></span>
         <span>{{ t('common.gameConfig.extras.favoritesTitle') }}</span>
-        <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]">
+        <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-info-soft text-info-foreground border border-info-border">
           {{ totalStarredCount }} / {{ totalRowCount }}
         </span>
-        <Loader2 v-if="scanning" class="w-3.5 h-3.5 animate-spin text-[#739CBF]" />
+        <Loader2 v-if="scanning" class="w-3.5 h-3.5 animate-spin text-primary" />
       </CardTitle>
 
       <div class="flex items-center gap-1.5 flex-wrap">
@@ -489,7 +489,7 @@ onMounted(() => {
           v-if="unstarredInFileCount > 0"
           variant="outline"
           size="xs"
-          class="h-6 text-[11px] px-2 border-[#E598A3]/60 bg-[#F9D6DB]/40 text-[#B84A5A] hover:bg-[#F9D6DB]/70 gap-1"
+          class="h-6 text-[11px] px-2 border-highlight/60 bg-secondary/40 text-danger-foreground hover:bg-secondary/70 gap-1"
           @click="pruneUnstarred"
         >
           <Trash2 class="w-3 h-3" />
@@ -501,8 +501,8 @@ onMounted(() => {
           :class="[
             'h-6 text-[11px] px-2 gap-1',
             showManualAdd
-              ? 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#dfeBF5]'
-              : 'border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2]'
+              ? 'border-info-border bg-info-soft text-info-foreground hover:bg-info-hover'
+              : 'border-border bg-card text-foreground hover:bg-muted'
           ]"
           @click="showManualAdd = !showManualAdd"
         >
@@ -512,7 +512,7 @@ onMounted(() => {
         <Button
           variant="outline"
           size="xs"
-          class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+          class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-muted gap-1"
           @click="fileInputRef?.click()"
         >
           <Upload class="w-3 h-3" />
@@ -523,26 +523,26 @@ onMounted(() => {
 
     <CardContent class="p-3 pt-0 flex flex-col gap-3">
       <!-- 筛选与搜索条 -->
-      <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+      <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
         <div class="relative flex-1">
-          <Search class="w-3.5 h-3.5 text-[#B0A6A2] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search class="w-3.5 h-3.5 text-ink-subtle absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             v-model="search"
             type="text"
             :placeholder="t('common.gameConfig.extras.favoritesSearchPlaceholder')"
-            class="h-8 pl-8 pr-7 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
+            class="h-8 pl-8 pr-7 text-xs bg-card border-border text-foreground"
           />
           <button
             v-if="search"
             type="button"
-            class="absolute right-2 top-1/2 -translate-y-1/2 text-[#B0A6A2] hover:text-[#4A3F3D] cursor-pointer"
+            class="absolute right-2 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-foreground cursor-pointer"
             @click="search = ''"
           >
             <X class="w-3.5 h-3.5" />
           </button>
         </div>
 
-        <div class="inline-flex items-center bg-white border border-[#EADFD9] rounded-lg p-0.5 text-xs self-start sm:self-auto shrink-0">
+        <div class="inline-flex items-center bg-card border border-border rounded-lg p-0.5 text-xs self-start sm:self-auto shrink-0">
           <button
             v-for="opt in [
               { id: 'all' as const, label: t('common.status.all') },
@@ -554,8 +554,8 @@ onMounted(() => {
             :class="[
               'px-2.5 py-1 rounded-md transition-colors cursor-pointer',
               statusFilter === opt.id
-                ? 'bg-[#EEF4F9] text-[#2F658D] font-bold'
-                : 'text-[#8E807C] font-medium hover:text-[#4A3F3D]'
+                ? 'bg-info-soft text-info-foreground font-bold'
+                : 'text-muted-foreground font-medium hover:text-foreground'
             ]"
             @click="statusFilter = opt.id"
           >
@@ -567,9 +567,9 @@ onMounted(() => {
       <!-- 可折叠手动添加栏（仅在点击「手动添加」时展开） -->
       <div
         v-if="showManualAdd"
-        class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#C4D6E5] flex flex-wrap items-center gap-1.5"
+        class="p-2.5 rounded-xl bg-background border border-info-border flex flex-wrap items-center gap-1.5"
       >
-        <div class="inline-flex items-center bg-white border border-[#EADFD9] rounded-lg p-0.5 text-xs shrink-0">
+        <div class="inline-flex items-center bg-card border border-border rounded-lg p-0.5 text-xs shrink-0">
           <button
             v-for="opt in [
               { id: 'Player' as const, label: t('common.nav.playerShort') },
@@ -580,8 +580,8 @@ onMounted(() => {
             :class="[
               'px-2.5 py-1 rounded-md transition-colors cursor-pointer',
               addCategory === opt.id
-                ? 'bg-[#EEF4F9] text-[#2F658D] font-bold'
-                : 'text-[#8E807C] font-medium hover:text-[#4A3F3D]'
+                ? 'bg-info-soft text-info-foreground font-bold'
+                : 'text-muted-foreground font-medium hover:text-foreground'
             ]"
             @click="addCategory = opt.id"
           >
@@ -597,14 +597,14 @@ onMounted(() => {
               ? t('common.gameConfig.extras.favPlayerPlaceholder')
               : t('common.gameConfig.extras.favWorldPlaceholder')
           "
-          class="h-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D] flex-1 min-w-[160px]"
+          class="h-8 text-xs bg-card border-border text-foreground flex-1 min-w-[160px]"
           @keyup.enter="addFavorite"
         />
 
         <Button
           variant="outline"
           size="sm"
-          class="h-8 text-xs border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#dfeBF5] font-semibold gap-1"
+          class="h-8 text-xs border-info-border bg-info-soft text-info-foreground hover:bg-info-hover font-semibold gap-1"
           @click="addFavorite"
         >
           <Plus class="w-3.5 h-3.5" />
@@ -614,7 +614,7 @@ onMounted(() => {
 
       <div
         v-if="totalRowCount === 0 && !scanning"
-        class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 text-center text-xs text-[#8E807C]"
+        class="p-6 rounded-xl bg-background border border-border/80 text-center text-xs text-muted-foreground"
       >
         {{ t('common.gameConfig.extras.favoritesEmpty') }}
       </div>
@@ -624,21 +624,21 @@ onMounted(() => {
         <div
           v-for="group in groups"
           :key="group.cat"
-          class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2"
+          class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2"
         >
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5">
               <span :style="getItemSpriteStyle(group.spriteId, 14)"></span>
-              <span class="text-xs font-bold text-[#4A3F3D]">{{ group.label }}</span>
+              <span class="text-xs font-bold text-foreground">{{ group.label }}</span>
             </div>
-            <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-white text-[#2F658D] border border-[#EADFD9]">
+            <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-card text-info-foreground border border-border">
               {{ group.starredCount }} / {{ group.allCount }}
             </span>
           </div>
 
           <div
             v-if="group.items.length === 0"
-            class="py-6 text-center text-[11px] text-[#8E807C]"
+            class="py-6 text-center text-[11px] text-muted-foreground"
           >
             {{ t('common.gameConfig.extras.favoritesColumnEmpty') }}
           </div>
@@ -652,17 +652,17 @@ onMounted(() => {
               :class="[
                 'flex items-center gap-2.5 px-2.5 py-2 rounded-lg border transition-colors cursor-pointer select-none',
                 row.starred
-                  ? 'bg-[#EEF4F9]/80 border-[#C4D6E5]'
+                  ? 'bg-info-soft/80 border-info-border'
                   : row.existsOnDisk
-                    ? 'bg-white border-[#EADFD9] hover:border-[#C4D6E5] hover:bg-[#FFFBF8]'
-                    : 'bg-white/70 border-[#EADFD9]/80 opacity-80 hover:opacity-100'
+                    ? 'bg-card border-border hover:border-info-border hover:bg-[#FFFBF8]'
+                    : 'bg-card/70 border-border/80 opacity-80 hover:opacity-100'
               ]"
               @click="toggleRowStar(row)"
               @keyup.enter="toggleRowStar(row)"
               @keyup.space.prevent="toggleRowStar(row)"
             >
               <!-- 左侧图标：角色头像缓存 / 世界树图标 / 原版像素图标 -->
-              <div class="w-8 h-8 rounded-lg border border-[#EADFD9] bg-[#FFF7F2] flex items-center justify-center shrink-0 overflow-hidden">
+              <div class="w-8 h-8 rounded-lg border border-border bg-background flex items-center justify-center shrink-0 overflow-hidden">
                 <img
                   v-if="row.cat === 'Player' && row.avatarUrl"
                   :src="row.avatarUrl"
@@ -690,7 +690,7 @@ onMounted(() => {
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span
                     class="text-xs truncate"
-                    :class="row.starred ? 'font-bold text-[#2F658D]' : 'font-semibold text-[#4A3F3D]'"
+                    :class="row.starred ? 'font-bold text-info-foreground' : 'font-semibold text-foreground'"
                   >
                     {{ row.displayName }}
                   </span>
@@ -705,14 +705,14 @@ onMounted(() => {
                   </span>
                   <span
                     v-if="!row.existsOnDisk"
-                    class="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-[#F9D6DB]/45 text-[#B84A5A] border border-[#E598A3]/50 shrink-0"
+                    class="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-secondary/45 text-danger-foreground border border-highlight/50 shrink-0"
                   >
                     {{ t('common.gameConfig.extras.missingOnDisk') }}
                   </span>
                 </div>
                 <span
                   v-if="row.showFileName || !row.existsOnDisk"
-                  class="text-[10px] font-mono text-[#8E807C] truncate"
+                  class="text-[10px] font-mono text-muted-foreground truncate"
                 >
                   {{ row.fileName }}
                 </span>
@@ -729,7 +729,7 @@ onMounted(() => {
                 <button
                   v-if="row.inFavoritesFile"
                   type="button"
-                  class="w-6 h-6 inline-flex items-center justify-center rounded-md text-[#B0A6A2] hover:text-[#B84A5A] hover:bg-[#FDECEF] cursor-pointer"
+                  class="w-6 h-6 inline-flex items-center justify-center rounded-md text-ink-subtle hover:text-danger-foreground hover:bg-danger-soft cursor-pointer"
                   :title="t('common.gameConfig.extras.removeFromFavorites')"
                   @click.stop="removeFav(row.cat, row.fileName)"
                 >

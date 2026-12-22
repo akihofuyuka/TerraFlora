@@ -43,6 +43,7 @@ import {
   type SaveKind,
 } from '@/platform/saveStorage';
 import { loadPlrFile, loadWldFile, setActiveTool, showToast, store } from '@/store';
+import { formatByteSize } from '@/utils/format';
 
 const props = defineProps<{
   incoming: IncomingSaveInfo | null;
@@ -78,13 +79,6 @@ const actionError = ref<string | null>(null);
 
 let cachedFullBytes: Uint8Array | null = null;
 let loadSeq = 0;
-
-function formatBytes(bytes: number): string {
-  if (!bytes || bytes <= 0) return '0 B';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
 
 function ensureSaveExt(rawName: string, kind: SaveKind): string {
   const trimmed = rawName.trim().replace(/[\\/:*?"<>|]+/g, '_') || (kind === 'world' ? 'world.wld' : 'player.plr');
@@ -478,20 +472,20 @@ async function onConfirmImport() {
     :show-close="!importing && !openingEditor"
     @close="onClose"
   >
-    <div v-if="incoming" class="flex flex-col gap-3 text-xs text-[#4A3F3D]">
+    <div v-if="incoming" class="flex flex-col gap-3 text-xs text-foreground">
       <!-- 解析中 -->
       <div
         v-if="loadingInfo"
-        class="flex items-center justify-center gap-2 py-8 text-[#7C6D69]"
+        class="flex items-center justify-center gap-2 py-8 text-foreground-soft"
       >
-        <Loader2 class="w-4 h-4 animate-spin text-[#739CBF]" />
+        <Loader2 class="w-4 h-4 animate-spin text-primary" />
         <span>{{ t('common.incoming.readingSave') }}</span>
       </div>
 
       <!-- 解析失败 -->
       <div
         v-else-if="parseError"
-        class="rounded-xl border border-[#E5B8B4] bg-[#FFF2F1] p-3.5 flex items-start gap-2.5 text-[#8A3B36]"
+        class="rounded-xl border border-danger-border bg-danger-soft p-3.5 flex items-start gap-2.5 text-danger-foreground"
       >
         <AlertTriangle class="w-4 h-4 shrink-0 mt-0.5" />
         <div class="flex flex-col gap-1">
@@ -502,7 +496,7 @@ async function onConfirmImport() {
 
       <template v-else>
         <!-- 存档概要卡片 -->
-        <div class="rounded-xl border border-[#EADFD9] bg-[#FFF7F2] px-3 py-2.5 flex flex-col gap-1.5">
+        <div class="rounded-xl border border-border bg-background px-3 py-2.5 flex flex-col gap-1.5">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="font-bold text-sm truncate">
@@ -510,25 +504,25 @@ async function onConfirmImport() {
               </span>
               <span
                 v-if="sourceEdition === 'xindong'"
-                class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#FCEEE7] text-[#B8542C] shrink-0"
+                class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-warning-soft text-warning-foreground shrink-0"
               >
                 {{ t('common.edition.xindong') }}
               </span>
               <span
                 v-else-if="sourceEdition === 'relogic'"
-                class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-[#EBF4FA] text-[#2F658D] shrink-0"
+                class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-info-soft text-info-foreground shrink-0"
               >
                 {{ t('common.edition.relogic') }}
               </span>
             </div>
-            <span class="text-[11px] text-[#7C6D69] shrink-0">{{ formatBytes(incoming.size) }}</span>
+            <span class="text-[11px] text-foreground-soft shrink-0">{{ formatByteSize(incoming.size) }}</span>
           </div>
 
-          <div class="flex items-center justify-between gap-2 text-[11px] text-[#7C6D69]">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-foreground-soft">
             <span class="truncate">{{ summarySubline }}</span>
             <button
               type="button"
-              class="inline-flex items-center gap-0.5 text-[#4C789E] font-medium hover:underline shrink-0 cursor-pointer"
+              class="inline-flex items-center gap-0.5 text-info-foreground font-medium hover:underline shrink-0 cursor-pointer"
               @click="editingName = !editingName"
             >
               <Pencil class="w-3 h-3" />
@@ -539,22 +533,22 @@ async function onConfirmImport() {
           <Input
             v-if="editingName"
             v-model="targetFileName"
-            class="h-8 text-xs bg-white border-[#EADFD9] mt-0.5"
+            class="h-8 text-xs bg-card border-border mt-0.5"
             :placeholder="detectedKind === 'world' ? 'world.wld' : 'player.plr'"
           />
         </div>
 
         <!-- 目标目录列表 -->
         <div class="flex flex-col gap-1.5">
-          <span class="font-semibold text-[#4A3F3D]">{{ t('common.incoming.importTo') }}</span>
+          <span class="font-semibold text-foreground">{{ t('common.incoming.importTo') }}</span>
 
           <!-- Shizuku 未授权引导 -->
           <div
             v-if="!shizukuGranted && sources.length === 0"
-            class="rounded-xl border border-[#E6D4B8] bg-[#FFF8EB] p-3 flex flex-col gap-2 text-[#6B4E23]"
+            class="rounded-xl border border-warning-border bg-warning-soft p-3 flex flex-col gap-2 text-warning-foreground"
           >
             <div class="flex items-start gap-2">
-              <ShieldCheck class="w-4 h-4 shrink-0 mt-0.5 text-[#B97B23]" />
+              <ShieldCheck class="w-4 h-4 shrink-0 mt-0.5 text-warning-foreground" />
               <div class="text-[11px] leading-relaxed">
                 {{ t('common.incoming.noDirDetected') }}
                 <template v-if="shizukuInstalled && shizukuRunning">
@@ -570,7 +564,7 @@ async function onConfirmImport() {
                 v-if="shizukuInstalled && shizukuRunning"
                 size="sm"
                 :disabled="authorizingShizuku"
-                class="h-7 text-xs bg-[#739CBF] hover:bg-[#5E88AC] text-white"
+                class="h-7 text-xs bg-primary hover:bg-primary-hover text-white"
                 @click="onAuthorizeShizuku"
               >
                 <Loader2 v-if="authorizingShizuku" class="w-3.5 h-3.5 animate-spin mr-1" />
@@ -579,7 +573,7 @@ async function onConfirmImport() {
               <Button
                 size="sm"
                 variant="outline"
-                class="h-7 text-xs border-[#E0CEB3] bg-white"
+                class="h-7 text-xs border-warning-border bg-card"
                 @click="refreshSources()"
               >
                 {{ t('common.actions.retry') }}
@@ -587,14 +581,14 @@ async function onConfirmImport() {
             </div>
           </div>
 
-          <div v-else-if="loadingSources" class="py-3 flex items-center gap-2 text-[#7C6D69]">
+          <div v-else-if="loadingSources" class="py-3 flex items-center gap-2 text-foreground-soft">
             <Loader2 class="w-3.5 h-3.5 animate-spin" />
             <span>{{ t('common.incoming.scanningDirs') }}</span>
           </div>
 
           <div
             v-else-if="sources.length === 0"
-            class="rounded-xl border border-[#EADFD9] bg-[#FAF4F0] px-3 py-2.5 text-[11px] text-[#7C6D69]"
+            class="rounded-xl border border-border bg-surface px-3 py-2.5 text-[11px] text-foreground-soft"
           >
             {{ t('common.incoming.noDirAvailable') }}
           </div>
@@ -607,8 +601,8 @@ async function onConfirmImport() {
               :class="[
                 'w-full text-left px-3 py-2 rounded-xl border transition-colors cursor-pointer flex items-center justify-between gap-2',
                 selectedSource?.id === src.id
-                  ? 'border-[#739CBF] bg-[#EEF5FB]'
-                  : 'border-[#EADFD9] bg-white hover:bg-[#FFF7F2]',
+                  ? 'border-primary bg-info-soft'
+                  : 'border-border bg-card hover:bg-background',
               ]"
               @click="selectedSourceId = src.id"
             >
@@ -616,31 +610,31 @@ async function onConfirmImport() {
                 <FolderOpen
                   :class="[
                     'w-4 h-4 shrink-0',
-                    selectedSource?.id === src.id ? 'text-[#4C789E]' : 'text-[#9A8A85]',
+                    selectedSource?.id === src.id ? 'text-info-foreground' : 'text-ink-subtle',
                   ]"
                 />
                 <div class="min-w-0 flex flex-col">
-                  <span class="font-semibold truncate text-[#4A3F3D]">{{ formatSaveSourceLabel(src, sources) }}</span>
-                  <span v-if="formatSourceCaption(src)" class="text-[10px] text-[#8E807C] truncate">
+                  <span class="font-semibold truncate text-foreground">{{ formatSaveSourceLabel(src, sources) }}</span>
+                  <span v-if="formatSourceCaption(src)" class="text-[10px] text-muted-foreground truncate">
                     {{ formatSourceCaption(src) }}
                   </span>
                 </div>
               </div>
               <Check
                 v-if="selectedSource?.id === src.id"
-                class="w-4 h-4 shrink-0 text-[#4C789E]"
+                class="w-4 h-4 shrink-0 text-info-foreground"
               />
             </button>
           </div>
 
           <div
             v-if="!shizukuGranted && sources.length > 0 && shizukuInstalled && shizukuRunning"
-            class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#FFF8EB] border border-[#E6D4B8] text-[11px] text-[#6B4E23]"
+            class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-warning-soft border border-warning-border text-[11px] text-warning-foreground"
           >
             <span>{{ t('common.incoming.shizukuShowBothHint') }}</span>
             <button
               type="button"
-              class="font-bold text-[#4C789E] hover:underline cursor-pointer shrink-0"
+              class="font-bold text-info-foreground hover:underline cursor-pointer shrink-0"
               :disabled="authorizingShizuku"
               @click="onAuthorizeShizuku"
             >
@@ -652,17 +646,17 @@ async function onConfirmImport() {
         <!-- 仅在存在同名文件时展示冲突处理选项 -->
         <div
           v-if="hasNameConflict"
-          class="rounded-xl border border-[#EADFD9] bg-[#FAF4F0] px-3 py-2 flex items-center justify-between gap-2 flex-wrap"
+          class="rounded-xl border border-border bg-surface px-3 py-2 flex items-center justify-between gap-2 flex-wrap"
         >
-          <span class="text-[11px] text-[#B97B23] font-medium">{{ t('common.incoming.nameConflict') }}</span>
-          <div class="inline-flex rounded-lg border border-[#EADFD9] bg-white p-0.5">
+          <span class="text-[11px] text-warning-foreground font-medium">{{ t('common.incoming.nameConflict') }}</span>
+          <div class="inline-flex rounded-lg border border-border bg-card p-0.5">
             <button
               type="button"
               :class="[
                 'px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer',
                 conflictMode === 'auto-rename'
-                  ? 'bg-[#EEF5FB] text-[#2F658D]'
-                  : 'text-[#7C6D69] hover:text-[#4A3F3D]',
+                  ? 'bg-info-soft text-info-foreground'
+                  : 'text-foreground-soft hover:text-foreground',
               ]"
               @click="conflictMode = 'auto-rename'"
             >
@@ -673,8 +667,8 @@ async function onConfirmImport() {
               :class="[
                 'px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer',
                 conflictMode === 'overwrite'
-                  ? 'bg-[#EEF5FB] text-[#2F658D]'
-                  : 'text-[#7C6D69] hover:text-[#4A3F3D]',
+                  ? 'bg-info-soft text-info-foreground'
+                  : 'text-foreground-soft hover:text-foreground',
               ]"
               @click="conflictMode = 'overwrite'"
             >
@@ -686,7 +680,7 @@ async function onConfirmImport() {
         <!-- 跨服/版本自动对齐提示 -->
         <div
           v-if="importCompatNote"
-          class="rounded-xl border border-[#C4D6E5] bg-[#EEF5FB] px-3 py-2 text-[11px] text-[#2F658D]"
+          class="rounded-xl border border-info-border bg-info-soft px-3 py-2 text-[11px] text-info-foreground"
         >
           {{ importCompatNote }}
         </div>
@@ -694,7 +688,7 @@ async function onConfirmImport() {
         <!-- 错误提示 -->
         <div
           v-if="actionError"
-          class="rounded-xl border border-[#E5B8B4] bg-[#FFF2F1] px-3 py-2 text-[11px] text-[#8A3B36]"
+          class="rounded-xl border border-danger-border bg-danger-soft px-3 py-2 text-[11px] text-danger-foreground"
         >
           {{ actionError }}
         </div>
@@ -707,7 +701,7 @@ async function onConfirmImport() {
           variant="ghost"
           size="sm"
           :disabled="importing || openingEditor"
-          class="text-xs text-[#7C6D69]"
+          class="text-xs text-foreground-soft"
           @click="onClose"
         >
           {{ t('common.actions.cancel') }}
@@ -719,7 +713,7 @@ async function onConfirmImport() {
             variant="outline"
             size="sm"
             :disabled="loadingInfo || importing || openingEditor"
-            class="text-xs border-[#EADFD9]"
+            class="text-xs border-border"
             @click="onOpenInEditor"
           >
             <Loader2 v-if="openingEditor" class="w-3.5 h-3.5 animate-spin mr-1" />
@@ -729,7 +723,7 @@ async function onConfirmImport() {
             v-if="!parseError"
             size="sm"
             :disabled="loadingInfo || importing || openingEditor || !selectedSource"
-            class="text-xs bg-[#739CBF] hover:bg-[#5f87a8] text-white"
+            class="text-xs bg-primary hover:bg-primary-hover text-white"
             @click="onConfirmImport"
           >
             <Loader2 v-if="importing" class="w-3.5 h-3.5 animate-spin mr-1" />

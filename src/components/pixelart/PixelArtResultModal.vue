@@ -30,7 +30,7 @@ const emit = defineEmits<{
     @close="emit('close')"
   >
     <template #icon>
-      <div class="w-7 h-7 rounded-lg bg-white border border-[#EADFD9] flex items-center justify-center shrink-0">
+      <div class="w-7 h-7 rounded-lg bg-card border border-border flex items-center justify-center shrink-0">
         <span :style="getItemSpriteStyle(1071, 16)"></span>
       </div>
     </template>

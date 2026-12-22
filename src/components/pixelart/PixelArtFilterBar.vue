@@ -106,33 +106,33 @@ function clearExcluded() {
     <button
       v-if="collapsible"
       type="button"
-      class="w-full flex items-center justify-between gap-2 bg-[#FFF7F2] border border-[#EADFD9] hover:border-[#C4D6E5] rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer select-none"
+      class="w-full flex items-center justify-between gap-2 bg-background border border-border hover:border-info-border rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer select-none"
       @click="panelExpanded = !panelExpanded"
     >
       <div class="flex items-center gap-1.5 flex-wrap min-w-0">
-        <span class="text-[11px] font-semibold text-[#8E807C] shrink-0">{{ t('pixelart.filterBar.materialsLabel') }}</span>
-        <span class="text-xs font-bold text-[#4A3F3D] truncate">{{ filterSummaryText }}</span>
+        <span class="text-[11px] font-semibold text-muted-foreground shrink-0">{{ t('pixelart.filterBar.materialsLabel') }}</span>
+        <span class="text-xs font-bold text-foreground truncate">{{ filterSummaryText }}</span>
         <span
           v-if="activeFilterMode === 'exclude' && excludedCount > 0"
-          class="text-[10px] px-1.5 py-0.5 rounded bg-[#FDECEF] text-[#B84A5A] border border-[#F3C2CB] font-semibold"
+          class="text-[10px] px-1.5 py-0.5 rounded bg-danger-soft text-danger-foreground border border-[#F3C2CB] font-semibold"
         >
           {{ t('pixelart.filterBar.excludedBadge', { count: excludedCount }) }}
         </span>
         <span
           v-if="overrideCount > 0"
-          class="text-[10px] px-1.5 py-0.5 rounded bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5] font-semibold"
+          class="text-[10px] px-1.5 py-0.5 rounded bg-info-soft text-info-foreground border border-info-border font-semibold"
         >
           {{ t('pixelart.filterBar.overridesBadge', { count: overrideCount }) }}
         </span>
         <span
           v-if="advancedBadgeCount > 0"
-          class="text-[10px] px-1.5 py-0.5 rounded bg-white text-[#2F658D] border border-[#C4D6E5] font-semibold"
+          class="text-[10px] px-1.5 py-0.5 rounded bg-card text-info-foreground border border-info-border font-semibold"
         >
           {{ t('pixelart.filterBar.advancedBadge', { count: advancedBadgeCount }) }}
         </span>
       </div>
 
-      <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2F658D] shrink-0">
+      <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-info-foreground shrink-0">
         <ListFilter class="w-3.5 h-3.5" />
         <span>{{ panelExpanded ? t('pixelart.common.collapse') : t('pixelart.filterBar.filterToggle') }}</span>
         <ChevronUp v-if="panelExpanded" class="w-3.5 h-3.5" />
@@ -144,8 +144,8 @@ function clearExcluded() {
     <!-- 行 1：类型 + 油漆 -->
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
       <div class="flex flex-col gap-1 min-w-0">
-        <span class="text-[11px] font-semibold text-[#8E807C] px-0.5">{{ t('pixelart.filterBar.typeLabel') }}</span>
-        <div class="grid grid-cols-3 gap-0.5 bg-[#FFF7F2] border border-[#EADFD9] rounded-lg p-0.5">
+        <span class="text-[11px] font-semibold text-muted-foreground px-0.5">{{ t('pixelart.filterBar.typeLabel') }}</span>
+        <div class="grid grid-cols-3 gap-0.5 bg-background border border-border rounded-lg p-0.5">
           <button
             v-for="item in kindOptions"
             :key="item.value"
@@ -153,8 +153,8 @@ function clearExcluded() {
             :class="[
               'py-1 px-1.5 rounded-md text-xs whitespace-nowrap transition-all cursor-pointer select-none border',
               options.filter === item.value
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]'
+                ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                : 'text-foreground font-semibold border-transparent hover:bg-muted'
             ]"
             @click="patch({ filter: item.value })"
           >
@@ -164,8 +164,8 @@ function clearExcluded() {
       </div>
 
       <div class="flex flex-col gap-1 min-w-0">
-        <span class="text-[11px] font-semibold text-[#8E807C] px-0.5">{{ t('pixelart.filterBar.paintLabel') }}</span>
-        <div class="grid grid-cols-2 gap-0.5 bg-[#FFF7F2] border border-[#EADFD9] rounded-lg p-0.5">
+        <span class="text-[11px] font-semibold text-muted-foreground px-0.5">{{ t('pixelart.filterBar.paintLabel') }}</span>
+        <div class="grid grid-cols-2 gap-0.5 bg-background border border-border rounded-lg p-0.5">
           <button
             v-for="item in paintOptions"
             :key="String(item.value)"
@@ -173,8 +173,8 @@ function clearExcluded() {
             :class="[
               'py-1 px-1.5 rounded-md text-xs whitespace-nowrap transition-all cursor-pointer select-none border',
               options.includePaint === item.value
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]'
+                ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                : 'text-foreground font-semibold border-transparent hover:bg-muted'
             ]"
             @click="patch({ includePaint: item.value })"
           >
@@ -185,10 +185,10 @@ function clearExcluded() {
     </div>
 
     <!-- 行 2：材料池 + 清单/高级入口 -->
-    <div class="flex items-center justify-between gap-2 flex-wrap bg-[#FFF7F2] border border-[#EADFD9] rounded-xl px-2.5 py-2">
+    <div class="flex items-center justify-between gap-2 flex-wrap bg-background border border-border rounded-xl px-2.5 py-2">
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('pixelart.filterBar.poolLabel') }}</span>
-        <div class="flex items-center bg-white border border-[#EADFD9] rounded-lg p-0.5 gap-0.5">
+        <span class="text-[11px] font-semibold text-muted-foreground">{{ t('pixelart.filterBar.poolLabel') }}</span>
+        <div class="flex items-center bg-card border border-border rounded-lg p-0.5 gap-0.5">
           <button
             v-for="item in filterModeOptions"
             :key="item.value"
@@ -196,8 +196,8 @@ function clearExcluded() {
             :class="[
               'px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-all cursor-pointer select-none border',
               activeFilterMode === item.value
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]'
+                ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                : 'text-foreground font-semibold border-transparent hover:bg-muted'
             ]"
             @click="patch({ filterMode: item.value })"
           >
@@ -222,7 +222,7 @@ function clearExcluded() {
         <button
           v-if="repository"
           type="button"
-          class="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg bg-white border border-[#C4D6E5] text-[#2F658D] font-semibold hover:bg-[#EEF4F9] cursor-pointer"
+          class="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg bg-card border border-info-border text-info-foreground font-semibold hover:bg-info-soft cursor-pointer"
           @click="filterModalOpen = true"
         >
           <ListFilter class="w-3.5 h-3.5" />
@@ -235,13 +235,13 @@ function clearExcluded() {
           :class="[
             'inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg border font-semibold cursor-pointer transition-colors',
             overrideCount > 0
-              ? 'bg-[#EEF4F9] border-[#C4D6E5] text-[#2F658D] hover:bg-[#DCE9F4]'
-              : 'bg-white border-[#EADFD9] text-[#4A3F3D] hover:bg-[#FFF7F2]'
+              ? 'bg-info-soft border-info-border text-info-foreground hover:bg-[#DCE9F4]'
+              : 'bg-card border-border text-foreground hover:bg-background'
           ]"
           :title="t('pixelart.filterBar.colorOverridesTitle')"
           @click="overrideModalOpen = true"
         >
-          <Pin class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Pin class="w-3.5 h-3.5 text-primary" />
           <span>{{ t('pixelart.filterBar.colorOverrides') }}</span>
           <span v-if="overrideCount > 0" class="text-[10px] font-mono">({{ overrideCount }})</span>
         </button>
@@ -249,7 +249,7 @@ function clearExcluded() {
         <button
           type="button"
           class="inline-flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg border transition-colors cursor-pointer select-none"
-          :class="showAdvanced || advancedBadgeCount > 0 ? 'bg-white border-[#C4D6E5] text-[#2F658D] font-semibold' : 'bg-white border-[#EADFD9] text-[#8E807C] hover:text-[#4A3F3D]'"
+          :class="showAdvanced || advancedBadgeCount > 0 ? 'bg-card border-info-border text-info-foreground font-semibold' : 'bg-card border-border text-muted-foreground hover:text-foreground'"
           @click="showAdvanced = !showAdvanced"
         >
           <span>{{ t('pixelart.filterBar.advanced') }}</span>
@@ -270,11 +270,11 @@ function clearExcluded() {
     <!-- 高级设置：算法 + 非常规材料 -->
     <div
       v-if="showAdvanced"
-      class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-2.5 flex flex-col gap-2.5"
+      class="bg-background border border-border rounded-xl p-2.5 flex flex-col gap-2.5"
     >
       <div class="flex items-center justify-between gap-2 flex-wrap">
-        <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('pixelart.filterBar.algorithmLabel') }}</span>
-        <div class="grid grid-cols-2 gap-0.5 bg-white border border-[#EADFD9] rounded-lg p-0.5">
+        <span class="text-[11px] font-semibold text-muted-foreground">{{ t('pixelart.filterBar.algorithmLabel') }}</span>
+        <div class="grid grid-cols-2 gap-0.5 bg-card border border-border rounded-lg p-0.5">
           <button
             v-for="item in algoOptions"
             :key="item.value"
@@ -282,8 +282,8 @@ function clearExcluded() {
             :class="[
               'px-2.5 py-1 rounded-md text-[11px] whitespace-nowrap transition-all cursor-pointer select-none border',
               options.algorithm === item.value
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                : 'text-[#4A3F3D] font-semibold border-transparent hover:bg-[#EFE7E2]'
+                ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                : 'text-foreground font-semibold border-transparent hover:bg-muted'
             ]"
             @click="patch({ algorithm: item.value })"
           >
@@ -292,16 +292,16 @@ function clearExcluded() {
         </div>
       </div>
 
-      <div v-if="activeFilterMode === 'exclude'" class="flex flex-col gap-1.5 pt-2 border-t border-[#EADFD9]/70">
-        <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('pixelart.filterBar.includeSpecialHeading') }}</span>
+      <div v-if="activeFilterMode === 'exclude'" class="flex flex-col gap-1.5 pt-2 border-t border-border/70">
+        <span class="text-[11px] font-semibold text-muted-foreground">{{ t('pixelart.filterBar.includeSpecialHeading') }}</span>
         <div class="flex items-center gap-1.5 flex-wrap">
           <button
             type="button"
             :class="[
               'px-2 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer select-none',
               options.includeFalling
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#F9D6DB]/35'
+                ? 'bg-info-soft text-info-foreground border-info-border'
+                : 'bg-card text-foreground border-border hover:bg-secondary/35'
             ]"
             :title="t('pixelart.filterBar.fallingTitle')"
             @click="patch({ includeFalling: !options.includeFalling })"
@@ -315,8 +315,8 @@ function clearExcluded() {
             :class="[
               'px-2 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer select-none',
               options.includeSolidTop
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#F9D6DB]/35'
+                ? 'bg-info-soft text-info-foreground border-info-border'
+                : 'bg-card text-foreground border-border hover:bg-secondary/35'
             ]"
             :title="t('pixelart.filterBar.solidTopTitle')"
             @click="patch({ includeSolidTop: !options.includeSolidTop })"
@@ -330,8 +330,8 @@ function clearExcluded() {
             :class="[
               'px-2 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer select-none',
               options.includeUnsafeWalls
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#F9D6DB]/35'
+                ? 'bg-info-soft text-info-foreground border-info-border'
+                : 'bg-card text-foreground border-border hover:bg-secondary/35'
             ]"
             :title="t('pixelart.filterBar.unsafeWallTitle')"
             @click="patch({ includeUnsafeWalls: !options.includeUnsafeWalls })"
@@ -345,8 +345,8 @@ function clearExcluded() {
             :class="[
               'px-2 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer select-none',
               options.includeSpecial
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#F9D6DB]/35'
+                ? 'bg-info-soft text-info-foreground border-info-border'
+                : 'bg-card text-foreground border-border hover:bg-secondary/35'
             ]"
             :title="t('pixelart.filterBar.specialTitle')"
             @click="patch({ includeSpecial: !options.includeSpecial })"
@@ -357,7 +357,7 @@ function clearExcluded() {
         </div>
       </div>
 
-      <p v-else class="text-[11px] text-[#8E807C] pt-1.5 border-t border-[#EADFD9]/70">
+      <p v-else class="text-[11px] text-muted-foreground pt-1.5 border-t border-border/70">
         {{ t('pixelart.filterBar.customPoolSpecialNote') }}
       </p>
     </div>

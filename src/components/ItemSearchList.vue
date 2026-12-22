@@ -145,7 +145,7 @@ onUnmounted(() => {
 <template>
   <div
     :class="[
-      'rounded-xl border border-[#EADFD9] bg-white shadow-xs flex flex-col min-h-0',
+      'rounded-xl border border-border bg-card shadow-xs flex flex-col min-h-0',
       compact ? 'p-2.5' : 'p-3'
     ]"
   >
@@ -155,8 +155,8 @@ onUnmounted(() => {
           class="inline-block shrink-0"
           :style="getItemSpriteStyle(48, 14)"
         ></span>
-        <span class="text-xs font-bold text-[#4A3F3D]">{{ t('player.itemSearch.title') }}</span>
-        <Badge variant="secondary" class="text-xs px-1.5 py-0 h-4 font-normal text-[#8E807C] bg-[#EFE7E2]">
+        <span class="text-xs font-bold text-foreground">{{ t('player.itemSearch.title') }}</span>
+        <Badge variant="secondary" class="text-xs px-1.5 py-0 h-4 font-normal text-muted-foreground bg-muted">
           {{ filteredItems.length }}
         </Badge>
       </div>
@@ -167,12 +167,12 @@ onUnmounted(() => {
         v-model="searchQuery"
         type="text"
         :placeholder="t('player.itemSearch.placeholder')"
-        class="h-8 text-xs pr-7 bg-[#FFF7F2] border-[#EADFD9] text-[#4A3F3D]"
+        class="h-8 text-xs pr-7 bg-background border-border text-foreground"
       />
       <button
         v-if="searchQuery"
         type="button"
-        class="absolute right-2 top-1/2 -translate-y-1/2 text-[#8E807C] hover:text-[#4A3F3D] text-xs cursor-pointer"
+        class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs cursor-pointer"
         @click="searchQuery = ''"
       >
         <X class="w-3.5 h-3.5" />
@@ -187,8 +187,8 @@ onUnmounted(() => {
         :class="[
           'text-[11px] px-2.5 py-0.5 rounded-lg font-medium shrink-0 transition-all duration-150 cursor-pointer border',
           selectedCat === c.id
-            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-            : 'bg-[#EFE7E2] text-[#4A3F3D] border-[#EADFD9] hover:bg-[#E8DFD9]'
+            ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+            : 'bg-muted text-foreground border-border hover:bg-border/70'
         ]"
         @click="selectCategory(c.id)"
       >
@@ -198,7 +198,7 @@ onUnmounted(() => {
 
     <div
       ref="scrollAreaRef"
-      :class="['relative overflow-y-auto overscroll-contain rounded-lg border border-[#EADFD9]', listClass]"
+      :class="['relative overflow-y-auto overscroll-contain rounded-lg border border-border', listClass]"
       @scroll.passive="onScroll"
     >
       <div class="absolute inset-x-0 top-0 pointer-events-none" :style="{ height: `${totalHeight}px` }"></div>
@@ -206,12 +206,12 @@ onUnmounted(() => {
       <div
         v-for="{ item: it, offsetY } in visibleItems"
         :key="it.id"
-        class="absolute inset-x-0 h-[48px] flex items-center justify-between px-2.5 py-1 border-b border-[#EADFD9]/60 hover:bg-[#FFF7F2] cursor-pointer transition-colors"
+        class="absolute inset-x-0 h-[48px] flex items-center justify-between px-2.5 py-1 border-b border-border/60 hover:bg-background cursor-pointer transition-colors"
         :style="{ transform: `translateY(${offsetY}px)` }"
         @click="emit('pick', it.id)"
       >
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-8 h-8 rounded bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
+          <div class="w-8 h-8 rounded bg-muted border border-border flex items-center justify-center shrink-0">
             <div
               :style="{
                 ...getItemSpriteStyle(it.id, 28),
@@ -225,18 +225,18 @@ onUnmounted(() => {
             >
               {{ it.name }}
             </span>
-            <span class="text-[10px] text-[#8E807C] truncate">
+            <span class="text-[10px] text-muted-foreground truncate">
               #{{ it.id }}
             </span>
           </div>
         </div>
 
-        <Badge variant="outline" class="text-xs px-1.5 py-0 h-4 shrink-0 text-[#8E807C] border-[#EADFD9] font-normal">
+        <Badge variant="outline" class="text-xs px-1.5 py-0 h-4 shrink-0 text-muted-foreground border-border font-normal">
           {{ getItemCategoryLabel(it.cat) }}
         </Badge>
       </div>
 
-      <div v-if="filteredItems.length === 0" class="py-12 text-center text-xs text-[#8E807C]">
+      <div v-if="filteredItems.length === 0" class="py-12 text-center text-xs text-muted-foreground">
         {{ t('player.itemSearch.empty') }}
       </div>
     </div>

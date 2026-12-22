@@ -298,21 +298,21 @@ function handleBlur() {
 </script>
 
 <template>
-  <div class="rounded-xl bg-[#FFF7F2] border border-[#EADFD9] p-2.5 flex flex-col gap-2">
+  <div class="rounded-xl bg-background border border-border p-2.5 flex flex-col gap-2">
     <!-- 第一行：搜索框 + 精简快捷芯片（微光湖 / 世纪之花球茎）+ 清除按钮 -->
     <div class="flex flex-wrap items-center gap-1.5">
-      <div class="flex items-center gap-1.5 text-xs font-bold text-[#4A3F3D] shrink-0 mr-0.5">
-        <Radar class="w-3.5 h-3.5 text-[#739CBF]" />
+      <div class="flex items-center gap-1.5 text-xs font-bold text-foreground shrink-0 mr-0.5">
+        <Radar class="w-3.5 h-3.5 text-primary" />
         <span>{{ t('world.radar.title') }}</span>
       </div>
 
       <div class="relative flex-1 min-w-[200px]">
-        <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           v-model="searchText"
           type="text"
           :placeholder="t('world.radar.searchPlaceholder')"
-          class="w-full h-7 pl-8 pr-7 text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] placeholder:text-[#8E807C]/80 outline-none focus:border-[#739CBF]"
+          class="w-full h-7 pl-8 pr-7 text-xs rounded-lg border border-border bg-card text-foreground placeholder:text-muted-foreground/80 outline-none focus:border-primary"
           @focus="dropdownOpen = true"
           @blur="handleBlur"
           @keydown.enter.prevent="handleSearchEnter"
@@ -320,7 +320,7 @@ function handleBlur() {
         <button
           v-if="searchText"
           type="button"
-          class="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer"
+          class="absolute right-1.5 top-1/2 -translate-y-1/2 p-0.5 rounded text-muted-foreground hover:text-foreground cursor-pointer"
           :title="t('world.radar.clearSearch')"
           @mousedown.prevent="searchText = ''"
         >
@@ -330,29 +330,29 @@ function handleBlur() {
         <!-- 搜索候选下拉面板 -->
         <div
           v-if="dropdownOpen && palette"
-          class="absolute left-0 right-0 top-[calc(100%+4px)] z-40 rounded-xl bg-white border border-[#EADFD9] shadow-xl overflow-hidden"
+          class="absolute left-0 right-0 top-[calc(100%+4px)] z-40 rounded-xl bg-card border border-border shadow-xl overflow-hidden"
         >
-          <div class="px-2.5 py-1.5 bg-[#FFF7F2] border-b border-[#EADFD9] flex items-center justify-between gap-2 text-[11px] text-[#8E807C]">
+          <div class="px-2.5 py-1.5 bg-background border-b border-border flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
             <span>{{ t('world.radar.dropdownHint', { count: filteredCandidates.length }) }}</span>
-            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[#4A3F3D]">
+            <label class="inline-flex items-center gap-1 cursor-pointer select-none text-foreground">
               <input
                 v-model="onlyExisting"
                 type="checkbox"
-                class="rounded border-[#EADFD9] accent-[#739CBF]"
+                class="rounded border-border accent-primary"
                 @mousedown.prevent="onlyExisting = !onlyExisting"
               />
               <span>{{ t('world.radar.onlyExisting') }}</span>
             </label>
           </div>
-          <div class="max-h-[220px] overflow-y-auto divide-y divide-[#EADFD9]/40">
-            <div v-if="filteredCandidates.length === 0" class="px-3 py-4 text-center text-xs text-[#8E807C]">
+          <div class="max-h-[220px] overflow-y-auto divide-y divide-border/40">
+            <div v-if="filteredCandidates.length === 0" class="px-3 py-4 text-center text-xs text-muted-foreground">
               {{ t('world.radar.emptySearch') }}
             </div>
             <button
               v-for="item in filteredCandidates"
               :key="item.key"
               type="button"
-              class="w-full px-2.5 py-1.5 flex items-center justify-between gap-2 text-left text-xs hover:bg-[#EEF4F9] transition-colors cursor-pointer"
+              class="w-full px-2.5 py-1.5 flex items-center justify-between gap-2 text-left text-xs hover:bg-info-soft transition-colors cursor-pointer"
               @mousedown.prevent="selectCandidate(item)"
             >
               <span class="flex items-center gap-2 min-w-0">
@@ -360,15 +360,15 @@ function handleBlur() {
                   class="w-3 h-3 rounded-xs border border-black/15 shrink-0"
                   :style="{ backgroundColor: item.color }"
                 ></span>
-                <span class="font-semibold text-[#4A3F3D] truncate">{{ item.label }}</span>
-                <span class="text-[10px] font-mono text-[#8E807C] shrink-0">{{ item.subLabel }}</span>
+                <span class="font-semibold text-foreground truncate">{{ item.label }}</span>
+                <span class="text-[10px] font-mono text-muted-foreground shrink-0">{{ item.subLabel }}</span>
               </span>
               <span
                 :class="[
                   'text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0',
                   item.count > 0
-                    ? 'bg-[#EEF4F9] text-[#2F658D] font-semibold'
-                    : 'bg-[#F5F0EC] text-[#8E807C]',
+                    ? 'bg-info-soft text-info-foreground font-semibold'
+                    : 'bg-[#F5F0EC] text-muted-foreground',
                 ]"
               >
                 {{ item.key === 'special-swordShrine' ? t('world.radar.exactScan') : item.count > 0 ? t('world.radar.tileCount', { count: item.count.toLocaleString() }) : '0' }}
@@ -386,10 +386,10 @@ function handleBlur() {
         :class="[
           'inline-flex items-center gap-1 h-7 px-2 rounded-lg border text-[11px] whitespace-nowrap transition-colors cursor-pointer shrink-0',
           activeQuery?.id === preset.id
-            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#739CBF] font-bold shadow-2xs'
+            ? 'bg-info-soft text-info-foreground border-primary font-bold shadow-2xs'
             : getPresetCount(preset) === 0
-              ? 'bg-white/60 text-[#8E807C]/75 border-[#EADFD9]/80 hover:bg-white'
-              : 'bg-white text-[#4A3F3D] font-medium border-[#EADFD9] hover:bg-[#EFE7E2]/60',
+              ? 'bg-card/60 text-muted-foreground/75 border-border/80 hover:bg-card'
+              : 'bg-card text-foreground font-medium border-border hover:bg-muted/60',
         ]"
         @click="triggerPreset(preset)"
       >
@@ -409,7 +409,7 @@ function handleBlur() {
         v-if="activeQuery"
         variant="outline"
         size="xs"
-        class="h-7 px-2 text-[11px] border-[#E598A3]/70 bg-[#F9D6DB]/35 text-[#B84A5A] hover:bg-[#F9D6DB]/60 shrink-0"
+        class="h-7 px-2 text-[11px] border-highlight/70 bg-secondary/35 text-danger-foreground hover:bg-secondary/60 shrink-0"
         @click="emit('clear')"
       >
         <X class="w-3 h-3 mr-0.5" />
@@ -420,23 +420,23 @@ function handleBlur() {
     <!-- 第三行：扫描结果摘要 + 可点击跳转的点位列表 -->
     <div
       v-if="activeQuery && (scanning || result)"
-      class="pt-1.5 border-t border-[#EADFD9]/80 flex flex-col gap-1.5"
+      class="pt-1.5 border-t border-border/80 flex flex-col gap-1.5"
     >
       <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
         <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-          <Loader2 v-if="scanning" class="w-3.5 h-3.5 animate-spin text-[#739CBF] shrink-0" />
+          <Loader2 v-if="scanning" class="w-3.5 h-3.5 animate-spin text-primary shrink-0" />
           <span
             v-else
             class="w-2.5 h-2.5 rounded-full shrink-0 ring-2 ring-black/10"
             :style="{ backgroundColor: activeQuery.color }"
           ></span>
-          <span class="font-bold text-[#4A3F3D] truncate">{{ activeQuery.label }}</span>
-          <span v-if="scanning" class="text-[#8E807C]">{{ t('world.radar.scanning') }}</span>
+          <span class="font-bold text-foreground truncate">{{ activeQuery.label }}</span>
+          <span v-if="scanning" class="text-muted-foreground">{{ t('world.radar.scanning') }}</span>
           <template v-else-if="result">
-            <span class="font-mono text-[#2F658D] font-semibold">
+            <span class="font-mono text-info-foreground font-semibold">
               {{ t('world.radar.matchedTiles', { count: result.totalMatches.toLocaleString() }) }}
             </span>
-            <span class="text-[#8E807C]">
+            <span class="text-muted-foreground">
               {{ t('world.radar.clustersSummary', { count: result.clusters.length, plus: result.clustersTruncated ? '+' : '', ms: result.scanMs }) }}
             </span>
           </template>
@@ -448,8 +448,8 @@ function handleBlur() {
             :class="[
               'inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium cursor-pointer transition-colors',
               showMask
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                : 'bg-white text-[#8E807C] border-[#EADFD9]',
+                ? 'bg-info-soft text-info-foreground border-info-border'
+                : 'bg-card text-muted-foreground border-border',
             ]"
             @click="emit('update:showMask', !showMask)"
           >
@@ -462,8 +462,8 @@ function handleBlur() {
             :class="[
               'inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[11px] font-medium cursor-pointer transition-colors',
               dimTerrain
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                : 'bg-white text-[#8E807C] border-[#EADFD9]',
+                ? 'bg-info-soft text-info-foreground border-info-border'
+                : 'bg-card text-muted-foreground border-border',
             ]"
             @click="emit('update:dimTerrain', !dimTerrain)"
           >
@@ -484,8 +484,8 @@ function handleBlur() {
           :class="[
             'inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[11px] whitespace-nowrap transition-colors cursor-pointer shrink-0',
             activeClusterIndex === idx
-              ? 'bg-[#739CBF] text-white border-[#5f87a8] font-bold shadow-2xs'
-              : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EEF4F9]',
+              ? 'bg-primary text-white border-primary-hover font-bold shadow-2xs'
+              : 'bg-card text-foreground border-border hover:bg-info-soft',
           ]"
           @click="emit('focus-cluster', idx, c)"
         >
@@ -496,7 +496,7 @@ function handleBlur() {
         </button>
         <span
           v-if="result.clusters.length > 60 || result.clustersTruncated"
-          class="text-[10px] text-[#8E807C] whitespace-nowrap px-1 shrink-0"
+          class="text-[10px] text-muted-foreground whitespace-nowrap px-1 shrink-0"
         >
           {{ t('world.radar.truncatedHint', { count: Math.min(60, result.clusters.length) }) }}
         </span>
@@ -504,7 +504,7 @@ function handleBlur() {
 
       <div
         v-else-if="!scanning && result && result.totalMatches === 0"
-        class="text-[11px] text-[#8E807C] px-1"
+        class="text-[11px] text-muted-foreground px-1"
       >
         {{ t('world.radar.noResults', { label: activeQuery.label }) }}
       </div>

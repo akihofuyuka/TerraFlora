@@ -158,21 +158,21 @@ async function copyText(text: string, label: string) {
 <template>
   <div v-if="worldData && p" class="flex flex-col gap-3">
     <!-- 1. 特殊世界种子 (9) -->
-    <Card class="bg-white border-[#EADFD9] shadow-sm">
+    <Card class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <GuideIcon :item-id="4766" :size="14">
-            <Sparkles class="w-3.5 h-3.5 text-[#E598A3]" />
+            <Sparkles class="w-3.5 h-3.5 text-highlight" />
           </GuideIcon>
           <span>{{ t('world.basic.specialSeedsTitle') }}</span>
-          <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]">
+          <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-info-soft text-info-foreground border border-info-border">
             {{ specialWorldSeeds.length }}
           </span>
         </CardTitle>
       </CardHeader>
 
       <CardContent class="p-3 pt-0">
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+        <div class="p-3 rounded-xl bg-background border border-border/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           <div
             v-for="seed in specialWorldSeeds"
             :key="seed.key"
@@ -180,8 +180,8 @@ async function copyText(text: string, label: string) {
             :class="[
               'flex items-center justify-between p-2 rounded-lg border text-xs gap-2 transition-colors',
               p[seed.key]
-                ? 'bg-[#EEF4F9]/80 border-[#C4D6E5]'
-                : 'bg-white border-[#EADFD9]',
+                ? 'bg-info-soft/80 border-info-border'
+                : 'bg-card border-border',
               worldData.version < seed.minVersion ? 'opacity-60' : '',
             ]"
           >
@@ -194,15 +194,15 @@ async function copyText(text: string, label: string) {
               <div class="flex flex-col min-w-0">
                 <span
                   class="leading-tight truncate"
-                  :class="p[seed.key] ? 'font-bold text-[#2F658D]' : 'font-semibold text-[#4A3F3D]'"
+                  :class="p[seed.key] ? 'font-bold text-info-foreground' : 'font-semibold text-foreground'"
                 >
                   {{ seed.label }}
                 </span>
-                <span class="text-[10px] font-mono text-[#8E807C] truncate">{{ seed.code }}</span>
+                <span class="text-[10px] font-mono text-muted-foreground truncate">{{ seed.code }}</span>
               </div>
             </button>
             <div class="flex items-center gap-1.5 shrink-0">
-              <span v-if="worldData.version < seed.minVersion" class="text-[10px] font-mono text-[#8E807C]">
+              <span v-if="worldData.version < seed.minVersion" class="text-[10px] font-mono text-muted-foreground">
                 {{ t('world.basic.requiresVersion', { version: seed.minGameVersion }) }}
               </span>
               <Switch
@@ -217,40 +217,40 @@ async function copyText(text: string, label: string) {
     </Card>
 
     <!-- 2. 全部 37 个秘密世界种子 -->
-    <Card class="bg-white border-[#EADFD9] shadow-sm">
+    <Card class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <GuideIcon :item-id="4956" :size="14">
-            <Sparkles class="w-3.5 h-3.5 text-[#E598A3]" />
+            <Sparkles class="w-3.5 h-3.5 text-highlight" />
           </GuideIcon>
           <span>{{ t('world.basic.secretSeedsTitle') }}</span>
-          <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]">
+          <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-info-soft text-info-foreground border border-info-border">
             {{ totalCatalogSeedCount }}
           </span>
         </CardTitle>
       </CardHeader>
 
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
-        <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <div class="relative flex-1">
-            <Search class="w-3.5 h-3.5 text-[#B0A6A2] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search class="w-3.5 h-3.5 text-ink-subtle absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               v-model="secretSeedSearch"
               type="text"
               :placeholder="t('world.basic.allSeedsSearchPlaceholder')"
-              class="h-8 pl-8 pr-7 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
+              class="h-8 pl-8 pr-7 text-xs bg-card border-border text-foreground"
             />
             <button
               v-if="secretSeedSearch"
               type="button"
-              class="absolute right-2 top-1/2 -translate-y-1/2 text-[#B0A6A2] hover:text-[#4A3F3D] cursor-pointer"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-foreground cursor-pointer"
               @click="secretSeedSearch = ''"
             >
               <X class="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div class="inline-flex items-center bg-white border border-[#EADFD9] rounded-lg p-0.5 text-xs self-start sm:self-auto shrink-0">
+          <div class="inline-flex items-center bg-card border border-border rounded-lg p-0.5 text-xs self-start sm:self-auto shrink-0">
             <button
               v-for="tab in filterTabs"
               :key="tab.id"
@@ -258,8 +258,8 @@ async function copyText(text: string, label: string) {
               :class="[
                 'px-2.5 py-1 rounded-md transition-colors cursor-pointer',
                 secretSeedFilter === tab.id
-                  ? 'bg-[#EEF4F9] text-[#2F658D] font-bold'
-                  : 'text-[#8E807C] font-medium hover:text-[#4A3F3D]'
+                  ? 'bg-info-soft text-info-foreground font-bold'
+                  : 'text-muted-foreground font-medium hover:text-foreground'
               ]"
               @click="secretSeedFilter = tab.id"
             >
@@ -271,9 +271,9 @@ async function copyText(text: string, label: string) {
         <div
           v-for="cat in filteredSecretCatalog"
           :key="cat.id"
-          class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2"
+          class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2"
         >
-          <div class="text-[11px] font-bold text-[#8E807C]">
+          <div class="text-[11px] font-bold text-muted-foreground">
             {{ cat.title }} ({{ cat.items.length }})
           </div>
 
@@ -285,8 +285,8 @@ async function copyText(text: string, label: string) {
               :class="[
                 'flex items-center justify-between gap-2 p-2 rounded-lg border text-xs transition-colors',
                 item.binding && getSecretCatalogChecked(item.binding)
-                  ? 'bg-[#EEF4F9]/80 border-[#C4D6E5]'
-                  : 'bg-white border-[#EADFD9] hover:border-[#C4D6E5]/80',
+                  ? 'bg-info-soft/80 border-info-border'
+                  : 'bg-card border-border hover:border-info-border/80',
                 item.binding && worldData.version < item.binding.minVersion ? 'opacity-60' : '',
               ]"
             >
@@ -303,18 +303,18 @@ async function copyText(text: string, label: string) {
                 <div class="flex flex-col min-w-0">
                   <span
                     class="leading-tight truncate"
-                    :class="item.binding && getSecretCatalogChecked(item.binding) ? 'font-bold text-[#2F658D]' : 'font-semibold text-[#4A3F3D]'"
+                    :class="item.binding && getSecretCatalogChecked(item.binding) ? 'font-bold text-info-foreground' : 'font-semibold text-foreground'"
                   >
                     {{ item.label }}
                   </span>
-                  <span class="text-[10px] font-mono text-[#8E807C] truncate">{{ item.code }}</span>
+                  <span class="text-[10px] font-mono text-muted-foreground truncate">{{ item.code }}</span>
                 </div>
               </button>
 
               <div v-if="item.binding" class="flex items-center gap-1.5 shrink-0">
                 <span
                   v-if="worldData.version < item.binding.minVersion"
-                  class="text-[10px] font-mono text-[#8E807C]"
+                  class="text-[10px] font-mono text-muted-foreground"
                 >
                   {{ t('world.basic.requiresVersion', { version: item.binding.minGameVersion }) }}
                 </span>
@@ -327,7 +327,7 @@ async function copyText(text: string, label: string) {
               <button
                 v-else
                 type="button"
-                class="w-6 h-6 inline-flex items-center justify-center rounded-md text-[#8E807C] hover:text-[#2F658D] hover:bg-[#EEF4F9] cursor-pointer shrink-0"
+                class="w-6 h-6 inline-flex items-center justify-center rounded-md text-muted-foreground hover:text-info-foreground hover:bg-info-soft cursor-pointer shrink-0"
                 :title="t('world.basic.copy')"
                 @click="copyText(item.code, item.label)"
               >

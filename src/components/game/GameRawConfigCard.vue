@@ -102,36 +102,36 @@ function setNum(key: string, e: Event) {
 </script>
 
 <template>
-  <Card v-if="config" class="bg-white border-[#EADFD9] shadow-sm">
+  <Card v-if="config" class="bg-card border-border shadow-sm">
     <CardHeader
       class="p-3 cursor-pointer select-none flex flex-row items-center justify-between gap-2"
       :class="open ? 'pb-2' : ''"
       @click="open = !open"
     >
-      <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
-        <ChevronDown v-if="open" class="w-3.5 h-3.5 text-[#739CBF]" />
-        <ChevronRight v-else class="w-3.5 h-3.5 text-[#8E807C]" />
+      <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
+        <ChevronDown v-if="open" class="w-3.5 h-3.5 text-primary" />
+        <ChevronRight v-else class="w-3.5 h-3.5 text-muted-foreground" />
         <span>{{ t('common.gameConfig.rawFieldsTitle') }}</span>
-        <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]">
+        <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-info-soft text-info-foreground border border-info-border">
           {{ allFields.length }}
         </span>
       </CardTitle>
     </CardHeader>
 
     <CardContent v-if="open" class="p-3 pt-0 flex flex-col gap-2.5">
-      <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5">
+      <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col gap-2.5">
         <div class="relative">
-          <Search class="w-3.5 h-3.5 text-[#B0A6A2] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search class="w-3.5 h-3.5 text-ink-subtle absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             v-model="search"
             type="text"
             :placeholder="t('common.gameConfig.rawFieldsSearchPlaceholder')"
-            class="h-8 pl-8 pr-7 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
+            class="h-8 pl-8 pr-7 text-xs bg-card border-border text-foreground"
           />
           <button
             v-if="search"
             type="button"
-            class="absolute right-2 top-1/2 -translate-y-1/2 text-[#B0A6A2] hover:text-[#4A3F3D] cursor-pointer"
+            class="absolute right-2 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-foreground cursor-pointer"
             @click="search = ''"
           >
             <X class="w-3.5 h-3.5" />
@@ -146,8 +146,8 @@ function setNum(key: string, e: Event) {
             :class="[
               'px-2.5 py-1 rounded-lg text-xs border transition-colors cursor-pointer',
               activeCategory === tab.id
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                : 'bg-white text-[#4A3F3D] border-[#EADFD9] font-semibold hover:bg-[#EFE7E2]'
+                ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                : 'bg-card text-foreground border-border font-semibold hover:bg-muted'
             ]"
             @click="activeCategory = tab.id"
           >
@@ -157,7 +157,7 @@ function setNum(key: string, e: Event) {
 
         <div class="flex flex-col gap-3 max-h-[28rem] overflow-y-auto pr-0.5">
           <div v-for="group in groupedFields" :key="group.id" class="flex flex-col gap-1.5">
-            <div class="text-[11px] font-bold text-[#8E807C] flex items-center gap-1.5">
+            <div class="text-[11px] font-bold text-muted-foreground flex items-center gap-1.5">
               <span>{{ group.label }}</span>
               <span class="font-mono text-[10px] opacity-80">({{ group.items.length }})</span>
             </div>
@@ -165,10 +165,10 @@ function setNum(key: string, e: Event) {
               <div
                 v-for="field in group.items"
                 :key="field.key"
-                class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-white border border-[#EADFD9] text-xs"
+                class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-card border border-border text-xs"
                 :title="field.key"
               >
-                <span class="text-xs font-medium text-[#4A3F3D] truncate">
+                <span class="text-xs font-medium text-foreground truncate">
                   {{ field.label }}
                 </span>
 
@@ -183,14 +183,14 @@ function setNum(key: string, e: Event) {
                   type="number"
                   step="any"
                   :value="field.value"
-                  class="h-7 w-24 px-2 text-xs font-mono rounded-md border border-[#EADFD9] bg-[#FFF7F2]/60 text-[#4A3F3D] outline-none focus:border-[#739CBF] shrink-0"
+                  class="h-7 w-24 px-2 text-xs font-mono rounded-md border border-border bg-background/60 text-foreground outline-none focus:border-primary shrink-0"
                   @change="setNum(field.key, $event)"
                 />
                 <input
                   v-else
                   type="text"
                   :value="field.value"
-                  class="h-7 w-28 px-2 text-xs font-mono rounded-md border border-[#EADFD9] bg-[#FFF7F2]/60 text-[#4A3F3D] outline-none focus:border-[#739CBF] shrink-0"
+                  class="h-7 w-28 px-2 text-xs font-mono rounded-md border border-border bg-background/60 text-foreground outline-none focus:border-primary shrink-0"
                   @change="setStr(field.key, ($event.target as HTMLInputElement).value)"
                 />
               </div>

@@ -384,16 +384,16 @@ watch([signQuery, signFilter], () => {
 });
 
 function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
-  if (!meta) return 'bg-[#FFF7F2] text-[#8E807C] border-[#EADFD9]';
+  if (!meta) return 'bg-background text-muted-foreground border-border';
   switch (meta.filterGroup) {
     case 'sign':
-      return 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]';
+      return 'bg-info-soft text-info-foreground border-info-border';
     case 'announcementBox':
-      return 'bg-[#F9D6DB]/50 text-[#B84A5A] border-[#E598A3]/70';
+      return 'bg-secondary/50 text-danger-foreground border-highlight/70';
     case 'tombstone':
-      return 'bg-[#EFE7E2] text-[#5E504D] border-[#EADFD9]';
+      return 'bg-muted text-foreground-soft border-border';
     default:
-      return 'bg-[#FFF7F2] text-[#8E807C] border-[#EADFD9]';
+      return 'bg-background text-muted-foreground border-border';
   }
 }
 </script>
@@ -402,7 +402,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
   <div v-if="worldData" class="flex flex-col gap-3">
     <div
       v-if="subTabs.length > 1"
-      class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_#EADFD9] overflow-x-auto overflow-y-hidden no-scrollbar"
+      class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar"
     >
       <button
         v-for="tab in subTabs"
@@ -411,43 +411,43 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
         :class="[
           'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
           activeSubTab === tab.id
-            ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
-            : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40',
+            ? 'border-primary text-info-foreground bg-card/80 font-bold'
+            : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40',
         ]"
         @click="activeSubTab = tab.id"
       >
         <GuideIcon :item-id="tab.itemId" :size="15">
-          <Package v-if="tab.id === 'chests'" class="w-3.5 h-3.5 text-[#739CBF]" />
-          <FileText v-else class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Package v-if="tab.id === 'chests'" class="w-3.5 h-3.5 text-primary" />
+          <FileText v-else class="w-3.5 h-3.5 text-primary" />
         </GuideIcon>
         <span>{{ tab.label }}</span>
       </button>
     </div>
 
-    <Card v-if="activeSubTab === 'chests' && worldData.canEditChests" class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-if="activeSubTab === 'chests' && worldData.canEditChests" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center justify-between gap-2">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center justify-between gap-2">
           <span class="flex items-center gap-1.5">
             <GuideIcon :item-id="48" :size="14">
-              <Package class="w-3.5 h-3.5 text-[#739CBF]" />
+              <Package class="w-3.5 h-3.5 text-primary" />
             </GuideIcon>
             <span>{{ t('world.containers.chests.title') }}</span>
           </span>
-          <span class="text-[11px] font-mono text-[#8E807C]">
+          <span class="text-[11px] font-mono text-muted-foreground">
             {{ t('world.containers.chests.matched', { matched: filteredChests.length, total: chests.length }) }}
           </span>
         </CardTitle>
       </CardHeader>
 
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
-        <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-wrap items-center gap-2">
+        <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-wrap items-center gap-2">
           <div class="relative flex-1 min-w-[200px]">
-            <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               v-model="chestQuery"
               type="text"
               :placeholder="t('world.containers.chests.searchPlaceholder')"
-              class="h-7 pl-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
+              class="h-7 pl-8 text-xs bg-card border-border text-foreground"
             />
           </div>
 
@@ -459,8 +459,8 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
               :class="[
                 'h-7 px-2.5 rounded-lg text-[11px] border transition-colors cursor-pointer',
                 chestFilter === tab.id
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                  : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+                  ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                  : 'bg-card text-foreground font-semibold border-border hover:bg-muted',
               ]"
               @click="chestFilter = tab.id"
             >
@@ -471,7 +471,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
 
         <div
           v-if="filteredChests.length === 0"
-          class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] text-center text-xs text-[#8E807C]"
+          class="p-6 rounded-xl bg-background border border-border text-center text-xs text-muted-foreground"
         >
           {{ t('world.containers.chests.empty') }}
         </div>
@@ -479,7 +479,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
         <div
           v-else
           ref="chestScrollEl"
-          class="relative w-full overflow-y-auto border border-[#EADFD9] rounded-xl bg-[#FFF7F2] p-2"
+          class="relative w-full overflow-y-auto border border-border rounded-xl bg-background p-2"
           :style="{ height: `${chestBoxHeight}px` }"
           @scroll="onChestScroll"
         >
@@ -501,23 +501,23 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                 v-for="entry in vRow.items"
                 :key="entry.idx"
                 type="button"
-                class="h-[88px] p-2.5 rounded-xl bg-white hover:bg-[#EFE7E2]/70 border border-[#EADFD9] text-left flex flex-col justify-between gap-1.5 transition-colors cursor-pointer overflow-hidden"
+                class="h-[88px] p-2.5 rounded-xl bg-card hover:bg-muted/70 border border-border text-left flex flex-col justify-between gap-1.5 transition-colors cursor-pointer overflow-hidden"
                 @click="openChestModal(entry.idx)"
               >
                 <div class="flex items-center justify-between gap-2 text-xs">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="px-1.5 py-0.5 rounded bg-[#FFF7F2] border border-[#EADFD9] font-mono text-[10px] text-[#8E807C] shrink-0">
+                    <span class="px-1.5 py-0.5 rounded bg-background border border-border font-mono text-[10px] text-muted-foreground shrink-0">
                       #{{ entry.idx + 1 }}
                     </span>
-                    <span class="font-bold text-[#4A3F3D] truncate">
+                    <span class="font-bold text-foreground truncate">
                       {{ entry.chest.name.trim() || t('world.containers.chests.unnamed') }}
                     </span>
                   </div>
-                  <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-[#2F658D] shrink-0">
+                  <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-info-foreground shrink-0">
                     <span
                       role="button"
                       tabindex="0"
-                      class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#EEF4F9]/80 hover:bg-[#DFEBF5] border border-[#C4D6E5]/80 text-[#2F658D] transition-colors"
+                      class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-info-soft/80 hover:bg-info-hover border border-info-border/80 text-info-foreground transition-colors"
                       :title="t('world.containers.chests.locateTitle')"
                       @click.stop="openInteractiveWorldMap({ focusPoint: { x: entry.chest.x + 1, y: entry.chest.y + 1, label: entry.chest.name.trim() || t('world.containers.chests.focusLabel', { index: entry.idx + 1 }) } })"
                       @keydown.enter.stop.prevent="openInteractiveWorldMap({ focusPoint: { x: entry.chest.x + 1, y: entry.chest.y + 1, label: entry.chest.name.trim() || t('world.containers.chests.focusLabel', { index: entry.idx + 1 }) } })"
@@ -525,7 +525,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                       <MapPin class="w-3 h-3 shrink-0" />
                       <span>({{ entry.chest.x }}, {{ entry.chest.y }})</span>
                     </span>
-                    <span class="text-[#8E807C]">{{ entry.nonEmpty }}/{{ entry.chest.maxItems }}</span>
+                    <span class="text-muted-foreground">{{ entry.nonEmpty }}/{{ entry.chest.maxItems }}</span>
                   </span>
                 </div>
 
@@ -534,14 +534,14 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                     v-for="(slot, sIdx) in entry.chest.items.filter((i) => i.stack > 0 && i.id > 0).slice(0, 4)"
                     :key="sIdx"
                   >
-                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-[#FFF7F2] border border-[#EADFD9] text-[10px] text-[#4A3F3D] shrink-0">
+                    <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-background border border-border text-[10px] text-foreground shrink-0">
                       <GuideIcon :item-id="slot.id" :size="13" />
                       <span class="max-w-[58px] truncate">{{ getItemName(slot.id) }}</span>
-                      <span v-if="slot.stack > 1" class="font-mono text-[#8E807C]">×{{ slot.stack }}</span>
+                      <span v-if="slot.stack > 1" class="font-mono text-muted-foreground">×{{ slot.stack }}</span>
                     </span>
                   </template>
-                  <span v-if="entry.nonEmpty === 0" class="text-[11px] text-[#8E807C]">{{ t('world.containers.chests.emptyBadge') }}</span>
-                  <span v-else-if="entry.nonEmpty > 4" class="text-[10px] text-[#8E807C] shrink-0">
+                  <span v-if="entry.nonEmpty === 0" class="text-[11px] text-muted-foreground">{{ t('world.containers.chests.emptyBadge') }}</span>
+                  <span v-else-if="entry.nonEmpty > 4" class="text-[10px] text-muted-foreground shrink-0">
                     +{{ entry.nonEmpty - 4 }}
                   </span>
                 </div>
@@ -552,20 +552,20 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
       </CardContent>
     </Card>
 
-    <Card v-else-if="worldData.canEditSigns" class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-else-if="worldData.canEditSigns" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center justify-between gap-2">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center justify-between gap-2">
           <span class="flex items-center gap-1.5">
             <GuideIcon :item-id="171" :size="14">
-              <FileText class="w-3.5 h-3.5 text-[#739CBF]" />
+              <FileText class="w-3.5 h-3.5 text-primary" />
             </GuideIcon>
             <span>{{ t('world.containers.signs.title') }}</span>
-            <span v-if="signClassifying" class="inline-flex items-center gap-1 text-[10px] font-normal text-[#8E807C]">
-              <Loader2 class="w-3 h-3 animate-spin text-[#739CBF]" />
+            <span v-if="signClassifying" class="inline-flex items-center gap-1 text-[10px] font-normal text-muted-foreground">
+              <Loader2 class="w-3 h-3 animate-spin text-primary" />
               <span>{{ t('world.containers.signs.classifying') }}</span>
             </span>
           </span>
-          <span class="text-[11px] font-mono text-[#8E807C]">
+          <span class="text-[11px] font-mono text-muted-foreground">
             {{ t('world.containers.signs.matched', { matched: filteredSigns.length, total: signs.length }) }}
           </span>
         </CardTitle>
@@ -574,15 +574,15 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
         <div
           v-if="signs.length > 0"
-          class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-wrap items-center gap-2"
+          class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-wrap items-center gap-2"
         >
           <div class="relative flex-1 min-w-[200px]">
-            <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               v-model="signQuery"
               type="text"
               :placeholder="t('world.containers.signs.searchPlaceholder')"
-              class="h-7 pl-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
+              class="h-7 pl-8 text-xs bg-card border-border text-foreground"
             />
           </div>
 
@@ -594,8 +594,8 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
               :class="[
                 'h-7 px-2.5 rounded-lg text-[11px] border transition-colors cursor-pointer whitespace-nowrap',
                 signFilter === tab.id
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                  : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]',
+                  ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                  : 'bg-card text-foreground font-semibold border-border hover:bg-muted',
               ]"
               @click="signFilter = tab.id"
             >
@@ -606,7 +606,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
 
         <div
           v-if="filteredSigns.length === 0"
-          class="p-6 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] text-center text-xs text-[#8E807C]"
+          class="p-6 rounded-xl bg-background border border-border text-center text-xs text-muted-foreground"
         >
           {{ signs.length === 0 ? t('world.containers.signs.emptyWorld') : t('world.containers.signs.emptyFilter') }}
         </div>
@@ -614,7 +614,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
         <div
           v-else
           ref="signScrollEl"
-          class="relative w-full overflow-y-auto border border-[#EADFD9] rounded-xl bg-[#FFF7F2] p-2"
+          class="relative w-full overflow-y-auto border border-border rounded-xl bg-background p-2"
           :style="{ height: `${signViewportHeight}px` }"
           @scroll="onSignScroll"
         >
@@ -635,11 +635,11 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
               <div
                 v-for="item in vRow.items"
                 :key="`${item.idx}-${item.sign.x}-${item.sign.y}`"
-                class="h-[120px] p-2.5 rounded-xl bg-white border border-[#EADFD9] flex flex-col gap-1.5 text-xs overflow-hidden"
+                class="h-[120px] p-2.5 rounded-xl bg-card border border-border flex flex-col gap-1.5 text-xs overflow-hidden"
               >
-                <div class="flex items-center justify-between gap-2 text-[11px] text-[#8E807C] shrink-0">
+                <div class="flex items-center justify-between gap-2 text-[11px] text-muted-foreground shrink-0">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="px-1.5 py-0.5 rounded bg-[#FFF7F2] border border-[#EADFD9] font-mono text-[10px] text-[#8E807C] shrink-0">
+                    <span class="px-1.5 py-0.5 rounded bg-background border border-border font-mono text-[10px] text-muted-foreground shrink-0">
                       #{{ item.idx + 1 }}
                     </span>
                     <GuideIcon
@@ -658,7 +658,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                   </div>
                   <button
                     type="button"
-                    class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-[#EEF4F9]/80 hover:bg-[#DFEBF5] border border-[#C4D6E5]/80 font-mono text-[#2F658D] shrink-0 cursor-pointer transition-colors"
+                    class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-info-soft/80 hover:bg-info-hover border border-info-border/80 font-mono text-info-foreground shrink-0 cursor-pointer transition-colors"
                     :title="t('world.containers.signs.locateTitle')"
                     @click="openInteractiveWorldMap({ focusPoint: { x: item.sign.x + 1, y: item.sign.y + 1, label: `${getLocalizedSignLabel(item.meta)} #${item.idx + 1}` } })"
                   >
@@ -669,7 +669,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                 <textarea
                   :value="item.sign.text"
                   rows="3"
-                  class="w-full flex-1 min-h-0 p-2 rounded-lg border border-[#EADFD9] bg-[#FFF7F2]/60 text-xs text-[#4A3F3D] outline-none resize-none focus:bg-white focus:border-[#739CBF]"
+                  class="w-full flex-1 min-h-0 p-2 rounded-lg border border-border bg-background/60 text-xs text-foreground outline-none resize-none focus:bg-card focus:border-primary"
                   @input="item.sign.text = ($event.target as HTMLTextAreaElement).value; markWorldModified()"
                 ></textarea>
               </div>
@@ -690,25 +690,25 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
     >
       <template #icon>
         <GuideIcon :item-id="48" :size="16">
-          <Package class="w-4 h-4 text-[#739CBF]" />
+          <Package class="w-4 h-4 text-primary" />
         </GuideIcon>
       </template>
 
       <div v-if="activeChest" class="grid grid-cols-1 md:grid-cols-[1fr_320px] gap-3 items-start">
         <div class="flex flex-col gap-3 min-w-0">
           <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="font-semibold text-[#4A3F3D] shrink-0">{{ t('world.containers.chests.nameLabel') }}</span>
+            <span class="font-semibold text-foreground shrink-0">{{ t('world.containers.chests.nameLabel') }}</span>
             <Input
               :model-value="activeChest.name"
               type="text"
               :placeholder="t('world.containers.chests.namePlaceholder')"
-              class="h-7 flex-1 min-w-[160px] text-xs bg-[#FFF7F2] border-[#EADFD9] text-[#4A3F3D]"
+              class="h-7 flex-1 min-w-[160px] text-xs bg-background border-border text-foreground"
               @update:model-value="(val: string | number) => { if (activeChest) { activeChest.name = String(val); markWorldModified(); } }"
             />
             <Button
               variant="outline"
               size="xs"
-              class="h-7 px-2 border-[#EADFD9] bg-white text-[#B84A5A] hover:bg-[#FDECEF] gap-1"
+              class="h-7 px-2 border-border bg-card text-danger-foreground hover:bg-danger-soft gap-1"
               @click="clearWholeChest"
             >
               <Trash2 class="w-3 h-3" />
@@ -725,43 +725,43 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
               :class="[
                 'relative h-12 rounded-lg border flex flex-col items-center justify-center p-1 transition-all cursor-pointer',
                 activeSlotIdx === sIdx
-                  ? 'bg-[#EEF4F9] border-[#739CBF] ring-1 ring-[#739CBF] shadow-2xs'
-                  : 'bg-[#FFF7F2] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                  ? 'bg-info-soft border-primary ring-1 ring-primary shadow-2xs'
+                  : 'bg-background border-border hover:bg-muted',
               ]"
               @click="activeSlotIdx = sIdx"
             >
               <template v-if="slot.stack > 0 && slot.id > 0">
                 <GuideIcon :item-id="slot.id" :size="24">
-                  <span class="text-[10px] font-mono text-[#2F658D]">#{{ slot.id }}</span>
+                  <span class="text-[10px] font-mono text-info-foreground">#{{ slot.id }}</span>
                 </GuideIcon>
                 <span
                   v-if="slot.stack > 1"
-                  class="absolute bottom-0.5 right-1 text-[9px] font-mono font-bold text-[#4A3F3D] drop-shadow-[0_1px_1px_rgba(255,255,255,0.95)]"
+                  class="absolute bottom-0.5 right-1 text-[9px] font-mono font-bold text-foreground drop-shadow-[0_1px_1px_rgba(255,255,255,0.95)]"
                 >
                   {{ slot.stack }}
                 </span>
               </template>
-              <span v-else class="text-[9px] font-mono text-[#8E807C]/50">{{ sIdx + 1 }}</span>
+              <span v-else class="text-[9px] font-mono text-muted-foreground/50">{{ sIdx + 1 }}</span>
             </button>
           </div>
 
           <div
             v-if="activeSlot"
-            class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-col gap-2.5 text-xs"
+            class="p-3 rounded-xl bg-background border border-border flex flex-col gap-2.5 text-xs"
           >
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
                 <div
                   v-if="activeSlot.id > 0 && activeSlot.stack > 0"
-                  class="w-10 h-10 rounded-lg bg-white border border-[#EADFD9] flex items-center justify-center shrink-0"
+                  class="w-10 h-10 rounded-lg bg-card border border-border flex items-center justify-center shrink-0"
                 >
                   <GuideIcon :item-id="activeSlot.id" :size="28">
-                    <span class="text-[10px] font-mono text-[#2F658D]">#{{ activeSlot.id }}</span>
+                    <span class="text-[10px] font-mono text-info-foreground">#{{ activeSlot.id }}</span>
                   </GuideIcon>
                 </div>
                 <div
                   v-else
-                  class="w-10 h-10 rounded-lg bg-white border border-dashed border-[#EADFD9] flex items-center justify-center text-[11px] text-[#8E807C] shrink-0"
+                  class="w-10 h-10 rounded-lg bg-card border border-dashed border-border flex items-center justify-center text-[11px] text-muted-foreground shrink-0"
                 >
                   {{ t('world.containers.chests.emptySlotShort') }}
                 </div>
@@ -770,32 +770,32 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span
                       class="font-bold text-sm leading-tight truncate"
-                      :style="{ color: activeSlotMeta ? getItemRarityColor(activeSlotMeta.rarity) : '#4A3F3D' }"
+                      :style="{ color: activeSlotMeta ? getItemRarityColor(activeSlotMeta.rarity) : 'rgb(var(--tf-ink))' }"
                     >
-                      <span v-if="activeSlotPrefix" class="text-[#739CBF] font-bold">{{ activeSlotPrefix.name }} </span>
+                      <span v-if="activeSlotPrefix" class="text-primary font-bold">{{ activeSlotPrefix.name }} </span>
                       {{ activeSlot.id > 0 && activeSlot.stack > 0 ? getItemName(activeSlot.id) : t('world.containers.chests.slotEmpty', { index: activeSlotIdx + 1 }) }}
                     </span>
                     <Badge
                       v-if="activeSlotMeta"
                       variant="secondary"
-                      class="text-[10px] px-1.5 py-0 h-4 bg-[#F9D6DB]/50 text-[#4A3F3D] border-[#EADFD9]"
+                      class="text-[10px] px-1.5 py-0 h-4 bg-secondary/50 text-foreground border-border"
                     >
                       {{ getItemCategoryLabel(activeSlotMeta.cat) }}
                     </Badge>
                   </div>
-                  <span class="text-[11px] font-mono text-[#8E807C]">
+                  <span class="text-[11px] font-mono text-muted-foreground">
                     {{ activeSlot.id > 0 ? t('world.containers.chests.slotInfo', { index: activeSlotIdx + 1, id: activeSlot.id }) : t('world.containers.chests.slotPickHint', { index: activeSlotIdx + 1 }) }}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-[#EADFD9]">
+            <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-border">
               <Button
                 v-if="activeSlot.id > 0 && activeSlot.stack > 0"
                 variant="outline"
                 size="xs"
-                class="h-7 text-xs font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60 px-1"
+                class="h-7 text-xs font-semibold border-border bg-card text-foreground hover:bg-secondary/60 px-1"
                 @click="applyChestSmartGodPrefix"
               >
                 {{ t('world.containers.chests.smartGodPrefix') }}
@@ -804,7 +804,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                 v-if="activeSlot.id > 0 && activeSlot.stack > 0"
                 variant="outline"
                 size="xs"
-                class="h-7 text-xs font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60 px-1"
+                class="h-7 text-xs font-semibold border-border bg-card text-foreground hover:bg-secondary/60 px-1"
                 @click="maxChestSlotStack"
               >
                 {{ t('world.containers.chests.maxStack') }}
@@ -819,15 +819,15 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
               </Button>
             </div>
 
-            <div v-if="activeSlot.id > 0 && activeSlot.stack > 0" class="flex flex-col gap-2 pt-1 border-t border-[#EADFD9]">
+            <div v-if="activeSlot.id > 0 && activeSlot.stack > 0" class="flex flex-col gap-2 pt-1 border-t border-border">
               <div class="grid grid-cols-2 gap-2 items-end">
                 <div class="flex flex-col gap-1">
-                  <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('world.containers.chests.stackCount') }}</span>
+                  <span class="text-[11px] font-semibold text-muted-foreground">{{ t('world.containers.chests.stackCount') }}</span>
                   <div class="flex items-center gap-1">
                     <Button
                       variant="outline"
                       size="xs"
-                      class="w-7 h-7 p-0 border-[#EADFD9] bg-white text-[#4A3F3D] shrink-0"
+                      class="w-7 h-7 p-0 border-border bg-card text-foreground shrink-0"
                       @click="changeChestStack(-1)"
                     >
                       -
@@ -837,13 +837,13 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                       type="number"
                       min="1"
                       max="32767"
-                      class="flex-1 min-w-0 h-7 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                      class="flex-1 min-w-0 h-7 text-center font-mono font-bold text-xs rounded-lg border border-border bg-card text-foreground outline-none"
                       @input="activeSlot.stack = Math.max(1, Math.min(32767, Number(($event.target as HTMLInputElement).value) || 1)); markWorldModified()"
                     />
                     <Button
                       variant="outline"
                       size="xs"
-                      class="w-7 h-7 p-0 border-[#EADFD9] bg-white text-[#4A3F3D] shrink-0"
+                      class="w-7 h-7 p-0 border-border bg-card text-foreground shrink-0"
                       @click="changeChestStack(1)"
                     >
                       +
@@ -852,16 +852,16 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                 </div>
 
                 <div class="flex flex-col gap-1 min-w-0">
-                  <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('world.containers.chests.prefixLabel') }}</span>
+                  <span class="text-[11px] font-semibold text-muted-foreground">{{ t('world.containers.chests.prefixLabel') }}</span>
                   <button
                     type="button"
-                    class="flex items-center justify-between h-7 px-2 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2] transition-colors cursor-pointer text-xs font-semibold text-[#4A3F3D] w-full shadow-2xs truncate"
+                    class="flex items-center justify-between h-7 px-2 rounded-lg border border-border bg-card hover:bg-muted transition-colors cursor-pointer text-xs font-semibold text-foreground w-full shadow-2xs truncate"
                     @click="prefixModalOpen = true"
                   >
                     <span class="truncate">
                       {{ activeSlot.prefix > 0 ? (activeSlotPrefix?.name || t('world.containers.chests.unknownPrefix', { id: activeSlot.prefix })) : t('world.containers.chests.noPrefix') }}
                     </span>
-                    <span class="text-[10px] font-mono text-[#8E807C] ml-1 shrink-0">
+                    <span class="text-[10px] font-mono text-muted-foreground ml-1 shrink-0">
                       {{ activeSlot.prefix > 0 ? `#${activeSlot.prefix}` : t('common.actions.select') }}
                     </span>
                   </button>
@@ -869,7 +869,7 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
               </div>
 
               <div class="flex flex-col gap-1">
-                <span class="text-[11px] font-semibold text-[#8E807C]">{{ t('world.containers.chests.quickPrefixes') }}</span>
+                <span class="text-[11px] font-semibold text-muted-foreground">{{ t('world.containers.chests.quickPrefixes') }}</span>
                 <div class="flex flex-wrap gap-1">
                   <button
                     v-for="gp in GOD_PREFIX_SHORTCUTS"
@@ -878,8 +878,8 @@ function signTypeBadgeClass(meta: ClassifiedSignMeta | null): string {
                     :class="[
                       'text-[10px] px-1.5 py-0.5 rounded-md font-medium border transition-colors cursor-pointer whitespace-nowrap shrink-0',
                       activeSlot.prefix === gp.id
-                        ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                        : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#F9D6DB]/60'
+                        ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                        : 'bg-card text-foreground border-border hover:bg-secondary/60'
                     ]"
                     @click="applyChestPrefix(gp.id)"
                   >

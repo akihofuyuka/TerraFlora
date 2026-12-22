@@ -151,16 +151,16 @@ watch(locale, (next) => {
   <div>
     <input ref="fileInputRef" type="file" accept=".dat" class="hidden" @change="onFileSelected" />
 
-    <Card v-if="!file" class="bg-white border-dashed border-[#D8CAC4] shadow-sm">
+    <Card v-if="!file" class="bg-card border-dashed border-border shadow-sm">
       <CardContent class="p-8 text-center flex flex-col items-center gap-3">
         <span :style="getItemSpriteStyle(1360, 32)"></span>
-        <p class="text-xs font-bold text-[#4A3F3D]">
+        <p class="text-xs font-bold text-foreground">
           {{ t('common.gameConfig.achievements.emptyTitle') }}
         </p>
         <Button
           variant="default"
           size="sm"
-          class="h-8 text-xs bg-[#739CBF] hover:bg-[#5f87a8] text-white gap-1.5"
+          class="h-8 text-xs bg-primary hover:bg-primary-hover text-white gap-1.5"
           @click="triggerPickFile"
         >
           <Upload class="w-3.5 h-3.5" />
@@ -169,12 +169,12 @@ watch(locale, (next) => {
       </CardContent>
     </Card>
 
-    <Card v-else class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-else class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-2">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-2">
           <span :style="getItemSpriteStyle(1360, 14)"></span>
           <span>{{ t('common.gameConfig.achievements.title') }}</span>
-          <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]">
+          <span class="px-1.5 py-0.2 rounded-md text-[10px] font-semibold bg-info-soft text-info-foreground border border-info-border">
             {{ completedCount }} / {{ allItems.length }} · {{ completionPct }}%
           </span>
         </CardTitle>
@@ -183,7 +183,7 @@ watch(locale, (next) => {
           <Button
             variant="outline"
             size="xs"
-            class="h-6 text-[11px] px-2 border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D] hover:bg-[#dfeBF5]"
+            class="h-6 text-[11px] px-2 border-info-border bg-info-soft text-info-foreground hover:bg-info-hover"
             @click="unlockAll"
           >
             {{ t('common.gameConfig.achievements.unlockAll') }}
@@ -191,7 +191,7 @@ watch(locale, (next) => {
           <Button
             variant="outline"
             size="xs"
-            class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#6E625F] hover:bg-[#EFE7E2]"
+            class="h-6 text-[11px] px-2 border-border bg-card text-foreground-soft hover:bg-muted"
             :disabled="completedCount === 0"
             @click="resetAll"
           >
@@ -200,7 +200,7 @@ watch(locale, (next) => {
           <Button
             variant="outline"
             size="xs"
-            class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1"
+            class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-muted gap-1"
             @click="triggerPickFile"
           >
             <Upload class="w-3 h-3" />
@@ -211,19 +211,19 @@ watch(locale, (next) => {
 
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
         <!-- 筛选条（与全站统一的 #FFF7F2 分组 + 浅蓝选中态） -->
-        <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
+        <div class="p-2.5 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <div class="relative flex-1">
-              <Search class="w-3.5 h-3.5 text-[#B0A6A2] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search class="w-3.5 h-3.5 text-ink-subtle absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 v-model="search"
                 type="text"
                 :placeholder="t('common.gameConfig.achievements.searchPlaceholder')"
-                class="h-8 pl-8 pr-3 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
+                class="h-8 pl-8 pr-3 text-xs bg-card border-border text-foreground"
               />
             </div>
 
-            <div class="inline-flex items-center bg-white border border-[#EADFD9] rounded-lg p-0.5 text-xs self-start">
+            <div class="inline-flex items-center bg-card border border-border rounded-lg p-0.5 text-xs self-start">
               <button
                 v-for="m in [
                   { id: 'all' as const, label: t('common.status.all') },
@@ -235,8 +235,8 @@ watch(locale, (next) => {
                 :class="[
                   'px-2.5 py-1 rounded-md transition-colors cursor-pointer',
                   filterMode === m.id
-                    ? 'bg-[#EEF4F9] text-[#2F658D] font-bold'
-                    : 'text-[#8E807C] font-medium hover:text-[#4A3F3D]'
+                    ? 'bg-info-soft text-info-foreground font-bold'
+                    : 'text-muted-foreground font-medium hover:text-foreground'
                 ]"
                 @click="filterMode = m.id"
               >
@@ -251,8 +251,8 @@ watch(locale, (next) => {
               :class="[
                 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border transition-colors cursor-pointer',
                 categoryFilter === 'all'
-                  ? 'bg-[#EEF4F9] border-[#C4D6E5] text-[#2F658D] font-bold shadow-2xs'
-                  : 'bg-white border-[#EADFD9] text-[#4A3F3D] font-semibold hover:bg-[#EFE7E2]'
+                  ? 'bg-info-soft border-info-border text-info-foreground font-bold shadow-2xs'
+                  : 'bg-card border-border text-foreground font-semibold hover:bg-muted'
               ]"
               @click="categoryFilter = 'all'"
             >
@@ -265,8 +265,8 @@ watch(locale, (next) => {
               :class="[
                 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs border transition-colors cursor-pointer',
                 categoryFilter === cat
-                  ? 'bg-[#EEF4F9] border-[#C4D6E5] text-[#2F658D] font-bold shadow-2xs'
-                  : 'bg-white border-[#EADFD9] text-[#4A3F3D] font-semibold hover:bg-[#EFE7E2]'
+                  ? 'bg-info-soft border-info-border text-info-foreground font-bold shadow-2xs'
+                  : 'bg-card border-border text-foreground font-semibold hover:bg-muted'
               ]"
               @click="categoryFilter = cat"
             >
@@ -280,7 +280,7 @@ watch(locale, (next) => {
         </div>
 
         <!-- 成就卡片网格（柔和奶油+雾霾蓝配色，与全站完全一致） -->
-        <div class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80">
+        <div class="p-2.5 rounded-xl bg-background border border-border/80">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2 max-h-[540px] overflow-y-auto pr-1">
             <div
               v-for="item in filteredItems"
@@ -289,16 +289,16 @@ watch(locale, (next) => {
               :class="[
                 'flex items-center gap-2.5 p-2 rounded-lg border transition-colors',
                 item.completed
-                  ? 'bg-[#EEF4F9]/75 border-[#C4D6E5]'
-                  : 'bg-white border-[#EADFD9]'
+                  ? 'bg-info-soft/75 border-info-border'
+                  : 'bg-card border-border'
               ]"
             >
               <div
                 :class="[
                   'w-11 h-11 rounded-lg border flex items-center justify-center shrink-0 overflow-hidden',
                   item.completed
-                    ? 'border-[#C4D6E5] bg-white'
-                    : 'border-[#EADFD9] bg-[#FAF6F3]'
+                    ? 'border-info-border bg-card'
+                    : 'border-border bg-surface'
                 ]"
               >
                 <span
@@ -312,7 +312,7 @@ watch(locale, (next) => {
                 <div class="flex items-center gap-1.5">
                   <span
                     class="text-xs font-bold truncate"
-                    :class="item.completed ? 'text-[#2F658D]' : 'text-[#4A3F3D]'"
+                    :class="item.completed ? 'text-info-foreground' : 'text-foreground'"
                   >
                     {{ item.title }}
                   </span>
@@ -323,20 +323,20 @@ watch(locale, (next) => {
                   ></span>
                   <span
                     v-if="item.totalConditions > 1"
-                    class="text-[10px] px-1.5 py-0.2 rounded bg-white border border-[#EADFD9] text-[#6E625F] font-mono shrink-0"
+                    class="text-[10px] px-1.5 py-0.2 rounded bg-card border border-border text-foreground-soft font-mono shrink-0"
                   >
                     {{ item.completedConditions }}/{{ item.totalConditions }}
                   </span>
                 </div>
 
-                <p v-if="item.desc" class="text-[11px] text-[#8E807C] leading-snug line-clamp-2">
+                <p v-if="item.desc" class="text-[11px] text-muted-foreground leading-snug line-clamp-2">
                   {{ item.desc }}
                 </p>
 
                 <div v-if="item.numericCondition" class="flex items-center gap-2 mt-0.5">
-                  <div class="flex-1 h-1.5 rounded-full bg-[#EADFD9] overflow-hidden max-w-[90px]">
+                  <div class="flex-1 h-1.5 rounded-full bg-border overflow-hidden max-w-[90px]">
                     <div
-                      class="h-full rounded-full bg-[#739CBF] transition-all"
+                      class="h-full rounded-full bg-primary transition-all"
                       :style="{ width: `${numericPercent(item.numericCondition.value, item.numericCondition.max)}%` }"
                     ></div>
                   </div>
@@ -345,10 +345,10 @@ watch(locale, (next) => {
                     min="0"
                     :step="item.numericCondition.isDouble ? 100 : 1"
                     :value="Math.round(item.numericCondition.value)"
-                    class="w-20 h-6 px-1.5 text-[11px] font-mono rounded-md border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                    class="w-20 h-6 px-1.5 text-[11px] font-mono rounded-md border border-border bg-card text-foreground outline-none"
                     @change="onNumericInput(item.id, ($event.target as HTMLInputElement).value)"
                   />
-                  <span class="text-[10px] font-mono text-[#8E807C] shrink-0">
+                  <span class="text-[10px] font-mono text-muted-foreground shrink-0">
                     / {{ item.numericCondition.max }}
                   </span>
                 </div>

@@ -160,45 +160,45 @@ function handleConfirm() {
     @close="emit('close')"
   >
     <template #icon>
-      <div class="w-8 h-8 rounded-lg bg-white flex items-center justify-center shrink-0 border border-[#EADFD9]">
+      <div class="w-8 h-8 rounded-lg bg-card flex items-center justify-center shrink-0 border border-border">
         <span :style="getItemSpriteStyle(149, 18)"></span>
       </div>
     </template>
 
     <div class="flex flex-col gap-1.5">
-      <span class="text-xs font-semibold text-[#4A3F3D]">{{ t('pixelart.scale.sampling') }}</span>
+      <span class="text-xs font-semibold text-foreground">{{ t('pixelart.scale.sampling') }}</span>
       <div class="grid grid-cols-2 gap-1.5">
         <button
           type="button"
           :class="[
             'p-2 rounded-xl border text-left transition-all cursor-pointer',
             sampleStyle === 'smooth'
-              ? 'bg-[#EEF4F9] border-[#C4D6E5] text-[#2F658D] shadow-2xs'
-              : 'bg-[#FFF7F2] border-[#EADFD9] text-[#8E807C] hover:text-[#4A3F3D]'
+              ? 'bg-info-soft border-info-border text-info-foreground shadow-2xs'
+              : 'bg-background border-border text-muted-foreground hover:text-foreground'
           ]"
           @click="sampleStyle = 'smooth'"
         >
-          <div class="text-xs font-bold text-[#4A3F3D]">{{ t('pixelart.scale.sampleSmooth') }}</div>
-          <div class="text-[10px] text-[#8E807C] mt-0.5">{{ t('pixelart.scale.sampleSmoothDesc') }}</div>
+          <div class="text-xs font-bold text-foreground">{{ t('pixelart.scale.sampleSmooth') }}</div>
+          <div class="text-[10px] text-muted-foreground mt-0.5">{{ t('pixelart.scale.sampleSmoothDesc') }}</div>
         </button>
         <button
           type="button"
           :class="[
             'p-2 rounded-xl border text-left transition-all cursor-pointer',
             sampleStyle === 'pixel_snap'
-              ? 'bg-[#EEF4F9] border-[#C4D6E5] text-[#2F658D] shadow-2xs'
-              : 'bg-[#FFF7F2] border-[#EADFD9] text-[#8E807C] hover:text-[#4A3F3D]'
+              ? 'bg-info-soft border-info-border text-info-foreground shadow-2xs'
+              : 'bg-background border-border text-muted-foreground hover:text-foreground'
           ]"
           @click="sampleStyle = 'pixel_snap'"
         >
-          <div class="text-xs font-bold text-[#4A3F3D]">{{ t('pixelart.scale.samplePixelSnap') }}</div>
-          <div class="text-[10px] text-[#8E807C] mt-0.5">{{ t('pixelart.scale.samplePixelSnapDesc') }}</div>
+          <div class="text-xs font-bold text-foreground">{{ t('pixelart.scale.samplePixelSnap') }}</div>
+          <div class="text-[10px] text-muted-foreground mt-0.5">{{ t('pixelart.scale.samplePixelSnapDesc') }}</div>
         </button>
       </div>
     </div>
 
     <div class="flex flex-col gap-1.5">
-      <span class="text-xs font-semibold text-[#4A3F3D]">{{ t('pixelart.scale.scaleMode') }}</span>
+      <span class="text-xs font-semibold text-foreground">{{ t('pixelart.scale.scaleMode') }}</span>
       <div class="grid grid-cols-3 gap-1.5">
         <button
           v-for="item in scaleModes"
@@ -207,50 +207,50 @@ function handleConfirm() {
           :class="[
             'p-2 rounded-xl border text-left transition-all cursor-pointer',
             mode === item.value
-              ? 'bg-[#EEF4F9] border-[#C4D6E5] text-[#2F658D] shadow-2xs'
-              : 'bg-[#FFF7F2] border-[#EADFD9] text-[#8E807C] hover:text-[#4A3F3D]'
+              ? 'bg-info-soft border-info-border text-info-foreground shadow-2xs'
+              : 'bg-background border-border text-muted-foreground hover:text-foreground'
           ]"
           @click="selectMode(item.value)"
         >
-          <div class="text-xs font-bold text-[#4A3F3D]">{{ item.label }}</div>
-          <div class="text-[10px] text-[#8E807C] mt-0.5">{{ item.desc }}</div>
+          <div class="text-xs font-bold text-foreground">{{ item.label }}</div>
+          <div class="text-[10px] text-muted-foreground mt-0.5">{{ item.desc }}</div>
         </button>
       </div>
     </div>
 
     <div class="grid grid-cols-2 gap-3">
       <div class="flex flex-col gap-1">
-        <label class="text-[11px] font-semibold text-[#8E807C]">
+        <label class="text-[11px] font-semibold text-muted-foreground">
           {{ t('pixelart.scale.widthLabel', { max: MAX_TILES_WIDTH }) }}
         </label>
         <Input
           :model-value="colsText"
           type="text"
           inputmode="numeric"
-          class="bg-[#FFF7F2] border-[#EADFD9] font-mono text-sm h-9"
+          class="bg-background border-border font-mono text-sm h-9"
           @update:model-value="onColsInput"
         />
       </div>
       <div class="flex flex-col gap-1">
-        <label class="text-[11px] font-semibold text-[#8E807C]">
+        <label class="text-[11px] font-semibold text-muted-foreground">
           {{ t('pixelart.scale.heightLabel', { max: MAX_TILES_HEIGHT }) }}
         </label>
         <Input
           :model-value="rowsText"
           type="text"
           inputmode="numeric"
-          class="bg-[#FFF7F2] border-[#EADFD9] font-mono text-sm h-9"
+          class="bg-background border-border font-mono text-sm h-9"
           @update:model-value="onRowsInput"
         />
       </div>
     </div>
 
-    <div class="bg-[#FFF7F2] border border-[#EADFD9] rounded-xl p-3 flex flex-col gap-2 text-xs">
+    <div class="bg-background border border-border rounded-xl p-3 flex flex-col gap-2 text-xs">
       <div class="flex items-center justify-between gap-2 flex-wrap">
-        <span class="text-[#2F658D] font-bold">
+        <span class="text-info-foreground font-bold">
           {{ t('pixelart.scale.totalSummary', { cols: resolvedTarget[0], rows: resolvedTarget[1], total: totalCells.toLocaleString() }) }}
         </span>
-        <span class="text-[11px] text-[#8E807C]">
+        <span class="text-[11px] text-muted-foreground">
           {{ t('pixelart.scale.largeWorldLimit', { maxW: MAX_TILES_WIDTH, maxH: MAX_TILES_HEIGHT }) }}
         </span>
       </div>
@@ -260,7 +260,7 @@ function handleConfirm() {
       <div class="flex items-center gap-1.5 pt-0.5 flex-wrap">
         <button
           type="button"
-          class="text-[11px] px-2 py-1 rounded-lg bg-white border border-[#C4D6E5] text-[#2F658D] font-semibold hover:bg-[#EEF4F9] cursor-pointer"
+          class="text-[11px] px-2 py-1 rounded-lg bg-card border border-info-border text-info-foreground font-semibold hover:bg-info-soft cursor-pointer"
           @click="applyOriginalPreset"
         >
           {{ t('pixelart.scale.originalPreset') }}
@@ -269,7 +269,7 @@ function handleConfirm() {
           v-for="preset in [64, 128, 256, 512]"
           :key="preset"
           type="button"
-          class="text-[11px] px-2 py-1 rounded-lg bg-white border border-[#EADFD9] text-[#4A3F3D] font-semibold hover:bg-[#F9D6DB]/40 cursor-pointer"
+          class="text-[11px] px-2 py-1 rounded-lg bg-card border border-border text-foreground font-semibold hover:bg-secondary/40 cursor-pointer"
           @click="applyLongSidePreset(preset)"
         >
           {{ t('pixelart.scale.sidePreset', { n: preset }) }}
@@ -282,7 +282,7 @@ function handleConfirm() {
         <Button
           variant="outline"
           size="sm"
-          class="h-8 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-3"
+          class="h-8 text-xs border-border bg-card text-foreground hover:bg-secondary/40 px-3"
           @click="emit('close')"
         >
           {{ t('pixelart.common.cancel') }}
@@ -290,7 +290,7 @@ function handleConfirm() {
         <Button
           variant="default"
           size="sm"
-          class="h-8 text-xs font-bold bg-[#739CBF] hover:bg-[#5f87a8] text-white px-4"
+          class="h-8 text-xs font-bold bg-primary hover:bg-primary-hover text-white px-4"
           @click="handleConfirm"
         >
           {{ t('pixelart.scale.confirm') }}

@@ -960,6 +960,16 @@
     "general": {
       "languageTitle": "Language",
       "languageDesc": "Choose the display language for TerraFlora. Changes take effect immediately.",
+      "appearanceTitle": "外観モード",
+      "modeLight": "ライト",
+      "modeDark": "ダーク",
+      "modeSystem": "システム",
+      "paletteTitle": "カラーテーマ",
+      "paletteDefault": "クラシック",
+      "paletteSakura": "桜",
+      "paletteOcean": "オーシャン",
+      "paletteForest": "フォレスト",
+      "paletteHallow": "聖域",
       "updateTitle": "Version & Updates",
       "currentVersion": "Current version: v{version}"
     },

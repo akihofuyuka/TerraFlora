@@ -284,17 +284,17 @@ async function onImportFileChange(e: Event) {
     @close="emit('close')"
   >
     <!-- 控制区 -->
-    <div class="px-3 py-2 border-b border-[#EADFD9]/70 flex flex-col gap-1.5 shrink-0 bg-[#FFF7F2]/60">
+    <div class="px-3 py-2 border-b border-border/70 flex flex-col gap-1.5 shrink-0 bg-background/60">
       <!-- 行 1：清单切换 + 模式状态 -->
       <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div class="flex items-center bg-white border border-[#EADFD9] rounded-lg p-0.5 gap-0.5 shrink-0">
+        <div class="flex items-center bg-card border border-border rounded-lg p-0.5 gap-0.5 shrink-0">
           <button
             type="button"
             :class="[
               'px-2.5 py-1 rounded-md text-xs font-bold whitespace-nowrap transition-all cursor-pointer border',
               activeTab === 'exclude'
-                ? 'bg-[#FDECEF] text-[#B84A5A] border-[#F2C4CD] shadow-2xs'
-                : 'text-[#4A3F3D] border-transparent hover:bg-[#EFE7E2]'
+                ? 'bg-danger-soft text-danger-foreground border-danger-border shadow-2xs'
+                : 'text-foreground border-transparent hover:bg-muted'
             ]"
             @click="activeTab = 'exclude'"
           >
@@ -305,8 +305,8 @@ async function onImportFileChange(e: Event) {
             :class="[
               'px-2.5 py-1 rounded-md text-xs font-bold whitespace-nowrap transition-all cursor-pointer border',
               activeTab === 'include'
-                ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] shadow-2xs'
-                : 'text-[#4A3F3D] border-transparent hover:bg-[#EFE7E2]'
+                ? 'bg-info-soft text-info-foreground border-info-border shadow-2xs'
+                : 'text-foreground border-transparent hover:bg-muted'
             ]"
             @click="activeTab = 'include'"
           >
@@ -319,8 +319,8 @@ async function onImportFileChange(e: Event) {
           :class="[
             'px-2.5 py-1 rounded-lg text-[11px] font-semibold border whitespace-nowrap transition-all cursor-pointer shrink-0',
             (options.filterMode ?? 'exclude') === activeTab
-              ? 'border-[#C4D6E5] bg-[#EEF4F9] text-[#2F658D]'
-              : 'border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40'
+              ? 'border-info-border bg-info-soft text-info-foreground'
+              : 'border-border bg-card text-foreground hover:bg-secondary/40'
           ]"
           @click="setActiveFilterMode(activeTab)"
         >
@@ -337,15 +337,15 @@ async function onImportFileChange(e: Event) {
       <!-- 行 2：列表搜索 + 轻量分类底线筛选（仅过滤弹窗列表） -->
       <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
         <div class="relative flex-1 min-w-[140px]">
-          <Search class="w-3.5 h-3.5 text-[#8E807C] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search class="w-3.5 h-3.5 text-muted-foreground absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             v-model="searchText"
             :placeholder="t('pixelart.filterModal.searchPlaceholder')"
-            class="pl-8 h-8 text-xs bg-white border-[#EADFD9]"
+            class="pl-8 h-8 text-xs bg-card border-border"
           />
         </div>
 
-        <div class="flex items-center gap-0.5 shadow-[inset_0_-1px_0_0_#EADFD9] text-[11px] shrink-0">
+        <div class="flex items-center gap-0.5 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] text-[11px] shrink-0">
           <button
             v-for="item in viewKindTabs"
             :key="item.v"
@@ -353,8 +353,8 @@ async function onImportFileChange(e: Event) {
             :class="[
               'px-2 py-1.5 whitespace-nowrap transition-colors cursor-pointer border-b-2 rounded-t-md',
               kindFilter === item.v
-                ? 'border-[#739CBF] text-[#2F658D] font-bold'
-                : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D]'
+                ? 'border-primary text-info-foreground font-bold'
+                : 'border-transparent text-muted-foreground font-semibold hover:text-foreground'
             ]"
             @click="kindFilter = item.v"
           >
@@ -371,7 +371,7 @@ async function onImportFileChange(e: Event) {
               v-for="preset in BUILTIN_FILTER_PRESETS"
               :key="preset.id"
               type="button"
-              class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-[#C4D6E5] text-[#2F658D] font-semibold hover:bg-[#EEF4F9] cursor-pointer whitespace-nowrap"
+              class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-card border border-info-border text-info-foreground font-semibold hover:bg-info-soft cursor-pointer whitespace-nowrap"
               :title="getPresetDesc(preset)"
               @click="applyBuiltinPreset(preset)"
             >
@@ -382,7 +382,7 @@ async function onImportFileChange(e: Event) {
           <button
             v-if="searchText.trim() !== '' || kindFilter !== 'all' || activeTab === 'exclude'"
             type="button"
-            class="px-2 py-1 rounded-lg bg-white border border-[#EADFD9] text-[#4A3F3D] font-semibold hover:bg-[#F9D6DB]/35 cursor-pointer whitespace-nowrap"
+            class="px-2 py-1 rounded-lg bg-card border border-border text-foreground font-semibold hover:bg-secondary/35 cursor-pointer whitespace-nowrap"
             @click="addAllFiltered"
           >
             {{
@@ -406,10 +406,10 @@ async function onImportFileChange(e: Event) {
     </div>
 
     <!-- 材料浏览列表 -->
-    <div class="flex-1 min-h-[180px] overflow-y-auto overscroll-contain divide-y divide-[#EADFD9]/60 px-2">
+    <div class="flex-1 min-h-[180px] overflow-y-auto overscroll-contain divide-y divide-border/60 px-2">
       <div
         v-if="filteredMaterials.length === 0"
-        class="py-10 text-center text-xs text-[#8E807C]"
+        class="py-10 text-center text-xs text-muted-foreground"
       >
         {{ t('pixelart.filterModal.emptyMaterials') }}
       </div>
@@ -417,7 +417,7 @@ async function onImportFileChange(e: Event) {
         v-for="m in filteredMaterials"
         :key="materialKey(m)"
         type="button"
-        class="w-full px-2 py-1.5 flex items-center gap-2 text-left hover:bg-[#FFF7F2] transition-colors cursor-pointer"
+        class="w-full px-2 py-1.5 flex items-center gap-2 text-left hover:bg-background transition-colors cursor-pointer"
         @click="toggleMaterial(m)"
       >
         <span
@@ -425,29 +425,29 @@ async function onImportFileChange(e: Event) {
             'w-4 h-4 rounded border flex items-center justify-center shrink-0 transition-colors',
             currentSet.has(materialKey(m))
               ? activeTab === 'include'
-                ? 'bg-[#739CBF] border-[#739CBF] text-white'
+                ? 'bg-primary border-primary text-white'
                 : 'bg-[#D96B7C] border-[#D96B7C] text-white'
-              : 'bg-white border-[#D6C7C0]'
+              : 'bg-card border-[#D6C7C0]'
           ]"
         >
           <Check v-if="currentSet.has(materialKey(m))" class="w-3 h-3" />
         </span>
 
         <span
-          class="w-4 h-4 rounded-md border border-[#EADFD9] shrink-0"
+          class="w-4 h-4 rounded-md border border-border shrink-0"
           :style="{ backgroundColor: `#${m.baseHex}` }"
         ></span>
 
-        <span class="w-6 h-6 rounded-md bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0">
+        <span class="w-6 h-6 rounded-md bg-muted border border-border flex items-center justify-center shrink-0">
           <span class="inline-block shrink-0" :style="getItemSpriteStyle(m.itemId, 18)"></span>
         </span>
 
-        <span class="text-xs font-bold text-[#4A3F3D] truncate flex-1">{{ m.name }}</span>
+        <span class="text-xs font-bold text-foreground truncate flex-1">{{ m.name }}</span>
 
         <span
           v-for="tag in m.tags"
           :key="tag"
-          class="text-[10px] px-1 py-0 rounded bg-[#EFE7E2] text-[#5E504D] font-medium shrink-0"
+          class="text-[10px] px-1 py-0 rounded bg-muted text-foreground-soft font-medium shrink-0"
         >
           {{ tagLabels[tag] }}
         </span>
@@ -456,25 +456,25 @@ async function onImportFileChange(e: Event) {
           :class="[
             'text-[10px] px-1.5 py-0 rounded font-semibold shrink-0 border',
             m.kind === 'tile'
-              ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-              : 'bg-[#F9D6DB]/60 text-[#4A3F3D] border-[#E598A3]/50'
+              ? 'bg-info-soft text-info-foreground border-info-border'
+              : 'bg-secondary/60 text-foreground border-highlight/50'
           ]"
         >
           {{ m.kind === 'tile' ? t('pixelart.common.blockBadge') : t('pixelart.common.wallBadge') }}
         </span>
 
-        <span class="text-[10px] font-mono text-[#8E807C] shrink-0">
+        <span class="text-[10px] font-mono text-muted-foreground shrink-0">
           #{{ m.itemId }}
         </span>
       </button>
     </div>
 
     <!-- 粘贴导入展开区 -->
-    <div v-if="pasteOpen" class="px-3 sm:px-4 py-2 border-t border-[#EADFD9] bg-[#FFF7F2] flex flex-col gap-1.5 shrink-0">
+    <div v-if="pasteOpen" class="px-3 sm:px-4 py-2 border-t border-border bg-background flex flex-col gap-1.5 shrink-0">
       <div class="flex items-center justify-between gap-2 flex-wrap text-[11px]">
-        <span class="font-semibold text-[#4A3F3D]">{{ t('pixelart.filterModal.pasteHeading') }}</span>
-        <label class="inline-flex items-center gap-1 cursor-pointer text-[#5E504D]">
-          <input v-model="importMerge" type="checkbox" class="accent-[#739CBF]" />
+        <span class="font-semibold text-foreground">{{ t('pixelart.filterModal.pasteHeading') }}</span>
+        <label class="inline-flex items-center gap-1 cursor-pointer text-foreground-soft">
+          <input v-model="importMerge" type="checkbox" class="accent-primary" />
           <span>{{ t('pixelart.common.mergeImport') }}</span>
         </label>
       </div>
@@ -482,7 +482,7 @@ async function onImportFileChange(e: Event) {
         v-model="pasteText"
         rows="2"
         placeholder='{"filterMode":"include","keys":["wall:153","wall:154",...]}'
-        class="w-full rounded-lg border border-[#EADFD9] bg-white p-2 text-[11px] font-mono focus:outline-none focus:border-[#739CBF]"
+        class="w-full rounded-lg border border-border bg-card p-2 text-[11px] font-mono focus:outline-none focus:border-primary"
       />
       <div class="flex items-center justify-end gap-1.5">
         <Button variant="outline" size="sm" class="h-7 text-xs px-2.5" @click="pasteOpen = false">
@@ -491,7 +491,7 @@ async function onImportFileChange(e: Event) {
         <Button
           variant="default"
           size="sm"
-          class="h-7 text-xs px-3 bg-[#739CBF] hover:bg-[#5f87a8] text-white"
+          class="h-7 text-xs px-3 bg-primary hover:bg-primary-hover text-white"
           @click="applyImportedText(pasteText)"
         >
           {{ t('pixelart.common.confirmImport') }}
@@ -512,37 +512,37 @@ async function onImportFileChange(e: Event) {
         <Button
           variant="outline"
           size="sm"
-          class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1"
+          class="h-7 text-[11px] font-semibold border-border bg-card text-foreground hover:bg-secondary/40 px-2.5 gap-1"
           :title="t('pixelart.filterModal.exportTitle')"
           @click="exportJsonFile"
         >
-          <Download class="w-3 h-3 text-[#739CBF]" />
+          <Download class="w-3 h-3 text-primary" />
           <span>{{ t('pixelart.common.export') }}</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1"
+          class="h-7 text-[11px] font-semibold border-border bg-card text-foreground hover:bg-secondary/40 px-2.5 gap-1"
           :title="t('pixelart.filterModal.copyTitle')"
           @click="copyPresetText"
         >
-          <Copy class="w-3 h-3 text-[#739CBF]" />
+          <Copy class="w-3 h-3 text-primary" />
           <span>{{ t('pixelart.common.copy') }}</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5 gap-1"
+          class="h-7 text-[11px] font-semibold border-border bg-card text-foreground hover:bg-secondary/40 px-2.5 gap-1"
           :title="t('pixelart.filterModal.importTitle')"
           @click="triggerImportFile"
         >
-          <FileUp class="w-3 h-3 text-[#739CBF]" />
+          <FileUp class="w-3 h-3 text-primary" />
           <span>{{ t('pixelart.common.import') }}</span>
         </Button>
         <Button
           variant="outline"
           size="sm"
-          class="h-7 text-[11px] font-semibold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/40 px-2.5"
+          class="h-7 text-[11px] font-semibold border-border bg-card text-foreground hover:bg-secondary/40 px-2.5"
           :title="t('pixelart.filterModal.pasteTitle')"
           @click="pasteOpen = !pasteOpen"
         >

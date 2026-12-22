@@ -88,18 +88,18 @@ function pickPrefix(id: number) {
     :z-index-class="zIndexClass"
     @close="emit('close')"
   >
-    <div class="p-2.5 border-b border-[#EADFD9] flex flex-col gap-1.5 bg-[#FFF7F2]/40 shrink-0">
+    <div class="p-2.5 border-b border-border flex flex-col gap-1.5 bg-background/40 shrink-0">
       <div class="relative">
         <Input
           v-model="prefixSearch"
           type="text"
           :placeholder="t('player.prefix.searchPlaceholder')"
-          class="h-8 text-xs pr-7 bg-white border-[#EADFD9] text-[#4A3F3D]"
+          class="h-8 text-xs pr-7 bg-card border-border text-foreground"
         />
         <button
           v-if="prefixSearch"
           type="button"
-          class="absolute right-2 top-1/2 -translate-y-1/2 text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer"
+          class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
           @click="prefixSearch = ''"
         >
           <X class="w-3.5 h-3.5" />
@@ -114,8 +114,8 @@ function pickPrefix(id: number) {
           :class="[
             'text-[11px] px-2.5 py-0.5 rounded-lg font-semibold border transition-all cursor-pointer whitespace-nowrap',
             prefixCat === cat.id
-              ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] shadow-2xs'
-              : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
+              ? 'bg-info-soft text-info-foreground border-info-border shadow-2xs'
+              : 'bg-card text-foreground border-border hover:bg-muted'
           ]"
           @click="prefixCat = cat.id"
         >
@@ -130,8 +130,8 @@ function pickPrefix(id: number) {
         :class="[
           'p-2 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer col-span-full',
           currentPrefix === 0
-            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] shadow-2xs'
-            : 'bg-[#FFF7F2] text-[#8E807C] border-[#EADFD9] hover:bg-[#EFE7E2]'
+            ? 'bg-info-soft text-info-foreground border-info-border shadow-2xs'
+            : 'bg-background text-muted-foreground border-border hover:bg-muted'
         ]"
         @click="pickPrefix(0)"
       >
@@ -146,8 +146,8 @@ function pickPrefix(id: number) {
         :class="[
           'p-2 rounded-xl border text-left flex flex-col justify-between gap-1 transition-all cursor-pointer',
           currentPrefix === p.id
-            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] shadow-2xs'
-            : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#FFF7F2]'
+            ? 'bg-info-soft text-info-foreground border-info-border shadow-2xs'
+            : 'bg-card text-foreground border-border hover:bg-background'
         ]"
         @click="pickPrefix(p.id)"
       >
@@ -162,14 +162,14 @@ function pickPrefix(id: number) {
         </div>
         <span
           class="text-[10px] leading-tight truncate max-w-full"
-          :class="currentPrefix === p.id ? 'text-[#2F658D]/85' : 'text-[#8E807C]'"
+          :class="currentPrefix === p.id ? 'text-info-foreground/85' : 'text-muted-foreground'"
           :title="formatPrefixStats(p.id) || p.en"
         >
           {{ formatPrefixStats(p.id) || p.en }}
         </span>
       </button>
 
-      <div v-if="filteredPrefixes.length === 0" class="col-span-full py-8 text-center text-xs text-[#8E807C]">
+      <div v-if="filteredPrefixes.length === 0" class="col-span-full py-8 text-center text-xs text-muted-foreground">
         {{ t('player.prefix.empty') }}
       </div>
     </div>

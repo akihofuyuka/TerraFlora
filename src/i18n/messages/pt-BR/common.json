@@ -355,6 +355,16 @@
     "general": {
       "languageTitle": "Language",
       "languageDesc": "Choose the display language for TerraFlora. Changes take effect immediately.",
+      "appearanceTitle": "Aparência",
+      "modeLight": "Claro",
+      "modeDark": "Escuro",
+      "modeSystem": "Sistema",
+      "paletteTitle": "Tema de cores",
+      "paletteDefault": "Clássico",
+      "paletteSakura": "Sakura",
+      "paletteOcean": "Oceano",
+      "paletteForest": "Floresta",
+      "paletteHallow": "Consagrado",
       "updateTitle": "Version & Updates",
       "currentVersion": "Current version: v{version}"
     },

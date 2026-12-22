@@ -7,11 +7,15 @@ export function formatByteSize(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
 }
 
-/** 格式化毫秒时间戳或 ISO 字符串为 YYYY-MM-DD HH:mm */
-export function formatDateTime(ms: number | string | null | undefined): string {
+/** 格式化毫秒时间戳或 ISO 字符串为 YYYY-MM-DD HH:mm（可选带秒） */
+export function formatDateTime(
+  ms: number | string | null | undefined,
+  options?: { seconds?: boolean }
+): string {
   if (!ms) return '';
   const d = new Date(ms);
   if (Number.isNaN(d.getTime())) return '';
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const base = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return options?.seconds ? `${base}:${pad(d.getSeconds())}` : base;
 }

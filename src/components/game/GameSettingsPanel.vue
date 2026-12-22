@@ -422,9 +422,9 @@ function onNumberFieldChange(field: NumberFieldSpec, e: Event) {
 </script>
 
 <template>
-  <Card v-if="config" class="bg-white border-[#EADFD9] shadow-sm">
+  <Card v-if="config" class="bg-card border-border shadow-sm">
     <CardHeader class="p-3 pb-2">
-      <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+      <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
         <span :style="getItemSpriteStyle(1344, 14)"></span>
         <span>
           {{
@@ -438,9 +438,9 @@ function onNumberFieldChange(field: NumberFieldSpec, e: Event) {
 
     <CardContent class="p-3 pt-0 flex flex-col gap-3">
       <!-- 游戏语言与客户端 UUID（仅支持手动编辑与复制） -->
-      <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 grid grid-cols-1 md:grid-cols-12 gap-2.5">
+      <div class="p-3 rounded-xl bg-background border border-border/80 grid grid-cols-1 md:grid-cols-12 gap-2.5">
         <div class="md:col-span-4 flex flex-col gap-1 text-xs">
-          <span class="font-semibold text-[#4A3F3D]">{{ t('common.gameConfig.fields.language') }}</span>
+          <span class="font-semibold text-foreground">{{ t('common.gameConfig.fields.language') }}</span>
           <AppSelect
             :model-value="currentLanguage"
             :options="languageSelectOptions"
@@ -449,19 +449,19 @@ function onNumberFieldChange(field: NumberFieldSpec, e: Event) {
         </div>
 
         <div class="md:col-span-8 flex flex-col gap-1 text-xs">
-          <span class="font-semibold text-[#4A3F3D]">{{ t('common.gameConfig.fields.clientUuid') }}</span>
+          <span class="font-semibold text-foreground">{{ t('common.gameConfig.fields.clientUuid') }}</span>
           <div class="flex items-center gap-1.5">
             <Input
               :model-value="currentClientUuid"
               type="text"
               :placeholder="t('common.gameConfig.fields.clientUuidPlaceholder')"
-              class="h-8 text-xs font-mono bg-white border-[#EADFD9] text-[#4A3F3D] flex-1 min-w-0"
+              class="h-8 text-xs font-mono bg-card border-border text-foreground flex-1 min-w-0"
               @update:model-value="onClientUuidInput(String($event))"
             />
             <Button
               variant="outline"
               size="sm"
-              class="h-8 px-2.5 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1 shrink-0"
+              class="h-8 px-2.5 text-xs border-border bg-card text-foreground hover:bg-muted gap-1 shrink-0"
               :disabled="!currentClientUuid"
               :title="t('common.actions.copy')"
               @click="copyClientUuid"
@@ -474,13 +474,13 @@ function onNumberFieldChange(field: NumberFieldSpec, e: Event) {
       </div>
 
       <!-- 隐藏项与高频实用开关 -->
-      <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+      <div class="p-3 rounded-xl bg-background border border-border/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
         <div
           v-for="item in primaryToggleItems"
           :key="item.key"
-          class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-white border border-[#EADFD9] text-xs"
+          class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg bg-card border border-border text-xs"
         >
-          <span class="font-medium text-[#4A3F3D] truncate">{{ item.label }}</span>
+          <span class="font-medium text-foreground truncate">{{ item.label }}</span>
           <Switch
             class="shrink-0"
             :checked="item.kind === 'mapped' ? getMapped(item.key) : getBool(item.key)"
@@ -490,9 +490,9 @@ function onNumberFieldChange(field: NumberFieldSpec, e: Event) {
       </div>
 
       <!-- 常用界面风格与画质下拉 -->
-      <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+      <div class="p-3 rounded-xl bg-background border border-border/80 grid grid-cols-2 sm:grid-cols-3 gap-2.5">
         <div v-for="field in selectFields" :key="field.key" class="flex flex-col gap-1 text-xs">
-          <span class="font-semibold text-[#4A3F3D]">{{ field.label }}</span>
+          <span class="font-semibold text-foreground">{{ field.label }}</span>
           <AppSelect
             :model-value="field.kind === 'string' ? getStr(field.key, field.fallback) : getNum(field.key, field.fallback)"
             :options="field.options"
@@ -502,17 +502,17 @@ function onNumberFieldChange(field: NumberFieldSpec, e: Event) {
       </div>
 
       <!-- 隐藏数值上限、音量与光标配色 -->
-      <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-3">
+      <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-3">
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
           <label v-for="field in numberFields" :key="field.key" class="flex flex-col gap-1 text-xs">
-            <span class="font-semibold text-[#4A3F3D]">{{ field.label }}</span>
+            <span class="font-semibold text-foreground">{{ field.label }}</span>
             <input
               type="number"
               :min="field.min"
               :max="field.max"
               :step="field.step ?? 1"
               :value="getNum(field.key, field.fallback)"
-              class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] font-semibold text-xs outline-none"
+              class="h-8 px-2.5 rounded-lg border border-border bg-card text-foreground font-semibold text-xs outline-none"
               @change="onNumberFieldChange(field, $event)"
             />
           </label>
@@ -522,17 +522,17 @@ function onNumberFieldChange(field: NumberFieldSpec, e: Event) {
             :key="field.key"
             :class="['flex flex-col gap-1 text-xs', field.wideOnMobile ? 'col-span-2 sm:col-span-1' : '']"
           >
-            <span class="font-semibold text-[#4A3F3D]">
+            <span class="font-semibold text-foreground">
               {{ field.label }} ({{ getNum(field.key, field.fallback).toFixed(2) }})
             </span>
-            <div class="h-8 px-2.5 rounded-lg border border-[#EADFD9] bg-white flex items-center">
+            <div class="h-8 px-2.5 rounded-lg border border-border bg-card flex items-center">
               <input
                 type="range"
                 :min="field.min"
                 :max="field.max"
                 :step="field.step"
                 :value="getNum(field.key, field.fallback)"
-                class="w-full accent-[#739CBF]"
+                class="w-full accent-primary"
                 @input="setFloat(field.key, ($event.target as HTMLInputElement).value, field.min, field.max, 2)"
               />
             </div>
@@ -540,9 +540,9 @@ function onNumberFieldChange(field: NumberFieldSpec, e: Event) {
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div :class="['grid gap-2 p-2.5 rounded-lg bg-white border border-[#EADFD9]', hasVolumeVoice ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3']">
+          <div :class="['grid gap-2 p-2.5 rounded-lg bg-card border border-border', hasVolumeVoice ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3']">
             <label v-for="vol in volumeFields" :key="vol.key" class="flex flex-col gap-1 text-[11px]">
-              <span class="font-semibold text-[#4A3F3D]">
+              <span class="font-semibold text-foreground">
                 {{ vol.label }} {{ Math.round(getNum(vol.key, 0.75) * 100) }}%
               </span>
               <input
@@ -551,19 +551,19 @@ function onNumberFieldChange(field: NumberFieldSpec, e: Event) {
                 max="1"
                 step="0.01"
                 :value="getNum(vol.key, 0.75)"
-                class="accent-[#739CBF]"
+                class="accent-primary"
                 @input="setFloat(vol.key, ($event.target as HTMLInputElement).value, 0, 1, 2)"
               />
             </label>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-white border border-[#EADFD9] text-xs text-[#4A3F3D]">
+          <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-card border border-border text-xs text-foreground">
             <label class="flex items-center gap-1.5 font-semibold">
               <span>{{ t('common.gameConfig.fields.cursorFill') }}</span>
               <input
                 type="color"
                 :value="mouseColorHex"
-                class="w-6 h-6 rounded cursor-pointer border border-[#EADFD9]"
+                class="w-6 h-6 rounded cursor-pointer border border-border"
                 @input="onMouseColorChange(($event.target as HTMLInputElement).value)"
               />
             </label>
@@ -573,7 +573,7 @@ function onNumberFieldChange(field: NumberFieldSpec, e: Event) {
               <input
                 type="color"
                 :value="mouseBorderHex"
-                class="w-6 h-6 rounded cursor-pointer border border-[#EADFD9]"
+                class="w-6 h-6 rounded cursor-pointer border border-border"
                 @input="onMouseBorderHexChange(($event.target as HTMLInputElement).value)"
               />
             </label>
@@ -585,7 +585,7 @@ function onNumberFieldChange(field: NumberFieldSpec, e: Event) {
                 min="0"
                 max="255"
                 :value="mouseBorderColor.a"
-                class="w-16 accent-[#739CBF]"
+                class="w-16 accent-primary"
                 @input="onMouseBorderAlphaChange(Number(($event.target as HTMLInputElement).value))"
               />
             </label>

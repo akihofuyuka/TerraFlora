@@ -207,7 +207,7 @@ function onFileSelected(e: Event) {
 </script>
 
 <template>
-  <div class="min-h-screen text-[#4A3F3D] flex flex-col font-sans select-none" style="background-color: var(--radix-sakura-canvas);">
+  <div class="min-h-screen text-foreground flex flex-col font-sans select-none" style="background-color: var(--radix-sakura-canvas);">
     <!-- 顶部全局导航栏 -->
     <TopBar />
 
@@ -287,7 +287,7 @@ function onFileSelected(e: Event) {
     <main v-else-if="store.activeTool === 'plr'" class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
       <PlayerSelectScreen v-if="desktop" />
       <div v-else class="max-w-xl w-full mx-auto flex flex-col gap-3.5">
-        <div class="bg-white rounded-2xl border border-[#EADFD9] shadow-sm p-5 md:p-6 text-center flex flex-col gap-4">
+        <div class="bg-card rounded-2xl border border-border shadow-sm p-5 md:p-6 text-center flex flex-col gap-4">
           <input
             ref="fileInputRef"
             type="file"
@@ -297,22 +297,22 @@ function onFileSelected(e: Event) {
           />
 
           <div
-            class="border-2 border-dashed border-[#739CBF]/60 bg-[#FFF7F2] hover:bg-[#F9D6DB]/40 rounded-xl p-6 flex flex-col items-center gap-2 cursor-pointer transition-colors"
+            class="border-2 border-dashed border-primary/60 bg-background hover:bg-secondary/40 rounded-xl p-6 flex flex-col items-center gap-2 cursor-pointer transition-colors"
             @click="triggerUpload"
           >
             <div :style="getItemSpriteStyle(48, 32)"></div>
-            <span class="text-xs font-bold text-[#739CBF]">{{ t('common.app.dropOrClickPlr') }}</span>
+            <span class="text-xs font-bold text-primary">{{ t('common.app.dropOrClickPlr') }}</span>
           </div>
 
           <div class="flex items-center gap-2 my-0.5">
-            <div class="h-px bg-[#EADFD9] flex-1"></div>
-            <span class="text-[11px] text-[#8E807C]">{{ t('common.app.or') }}</span>
-            <div class="h-px bg-[#EADFD9] flex-1"></div>
+            <div class="h-px bg-border flex-1"></div>
+            <span class="text-[11px] text-muted-foreground">{{ t('common.app.or') }}</span>
+            <div class="h-px bg-border flex-1"></div>
           </div>
 
           <Button
             variant="outline"
-            class="w-full h-9 text-xs font-semibold bg-white text-[#739CBF] border border-dashed border-[#C4D6E5] hover:bg-[#EEF4F9] flex items-center justify-center gap-2"
+            class="w-full h-9 text-xs font-semibold bg-card text-primary border border-dashed border-info-border hover:bg-info-soft flex items-center justify-center gap-2"
             @click="createNewPlayer('Player', 'relogic')"
           >
             <span :style="getItemSpriteStyle(3507, 16)"></span>
@@ -328,7 +328,7 @@ function onFileSelected(e: Event) {
     <div
       v-if="store.dragState.isDragging && store.dragState.item"
       :class="[
-        'fixed pointer-events-none z-50 flex items-center justify-center rounded-xl bg-white/95 border-2 border-[#739CBF] shadow-2xl transition-transform duration-75',
+        'fixed pointer-events-none z-50 flex items-center justify-center rounded-xl bg-card/95 border-2 border-primary shadow-2xl transition-transform duration-75',
         store.dragState.isTouch
           ? '-translate-x-1/2 -translate-y-[135%] w-14 h-14 scale-110'
           : '-translate-x-1/2 -translate-y-1/2 w-12 h-12 scale-105'
@@ -343,7 +343,7 @@ function onFileSelected(e: Event) {
       ></div>
       <span
         v-if="store.dragState.item.stack > 1"
-        class="absolute bottom-1 right-1 text-[11px] font-black text-[#4A3F3D] leading-none drop-shadow-[0_1px_1px_rgba(255,255,255,0.95)]"
+        class="absolute bottom-1 right-1 text-[11px] font-black text-foreground leading-none drop-shadow-[0_1px_1px_rgba(255,255,255,0.95)]"
       >
         {{ store.dragState.item.stack }}
       </span>
@@ -354,7 +354,7 @@ function onFileSelected(e: Event) {
       <transition name="toast-fade">
         <div
           v-if="store.toastMessage"
-          class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#4A3F3D]/95 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-lg z-[200] backdrop-blur-xs pointer-events-none"
+          class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-foreground/95 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-lg z-[200] backdrop-blur-xs pointer-events-none"
         >
           {{ store.toastMessage }}
         </div>
@@ -364,9 +364,9 @@ function onFileSelected(e: Event) {
     <!-- 加载遮罩 -->
     <div
       v-if="store.isLoading"
-      class="fixed inset-0 bg-[#FFF7F2]/75 backdrop-blur-xs z-50 flex flex-col items-center justify-center gap-3 text-xs font-semibold text-[#4A3F3D]"
+      class="fixed inset-0 bg-background/75 backdrop-blur-xs z-50 flex flex-col items-center justify-center gap-3 text-xs font-semibold text-foreground"
     >
-      <div class="w-8 h-8 border-3 border-[#EADFD9] border-t-[#739CBF] rounded-full animate-spin"></div>
+      <div class="w-8 h-8 border-3 border-border border-t-primary rounded-full animate-spin"></div>
       <span>{{ t('common.app.processingSave') }}</span>
     </div>
 
@@ -395,19 +395,19 @@ function onFileSelected(e: Event) {
       @close="cancelUnsavedLeave"
     >
       <div class="p-4 flex flex-col gap-3 text-xs">
-        <p class="text-[#4A3F3D] leading-relaxed">{{ store.unsavedConfirm?.message }}</p>
+        <p class="text-foreground leading-relaxed">{{ store.unsavedConfirm?.message }}</p>
         <div class="flex justify-end gap-2">
           <Button
             variant="outline"
             size="xs"
-            class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]"
+            class="h-8 md:h-7 border-border bg-card text-foreground"
             @click="cancelUnsavedLeave"
           >
             {{ t('common.app.continueEditing') }}
           </Button>
           <Button
             size="xs"
-            class="h-8 md:h-7 bg-[#B84A5A] hover:bg-[#9f3b4a] text-white font-semibold"
+            class="h-8 md:h-7 bg-danger-foreground hover:bg-[#9f3b4a] text-white font-semibold"
             @click="confirmUnsavedLeave"
           >
             {{ t('common.app.discardAndBack') }}

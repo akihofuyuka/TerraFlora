@@ -44,32 +44,32 @@ const fileList = computed<string[]>(() => {
 <template>
   <AppModal :open="open" :title="title" max-width-class="max-w-md" @close="emit('close')">
     <div class="p-4 flex flex-col gap-3 text-xs">
-      <p class="text-[#4A3F3D]">{{ confirmText }}</p>
+      <p class="text-foreground">{{ confirmText }}</p>
 
       <label
         v-if="item && !item.isOrphan && item.backups.length > 0"
-        class="flex items-center gap-2 select-none cursor-pointer rounded-lg border border-[#EADFD9] bg-white px-2.5 py-2 text-[#4A3F3D] hover:bg-[#FAF6F3] transition-colors"
+        class="flex items-center gap-2 select-none cursor-pointer rounded-lg border border-border bg-card px-2.5 py-2 text-foreground hover:bg-surface transition-colors"
       >
         <input
           v-model="includeBackups"
           type="checkbox"
-          class="rounded border-[#D8C9C2] text-[#C0392B] focus:ring-[#C0392B]"
+          class="rounded border-border text-[#C0392B] focus:ring-[#C0392B]"
         />
         <span>{{ includeBackupsLabel }}</span>
       </label>
 
       <div
         v-if="fileList.length > 0"
-        class="rounded-lg border border-[#EADFD9] bg-[#FAF6F3] px-2.5 py-2 flex flex-col gap-1.5"
+        class="rounded-lg border border-border bg-surface px-2.5 py-2 flex flex-col gap-1.5"
       >
-        <div class="text-[11px] font-medium text-[#8E807C]">
+        <div class="text-[11px] font-medium text-muted-foreground">
           {{ filesListTitle(fileList.length) }}
         </div>
         <ul class="max-h-40 overflow-y-auto flex flex-col gap-1 pr-1">
           <li
             v-for="fileName in fileList"
             :key="fileName"
-            class="flex items-start gap-1.5 font-mono text-[11px] text-[#4A3F3D] break-all"
+            class="flex items-start gap-1.5 font-mono text-[11px] text-foreground break-all"
           >
             <span class="text-[#C0392B] leading-4 select-none">•</span>
             <span>{{ fileName }}</span>
@@ -81,7 +81,7 @@ const fileList = computed<string[]>(() => {
         <Button
           variant="outline"
           size="xs"
-          class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]"
+          class="h-8 md:h-7 border-border bg-card text-foreground"
           @click="emit('close')"
         >
           {{ cancelLabel }}

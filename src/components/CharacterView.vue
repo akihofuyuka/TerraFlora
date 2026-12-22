@@ -238,7 +238,7 @@ function setHair(idx: number) {
 
 // ----------------- 队伍预设 -----------------
 const teamOptions = computed(() => [
-  { val: 0, label: t('player.character.teamNone'), bg: '#8E807C', border: '#736B69' },
+  { val: 0, label: t('player.character.teamNone'), bg: 'rgb(var(--tf-ink-muted))', border: '#736B69' },
   { val: 1, label: t('player.character.teamRed'), bg: '#ef4444', border: '#dc2626' },
   { val: 2, label: t('player.character.teamGreen'), bg: '#22c55e', border: '#16a34a' },
   { val: 3, label: t('player.character.teamBlue'), bg: '#3b82f6', border: '#2563eb' },
@@ -345,15 +345,15 @@ const shimmerItems = computed(() => [
 <template>
   <div v-if="p" class="flex flex-col gap-3">
     <!-- 顶部子分类导航栏 (轻量化文字底线) -->
-    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_#EADFD9] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
       <button
         v-for="tab in subTabs"
         :key="tab.id"
         :class="[
           'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
           store.characterSubTab === tab.id
-            ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
-            : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40'
+            ? 'border-primary text-info-foreground bg-card/80 font-bold'
+            : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40'
         ]"
         @click="store.characterSubTab = tab.id"
       >
@@ -368,30 +368,30 @@ const shimmerItems = computed(() => [
     <!-- ===================================================================== -->
     <!-- 1. 基础属性 (名称, 版本, 模式, 血量/魔力, 队伍)                        -->
     <!-- ===================================================================== -->
-    <Card v-if="store.characterSubTab === 'base'" class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-if="store.characterSubTab === 'base'" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(29, 14)"></span>
           <span>{{ t('player.character.subTabBase') }}</span>
         </CardTitle>
       </CardHeader>
       <CardContent class="p-3 pt-0 flex flex-col gap-3">
         <!-- 分组 1：角色名称与游戏模式 -->
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="p-3 rounded-xl bg-background border border-border/80 grid grid-cols-1 sm:grid-cols-2 gap-3">
           <!-- 角色名称 -->
           <div class="flex flex-col gap-1.5 min-w-0">
-            <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('player.character.name') }}</label>
+            <label class="text-xs font-semibold text-foreground">{{ t('player.character.name') }}</label>
             <Input
               v-model="p.name"
               type="text"
-              class="h-8 text-xs bg-white border-[#EADFD9] text-[#4A3F3D]"
+              class="h-8 text-xs bg-card border-border text-foreground"
               @input="store.isModified = true"
             />
           </div>
 
           <!-- 游戏模式 -->
           <div class="flex flex-col gap-1.5 min-w-0">
-            <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('player.character.difficulty') }}</label>
+            <label class="text-xs font-semibold text-foreground">{{ t('player.character.difficulty') }}</label>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               <button
                 v-for="d in difficultyOptions"
@@ -399,8 +399,8 @@ const shimmerItems = computed(() => [
                 :class="[
                   'py-1.5 px-1.5 min-w-0 truncate rounded-lg text-xs font-semibold border transition-all duration-150 cursor-pointer text-center',
                   p.difficulty === d.val
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                    : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
+                    ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                    : 'bg-card text-foreground border-border hover:bg-muted'
                 ]"
                 :title="d.label"
                 @click="p.difficulty = d.val; store.isModified = true"
@@ -414,8 +414,8 @@ const shimmerItems = computed(() => [
         <!-- 分组 2：生命与魔力设置 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <!-- 生命值 -->
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2 min-w-0">
-            <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs font-bold text-[#4A3F3D]">
+          <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs font-bold text-foreground">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="shrink-0" :style="getItemSpriteStyle(29, 14)"></span>
                 <span class="truncate">{{ t('player.character.health') }}</span>
@@ -424,7 +424,7 @@ const shimmerItems = computed(() => [
                 <Button
                   variant="outline"
                   size="xs"
-                  class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60 whitespace-nowrap"
+                  class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-secondary/60 whitespace-nowrap"
                   @click="setFullHealth"
                 >
                   {{ t('player.character.health400') }}
@@ -432,7 +432,7 @@ const shimmerItems = computed(() => [
                 <Button
                   variant="secondary"
                   size="xs"
-                  class="h-6 text-[11px] px-2 text-[#4A3F3D] bg-[#F9D6DB]/60 border border-[#E598A3]/50 hover:bg-[#F9D6DB] whitespace-nowrap"
+                  class="h-6 text-[11px] px-2 text-foreground bg-secondary/60 border border-highlight/50 hover:bg-secondary whitespace-nowrap"
                   @click="setMaxHealthGolden"
                 >
                   {{ t('player.character.health500') }}
@@ -440,26 +440,26 @@ const shimmerItems = computed(() => [
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span class="text-[#8E807C] shrink-0">{{ t('player.character.currentColon') }}</span>
+              <span class="text-muted-foreground shrink-0">{{ t('player.character.currentColon') }}</span>
               <input
                 v-model.number="p.statLife"
                 type="number"
-                class="w-16 h-7 text-center font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-16 h-7 text-center font-bold text-xs rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="store.isModified = true"
               />
-              <span class="text-[#8E807C] shrink-0 ml-1">{{ t('player.character.maxColon') }}</span>
+              <span class="text-muted-foreground shrink-0 ml-1">{{ t('player.character.maxColon') }}</span>
               <input
                 v-model.number="p.statLifeMax"
                 type="number"
-                class="w-16 h-7 text-center font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-16 h-7 text-center font-bold text-xs rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="store.isModified = true"
               />
             </div>
           </div>
 
           <!-- 魔力值 -->
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2 min-w-0">
-            <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs font-bold text-[#4A3F3D]">
+          <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2 min-w-0">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-xs font-bold text-foreground">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="shrink-0" :style="getItemSpriteStyle(109, 14)"></span>
                 <span class="truncate">{{ t('player.character.mana') }}</span>
@@ -467,25 +467,25 @@ const shimmerItems = computed(() => [
               <Button
                 variant="outline"
                 size="xs"
-                class="h-6 text-[11px] px-2 border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60 whitespace-nowrap"
+                class="h-6 text-[11px] px-2 border-border bg-card text-foreground hover:bg-secondary/60 whitespace-nowrap"
                 @click="setFullMana"
               >
                 {{ t('player.character.mana200') }}
               </Button>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs">
-              <span class="text-[#8E807C] shrink-0">{{ t('player.character.currentColon') }}</span>
+              <span class="text-muted-foreground shrink-0">{{ t('player.character.currentColon') }}</span>
               <input
                 v-model.number="p.statMana"
                 type="number"
-                class="w-16 h-7 text-center font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-16 h-7 text-center font-bold text-xs rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="store.isModified = true"
               />
-              <span class="text-[#8E807C] shrink-0 ml-1">{{ t('player.character.maxColon') }}</span>
+              <span class="text-muted-foreground shrink-0 ml-1">{{ t('player.character.maxColon') }}</span>
               <input
                 v-model.number="p.statManaMax"
                 type="number"
-                class="w-16 h-7 text-center font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                class="w-16 h-7 text-center font-bold text-xs rounded-lg border border-border bg-card text-foreground outline-none"
                 @input="store.isModified = true"
               />
             </div>
@@ -493,16 +493,16 @@ const shimmerItems = computed(() => [
         </div>
 
         <!-- 分组 3：存档版本设置 -->
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2.5">
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2.5">
           <div class="flex flex-wrap items-center justify-between gap-1.5">
-            <span class="text-xs font-semibold text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+            <span class="text-xs font-semibold text-foreground flex items-center gap-1.5 min-w-0">
               <span class="shrink-0" :style="getItemSpriteStyle(5011, 14)"></span>
               <span class="truncate">{{ t('player.character.versionSectionTitle') }}</span>
             </span>
             <button
               v-if="store.targetEdition === 'relogic'"
               type="button"
-              class="text-xs text-[#2F658D] hover:underline font-medium cursor-pointer shrink-0 whitespace-nowrap"
+              class="text-xs text-info-foreground hover:underline font-medium cursor-pointer shrink-0 whitespace-nowrap"
               @click="versionPanelOpen = !versionPanelOpen"
             >
               {{ versionPanelOpen ? t('player.character.versionCollapse') : t('player.character.versionExpand') }}
@@ -517,8 +517,8 @@ const shimmerItems = computed(() => [
               :class="[
                 'p-2 rounded-lg text-xs border transition-all cursor-pointer text-left flex flex-col gap-0.5 min-w-0',
                 store.targetEdition === ed.id
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                  : 'bg-white text-[#4A3F3D] font-semibold border-[#EADFD9] hover:bg-[#EFE7E2]'
+                  ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                  : 'bg-card text-foreground font-semibold border-border hover:bg-muted'
               ]"
               @click="setTargetEdition(ed.id)"
             >
@@ -528,33 +528,33 @@ const shimmerItems = computed(() => [
           </div>
 
           <!-- 当前目标版本状态概览条 -->
-          <div class="flex flex-col gap-1 px-2.5 py-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
+          <div class="flex flex-col gap-1 px-2.5 py-2 rounded-lg bg-card border border-border text-xs">
             <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-xs font-bold text-[#8E807C]">{{ t('player.character.protocolColon') }}</span>
+                <span class="text-xs font-bold text-muted-foreground">{{ t('player.character.protocolColon') }}</span>
                 <input
                   v-if="store.targetEdition === 'relogic'"
                   :value="store.targetVersion"
                   type="number"
                   min="1"
-                  class="w-14 h-6.5 text-center font-bold text-xs rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D] outline-none"
+                  class="w-14 h-6.5 text-center font-bold text-xs rounded-lg border border-border bg-background text-foreground outline-none"
                   @input="setTargetVersion(parseInt(($event.target as HTMLInputElement).value) || 1)"
                 />
                 <span
                   v-else
-                  class="px-2 h-6.5 inline-flex items-center justify-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-[#FFF7F2] text-[#4A3F3D]"
+                  class="px-2 h-6.5 inline-flex items-center justify-center font-mono font-bold text-xs rounded-lg border border-border bg-background text-foreground"
                 >
                   v{{ store.targetVersion }}
                 </span>
               </div>
               <div class="flex items-center gap-2 min-w-0">
-                <span class="font-bold text-[#2F658D] truncate text-xs">{{ currentVersionInfo.label }}</span>
-                <span v-if="currentVersionDesc" class="text-[11px] text-[#8E807C] truncate hidden sm:inline">
+                <span class="font-bold text-info-foreground truncate text-xs">{{ currentVersionInfo.label }}</span>
+                <span v-if="currentVersionDesc" class="text-[11px] text-muted-foreground truncate hidden sm:inline">
                   ({{ currentVersionDesc }})
                 </span>
               </div>
             </div>
-            <span class="text-[11px] text-[#8E807C] truncate">
+            <span class="text-[11px] text-muted-foreground truncate">
               {{
                 store.targetEdition === 'xindong'
                   ? t('player.character.xindongAutoAlign', { gameVersion: currentVersionInfo.gameVersion })
@@ -564,7 +564,7 @@ const shimmerItems = computed(() => [
           </div>
 
           <!-- 展开后展示版本选择库 (仅国际服支持向后兼容历史版本) -->
-          <div v-if="store.targetEdition === 'relogic' && versionPanelOpen" class="flex flex-col gap-2 pt-1 border-t border-[#EADFD9]/60">
+          <div v-if="store.targetEdition === 'relogic' && versionPanelOpen" class="flex flex-col gap-2 pt-1 border-t border-border/60">
             <!-- 快速筛选与展示切换 -->
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="relative flex-1 min-w-[160px] sm:max-w-xs">
@@ -572,12 +572,12 @@ const shimmerItems = computed(() => [
                   v-model="versionSearch"
                   type="text"
                   :placeholder="t('player.character.versionSearchPlaceholder')"
-                  class="w-full h-7.5 text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] px-2.5 pr-7 outline-none focus:border-[#739CBF]"
+                  class="w-full h-7.5 text-xs rounded-lg border border-border bg-card text-foreground px-2.5 pr-7 outline-none focus:border-primary"
                 />
                 <button
                   v-if="versionSearch"
                   @click="versionSearch = ''"
-                  class="absolute right-2 top-1/2 -translate-y-1/2 text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer"
+                  class="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
                 >
                   <X class="w-3.5 h-3.5" />
                 </button>
@@ -586,8 +586,8 @@ const shimmerItems = computed(() => [
                 :class="[
                   'text-[11px] px-2.5 py-1 rounded-lg border font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0',
                   onlyShowLandmarks
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5]'
-                    : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
+                    ? 'bg-info-soft text-info-foreground border-info-border'
+                    : 'bg-card text-foreground border-border hover:bg-muted'
                 ]"
                 @click="onlyShowLandmarks = !onlyShowLandmarks"
               >
@@ -602,13 +602,13 @@ const shimmerItems = computed(() => [
                 :key="grp.group"
                 class="flex flex-col gap-1 text-xs"
               >
-                <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-[#4A3F3D]">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold text-foreground">
                   <span class="flex items-center gap-1 shrink-0">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#739CBF]"></span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
                     <span>{{ grp.group }}</span>
-                    <span class="text-[10px] text-[#8E807C] font-normal">{{ t('player.character.versionGroupCount', { count: grp.versions.length }) }}</span>
+                    <span class="text-[10px] text-muted-foreground font-normal">{{ t('player.character.versionGroupCount', { count: grp.versions.length }) }}</span>
                   </span>
-                  <span class="text-[10px] font-normal text-[#8E807C] truncate hidden sm:inline">{{ grp.localizedDesc }}</span>
+                  <span class="text-[10px] font-normal text-muted-foreground truncate hidden sm:inline">{{ grp.localizedDesc }}</span>
                 </div>
                 <div class="flex flex-wrap gap-1.5">
                   <button
@@ -617,10 +617,10 @@ const shimmerItems = computed(() => [
                     :class="[
                       'px-2 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer flex items-center gap-1',
                       store.targetVersion === v.version
-                        ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
+                        ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
                         : v.highlight
-                          ? 'bg-[#F9D6DB]/65 text-[#4A3F3D] border-[#E598A3]/70 hover:bg-[#F9D6DB]'
-                          : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
+                          ? 'bg-secondary/65 text-foreground border-highlight/70 hover:bg-secondary'
+                          : 'bg-card text-foreground border-border hover:bg-muted'
                     ]"
                     @click="setTargetVersion(v.version)"
                     :title="v.localizedDesc ? t('player.character.versionProtocolTitle', { desc: v.localizedDesc, version: v.version }) : t('player.character.versionProtocolTitlePlain', { version: v.version })"
@@ -630,7 +630,7 @@ const shimmerItems = computed(() => [
                   </button>
                 </div>
               </div>
-              <div v-if="filteredVersionGroups.length === 0" class="text-xs text-[#8E807C] text-center py-4 bg-white rounded-lg border border-dashed border-[#EADFD9]">
+              <div v-if="filteredVersionGroups.length === 0" class="text-xs text-muted-foreground text-center py-4 bg-card rounded-lg border border-dashed border-border">
                 {{ t('player.character.versionNoMatch', { query: versionSearch }) }}
               </div>
             </div>
@@ -638,8 +638,8 @@ const shimmerItems = computed(() => [
         </div>
 
         <!-- 分组 4：队伍选择 (PVP / 多人联机组队) -->
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-          <label class="text-xs font-semibold text-[#4A3F3D]">{{ t('player.character.teamTitle') }}</label>
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
+          <label class="text-xs font-semibold text-foreground">{{ t('player.character.teamTitle') }}</label>
           <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
             <button
               v-for="team in teamOptions"
@@ -647,8 +647,8 @@ const shimmerItems = computed(() => [
               :class="[
                 'py-1.5 px-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer flex items-center justify-center gap-1.5 min-w-0',
                 (p.team || 0) === team.val
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                  : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
+                  ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                  : 'bg-card text-foreground border-border hover:bg-muted'
               ]"
               @click="p.team = team.val; store.isModified = true"
             >
@@ -666,9 +666,9 @@ const shimmerItems = computed(() => [
     <!-- ===================================================================== -->
     <!-- 2. 外观设置 (外观预览, 发型, 常服款式, 染发剂, 颜色配色)               -->
     <!-- ===================================================================== -->
-    <Card v-if="store.characterSubTab === 'appearance'" class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-if="store.characterSubTab === 'appearance'" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <span :style="getItemSpriteStyle(239, 14)"></span>
           <span>{{ t('player.character.subTabAppearance') }}</span>
         </CardTitle>
@@ -680,16 +680,16 @@ const shimmerItems = computed(() => [
           <CharacterAvatar />
 
           <!-- 发型预览与染发/声线/音调 (4层紧凑精密面板，与左侧纸娃娃严格等高) -->
-          <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-col justify-between gap-2 shadow-2xs overflow-hidden">
+          <div class="p-3 rounded-xl bg-background border border-border flex flex-col justify-between gap-2 shadow-2xs overflow-hidden">
             <!-- 1. 发型 -->
             <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
               <div class="flex items-center gap-2 shrink-0">
-                <div class="w-9 h-9 rounded-lg bg-[#EFE7E2] border border-[#EADFD9] flex items-center justify-center shrink-0 shadow-xs">
+                <div class="w-9 h-9 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0 shadow-xs">
                   <div :style="getHairSpriteStyle(p.hair, 32)"></div>
                 </div>
                 <div class="flex flex-col shrink-0">
-                  <span class="text-xs font-bold text-[#4A3F3D] leading-tight">{{ t('player.character.hair') }}</span>
-                  <span class="text-[11px] font-mono font-bold text-[#739CBF] leading-tight">#{{ p.hair }}</span>
+                  <span class="text-xs font-bold text-foreground leading-tight">{{ t('player.character.hair') }}</span>
+                  <span class="text-[11px] font-mono font-bold text-primary leading-tight">#{{ p.hair }}</span>
                 </div>
               </div>
 
@@ -698,7 +698,7 @@ const shimmerItems = computed(() => [
                 <Button
                   variant="outline"
                   size="xs"
-                  class="h-6 w-6 p-0 text-xs font-bold border-[#EADFD9] text-[#4A3F3D] hover:bg-[#F9D6DB]/60"
+                  class="h-6 w-6 p-0 text-xs font-bold border-border text-foreground hover:bg-secondary/60"
                   @click="changeHair(-1)"
                   :disabled="p.hair <= 0"
                   :title="t('player.character.hairPrev')"
@@ -710,13 +710,13 @@ const shimmerItems = computed(() => [
                   type="number"
                   min="0"
                   max="227"
-                  class="w-11 h-6 text-center font-bold text-xs rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                  class="w-11 h-6 text-center font-bold text-xs rounded border border-border bg-card text-foreground outline-none"
                   @input="store.isModified = true"
                 />
                 <Button
                   variant="outline"
                   size="xs"
-                  class="h-6 w-6 p-0 text-xs font-bold border-[#EADFD9] text-[#4A3F3D] hover:bg-[#F9D6DB]/60"
+                  class="h-6 w-6 p-0 text-xs font-bold border-border text-foreground hover:bg-secondary/60"
                   @click="changeHair(1)"
                   :disabled="p.hair >= HAIR_COUNT - 1"
                   :title="t('player.character.hairNext')"
@@ -727,7 +727,7 @@ const shimmerItems = computed(() => [
                   :variant="hairPickerOpen ? 'default' : 'secondary'"
                   size="xs"
                   class="h-6 text-xs font-semibold px-2 ml-0.5"
-                  :class="hairPickerOpen ? 'bg-[#EEF4F9] text-[#2F658D] border border-[#C4D6E5]' : 'bg-[#F9D6DB]/50 text-[#4A3F3D] hover:bg-[#F9D6DB]'"
+                  :class="hairPickerOpen ? 'bg-info-soft text-info-foreground border border-info-border' : 'bg-secondary/50 text-foreground hover:bg-secondary'"
                   @click="hairPickerOpen = !hairPickerOpen"
                 >
                   {{ hairPickerOpen ? t('player.common.collapse') : t('player.character.hairGallery') }}
@@ -736,45 +736,45 @@ const shimmerItems = computed(() => [
             </div>
 
             <!-- 分割线 -->
-            <div class="border-t border-[#EADFD9]/70"></div>
+            <div class="border-t border-border/70"></div>
 
             <!-- 2. 染发剂效果 -->
             <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
-              <label class="text-xs font-semibold text-[#4A3F3D] shrink-0">{{ t('player.character.hairDye') }}</label>
+              <label class="text-xs font-semibold text-foreground shrink-0">{{ t('player.character.hairDye') }}</label>
               <div class="flex items-center gap-1.5 min-w-0">
                 <button
-                  class="flex items-center gap-1.5 h-6.5 px-2 rounded-lg border border-[#EADFD9] bg-white hover:bg-[#EFE7E2] transition-colors cursor-pointer text-xs font-semibold text-[#4A3F3D] shadow-2xs max-w-[170px] truncate"
+                  class="flex items-center gap-1.5 h-6.5 px-2 rounded-lg border border-border bg-card hover:bg-muted transition-colors cursor-pointer text-xs font-semibold text-foreground shadow-2xs max-w-[170px] truncate"
                   @click="dyePickerOpen = true"
                 >
                   <span class="shrink-0" :style="getItemSpriteStyle(currentHairDyeItem.itemId, 16)"></span>
                   <span class="truncate">{{ currentHairDyeItem.label }}</span>
-                  <span class="text-[10px] font-mono text-[#8E807C] shrink-0">#{{ p.hairDye }}</span>
+                  <span class="text-[10px] font-mono text-muted-foreground shrink-0">#{{ p.hairDye }}</span>
                 </button>
                 <input
                   v-model.number="p.hairDye"
                   type="number"
                   min="0"
                   max="64"
-                  class="w-10 h-6.5 text-center font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none shrink-0"
+                  class="w-10 h-6.5 text-center font-bold text-xs rounded-lg border border-border bg-card text-foreground outline-none shrink-0"
                   @input="store.isModified = true"
                 />
               </div>
             </div>
 
             <!-- 分割线 -->
-            <div class="border-t border-[#EADFD9]/70"></div>
+            <div class="border-t border-border/70"></div>
 
             <!-- 3. 受击声线 -->
             <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
-              <span class="text-xs font-semibold text-[#4A3F3D] shrink-0">{{ t('player.character.hurtVoice') }}</span>
+              <span class="text-xs font-semibold text-foreground shrink-0">{{ t('player.character.hurtVoice') }}</span>
               <div class="flex items-center gap-1.5 shrink-0">
-                <div class="flex items-center rounded-lg bg-[#EFE7E2] p-0.5 border border-[#EADFD9]">
+                <div class="flex items-center rounded-lg bg-muted p-0.5 border border-border">
                   <button
                     :class="[
                       'px-2 py-0.5 text-xs font-bold rounded-md transition-all cursor-pointer border',
                       (p.voiceVariant ?? 0) === 0
-                        ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] shadow-2xs'
-                        : 'border-transparent text-[#8E807C] hover:text-[#4A3F3D]'
+                        ? 'bg-info-soft text-info-foreground border-info-border shadow-2xs'
+                        : 'border-transparent text-muted-foreground hover:text-foreground'
                     ]"
                     @click="p.voiceVariant = 0; store.isModified = true"
                   >
@@ -784,8 +784,8 @@ const shimmerItems = computed(() => [
                     :class="[
                       'px-2 py-0.5 text-xs font-bold rounded-md transition-all cursor-pointer border',
                       p.voiceVariant === 1
-                        ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] shadow-2xs'
-                        : 'border-transparent text-[#8E807C] hover:text-[#4A3F3D]'
+                        ? 'bg-info-soft text-info-foreground border-info-border shadow-2xs'
+                        : 'border-transparent text-muted-foreground hover:text-foreground'
                     ]"
                     @click="p.voiceVariant = 1; store.isModified = true"
                   >
@@ -795,8 +795,8 @@ const shimmerItems = computed(() => [
                     :class="[
                       'px-2 py-0.5 text-xs font-bold rounded-md transition-all cursor-pointer border',
                       (p.voiceVariant ?? 0) > 1
-                        ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] shadow-2xs'
-                        : 'border-transparent text-[#8E807C] hover:text-[#4A3F3D]'
+                        ? 'bg-info-soft text-info-foreground border-info-border shadow-2xs'
+                        : 'border-transparent text-muted-foreground hover:text-foreground'
                     ]"
                     @click="if ((p.voiceVariant ?? 0) <= 1) { p.voiceVariant = 2; } store.isModified = true"
                   >
@@ -808,7 +808,7 @@ const shimmerItems = computed(() => [
                   type="number"
                   min="0"
                   max="255"
-                  class="w-10 h-6 text-center font-bold font-mono text-xs rounded border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none"
+                  class="w-10 h-6 text-center font-bold font-mono text-xs rounded border border-border bg-card text-foreground outline-none"
                   :title="t('player.character.voiceIdTitle')"
                   @input="store.isModified = true"
                 />
@@ -816,16 +816,16 @@ const shimmerItems = computed(() => [
             </div>
 
             <!-- 分割线 -->
-            <div class="border-t border-[#EADFD9]/70"></div>
+            <div class="border-t border-border/70"></div>
 
             <!-- 4. 音调微调 (步进按钮防误触) -->
             <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
-              <span class="text-xs font-semibold text-[#4A3F3D] shrink-0">{{ t('player.character.voicePitch') }}</span>
+              <span class="text-xs font-semibold text-foreground shrink-0">{{ t('player.character.voicePitch') }}</span>
               <div class="flex items-center gap-1 shrink-0">
                 <Button
                   variant="outline"
                   size="xs"
-                  class="h-6 w-6 p-0 text-xs font-bold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60"
+                  class="h-6 w-6 p-0 text-xs font-bold border-border bg-card text-foreground hover:bg-secondary/60"
                   :disabled="(p.voicePitch ?? 0) <= -1"
                   :title="t('player.character.pitchLower')"
                   @click="updateVoicePitch(Number(((p.voicePitch ?? 0) - 0.1).toFixed(2)))"
@@ -838,14 +838,14 @@ const shimmerItems = computed(() => [
                   max="1"
                   step="0.05"
                   :value="Number((p.voicePitch ?? 0).toFixed(2))"
-                  class="w-14 h-6 text-center font-mono font-bold text-xs rounded-lg border border-[#EADFD9] bg-white text-[#2F658D] outline-none"
+                  class="w-14 h-6 text-center font-mono font-bold text-xs rounded-lg border border-border bg-card text-info-foreground outline-none"
                   :title="t('player.character.pitchRangeTitle')"
                   @change="updateVoicePitch(parseFloat(($event.target as HTMLInputElement).value) || 0)"
                 />
                 <Button
                   variant="outline"
                   size="xs"
-                  class="h-6 w-6 p-0 text-xs font-bold border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#F9D6DB]/60"
+                  class="h-6 w-6 p-0 text-xs font-bold border-border bg-card text-foreground hover:bg-secondary/60"
                   :disabled="(p.voicePitch ?? 0) >= 1"
                   :title="t('player.character.pitchRaise')"
                   @click="updateVoicePitch(Number(((p.voicePitch ?? 0) + 0.1).toFixed(2)))"
@@ -854,7 +854,7 @@ const shimmerItems = computed(() => [
                 </Button>
                 <button
                   type="button"
-                  class="text-[10px] px-1.5 py-0.5 rounded-md border border-[#EADFD9] bg-white text-[#8E807C] hover:text-[#4A3F3D] shrink-0 cursor-pointer font-medium ml-0.5"
+                  class="text-[10px] px-1.5 py-0.5 rounded-md border border-border bg-card text-muted-foreground hover:text-foreground shrink-0 cursor-pointer font-medium ml-0.5"
                   @click="updateVoicePitch(0)"
                   :title="t('player.character.pitchResetTitle')"
                 >
@@ -868,7 +868,7 @@ const shimmerItems = computed(() => [
         <!-- 全部发型可视化预览展开网格 (折叠) -->
         <div
           v-if="hairPickerOpen"
-          class="p-2.5 rounded-xl bg-[#FFF7F2] border border-[#EADFD9] flex flex-col gap-2 transition-all max-h-72 overflow-y-auto"
+          class="p-2.5 rounded-xl bg-background border border-border flex flex-col gap-2 transition-all max-h-72 overflow-y-auto"
         >
           <div class="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-12 gap-1.5">
             <button
@@ -877,8 +877,8 @@ const shimmerItems = computed(() => [
               :class="[
                 'p-1 rounded-lg border transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5',
                 p.hair === (hIdx - 1)
-                  ? 'bg-[#EEF4F9] border-[#739CBF] ring-1 ring-[#739CBF] shadow-2xs'
-                  : 'bg-white border-[#EADFD9] hover:bg-[#EFE7E2]'
+                  ? 'bg-info-soft border-primary ring-1 ring-primary shadow-2xs'
+                  : 'bg-card border-border hover:bg-muted'
               ]"
               @click="setHair(hIdx - 1)"
               :title="t('player.character.hairTitle', { id: hIdx - 1 })"
@@ -890,22 +890,22 @@ const shimmerItems = computed(() => [
         </div>
 
         <!-- 常服体型款式 (按性别折叠，仅渲染 6 款式) -->
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <label class="text-xs font-semibold text-[#4A3F3D] shrink-0">{{ t('player.character.outfitTitle') }}</label>
-              <span class="text-[11px] font-mono text-[#2F658D] truncate">
+              <label class="text-xs font-semibold text-foreground shrink-0">{{ t('player.character.outfitTitle') }}</label>
+              <span class="text-[11px] font-mono text-info-foreground truncate">
                 #{{ p.skinVariant }} ({{ skinVariants.find(s => s.val === p?.skinVariant)?.label || t('player.character.voiceCustom') }})
               </span>
             </div>
             <!-- 性别切换分段按钮 -->
-            <div class="flex items-center rounded-lg bg-[#EFE7E2] p-0.5 border border-[#EADFD9] shrink-0">
+            <div class="flex items-center rounded-lg bg-muted p-0.5 border border-border shrink-0">
               <button
                 :class="[
                   'px-2.5 py-0.5 text-xs font-bold rounded-md transition-all cursor-pointer border',
                   currentGender === 'male'
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] shadow-2xs'
-                    : 'border-transparent text-[#8E807C] hover:text-[#4A3F3D]'
+                    ? 'bg-info-soft text-info-foreground border-info-border shadow-2xs'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
                 ]"
                 @click="currentGender = 'male'"
               >
@@ -915,8 +915,8 @@ const shimmerItems = computed(() => [
                 :class="[
                   'px-2.5 py-0.5 text-xs font-bold rounded-md transition-all cursor-pointer border',
                   currentGender === 'female'
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] shadow-2xs'
-                    : 'border-transparent text-[#8E807C] hover:text-[#4A3F3D]'
+                    ? 'bg-info-soft text-info-foreground border-info-border shadow-2xs'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
                 ]"
                 @click="currentGender = 'female'"
               >
@@ -932,8 +932,8 @@ const shimmerItems = computed(() => [
               :class="[
                 'py-1.5 px-2 rounded-lg text-xs font-semibold border transition-all cursor-pointer text-center flex flex-col items-center justify-center min-w-0',
                 p.skinVariant === sv.val
-                  ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold shadow-2xs'
-                  : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
+                  ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+                  : 'bg-card text-foreground border-border hover:bg-muted'
               ]"
               @click="p.skinVariant = sv.val; store.isModified = true"
             >
@@ -943,21 +943,21 @@ const shimmerItems = computed(() => [
         </div>
 
         <!-- 角色外观配色 (紧凑微缩色块卡片，确保标题清晰与零溢出) -->
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-          <div class="flex items-center justify-between text-xs text-[#8E807C]">
-            <span class="font-semibold text-[#4A3F3D]">{{ t('player.character.colorsTitle') }}</span>
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
+          <div class="flex items-center justify-between text-xs text-muted-foreground">
+            <span class="font-semibold text-foreground">{{ t('player.character.colorsTitle') }}</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 sm:gap-2">
             <div
               v-for="field in colorFields"
               :key="field.key"
-              class="p-1.5 sm:p-2 rounded-xl bg-white border border-[#EADFD9] flex flex-col gap-1.5 shadow-2xs min-w-0"
+              class="p-1.5 sm:p-2 rounded-xl bg-card border border-border flex flex-col gap-1.5 shadow-2xs min-w-0"
             >
               <!-- 顶部：分类名称 + 取色器色块 -->
               <div class="flex items-center justify-between gap-1 min-w-0">
-                <span class="text-xs font-bold text-[#4A3F3D] truncate">{{ field.label }}</span>
+                <span class="text-xs font-bold text-foreground truncate">{{ field.label }}</span>
                 <div
-                  class="relative w-5 h-5 rounded-md border border-[#EADFD9] shrink-0 overflow-hidden cursor-pointer shadow-2xs transition-transform active:scale-95"
+                  class="relative w-5 h-5 rounded-md border border-border shrink-0 overflow-hidden cursor-pointer shadow-2xs transition-transform active:scale-95"
                   :style="{ backgroundColor: rgbToHex(p[field.key].r, p[field.key].g, p[field.key].b) }"
                   :title="t('player.character.colorPickTitle', { label: field.label })"
                 >
@@ -975,7 +975,7 @@ const shimmerItems = computed(() => [
                 type="text"
                 maxlength="7"
                 :value="rgbToHex(p[field.key].r, p[field.key].g, p[field.key].b)"
-                class="w-full h-5.5 text-center font-mono text-[10px] font-bold rounded-md border border-[#EADFD9] bg-white text-[#4A3F3D] outline-none uppercase focus:border-[#739CBF] shadow-2xs"
+                class="w-full h-5.5 text-center font-mono text-[10px] font-bold rounded-md border border-border bg-card text-foreground outline-none uppercase focus:border-primary shadow-2xs"
                 @change="updateColorHex(field.key, ($event.target as HTMLInputElement).value)"
               />
             </div>
@@ -987,9 +987,9 @@ const shimmerItems = computed(() => [
     <!-- ===================================================================== -->
     <!-- 3. 永久物品 (恶魔之心, 火把神, 工匠面包, 撒旦军团, 6款微光)            -->
     <!-- ===================================================================== -->
-    <Card v-if="store.characterSubTab === 'permanent'" class="bg-white border-[#EADFD9] shadow-sm">
+    <Card v-if="store.characterSubTab === 'permanent'" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between gap-2">
-        <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+        <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5 min-w-0">
           <span class="shrink-0" :style="getItemSpriteStyle(5337, 14)"></span>
           <span class="truncate">{{ t('player.character.permanentTitle') }}</span>
         </CardTitle>
@@ -997,13 +997,13 @@ const shimmerItems = computed(() => [
           <Button
             variant="secondary"
             size="xs"
-            class="h-6 text-xs text-[#739CBF] bg-[#F9D6DB]/40 hover:bg-[#F9D6DB] font-semibold"
+            class="h-6 text-xs text-primary bg-secondary/40 hover:bg-secondary font-semibold"
             @click="unlockAllPermanent"
           >
             {{ t('player.character.unlockAllBtn') }}
           </Button>
           <button
-            class="text-xs text-[#8E807C] hover:text-[#4A3F3D] cursor-pointer"
+            class="text-xs text-muted-foreground hover:text-foreground cursor-pointer"
             @click="permanentPanelOpen = !permanentPanelOpen"
           >
             {{ permanentPanelOpen ? t('player.common.collapse') : t('player.common.expand') }}
@@ -1012,11 +1012,11 @@ const shimmerItems = computed(() => [
       </CardHeader>
       <CardContent v-if="permanentPanelOpen" class="p-3 pt-0 flex flex-col gap-3">
         <!-- 分组 1：常规永久能力 -->
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-          <span class="text-[11px] font-bold text-[#8E807C]">{{ t('player.character.permanentRegular') }}</span>
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
+          <span class="text-[11px] font-bold text-muted-foreground">{{ t('player.character.permanentRegular') }}</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-card border border-border text-xs">
+              <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                 <span class="shrink-0" :style="getItemSpriteStyle(3335, 14)"></span>
                 <span class="truncate">{{ t('player.character.demonHeart') }}</span>
               </span>
@@ -1027,8 +1027,8 @@ const shimmerItems = computed(() => [
               />
             </div>
 
-            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-card border border-border text-xs">
+              <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                 <span class="shrink-0" :style="getItemSpriteStyle(5043, 14)"></span>
                 <span class="truncate">{{ t('player.character.torchGod') }}</span>
               </span>
@@ -1039,8 +1039,8 @@ const shimmerItems = computed(() => [
               />
             </div>
 
-            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-card border border-border text-xs">
+              <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                 <span class="shrink-0" :style="getItemSpriteStyle(5326, 14)"></span>
                 <span class="truncate">{{ t('player.character.artisanLoaf') }}</span>
               </span>
@@ -1051,8 +1051,8 @@ const shimmerItems = computed(() => [
               />
             </div>
 
-            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9] text-xs">
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-card border border-border text-xs">
+              <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                 <span class="shrink-0" :style="getItemSpriteStyle(3813, 14)"></span>
                 <span class="truncate">{{ t('player.character.dd2Cleared') }}</span>
               </span>
@@ -1063,8 +1063,8 @@ const shimmerItems = computed(() => [
               />
             </div>
 
-            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9] text-xs sm:col-span-2">
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+            <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-card border border-border text-xs sm:col-span-2">
+              <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                 <span class="shrink-0" :style="getItemSpriteStyle(5289, 14)"></span>
                 <span class="truncate">{{ t('player.character.minecartUpgrade') }}</span>
               </span>
@@ -1078,15 +1078,15 @@ const shimmerItems = computed(() => [
         </div>
 
         <!-- 分组 2：6 个微光永久升级 -->
-        <div class="p-3 rounded-xl bg-[#F9D6DB]/20 border border-[#E598A3]/40 flex flex-col gap-2">
-          <span class="text-[11px] font-bold text-[#8E807C]">{{ t('player.character.shimmerTitle') }}</span>
+        <div class="p-3 rounded-xl bg-secondary/20 border border-highlight/40 flex flex-col gap-2">
+          <span class="text-[11px] font-bold text-muted-foreground">{{ t('player.character.shimmerTitle') }}</span>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div
               v-for="s in shimmerItems"
               :key="s.key"
-              class="flex items-center justify-between gap-2 p-2 rounded-lg bg-white border border-[#EADFD9] text-xs"
+              class="flex items-center justify-between gap-2 p-2 rounded-lg bg-card border border-border text-xs"
             >
-              <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5 min-w-0">
+              <span class="font-medium text-foreground flex items-center gap-1.5 min-w-0">
                 <span class="shrink-0" :style="getItemSpriteStyle(s.itemId, 14)"></span>
                 <span class="truncate">{{ s.label }}</span>
               </span>
@@ -1124,12 +1124,12 @@ const shimmerItems = computed(() => [
         :class="[
           'p-1.5 rounded-lg border text-left flex items-center gap-1.5 transition-all cursor-pointer',
           p.hairDye === d.val
-            ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] shadow-2xs'
-            : 'bg-[#FFF7F2] text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]'
+            ? 'bg-info-soft text-info-foreground border-info-border shadow-2xs'
+            : 'bg-background text-foreground border-border hover:bg-muted'
         ]"
         @click="p.hairDye = d.val; store.isModified = true; dyePickerOpen = false"
       >
-        <div class="w-6 h-6 rounded-md bg-white border border-[#EADFD9] flex items-center justify-center shrink-0">
+        <div class="w-6 h-6 rounded-md bg-card border border-border flex items-center justify-center shrink-0">
           <div
             :style="getItemSpriteStyle(d.itemId, 16)"
           ></div>

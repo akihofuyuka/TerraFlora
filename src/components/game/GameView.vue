@@ -352,8 +352,8 @@ onMounted(() => {
           :class="[
             'inline-flex items-center rounded-full text-xs font-medium whitespace-nowrap border transition-colors shrink-0',
             activeSourceId === src.id
-              ? 'bg-[#739CBF] border-[#739CBF] text-white shadow-2xs font-semibold'
-              : 'bg-white border-[#EADFD9] text-[#5E504D] hover:bg-[#FFF7F2]'
+              ? 'bg-primary border-primary text-white shadow-2xs font-semibold'
+              : 'bg-card border-border text-foreground-soft hover:bg-background'
           ]"
         >
           <button
@@ -377,7 +377,7 @@ onMounted(() => {
 
         <button
           type="button"
-          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-dashed border-[#D8CAC4] bg-[#FFF7F2]/80 text-[#6E625F] hover:text-[#4A3F3D] hover:border-[#739CBF] transition-colors cursor-pointer shrink-0"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap border border-dashed border-border bg-background/80 text-foreground-soft hover:text-foreground hover:border-primary transition-colors cursor-pointer shrink-0"
           @click="handleAddFolder"
         >
           <Plus class="w-3 h-3" />
@@ -389,14 +389,14 @@ onMounted(() => {
         <button
           type="button"
           :title="t('common.gameConfig.openSingleConfig')"
-          class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer"
+          class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-foreground-soft hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer"
           @click="triggerPickSingleFile"
         >
           <FolderOpen class="w-3.5 h-3.5" />
         </button>
         <button
           type="button"
-          class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-[#6E625F] hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/70 transition-colors cursor-pointer disabled:opacity-50"
+          class="inline-flex items-center justify-center w-7 h-7 rounded-lg text-foreground-soft hover:text-foreground hover:bg-muted/70 transition-colors cursor-pointer disabled:opacity-50"
           :title="t('common.sourceBar.refreshList')"
           :disabled="loadingSources || loadingConfig"
           @click="handleRefreshSources"
@@ -407,7 +407,7 @@ onMounted(() => {
     </div>
 
     <!-- 子标签页 -->
-    <div class="flex items-center gap-1 border-b border-[#EADFD9] overflow-x-auto no-scrollbar">
+    <div class="flex items-center gap-1 border-b border-border overflow-x-auto no-scrollbar">
       <button
         v-for="tab in gameSubTabs"
         :key="tab.id"
@@ -415,8 +415,8 @@ onMounted(() => {
         :class="[
           'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg shrink-0',
           store.gameActiveSubTab === tab.id
-            ? 'border-[#739CBF] text-[#2F658D] bg-white/80 font-bold'
-            : 'border-transparent text-[#8E807C] font-semibold hover:text-[#4A3F3D] hover:bg-[#EFE7E2]/40'
+            ? 'border-primary text-info-foreground bg-card/80 font-bold'
+            : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40'
         ]"
         @click="store.gameActiveSubTab = tab.id"
       >
@@ -427,7 +427,7 @@ onMounted(() => {
         <span>{{ tab.label }}</span>
         <span
           v-if="tab.badge > 0"
-          class="px-1.5 py-0.2 rounded-full text-[10px] bg-[#EEF4F9] text-[#2F658D] font-semibold"
+          class="px-1.5 py-0.2 rounded-full text-[10px] bg-info-soft text-info-foreground font-semibold"
         >
           {{ tab.badge }}
         </span>
@@ -444,17 +444,17 @@ onMounted(() => {
     <ControlsPanel v-else-if="store.gameActiveSubTab === 'controls'" :source="activeSource" />
 
     <!-- 空状态 / Web 单文件导入 -->
-    <Card v-else-if="!config" class="bg-white border-dashed border-[#D8CAC4] shadow-sm">
+    <Card v-else-if="!config" class="bg-card border-dashed border-border shadow-sm">
       <CardContent class="p-8 text-center flex flex-col items-center gap-3">
         <span :style="getItemSpriteStyle(1344, 32)"></span>
-        <p class="text-xs font-bold text-[#4A3F3D]">
+        <p class="text-xs font-bold text-foreground">
           {{ loadError || t('common.gameConfig.emptyTitle') }}
         </p>
         <div class="flex items-center gap-2 flex-wrap justify-center">
           <Button
             variant="default"
             size="sm"
-            class="h-8 text-xs bg-[#739CBF] hover:bg-[#5f87a8] text-white gap-1.5"
+            class="h-8 text-xs bg-primary hover:bg-primary-hover text-white gap-1.5"
             @click="triggerPickSingleFile"
           >
             <Upload class="w-3.5 h-3.5" />
@@ -464,7 +464,7 @@ onMounted(() => {
             v-if="nativeLibrary"
             variant="outline"
             size="sm"
-            class="h-8 text-xs border-[#EADFD9] bg-white text-[#4A3F3D] hover:bg-[#EFE7E2] gap-1.5"
+            class="h-8 text-xs border-border bg-card text-foreground hover:bg-muted gap-1.5"
             @click="handleAddFolder"
           >
             <Plus class="w-3.5 h-3.5" />

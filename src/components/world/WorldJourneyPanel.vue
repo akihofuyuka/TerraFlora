@@ -71,26 +71,26 @@ function updateFloatPower(id: number, val: number) {
 </script>
 
 <template>
-  <Card v-if="worldData && p && worldData.hasCreativePowers" class="bg-white border-[#EADFD9] shadow-sm">
+  <Card v-if="worldData && p && worldData.hasCreativePowers" class="bg-card border-border shadow-sm">
     <CardHeader class="p-3 pb-2">
-      <CardTitle class="text-xs font-bold text-[#4A3F3D] flex items-center gap-1.5">
+      <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
         <GuideIcon :item-id="5437" :size="14">
-          <Sparkles class="w-3.5 h-3.5 text-[#739CBF]" />
+          <Sparkles class="w-3.5 h-3.5 text-primary" />
         </GuideIcon>
         <span>{{ t('world.journey.title') }}</span>
       </CardTitle>
     </CardHeader>
 
     <CardContent class="p-3 pt-0 flex flex-col gap-3">
-      <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2">
-        <span class="text-[11px] font-bold text-[#8E807C]">{{ t('world.journey.envSection') }}</span>
+      <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2">
+        <span class="text-[11px] font-bold text-muted-foreground">{{ t('world.journey.envSection') }}</span>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div
             v-for="item in boolPowers"
             :key="item.id"
-            class="flex items-center justify-between p-2 rounded-lg bg-white border border-[#EADFD9] text-xs"
+            class="flex items-center justify-between p-2 rounded-lg bg-card border border-border text-xs"
           >
-            <span class="font-medium text-[#4A3F3D] flex items-center gap-1.5">
+            <span class="font-medium text-foreground flex items-center gap-1.5">
               <GuideIcon :item-id="item.itemId" :size="14" />
               <span>{{ item.label }}</span>
             </span>
@@ -103,9 +103,9 @@ function updateFloatPower(id: number, val: number) {
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2 text-xs">
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-semibold text-[#4A3F3D]">{{ t('world.journey.timeSpeed', { value: timeSpeedMultiplier }) }}</span>
+            <span class="font-semibold text-foreground">{{ t('world.journey.timeSpeed', { value: timeSpeedMultiplier }) }}</span>
             <div class="flex items-center gap-1">
               <button
                 v-for="preset in timeSpeedPresets"
@@ -114,8 +114,8 @@ function updateFloatPower(id: number, val: number) {
                 :class="[
                   'h-5 text-[10px] px-1.5 rounded border transition-colors cursor-pointer',
                   Math.abs(timeSpeedFloat - preset.val) < 0.02
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                    : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                    ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                    : 'bg-card text-foreground border-border hover:bg-muted',
                 ]"
                 @click="updateFloatPower(CREATIVE_POWER_IDS.time_setspeed, preset.val)"
               >
@@ -129,14 +129,14 @@ function updateFloatPower(id: number, val: number) {
             min="0"
             max="1"
             step="0.01"
-            class="w-full accent-[#739CBF] cursor-pointer"
+            class="w-full accent-primary cursor-pointer"
             @input="updateFloatPower(CREATIVE_POWER_IDS.time_setspeed, Number(($event.target as HTMLInputElement).value))"
           />
         </div>
 
-        <div class="p-3 rounded-xl bg-[#FFF7F2] border border-[#EADFD9]/80 flex flex-col gap-2 text-xs">
+        <div class="p-3 rounded-xl bg-background border border-border/80 flex flex-col gap-2 text-xs">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-semibold text-[#4A3F3D]">{{ t('world.journey.difficultyMultiplier', { value: difficultyMultiplier }) }}</span>
+            <span class="font-semibold text-foreground">{{ t('world.journey.difficultyMultiplier', { value: difficultyMultiplier }) }}</span>
             <div class="flex items-center gap-1">
               <button
                 v-for="preset in difficultyPresets"
@@ -145,8 +145,8 @@ function updateFloatPower(id: number, val: number) {
                 :class="[
                   'h-5 text-[10px] px-1.5 rounded border transition-colors cursor-pointer',
                   Math.abs(difficultyFloat - preset.val) < 0.02
-                    ? 'bg-[#EEF4F9] text-[#2F658D] border-[#C4D6E5] font-bold'
-                    : 'bg-white text-[#4A3F3D] border-[#EADFD9] hover:bg-[#EFE7E2]',
+                    ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                    : 'bg-card text-foreground border-border hover:bg-muted',
                 ]"
                 @click="updateFloatPower(CREATIVE_POWER_IDS.setdifficulty, preset.val)"
               >
@@ -160,7 +160,7 @@ function updateFloatPower(id: number, val: number) {
             min="0"
             max="1"
             step="0.01"
-            class="w-full accent-[#739CBF] cursor-pointer"
+            class="w-full accent-primary cursor-pointer"
             @input="updateFloatPower(CREATIVE_POWER_IDS.setdifficulty, Number(($event.target as HTMLInputElement).value))"
           />
         </div>
