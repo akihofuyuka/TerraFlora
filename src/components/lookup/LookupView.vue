@@ -30,7 +30,7 @@ import {
   type SearchScope,
 } from '@/core/globalSearch';
 import { getCachedParsedSyntax } from '@/core/tshockSyntax';
-import { getItemSpriteStyle } from '@/utils/sprite';
+import { getBuffSpriteStyle, getItemSpriteStyle, getNpcSpriteStyle } from '@/utils/sprite';
 import { getItemRarityColor } from '@/utils/itemUi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -535,13 +535,15 @@ function onSearchKeyDown(e: KeyboardEvent) {
               >
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
                   <div
-                    v-if="item.type === 'tile' || item.type === 'item'"
+                    v-if="item.type !== 'prefix'"
                     class="w-7 h-7 rounded bg-muted border border-border flex items-center justify-center shrink-0"
                   >
                     <div v-if="item.type === 'item'" :style="getItemSpriteStyle(item.record.id, 22)"></div>
-                    <div v-else-if="item.record.itemId" :style="getItemSpriteStyle(item.record.itemId, 22)"></div>
+                    <div v-else-if="item.type === 'npc'" :style="getNpcSpriteStyle(item.record.id, item.record.spr, 22)"></div>
+                    <div v-else-if="item.type === 'buff'" :style="getBuffSpriteStyle(item.record.id, 22)"></div>
+                    <div v-else-if="item.type === 'tile' && item.record.itemId" :style="getItemSpriteStyle(item.record.itemId, 22)"></div>
                     <span
-                      v-else
+                      v-else-if="item.type === 'tile'"
                       class="w-4 h-4 rounded-xs border border-black/15"
                       :style="{ backgroundColor: formatRgb(item.record.color) }"
                     ></span>
@@ -786,13 +788,15 @@ function onSearchKeyDown(e: KeyboardEvent) {
           >
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
               <div
-                v-if="item.type === 'tile' || item.type === 'item'"
+                v-if="item.type !== 'prefix'"
                 class="w-7 h-7 rounded bg-muted border border-border flex items-center justify-center shrink-0"
               >
                 <div v-if="item.type === 'item'" :style="getItemSpriteStyle(item.record.id, 22)"></div>
-                <div v-else-if="item.record.itemId" :style="getItemSpriteStyle(item.record.itemId, 22)"></div>
+                <div v-else-if="item.type === 'npc'" :style="getNpcSpriteStyle(item.record.id, item.record.spr, 22)"></div>
+                <div v-else-if="item.type === 'buff'" :style="getBuffSpriteStyle(item.record.id, 22)"></div>
+                <div v-else-if="item.type === 'tile' && item.record.itemId" :style="getItemSpriteStyle(item.record.itemId, 22)"></div>
                 <span
-                  v-else
+                  v-else-if="item.type === 'tile'"
                   class="w-4 h-4 rounded-xs border border-black/15"
                   :style="{ backgroundColor: formatRgb(item.record.color) }"
                 ></span>

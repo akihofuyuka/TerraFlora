@@ -96,13 +96,26 @@ export function buildRefSearchData(rootDir: string, extraDumpDir?: string) {
   const idsRawPath = resolveFirstExisting(dumpDirs.map((d) => path.join(d, 'ref-ids-raw.json')));
   if (idsRawPath) {
     const raw = JSON.parse(fs.readFileSync(idsRawPath, 'utf-8'));
+    const npcSprPath = resolveFirstExisting(dumpDirs.map((d) => path.join(d, 'npc-spr-map.json')));
+    if (!npcSprPath) {
+      throw new Error(
+        `Missing npc-spr-map.json (searched: ${dumpDirs.join(', ')}); run TerraFlora-tools/extract/build-from-dump.mjs --only npcs first to avoid stripping NPC spr fields from ids-ref.min.json.`
+      );
+    }
+    const npcSprMap: Record<string, number> = JSON.parse(fs.readFileSync(npcSprPath, 'utf-8'));
     const tiles = (raw.tiles || []).map((t: any) => {
       const { py, pys } = toPinyin(t.zh || '');
       return { ...t, py, pys };
     });
     const npcs = (raw.npcs || []).map((n: any) => {
       const { py, pys } = toPinyin(n.zh || '');
-      return { ...n, py, pys };
+      const spr = npcSprMap[String(n.id)];
+      return {
+        ...n,
+        ...(spr !== undefined && spr !== n.id - 1 ? { spr } : {}),
+        py,
+        pys,
+      };
     });
     const outPath = path.join(rootDir, 'public', 'data', 'ids-ref.min.json');
     fs.writeFileSync(outPath, JSON.stringify({ meta: raw.meta, tiles, npcs }), 'utf-8');

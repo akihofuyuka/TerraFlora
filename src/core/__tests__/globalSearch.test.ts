@@ -51,6 +51,8 @@ describe('globalSearch offline bundles integrity', () => {
     const greenSlime = idsBundle.npcs.find((n) => n.id === -3);
     expect(greenSlime?.key).toBe('GreenSlime');
     expect(greenSlime?.zh).toContain('史莱姆');
+    expect(typeof greenSlime?.spr).toBe('number');
+    expect(greenSlime!.spr!).toBeGreaterThanOrEqual(696);
   });
 });
 

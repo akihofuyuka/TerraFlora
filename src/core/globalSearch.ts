@@ -85,6 +85,7 @@ export interface NpcRefRecord {
   py: string;
   pys: string;
   cat: NpcCategory;
+  spr?: number;
 }
 
 export interface IdsRefBundle {
