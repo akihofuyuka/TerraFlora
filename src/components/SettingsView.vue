@@ -11,12 +11,32 @@ type SettingsSection = 'general' | 'backup' | 'about';
 
 const { t } = useI18n();
 const activeSection = ref<SettingsSection>('general');
+const tabRefs = ref<Array<HTMLButtonElement | null>>([]);
 
 const sections = computed(() => [
   { id: 'general' as const, label: t('common.settings.tabs.general'), icon: SlidersHorizontal },
   { id: 'backup' as const, label: t('common.settings.tabs.backup'), icon: Cloud },
   { id: 'about' as const, label: t('common.settings.tabs.about'), icon: Info, dot: updateState.hasUpdate },
 ]);
+
+function onTabKeydown(e: KeyboardEvent, index: number) {
+  const list = sections.value;
+  let nextIdx = -1;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    nextIdx = (index + 1) % list.length;
+  } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    nextIdx = (index - 1 + list.length) % list.length;
+  } else if (e.key === 'Home') {
+    nextIdx = 0;
+  } else if (e.key === 'End') {
+    nextIdx = list.length - 1;
+  }
+  if (nextIdx >= 0) {
+    e.preventDefault();
+    activeSection.value = list[nextIdx].id;
+    tabRefs.value[nextIdx]?.focus();
+  }
+}
 </script>
 
 <template>
@@ -24,11 +44,15 @@ const sections = computed(() => [
     <!-- 左侧 / 顶部导航 -->
     <nav role="tablist" class="w-full md:w-48 shrink-0 bg-white rounded-2xl border border-[#EADFD9] shadow-xs p-2 grid grid-cols-3 md:flex md:flex-col gap-1">
       <button
-        v-for="sec in sections"
+        v-for="(sec, idx) in sections"
         :key="sec.id"
+        :id="`settings-tab-${sec.id}`"
+        :ref="(el) => { tabRefs[idx] = el as HTMLButtonElement | null; }"
         type="button"
         role="tab"
+        :tabindex="activeSection === sec.id ? 0 : -1"
         :aria-selected="activeSection === sec.id"
+        :aria-controls="`settings-panel-${sec.id}`"
         :class="[
           'flex items-center justify-center md:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer select-none',
           activeSection === sec.id
@@ -36,6 +60,7 @@ const sections = computed(() => [
             : 'text-[#4A3F3D] hover:bg-[#FFF7F2]'
         ]"
         @click="activeSection = sec.id"
+        @keydown="onTabKeydown($event, idx)"
       >
         <component :is="sec.icon" class="w-3.5 h-3.5 shrink-0" />
         <span class="truncate">{{ sec.label }}</span>
@@ -50,7 +75,12 @@ const sections = computed(() => [
     </nav>
 
     <!-- 右侧内容卡片 -->
-    <div class="flex-1 min-w-0 w-full bg-white rounded-2xl border border-[#EADFD9] shadow-xs p-4 md:p-6">
+    <div
+      :id="`settings-panel-${activeSection}`"
+      role="tabpanel"
+      :aria-labelledby="`settings-tab-${activeSection}`"
+      class="flex-1 min-w-0 w-full bg-white rounded-2xl border border-[#EADFD9] shadow-xs p-4 md:p-6"
+    >
       <!-- 常规设置 -->
       <div v-if="activeSection === 'general'" class="flex flex-col divide-y divide-[#EADFD9]">
         <section class="flex items-center justify-between gap-3">

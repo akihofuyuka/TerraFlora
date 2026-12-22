@@ -29,7 +29,7 @@ describe('zip archive codec', () => {
       { path: 'Players/TestHero.plr', data: new Uint8Array([10, 20, 30, 40]) },
     ]);
 
-    await expect(parseZip(zipBytes, { maxUncompressedBytes: 2 })).rejects.toThrow(/size limit/i);
+    await expect(parseZip(zipBytes, { maxUncompressedBytes: 2 })).rejects.toThrow(/(size limit|超过安全上限)/i);
 
     // Flip a byte in the stored payload to trigger CRC-32 mismatch
     const corruptedStore = new Uint8Array(zipBytes);
@@ -42,7 +42,7 @@ describe('zip archive codec', () => {
     const deflatedZip = await createZip([
       { path: 'Worlds/TestWorld.wld', data: compressible },
     ]);
-    await expect(parseZip(deflatedZip, { maxUncompressedBytes: 512 })).rejects.toThrow(/size limit/i);
+    await expect(parseZip(deflatedZip, { maxUncompressedBytes: 512 })).rejects.toThrow(/(size limit|超过安全上限)/i);
 
     const view = new DataView(deflatedZip.buffer, deflatedZip.byteOffset, deflatedZip.byteLength);
     const eocdOffset = deflatedZip.length - 22;
@@ -86,5 +86,18 @@ describe('WebDAV PROPFIND XML parser', () => {
     expect(items[0].name).toBe('TerraFlora-备份.zip');
     expect(items[0].size).toBe(123456);
     expect(items[0].modifiedMs).toBe(Date.parse('Tue, 22 Dec 2026 16:00:00 GMT'));
+  });
+
+  it('decodes XML entities in a single pass without double-unescaping', () => {
+    const xml = `<D:multistatus xmlns:D="DAV:">
+      <D:response>
+        <D:href>/dav/A&amp;B-&amp;lt;1&amp;gt;.zip</D:href>
+        <D:propstat><D:prop><D:getcontentlength>42</D:getcontentlength></D:prop></D:propstat>
+      </D:response>
+    </D:multistatus>`;
+    const items = parsePropfindXml(xml);
+    expect(items).toHaveLength(1);
+    expect(items[0].name).toBe('A&B-&lt;1&gt;.zip');
+    expect(items[0].size).toBe(42);
   });
 });

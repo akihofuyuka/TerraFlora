@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "Некорректный синтаксис регулярного выражения",
     "CORE_WORKER_NO_CACHE": "Воркер ещё не кэшировал данные блоков мира",
     "CORE_WORKER_FAILED": "Ошибка выполнения воркера"
+  },
+  "zip": {
+    "deflateUnsupported": "DecompressionStream не поддерживается в этой среде",
+    "tooManyEntries": "Количество записей ZIP превышает лимит ({max})",
+    "fileTooSmall": "Недопустимый ZIP-архив: файл слишком мал",
+    "eocdNotFound": "Недопустимый ZIP-архив: запись EOCD не найдена",
+    "corruptCentralDir": "Недопустимый ZIP-архив: повреждён центральный каталог",
+    "corruptLocalHeader": "Недопустимый ZIP-архив: повреждён локальный заголовок для {path}",
+    "truncatedEntry": "Недопустимый ZIP-архив: усечённая запись {path}",
+    "unsupportedMethod": "Неподдерживаемый метод сжатия ZIP {method} для {path}",
+    "uncompressedTooLarge": "Размер распакованного ZIP-архива превышает безопасный лимит",
+    "crcMismatch": "Ошибка контрольной суммы CRC-32 ZIP для {path}"
+  },
+  "webdav": {
+    "invalidUrl": "URL WebDAV должен начинаться с http:// или https://",
+    "authFailed": "HTTP {status}: ошибка аутентификации",
+    "requestFailed": "Запрос {method} завершился ошибкой (HTTP {status})",
+    "responseTooLarge": "Ответ WebDAV превышает лимит 1 ГБ",
+    "uploadTooLarge": "Архив резервной копии превышает лимит передачи WebDAV 1 ГБ"
   }
 }

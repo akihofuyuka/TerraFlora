@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "정규식 구문이 잘못되었습니다",
     "CORE_WORKER_NO_CACHE": "Worker에 아직 월드 타일 데이터가 캐시되지 않았습니다",
     "CORE_WORKER_FAILED": "Worker 실행에 실패했습니다"
+  },
+  "zip": {
+    "deflateUnsupported": "이 환경에서는 DecompressionStream을 지원하지 않습니다",
+    "tooManyEntries": "ZIP 항목 수가 한도({max})를 초과했습니다",
+    "fileTooSmall": "잘못된 ZIP 아카이브: 파일이 너무 작습니다",
+    "eocdNotFound": "잘못된 ZIP 아카이브: EOCD 레코드를 찾을 수 없습니다",
+    "corruptCentralDir": "잘못된 ZIP 아카이브: 중앙 디렉터리가 손상되었습니다",
+    "corruptLocalHeader": "잘못된 ZIP 아카이브: 로컬 헤더가 손상되었습니다 ({path})",
+    "truncatedEntry": "잘못된 ZIP 아카이브: 데이터가 잘렸습니다 ({path})",
+    "unsupportedMethod": "지원되지 않는 ZIP 압축 방식 {method} ({path})",
+    "uncompressedTooLarge": "ZIP 압축 해제 크기가 안전 한도를 초과했습니다",
+    "crcMismatch": "ZIP CRC-32 체크섬이 일치하지 않습니다: {path}"
+  },
+  "webdav": {
+    "invalidUrl": "WebDAV URL은 http:// 또는 https://로 시작해야 합니다",
+    "authFailed": "HTTP {status}: 인증에 실패했습니다",
+    "requestFailed": "{method} 요청 실패 (HTTP {status})",
+    "responseTooLarge": "WebDAV 응답 크기가 1 GB 한도를 초과했습니다",
+    "uploadTooLarge": "백업 파일이 1 GB WebDAV 전송 한도를 초과했습니다"
   }
 }

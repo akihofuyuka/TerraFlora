@@ -1,3 +1,5 @@
+import { t } from '@/i18n';
+
 /**
  * 轻量级纯 TypeScript ZIP 编解码器（支持 STORE 与 DEFLATE-raw，完整 UTF-8 文件名支持）
  * 兼容 Windows 资源管理器、7-Zip、macOS 归档实用工具及各类标准 ZIP 工具。
@@ -79,7 +81,7 @@ async function tryDeflateRaw(data: Uint8Array): Promise<Uint8Array | null> {
 
 async function inflateRaw(data: Uint8Array, maxBytes: number): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
-    throw new Error('DecompressionStream is not supported in this environment');
+    throw new Error(t('errors.zip.deflateUnsupported'));
   }
   const ds = new DecompressionStream('deflate-raw');
   const writer = ds.writable.getWriter();
@@ -98,7 +100,7 @@ async function inflateRaw(data: Uint8Array, maxBytes: number): Promise<Uint8Arra
       total += value.length;
       if (total > maxBytes) {
         await reader.cancel().catch(() => {});
-        throw new Error('ZIP archive exceeds maximum uncompressed size limit');
+        throw new Error(t('errors.zip.uncompressedTooLarge'));
       }
       chunks.push(value);
     }
@@ -124,7 +126,7 @@ export async function createZip(
   options?: { signal?: AbortSignal; onProgress?: (done: number, total: number) => void }
 ): Promise<Uint8Array> {
   if (entries.length > MAX_ZIP_ENTRIES) {
-    throw new Error(`ZIP entry count exceeds limit (${MAX_ZIP_ENTRIES})`);
+    throw new Error(t('errors.zip.tooManyEntries', { max: MAX_ZIP_ENTRIES }));
   }
   const encoder = new TextEncoder();
   const localParts: Uint8Array[] = [];
@@ -229,7 +231,7 @@ export async function parseZip(
   const maxUncompressed = options?.maxUncompressedBytes ?? DEFAULT_MAX_UNCOMPRESSED_BYTES;
   const maxEntries = options?.maxEntries ?? 10000;
   if (zipBytes.length < 22) {
-    throw new Error('Invalid ZIP archive: file too small');
+    throw new Error(t('errors.zip.fileTooSmall'));
   }
   const view = new DataView(zipBytes.buffer, zipBytes.byteOffset, zipBytes.byteLength);
 
@@ -243,12 +245,12 @@ export async function parseZip(
     }
   }
   if (eocdOffset < 0) {
-    throw new Error('Invalid ZIP archive: EOCD record not found');
+    throw new Error(t('errors.zip.eocdNotFound'));
   }
 
   const entryCount = view.getUint16(eocdOffset + 10, true);
   if (entryCount > maxEntries) {
-    throw new Error(`ZIP archive exceeds maximum entry count (${maxEntries})`);
+    throw new Error(t('errors.zip.tooManyEntries', { max: maxEntries }));
   }
   const centralOffset = view.getUint32(eocdOffset + 16, true);
   const decoder = new TextDecoder('utf-8');
@@ -258,7 +260,7 @@ export async function parseZip(
 
   for (let i = 0; i < entryCount; i++) {
     if (pos + 46 > zipBytes.length || view.getUint32(pos, true) !== 0x02014b50) {
-      throw new Error('Invalid ZIP archive: corrupt central directory');
+      throw new Error(t('errors.zip.corruptCentralDir'));
     }
     const method = view.getUint16(pos + 10, true);
     const expectedCrc = view.getUint32(pos + 16, true);
@@ -278,18 +280,18 @@ export async function parseZip(
     if (!cleanPath) continue;
 
     if (uncompressedSize > maxUncompressed || totalUncompressed + uncompressedSize > maxUncompressed) {
-      throw new Error('ZIP archive exceeds maximum uncompressed size limit');
+      throw new Error(t('errors.zip.uncompressedTooLarge'));
     }
 
     if (localHeaderOffset + 30 > zipBytes.length || view.getUint32(localHeaderOffset, true) !== 0x04034b50) {
-      throw new Error(`Invalid ZIP archive: corrupt local header for ${cleanPath}`);
+      throw new Error(t('errors.zip.corruptLocalHeader', { path: cleanPath }));
     }
     const localNameLen = view.getUint16(localHeaderOffset + 26, true);
     const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
     const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
     const dataEnd = dataStart + compressedSize;
     if (dataEnd > zipBytes.length) {
-      throw new Error(`Invalid ZIP archive: truncated entry ${cleanPath}`);
+      throw new Error(t('errors.zip.truncatedEntry', { path: cleanPath }));
     }
 
     const compressed = zipBytes.subarray(dataStart, dataEnd);
@@ -299,15 +301,15 @@ export async function parseZip(
     } else if (method === 8) {
       data = await inflateRaw(compressed, maxUncompressed - totalUncompressed);
     } else {
-      throw new Error(`Unsupported ZIP compression method ${method} for ${cleanPath}`);
+      throw new Error(t('errors.zip.unsupportedMethod', { method, path: cleanPath }));
     }
 
     totalUncompressed += data.length;
     if (totalUncompressed > maxUncompressed) {
-      throw new Error('ZIP archive exceeds maximum uncompressed size limit');
+      throw new Error(t('errors.zip.uncompressedTooLarge'));
     }
     if (crc32(data) !== expectedCrc) {
-      throw new Error(`ZIP CRC-32 mismatch for ${cleanPath}`);
+      throw new Error(t('errors.zip.crcMismatch', { path: cleanPath }));
     }
 
     entries.push({

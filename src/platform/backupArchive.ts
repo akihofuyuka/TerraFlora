@@ -1,5 +1,6 @@
 import { createZip, parseZip, type ZipEntryInput } from '@/core/zip';
 import {
+  deletePlayerMapFile,
   discoverSaveSources,
   getStorageAdapter,
   listPlayerMapFiles,
@@ -440,6 +441,15 @@ export async function restoreBackupArchive(
         for (const mf of player.mapFiles) {
           await writePlayerMapFile(options.playerTargetDir, resolvedBase, mf.name, mf.data);
           summary.restoredMaps++;
+        }
+        if (hit && options.conflictStrategy === 'overwrite') {
+          const incomingNames = new Set(player.mapFiles.map((mf) => mf.name.toLowerCase()));
+          const existingMaps = await listPlayerMapFiles(options.playerTargetDir, resolvedBase).catch(() => []);
+          for (const stale of existingMaps) {
+            if (!incomingNames.has(stale.name.toLowerCase())) {
+              await deletePlayerMapFile(stale.path).catch(() => {});
+            }
+          }
         }
       }
     }

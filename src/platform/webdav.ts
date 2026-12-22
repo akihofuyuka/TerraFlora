@@ -1,4 +1,5 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { t } from '@/i18n';
 
 export interface WebDavConfig {
   url: string;
@@ -90,7 +91,7 @@ export function supportsNativeWebDav(): boolean {
 function normalizeBaseUrl(raw: string): string {
   const trimmed = raw.trim().replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(trimmed)) {
-    throw new Error('WebDAV URL must start with http:// or https://');
+    throw new Error(t('errors.webdav.invalidUrl'));
   }
   return trimmed;
 }
@@ -207,7 +208,7 @@ async function rawWebDavRequest(options: {
       total += value.length;
       if (total > MAX_WEBDAV_BYTES) {
         await reader.cancel().catch(() => {});
-        throw new Error('WebDAV response exceeds 1 GB limit');
+        throw new Error(t('errors.webdav.responseTooLarge'));
       }
       chunks.push(value);
     }
@@ -220,7 +221,7 @@ async function rawWebDavRequest(options: {
   } else {
     buf = new Uint8Array(await resp.arrayBuffer());
     if (buf.length > MAX_WEBDAV_BYTES) {
-      throw new Error('WebDAV response exceeds 1 GB limit');
+      throw new Error(t('errors.webdav.responseTooLarge'));
     }
   }
   return { status: resp.status, ok: resp.ok, bodyBytes: buf };
@@ -238,7 +239,7 @@ function formatHttpError(method: string, status: number, bodyBytes: Uint8Array, 
   } catch {
     detail = '';
   }
-  const base = fallback || `${method} failed (HTTP ${status})`;
+  const base = fallback || t('errors.webdav.requestFailed', { method, status });
   return detail ? `${base} - ${detail}` : base;
 }
 
@@ -260,7 +261,7 @@ export async function ensureWebDavRemoteDir(config: WebDavConfig): Promise<void>
     return;
   }
   if (probe.status === 401 || probe.status === 403) {
-    throw new Error(formatHttpError('PROPFIND', probe.status, probe.bodyBytes, `HTTP ${probe.status}: Authentication failed`));
+    throw new Error(formatHttpError('PROPFIND', probe.status, probe.bodyBytes, t('errors.webdav.authFailed', { status: probe.status })));
   }
   if (probe.status !== 404) {
     throw new Error(formatHttpError('PROPFIND', probe.status, probe.bodyBytes, probe.error));
@@ -284,7 +285,7 @@ export async function ensureWebDavRemoteDir(config: WebDavConfig): Promise<void>
     return;
   }
   if (res.status === 401 || res.status === 403) {
-    throw new Error(formatHttpError('MKCOL', res.status, res.bodyBytes, `HTTP ${res.status}: Authentication failed`));
+    throw new Error(formatHttpError('MKCOL', res.status, res.bodyBytes, t('errors.webdav.authFailed', { status: res.status })));
   }
   throw new Error(formatHttpError('MKCOL', res.status, res.bodyBytes, res.error));
 }
@@ -369,9 +370,9 @@ export async function listWebDavBackups(config: WebDavConfig): Promise<WebDavBac
   });
   if (res.status < 200 || res.status >= 300) {
     if (res.status === 401 || res.status === 403) {
-      throw new Error(`HTTP ${res.status}: Authentication failed`);
+      throw new Error(t('errors.webdav.authFailed', { status: res.status }));
     }
-    throw new Error(res.error || `PROPFIND failed (HTTP ${res.status})`);
+    throw new Error(res.error || t('errors.webdav.requestFailed', { method: 'PROPFIND', status: res.status }));
   }
   const xmlText = new TextDecoder('utf-8').decode(res.bodyBytes);
   return parsePropfindXml(xmlText);
@@ -384,7 +385,7 @@ export async function uploadWebDavBackup(
   bytes: Uint8Array
 ): Promise<void> {
   if (bytes.length > MAX_WEBDAV_BYTES) {
-    throw new Error('Backup archive exceeds 1 GB WebDAV transfer limit');
+    throw new Error(t('errors.webdav.uploadTooLarge'));
   }
   await ensureWebDavRemoteDir(config);
   const url = buildRemoteUrl(config, fileName);
@@ -397,7 +398,7 @@ export async function uploadWebDavBackup(
     bodyBytes: bytes,
   });
   if (res.status < 200 || res.status >= 300) {
-    throw new Error(res.error || `PUT failed (HTTP ${res.status})`);
+    throw new Error(res.error || t('errors.webdav.requestFailed', { method: 'PUT', status: res.status }));
   }
 }
 
@@ -414,7 +415,7 @@ export async function downloadWebDavBackup(
     password: config.password,
   });
   if (res.status < 200 || res.status >= 300) {
-    throw new Error(res.error || `GET failed (HTTP ${res.status})`);
+    throw new Error(res.error || t('errors.webdav.requestFailed', { method: 'GET', status: res.status }));
   }
   return res.bodyBytes;
 }
@@ -433,6 +434,6 @@ export async function deleteWebDavBackup(
   });
   if (res.status < 200 || res.status >= 300) {
     if (res.status === 404) return;
-    throw new Error(res.error || `DELETE failed (HTTP ${res.status})`);
+    throw new Error(res.error || t('errors.webdav.requestFailed', { method: 'DELETE', status: res.status }));
   }
 }

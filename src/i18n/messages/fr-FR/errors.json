@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "Syntaxe d'expression régulière invalide",
     "CORE_WORKER_NO_CACHE": "Le Worker n'a pas encore mis en cache les blocs du monde",
     "CORE_WORKER_FAILED": "Échec d'exécution du Worker"
+  },
+  "zip": {
+    "deflateUnsupported": "DecompressionStream n’est pas pris en charge dans cet environnement",
+    "tooManyEntries": "Le nombre d’entrées ZIP dépasse la limite ({max})",
+    "fileTooSmall": "Archive ZIP invalide : fichier trop petit",
+    "eocdNotFound": "Archive ZIP invalide : enregistrement EOCD introuvable",
+    "corruptCentralDir": "Archive ZIP invalide : répertoire central corrompu",
+    "corruptLocalHeader": "Archive ZIP invalide : en-tête local corrompu pour {path}",
+    "truncatedEntry": "Archive ZIP invalide : entrée tronquée {path}",
+    "unsupportedMethod": "Méthode de compression ZIP {method} non prise en charge pour {path}",
+    "uncompressedTooLarge": "L’archive ZIP dépasse la taille maximale décompressée",
+    "crcMismatch": "Erreur de somme de contrôle CRC-32 pour {path}"
+  },
+  "webdav": {
+    "invalidUrl": "L’URL WebDAV doit commencer par http:// ou https://",
+    "authFailed": "HTTP {status} : échec de l’authentification",
+    "requestFailed": "Échec de {method} (HTTP {status})",
+    "responseTooLarge": "La réponse WebDAV dépasse la limite de 1 Go",
+    "uploadTooLarge": "L’archive de sauvegarde dépasse la limite WebDAV de 1 Go"
   }
 }
