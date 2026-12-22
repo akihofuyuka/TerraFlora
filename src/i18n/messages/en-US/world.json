@@ -59,8 +59,8 @@
       "orphanTitle": "Delete Backup-Only Save",
       "confirm": "Delete {name}? This action cannot be undone.",
       "confirmOrphan": "Delete all {count} backup files for {name}? This action cannot be undone.",
-      "includeBackups": "Also delete related backups ({count})",
-      "filesListTitle": "Files to be deleted ({count}):",
+      "includeBackups": "",
+      "filesListTitle": "",
       "cancel": "Cancel",
       "delete": "Delete"
     },
@@ -637,7 +637,7 @@
       "homeless": "Homeless",
       "variation": "Variant",
       "homelessDespawn": "Despawn",
-      "fallbackName": "NPC #{id}"
+      "fallbackName": ""
     },
     "townMeta": {
       "17": "Merchant",
@@ -907,7 +907,7 @@
     "add50Title": "Add 50 kills",
     "bannerShort": "Bnr",
     "bannerFallback": "Banner #{id}",
-    "npcFallback": "NPC #{id}",
+    "npcFallback": "",
     "toast": {
       "set50": "Set all entries to at least 50 kills",
       "clearedKills": "Cleared all kill counts",
@@ -932,7 +932,7 @@
     },
     "cats": {
       "e": "Enemy",
-      "b": "Boss",
+      "b": "",
       "c": "Critter",
       "t": "Town NPC"
     },
