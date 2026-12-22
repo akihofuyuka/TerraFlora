@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "Sintaxis de expresión regular no válida",
     "CORE_WORKER_NO_CACHE": "El Worker aún no ha almacenado en caché los bloques del mundo",
     "CORE_WORKER_FAILED": "Fallo en la ejecución del Worker"
+  },
+  "zip": {
+    "deflateUnsupported": "",
+    "tooManyEntries": "",
+    "fileTooSmall": "",
+    "eocdNotFound": "",
+    "corruptCentralDir": "",
+    "corruptLocalHeader": "",
+    "truncatedEntry": "",
+    "unsupportedMethod": "",
+    "uncompressedTooLarge": "",
+    "crcMismatch": ""
+  },
+  "webdav": {
+    "invalidUrl": "",
+    "authFailed": "",
+    "requestFailed": "",
+    "responseTooLarge": "",
+    "uploadTooLarge": ""
   }
 }
