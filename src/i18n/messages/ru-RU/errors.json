@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "Некорректный синтаксис регулярного выражения",
     "CORE_WORKER_NO_CACHE": "Воркер ещё не кэшировал данные блоков мира",
     "CORE_WORKER_FAILED": "Ошибка выполнения воркера"
+  },
+  "zip": {
+    "deflateUnsupported": "",
+    "tooManyEntries": "",
+    "fileTooSmall": "",
+    "eocdNotFound": "",
+    "corruptCentralDir": "",
+    "corruptLocalHeader": "",
+    "truncatedEntry": "",
+    "unsupportedMethod": "",
+    "uncompressedTooLarge": "",
+    "crcMismatch": ""
+  },
+  "webdav": {
+    "invalidUrl": "",
+    "authFailed": "",
+    "requestFailed": "",
+    "responseTooLarge": "",
+    "uploadTooLarge": ""
   }
 }
