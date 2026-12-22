@@ -59,8 +59,8 @@
       "orphanTitle": "Eliminar copias huérfanas",
       "confirm": "¿Eliminar {name}? Esta acción no se puede deshacer.",
       "confirmOrphan": "¿Eliminar las {count} copia(s) de {name}? Esta acción no se puede deshacer.",
-      "includeBackups": "Eliminar también las copias de seguridad relacionadas ({count})",
-      "filesListTitle": "Archivos que se eliminarán ({count}):",
+      "includeBackups": "",
+      "filesListTitle": "",
       "cancel": "Cancelar",
       "delete": "Eliminar"
     },
