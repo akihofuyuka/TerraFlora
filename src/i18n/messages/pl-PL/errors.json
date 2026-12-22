@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "Nieprawidłowa składnia wyrażenia regularnego",
     "CORE_WORKER_NO_CACHE": "Worker nie zapisał jeszcze w pamięci podręcznej danych kafelków świata",
     "CORE_WORKER_FAILED": "Błąd wykonania Workera"
+  },
+  "zip": {
+    "deflateUnsupported": "DecompressionStream nie jest obsługiwany w tym środowisku",
+    "tooManyEntries": "Liczba wpisów ZIP przekracza limit ({max})",
+    "fileTooSmall": "Nieprawidłowe archiwum ZIP: plik jest zbyt mały",
+    "eocdNotFound": "Nieprawidłowe archiwum ZIP: nie znaleziono rekordu EOCD",
+    "corruptCentralDir": "Nieprawidłowe archiwum ZIP: uszkodzony katalog centralny",
+    "corruptLocalHeader": "Nieprawidłowe archiwum ZIP: uszkodzony nagłówek lokalny dla {path}",
+    "truncatedEntry": "Nieprawidłowe archiwum ZIP: obcięty wpis {path}",
+    "unsupportedMethod": "Nieobsługiwana metoda kompresji ZIP {method} dla {path}",
+    "uncompressedTooLarge": "Archiwum ZIP przekracza maksymalny rozmiar po rozpakowaniu",
+    "crcMismatch": "Niezgodność sumy kontrolnej CRC-32 ZIP dla {path}"
+  },
+  "webdav": {
+    "invalidUrl": "Adres URL WebDAV musi zaczynać się od http:// lub https://",
+    "authFailed": "HTTP {status}: uwierzytelnianie nie powiodło się",
+    "requestFailed": "Żądanie {method} nie powiodło się (HTTP {status})",
+    "responseTooLarge": "Odpowiedź WebDAV przekracza limit 1 GB",
+    "uploadTooLarge": "Archiwum kopii przekracza limit transferu WebDAV 1 GB"
   }
 }

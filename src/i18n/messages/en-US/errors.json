@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "Invalid regular expression syntax",
     "CORE_WORKER_NO_CACHE": "Worker has not cached world tile data yet",
     "CORE_WORKER_FAILED": "Worker execution failed"
+  },
+  "zip": {
+    "deflateUnsupported": "DecompressionStream is not supported in this environment",
+    "tooManyEntries": "ZIP entry count exceeds limit ({max})",
+    "fileTooSmall": "Invalid ZIP archive: file too small",
+    "eocdNotFound": "Invalid ZIP archive: EOCD record not found",
+    "corruptCentralDir": "Invalid ZIP archive: corrupt central directory",
+    "corruptLocalHeader": "Invalid ZIP archive: corrupt local header for {path}",
+    "truncatedEntry": "Invalid ZIP archive: truncated entry {path}",
+    "unsupportedMethod": "Unsupported ZIP compression method {method} for {path}",
+    "uncompressedTooLarge": "ZIP archive exceeds maximum uncompressed size limit",
+    "crcMismatch": "ZIP CRC-32 mismatch for {path}"
+  },
+  "webdav": {
+    "invalidUrl": "WebDAV URL must start with http:// or https://",
+    "authFailed": "HTTP {status}: Authentication failed",
+    "requestFailed": "{method} failed (HTTP {status})",
+    "responseTooLarge": "WebDAV response exceeds 1 GB limit",
+    "uploadTooLarge": "Backup archive exceeds 1 GB WebDAV transfer limit"
   }
 }

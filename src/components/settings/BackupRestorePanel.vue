@@ -16,6 +16,7 @@ import {
   Trash2,
 } from 'lucide-vue-next';
 import { showToast } from '@/store';
+import { formatByteSize, formatDateTime } from '@/utils/format';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppModal from '@/components/ui/AppModal.vue';
@@ -129,20 +130,8 @@ const selectedRestoreCount = computed(
   () => restoreSelectedPlayers.value.length + restoreSelectedWorlds.value.length
 );
 
-function formatSize(bytes: number): string {
-  if (!bytes || bytes < 0) return '0 B';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function formatTime(ms: number | string | null): string {
-  if (!ms) return '';
-  const d = new Date(ms);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
+const formatSize = formatByteSize;
+const formatTime = formatDateTime;
 
 async function onSaveDav() {
   if (!isWebDavConfigured(davConfig.value)) {

@@ -18,10 +18,14 @@ export function closeTopModal(): boolean {
 </script>
 
 <script setup lang="ts">
-import { onMounted, onUnmounted, watch } from 'vue';
+import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { X } from 'lucide-vue-next';
 import { cn } from '@/lib/utils';
+
+let modalTitleSeq = 0;
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const { t } = useI18n();
 
@@ -53,11 +57,22 @@ const emit = defineEmits<{
 }>();
 
 const modalId = Symbol('app-modal');
+const titleId = `app-modal-title-${++modalTitleSeq}`;
+const panelRef = ref<HTMLElement | null>(null);
+let previouslyFocused: HTMLElement | null = null;
+
+function getFocusableElements(): HTMLElement[] {
+  if (!panelRef.value) return [];
+  return Array.from(panelRef.value.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) => el.getClientRects().length > 0 || el === document.activeElement
+  );
+}
 
 function syncStack(isOpen: boolean) {
   if (typeof document === 'undefined') return;
   if (isOpen) {
     if (!modalStack.some((m) => m.id === modalId)) {
+      previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       modalStack.push({
         id: modalId,
         close: () => emit('close'),
@@ -65,6 +80,14 @@ function syncStack(isOpen: boolean) {
       });
     }
     document.body.style.overflow = 'hidden';
+    void nextTick(() => {
+      const panel = panelRef.value;
+      if (!panel) return;
+      if (!panel.contains(document.activeElement)) {
+        const focusables = getFocusableElements();
+        (focusables[0] ?? panel).focus({ preventScroll: true });
+      }
+    });
   } else {
     const idx = modalStack.findIndex((m) => m.id === modalId);
     if (idx !== -1) {
@@ -72,6 +95,13 @@ function syncStack(isOpen: boolean) {
     }
     if (modalStack.length === 0) {
       document.body.style.overflow = '';
+    }
+    if (previouslyFocused && document.contains(previouslyFocused)) {
+      const target = previouslyFocused;
+      previouslyFocused = null;
+      target.focus({ preventScroll: true });
+    } else {
+      previouslyFocused = null;
     }
   }
 }
@@ -89,13 +119,30 @@ function handleOverlayClick() {
 }
 
 function handleKeydown(e: KeyboardEvent) {
-  if (
-    e.key === 'Escape' &&
-    props.open &&
-    props.showClose &&
-    modalStack[modalStack.length - 1]?.id === modalId
-  ) {
+  if (!props.open || modalStack[modalStack.length - 1]?.id !== modalId) return;
+  if (e.key === 'Escape' && props.showClose) {
     emit('close');
+    return;
+  }
+  if (e.key === 'Tab' && panelRef.value) {
+    const focusables = getFocusableElements();
+    if (focusables.length === 0) {
+      e.preventDefault();
+      panelRef.value.focus({ preventScroll: true });
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (e.shiftKey) {
+      if (active === first || !panelRef.value.contains(active)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (active === last || !panelRef.value.contains(active)) {
+      e.preventDefault();
+      first.focus();
+    }
   }
 }
 
@@ -126,9 +173,11 @@ onUnmounted(() => {
         @click.self="handleOverlayClick"
       >
         <div
+          ref="panelRef"
+          tabindex="-1"
           :class="
             cn(
-              'bg-white border border-[#EADFD9] shadow-2xl w-full max-h-[86dvh] flex flex-col overflow-hidden text-[#4A3F3D] pointer-events-auto',
+              'bg-white border border-[#EADFD9] shadow-2xl w-full max-h-[86dvh] flex flex-col overflow-hidden text-[#4A3F3D] pointer-events-auto focus:outline-none',
               variant === 'sheet' ? 'rounded-t-2xl sm:rounded-2xl' : 'rounded-2xl',
               maxWidthClass,
               panelClass
@@ -136,6 +185,7 @@ onUnmounted(() => {
           "
           role="dialog"
           aria-modal="true"
+          :aria-labelledby="title && !$slots.header ? titleId : undefined"
         >
           <div
             v-if="title || $slots.header || showClose"
@@ -145,7 +195,7 @@ onUnmounted(() => {
               <div class="flex items-center gap-2 min-w-0">
                 <slot name="icon" />
                 <div class="min-w-0">
-                  <h3 v-if="title" class="text-sm font-bold text-[#4A3F3D] truncate">{{ title }}</h3>
+                  <h3 v-if="title" :id="titleId" class="text-sm font-bold text-[#4A3F3D] truncate">{{ title }}</h3>
                   <p v-if="subtitle" class="text-[11px] text-[#8E807C] truncate mt-0.5">{{ subtitle }}</p>
                 </div>
               </div>

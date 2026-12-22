@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "正規表現の構文が無効です",
     "CORE_WORKER_NO_CACHE": "Worker にワールドのタイルデータがまだキャッシュされていません",
     "CORE_WORKER_FAILED": "Worker の実行に失敗しました"
+  },
+  "zip": {
+    "deflateUnsupported": "この環境では DecompressionStream がサポートされていません",
+    "tooManyEntries": "ZIP のエントリ数が上限（{max}）を超えています",
+    "fileTooSmall": "無効な ZIP アーカイブ：ファイルサイズが小さすぎます",
+    "eocdNotFound": "無効な ZIP アーカイブ：EOCD レコードが見つかりません",
+    "corruptCentralDir": "無効な ZIP アーカイブ：セントラルディレクトリが破損しています",
+    "corruptLocalHeader": "無効な ZIP アーカイブ：ローカルヘッダが破損しています（{path}）",
+    "truncatedEntry": "無効な ZIP アーカイブ：データが途切れています（{path}）",
+    "unsupportedMethod": "未対応の ZIP 圧縮方式 {method}（{path}）",
+    "uncompressedTooLarge": "ZIP の展開後サイズが上限を超えています",
+    "crcMismatch": "ZIP CRC-32 チェックサムが一致しません：{path}"
+  },
+  "webdav": {
+    "invalidUrl": "WebDAV URL は http:// または https:// で始まる必要があります",
+    "authFailed": "HTTP {status}：認証に失敗しました",
+    "requestFailed": "{method} に失敗しました（HTTP {status}）",
+    "responseTooLarge": "WebDAV レスポンスが 1 GB の上限を超えています",
+    "uploadTooLarge": "バックアップが 1 GB の WebDAV 転送上限を超えています"
   }
 }

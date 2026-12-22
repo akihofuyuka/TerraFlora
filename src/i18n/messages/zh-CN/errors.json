@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "正则表达式语法无效",
     "CORE_WORKER_NO_CACHE": "Worker 尚未缓存世界物块数据",
     "CORE_WORKER_FAILED": "Worker 执行失败"
+  },
+  "zip": {
+    "deflateUnsupported": "当前环境不支持 ZIP 解压流（DecompressionStream）",
+    "tooManyEntries": "ZIP 条目数量超过上限（{max}）",
+    "fileTooSmall": "无效的 ZIP 压缩包：文件过小",
+    "eocdNotFound": "无效的 ZIP 压缩包：未找到目录结尾记录",
+    "corruptCentralDir": "无效的 ZIP 压缩包：中央目录损坏",
+    "corruptLocalHeader": "无效的 ZIP 压缩包：文件头损坏（{path}）",
+    "truncatedEntry": "无效的 ZIP 压缩包：数据截断（{path}）",
+    "unsupportedMethod": "不支持的 ZIP 压缩算法 {method}（{path}）",
+    "uncompressedTooLarge": "ZIP 压缩包解压体积超过安全上限",
+    "crcMismatch": "ZIP 文件校验失败（CRC-32 不匹配）：{path}"
+  },
+  "webdav": {
+    "invalidUrl": "WebDAV 地址必须以 http:// 或 https:// 开头",
+    "authFailed": "HTTP {status}：身份验证失败",
+    "requestFailed": "{method} 请求失败（HTTP {status}）",
+    "responseTooLarge": "WebDAV 响应体积超过 1 GB 上限",
+    "uploadTooLarge": "备份压缩包超过 1 GB WebDAV 传输上限"
   }
 }
