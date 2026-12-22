@@ -960,6 +960,16 @@
     "general": {
       "languageTitle": "",
       "languageDesc": "",
+      "appearanceTitle": "",
+      "modeLight": "",
+      "modeDark": "",
+      "modeSystem": "",
+      "paletteTitle": "",
+      "paletteDefault": "",
+      "paletteSakura": "",
+      "paletteOcean": "",
+      "paletteForest": "",
+      "paletteHallow": "",
       "updateTitle": "",
       "currentVersion": ""
     },
