@@ -8,6 +8,9 @@
     "pixelartShort": "ピクセル",
     "game": "ゲーム設定",
     "gameShort": "設定",
+    "lookup": "",
+    "lookupShort": "",
+    "lookupTitle": "",
     "guide": "セーブガイド",
     "guideShort": "ガイド",
     "about": "情報",
@@ -1036,5 +1039,43 @@
       "restoreSuccess": "",
       "restoreFailed": ""
     }
+  },
+  "lookup": {
+    "allMatches": "",
+    "viewAllCount": "",
+    "placeholder": "",
+    "scopes": {
+      "cmd": "",
+      "perm": "",
+      "tile": "",
+      "npc": "",
+      "item": "",
+      "buff": "",
+      "prefix": ""
+    },
+    "npcCats": {
+      "boss": "",
+      "enemy": "",
+      "town": "",
+      "critter": ""
+    },
+    "permModes": {
+      "all": "",
+      "passive": ""
+    },
+    "hiddenPermsHint": "",
+    "viewPermsAction": "",
+    "loading": "",
+    "loadFailed": "",
+    "empty": "",
+    "copyPermTooltip": "",
+    "copiedToast": "",
+    "loadMore": "",
+    "fillParams": "",
+    "copyBuilt": "",
+    "reset": "",
+    "optional": "",
+    "missingRequired": "",
+    "commandless": ""
   }
 }
