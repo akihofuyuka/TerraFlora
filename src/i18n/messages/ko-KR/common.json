@@ -327,7 +327,7 @@
     "wldActionGenerated": "내보내기 생성:",
     "wldActionWritten": "덮어쓰기 저장:",
     "wldActionSaved": "저장:",
-    "wldResultToast": "{action} {name} [{edition} {version}]{backupTip}{cleanTip}",
+    "wldResultToast": "",
     "noWldLoaded": "불러온 월드 세이브가 없습니다!",
     "exportWldFailedTitle": ".wld 세이브 내보내기 실패",
     "writeBackWldFailedTitle": ".wld 세이브 덮어쓰기 실패",
