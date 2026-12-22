@@ -232,7 +232,7 @@
     "transparentBadge": "Transparent (nutzt Hintergrundfarbe)",
     "customOverrideTitle": "Dieser Farbe manuell einen Block/Wand + Farbe zuweisen",
     "customOverrideButton": "Eigene Zuweisung",
-    "topCount": "Top {count}",
+    "topCount": "",
     "lockedSummary": "Fixiert: {name} · {paint} (#{hex})",
     "unlockButton": "Lösen",
     "invalidHexPrompt": "Gültigen 6-stelligen Hex-Farbcode eingeben (z. B. {example})",
