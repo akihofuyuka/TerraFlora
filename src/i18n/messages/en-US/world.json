@@ -635,7 +635,7 @@
       "homeless": "Homeless",
       "variation": "Variant",
       "homelessDespawn": "Despawn",
-      "fallbackName": "NPC #{id}"
+      "fallbackName": ""
     },
     "townMeta": {
       "17": "Merchant",
@@ -905,7 +905,7 @@
     "add50Title": "Add 50 kills",
     "bannerShort": "Bnr",
     "bannerFallback": "Banner #{id}",
-    "npcFallback": "NPC #{id}",
+    "npcFallback": "",
     "toast": {
       "set50": "Set all entries to at least 50 kills",
       "clearedKills": "Cleared all kill counts",
@@ -930,7 +930,7 @@
     },
     "cats": {
       "e": "Enemy",
-      "b": "Boss",
+      "b": "",
       "c": "Critter",
       "t": "Town NPC"
     },
