@@ -31,17 +31,17 @@
     },
     "entries": {
       "pcWin": {
-        "title": "Windows · Steam",
+        "title": "",
         "savePath": "Документы \\ My Games \\ Terraria",
         "copyLabel": "Коп. Win+R",
         "tip": "Откройте Документы или введите shell:Personal в Win + R"
       },
       "pcMac": {
-        "title": "macOS · Steam",
+        "title": "",
         "tip": "Finder -> ⌘⇧G"
       },
       "pcLinux": {
-        "title": "Linux · Steam",
+        "title": "",
         "tip": "Файловый менеджер -> Ctrl + L"
       },
       "extrasMods": {
@@ -49,7 +49,7 @@
         "primaryLabel": "Локально",
         "savePath": "Документы \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "Мастерская",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "patchPath": "",
         "copyLabel": "Коп. ID",
         "tip": "Ручные .tmod — в Локально; подписки Steam Workshop — в 1281930"
       },
@@ -58,7 +58,7 @@
         "primaryLabel": "Локально",
         "savePath": "Документы \\ My Games \\ Terraria \\ ResourcePacks",
         "secondaryLabel": "Мастерская",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\105600",
+        "patchPath": "",
         "copyLabel": "Коп. ID",
         "tip": "Ручные zip/папки — в Локально; Steam Workshop — в 105600"
       },
@@ -134,6 +134,9 @@
       "saves_root": "Корень сохранений",
       "players": "Персонажи (Players)",
       "worlds": "Миры (Worlds)",
+      "steam_cloud_root": "",
+      "steam_cloud_players": "",
+      "steam_cloud_worlds": "",
       "resource_packs_local": "Наборы ресурсов · Локально",
       "resource_packs_steam": "Наборы ресурсов · Steam",
       "mods_local": "Моды tModLoader · Локально",
@@ -279,7 +282,7 @@
       "step1": "Установите файловый менеджер с поддержкой {dataDir}, например {mt} ({mtLink}) или {za}, запустите его один раз и выдайте права на хранилище.",
       "mtName": "MT Manager",
       "mtLinkText": "Офиц. сайт",
-      "zaName": "ZArchiver",
+      "zaName": "",
       "step2Editor": "Для правки персонажей ({plr}) используйте TerraFlora напрямую; иначе установите и один раз запустите мобильный редактор.",
       "step2Patch": "Скачайте патч на телефон и найдите его в одной панели MT Manager (обычно в Download).",
       "step2Save": "Найдите скачанное сохранение в одной панели MT Manager (пропустите, если только экспортируете).",
