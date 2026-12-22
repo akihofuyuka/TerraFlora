@@ -31,17 +31,17 @@
     },
     "entries": {
       "pcWin": {
-        "title": "Windows · Steam",
+        "title": "",
         "savePath": "Documents \\ My Games \\ Terraria",
         "copyLabel": "Copy Win+R",
         "tip": "Open Documents or run shell:Personal via Win + R"
       },
       "pcMac": {
-        "title": "macOS · Steam",
+        "title": "",
         "tip": "Finder -> ⌘⇧G"
       },
       "pcLinux": {
-        "title": "Linux · Steam",
+        "title": "",
         "tip": "File manager -> Ctrl + L"
       },
       "extrasMods": {
@@ -49,7 +49,7 @@
         "primaryLabel": "Local",
         "savePath": "Documents \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "Workshop",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "patchPath": "",
         "copyLabel": "Copy ID",
         "tip": "Manual .tmod in Local; Steam Workshop in 1281930"
       },
@@ -58,7 +58,7 @@
         "primaryLabel": "Local",
         "savePath": "Documents \\ My Games \\ Terraria \\ ResourcePacks",
         "secondaryLabel": "Workshop",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\105600",
+        "patchPath": "",
         "copyLabel": "Copy ID",
         "tip": "Manual zip/folder in Local; Steam Workshop in 105600"
       },
@@ -282,7 +282,7 @@
       "step1": "Install a file manager that supports {dataDir}, such as {mt} ({mtLink}) or {za}, launch it once, and grant basic storage permissions.",
       "mtName": "MT Manager",
       "mtLinkText": "Official Site",
-      "zaName": "ZArchiver",
+      "zaName": "",
       "step2Editor": "To edit characters ({plr}), use TerraFlora directly; otherwise install and launch your mobile Save Editor app once.",
       "step2Patch": "Download the patch to your phone and locate it on one pane of MT Manager (usually Download).",
       "step2Save": "Locate your downloaded save file on one pane of MT Manager (skip if only exporting).",
