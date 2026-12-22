@@ -635,7 +635,7 @@
       "homeless": "노숙 중",
       "variation": "외형 변형",
       "homelessDespawn": "노숙 시 소멸",
-      "fallbackName": "NPC #{id}"
+      "fallbackName": ""
     },
     "townMeta": {
       "17": "상인",
@@ -905,7 +905,7 @@
     "add50Title": "50킬 추가",
     "bannerShort": "깃발",
     "bannerFallback": "깃발 #{id}",
-    "npcFallback": "NPC #{id}",
+    "npcFallback": "",
     "toast": {
       "set50": "모든 항목의 처치 수를 최소 50으로 설정했습니다",
       "clearedKills": "모든 처치 수 기록을 초기화했습니다",
@@ -1145,7 +1145,7 @@
     "retry": "다시 시도",
     "fullTitle": "월드 지도 전체 미리보기",
     "markersBtn": "스폰/던전",
-    "npcsBtn": "NPC",
+    "npcsBtn": "",
     "pickSpawn": "스폰 지정",
     "cancelPickSpawn": "스폰 지정 취소",
     "pickDungeon": "던전 지정",
