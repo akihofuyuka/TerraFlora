@@ -432,7 +432,7 @@
   },
   "bosses": {
     "subTabs": {
-      "boss": "Boss",
+      "boss": "",
       "events": "Événements & Piliers",
       "kills": "Kills & Bannières",
       "bestiary": "Bestiaire"
@@ -924,13 +924,13 @@
       "unlocked": "Débloqués",
       "locked": "Verrouillés",
       "e": "Ennemis",
-      "b": "Boss",
+      "b": "",
       "c": "Créatures",
       "t": "PNJ de ville"
     },
     "cats": {
       "e": "Ennemi",
-      "b": "Boss",
+      "b": "",
       "c": "Créature",
       "t": "PNJ de ville"
     },
