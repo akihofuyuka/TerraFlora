@@ -232,7 +232,7 @@
     "transparentBadge": "Transparent (using backdrop color)",
     "customOverrideTitle": "Manually assign any block/wall & paint to this color",
     "customOverrideButton": "Custom Override",
-    "topCount": "Top {count}",
+    "topCount": "",
     "lockedSummary": "Pinned: {name} · {paint} (#{hex})",
     "unlockButton": "Unpin",
     "invalidHexPrompt": "Enter a valid 6-digit hex color (e.g. {example})",
