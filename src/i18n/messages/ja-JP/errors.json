@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "正規表現の構文が無効です",
     "CORE_WORKER_NO_CACHE": "Worker にワールドのタイルデータがまだキャッシュされていません",
     "CORE_WORKER_FAILED": "Worker の実行に失敗しました"
+  },
+  "zip": {
+    "deflateUnsupported": "",
+    "tooManyEntries": "",
+    "fileTooSmall": "",
+    "eocdNotFound": "",
+    "corruptCentralDir": "",
+    "corruptLocalHeader": "",
+    "truncatedEntry": "",
+    "unsupportedMethod": "",
+    "uncompressedTooLarge": "",
+    "crcMismatch": ""
+  },
+  "webdav": {
+    "invalidUrl": "",
+    "authFailed": "",
+    "requestFailed": "",
+    "responseTooLarge": "",
+    "uploadTooLarge": ""
   }
 }
