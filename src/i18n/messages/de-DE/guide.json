@@ -31,17 +31,17 @@
     },
     "entries": {
       "pcWin": {
-        "title": "Windows · Steam",
+        "title": "",
         "savePath": "Dokumente \\ My Games \\ Terraria",
         "copyLabel": "Win+R kopieren",
         "tip": "Dokumente öffnen oder shell:Personal über Win + R ausführen"
       },
       "pcMac": {
-        "title": "macOS · Steam",
+        "title": "",
         "tip": "Finder -> ⌘⇧G"
       },
       "pcLinux": {
-        "title": "Linux · Steam",
+        "title": "",
         "tip": "Dateimanager -> Strg + L"
       },
       "extrasMods": {
@@ -49,7 +49,7 @@
         "primaryLabel": "Lokal",
         "savePath": "Dokumente \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "Workshop",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "patchPath": "",
         "copyLabel": "ID kopieren",
         "tip": "Manuelle .tmod lokal ablegen; Steam Workshop in 1281930"
       },
@@ -58,7 +58,7 @@
         "primaryLabel": "Lokal",
         "savePath": "Dokumente \\ My Games \\ Terraria \\ ResourcePacks",
         "secondaryLabel": "Workshop",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\105600",
+        "patchPath": "",
         "copyLabel": "ID kopieren",
         "tip": "Manuelle zip/Ordner lokal; Steam Workshop in 105600"
       },
@@ -134,6 +134,9 @@
       "saves_root": "Speicher-Stammordner",
       "players": "Charaktere (Players)",
       "worlds": "Welten (Worlds)",
+      "steam_cloud_root": "",
+      "steam_cloud_players": "",
+      "steam_cloud_worlds": "",
       "resource_packs_local": "Ressourcenpakete · Lokal",
       "resource_packs_steam": "Ressourcenpakete · Steam",
       "mods_local": "tModLoader-Mods · Lokal",
@@ -279,7 +282,7 @@
       "step1": "Installiere einen Dateimanager mit {dataDir}-Support, z. B. {mt} ({mtLink}) oder {za}, starte ihn einmal und erteile Speicherrechte.",
       "mtName": "MT Manager",
       "mtLinkText": "Offizielle Seite",
-      "zaName": "ZArchiver",
+      "zaName": "",
       "step2Editor": "Für Charaktere ({plr}) kannst du direkt TerraFlora nutzen; andernfalls installiere und starte deine mobile Editor-App einmal.",
       "step2Patch": "Lade den Patch aufs Handy und suche ihn in einem Fenster von MT Manager (meist Download).",
       "step2Save": "Suche die heruntergeladene Speicherdatei in einem Fenster von MT Manager (überspringen, falls nur Export).",
