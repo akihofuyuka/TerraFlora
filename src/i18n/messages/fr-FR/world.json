@@ -59,8 +59,8 @@
       "orphanTitle": "Supprimer les sauvegardes seules",
       "confirm": "Supprimer {name} ? Action irréversible.",
       "confirmOrphan": "Supprimer les {count} fichiers de sauvegarde de {name} ? Action irréversible.",
-      "includeBackups": "Supprimer également les sauvegardes associées ({count})",
-      "filesListTitle": "Fichiers qui seront supprimés ({count}) :",
+      "includeBackups": "",
+      "filesListTitle": "",
       "cancel": "Annuler",
       "delete": "Supprimer"
     },
@@ -434,7 +434,7 @@
   },
   "bosses": {
     "subTabs": {
-      "boss": "Boss",
+      "boss": "",
       "events": "Événements & Piliers",
       "kills": "Kills & Bannières",
       "bestiary": "Bestiaire"
@@ -926,13 +926,13 @@
       "unlocked": "Débloqués",
       "locked": "Verrouillés",
       "e": "Ennemis",
-      "b": "Boss",
+      "b": "",
       "c": "Créatures",
       "t": "PNJ de ville"
     },
     "cats": {
       "e": "Ennemi",
-      "b": "Boss",
+      "b": "",
       "c": "Créature",
       "t": "PNJ de ville"
     },

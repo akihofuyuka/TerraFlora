@@ -59,8 +59,8 @@
       "orphanTitle": "Nur-Backup-Stand löschen",
       "confirm": "{name} löschen? Dies kann nicht rückgängig gemacht werden.",
       "confirmOrphan": "Alle {count} Backup-Dateien für {name} löschen? Dies kann nicht rückgängig gemacht werden.",
-      "includeBackups": "Zugehörige Backups ebenfalls löschen ({count})",
-      "filesListTitle": "Zu löschende Dateien ({count}):",
+      "includeBackups": "",
+      "filesListTitle": "",
       "cancel": "Abbrechen",
       "delete": "Löschen"
     },
@@ -637,7 +637,7 @@
       "homeless": "Obdachlos",
       "variation": "Variante",
       "homelessDespawn": "Despawn",
-      "fallbackName": "NPC #{id}"
+      "fallbackName": ""
     },
     "townMeta": {
       "17": "Händler",
@@ -907,7 +907,7 @@
     "add50Title": "50 Kills hinzufügen",
     "bannerShort": "Bnr",
     "bannerFallback": "Banner #{id}",
-    "npcFallback": "NPC #{id}",
+    "npcFallback": "",
     "toast": {
       "set50": "Alle Einträge auf mindestens 50 Kills gesetzt",
       "clearedKills": "Alle Kill-Zähler geleert",
@@ -932,7 +932,7 @@
     },
     "cats": {
       "e": "Gegner",
-      "b": "Boss",
+      "b": "",
       "c": "Kleintier",
       "t": "Stadt-NPC"
     },

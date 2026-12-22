@@ -4,9 +4,9 @@
     "medium": "中サイズ",
     "large": "大サイズ",
     "custom": "カスタム",
-    "smallShort": "小",
-    "mediumShort": "中",
-    "largeShort": "大",
+    "smallShort": "",
+    "mediumShort": "",
+    "largeShort": "",
     "customShort": "カスタム",
     "unknown": "不明"
   },
@@ -59,8 +59,8 @@
       "orphanTitle": "バックアップのみのセーブを削除",
       "confirm": "{name} を削除しますか？この操作は取り消せません。",
       "confirmOrphan": "{name} のバックアップ {count} 件をすべて削除しますか？この操作は取り消せません。",
-      "includeBackups": "関連するバックアップも一緒に削除する（{count} 件）",
-      "filesListTitle": "削除されるファイル（{count} 件）：",
+      "includeBackups": "",
+      "filesListTitle": "",
       "cancel": "キャンセル",
       "delete": "削除"
     },
@@ -105,7 +105,7 @@
     "unsaved": "未保存の変更",
     "unexported": "変更あり",
     "saved": "保存済み",
-    "notSaved": "未保存",
+    "notSaved": "",
     "changeWorld": "ワールド切替",
     "oversizedChests": {
       "detected": "{count} 個の異常容量の宝箱を検出しました（最大 {maxSlots} 枠、約 {bytes} 節約可能）",
@@ -213,7 +213,7 @@
     "secret": {
       "forceHalloweenForever": "永続ハロウィン",
       "forceXMasForever": "永続クリスマス",
-      "vampireSeed": "吸血鬼症",
+      "vampireSeed": "",
       "infectedSeed": "感染ワールド",
       "teamBasedSpawnsSeed": "チーム別スポーン",
       "dualDungeonsSeed": "デュアルダンジョン",
@@ -399,20 +399,20 @@
         "desc": "どうやら苦痛の道を選んだようだ……（最初からハードモードで開始）"
       },
       "vampirism": {
-        "label": "吸血鬼症",
+        "label": "",
         "desc": "SPF9000の日焼け止めが必要だ。（プレイヤーは吸血鬼となり、日光を何としても避ける必要がある）"
       }
     }
   },
   "styles": {
     "bg": {
-      "forest": "森林背景 1",
-      "forest2": "森林背景 2",
-      "forest3": "森林背景 3",
-      "forest4": "森林背景 4",
+      "forest": "",
+      "forest2": "",
+      "forest3": "",
+      "forest4": "",
       "corrupt": "不浄の地背景",
       "jungle": "ジャングル背景",
-      "snow": "雪原背景",
+      "snow": "",
       "hallow": "聖域背景",
       "crimson": "真紅の地背景",
       "desert": "砂漠背景",
@@ -567,7 +567,7 @@
       "copper": "従者スライム (銅)"
     },
     "spawns": {
-      "merchant": "商人",
+      "merchant": "",
       "demolitionist": "爆破技師",
       "partyGirl": "パーティガール",
       "dyeTrader": "染料商人",
@@ -630,22 +630,22 @@
       "totalCount": "合計 {count} 人",
       "loadedMobs": "読み込み済みモブ {count}",
       "empty": "このワールドにはアクティブな町の NPC が保存されていません",
-      "position": "位置 ({x}, {y})",
+      "position": "",
       "shimmered": "シマー形態",
       "nameLabel": "NPC 名",
       "homeCoords": "住居座標 (X / Y)",
       "homeless": "ホームレス",
       "variation": "外観バリエーション",
       "homelessDespawn": "ホームレス時デスポーン",
-      "fallbackName": "NPC #{id}"
+      "fallbackName": ""
     },
     "townMeta": {
-      "17": "商人",
+      "17": "",
       "18": "ナース",
       "19": "武器商人",
       "20": "ドライアド",
       "22": "ガイド",
-      "37": "老人",
+      "37": "",
       "38": "爆破技師",
       "54": "仕立て屋",
       "107": "ゴブリンのよろず屋",
@@ -710,14 +710,14 @@
       "moondialCooldown": "魔法の月時計クールダウン (日)",
       "resetZero": "0 にリセット",
       "fastForward": "早送り中",
-      "moonPhaseFallback": "月相 #{id}",
+      "moonPhaseFallback": "",
       "moonStyleFallback": "スタイル #{id}",
       "moonPhaseModalTitle": "現在の月相を選択",
       "moonStyleModalTitle": "月の見た目スタイルを選択"
     },
     "timePresets": {
       "dawn": "夜明け 04:30",
-      "noon": "正午 12:00",
+      "noon": "",
       "dusk": "夕暮れ 19:30",
       "midnight": "深夜 00:00"
     },
@@ -726,7 +726,7 @@
       "1": "更待月",
       "2": "下弦の月",
       "3": "有明の月",
-      "4": "新月",
+      "4": "",
       "5": "三日月",
       "6": "上弦の月",
       "7": "十三夜月"
@@ -745,7 +745,7 @@
     "weather": {
       "eventsTitle": "夜空・町のイベント",
       "bloodMoon": "ブラッドムーン",
-      "eclipse": "日食",
+      "eclipse": "",
       "raining": "雨天",
       "sandstorm": "砂嵐",
       "party": "パーティ開催中",
@@ -805,7 +805,7 @@
       "dungeonEntrance": "ダンジョン入口 (X / Y)",
       "pickDungeonTitle": "インタラクティブマップをクリックしてダンジョン座標を設定",
       "layerHeights": "地表 / 洞窟の深さ",
-      "surface": "地表 {value}",
+      "surface": "",
       "cavern": "洞窟 {value}",
       "shadowOrbSmashed": "シャドウオーブ/真紅の心臓 破壊済み",
       "spawnMeteor": "メテオライト落下待ち",
@@ -832,7 +832,7 @@
       "savedOreTiersAdamantite": "ハードティア 3"
     },
     "ores": {
-      "none": "未生成",
+      "none": "",
       "t7": "銅鉱石",
       "t166": "スズ鉱石",
       "t6": "鉄鉱石",
@@ -905,9 +905,9 @@
     "empty": "条件に一致する記録がありません",
     "killLabel": "討伐",
     "add50Title": "討伐数を 50 追加",
-    "bannerShort": "旗",
+    "bannerShort": "",
     "bannerFallback": "バナー #{id}",
-    "npcFallback": "NPC #{id}",
+    "npcFallback": "",
     "toast": {
       "set50": "すべての項目の討伐数を 50 以上に設定しました",
       "clearedKills": "すべての討伐数カウントをクリアしました",
@@ -986,7 +986,7 @@
       "namePlaceholder": "名称未設定の宝箱",
       "clearAll": "中身をすべて空に",
       "emptySlotTitle": "空きスロット #{index}",
-      "emptySlotShort": "空",
+      "emptySlotShort": "",
       "slotEmpty": "スロット #{index} (空)",
       "slotInfo": "スロット #{index} · ID #{id}",
       "slotPickHint": "スロット #{index} · 右側のアイテム一覧から選択して配置",
@@ -1109,7 +1109,7 @@
     "versionLabel": "バージョン：{version}",
     "versionAuto": "自動",
     "versionXindong": "バージョン：{version} (中国版現行)",
-    "exporting": "生成中...",
+    "exporting": "",
     "exportBtn": ".map を出力",
     "writeToPlayersTitle": "プレイヤーのミニマップフォルダに書き込む",
     "selectAll": "すべて選択",
@@ -1132,7 +1132,7 @@
       "writePartial": "{success} 人に書き込み成功、{failed} 人失敗（{names}）",
       "writeFailed": "プレイヤーのミニマップフォルダへの書き込みに失敗しました（{names}）",
       "exportWriteFailed": "出力および書き込みに失敗しました",
-      "nameSeparator": "、"
+      "nameSeparator": ""
     }
   },
   "map": {
@@ -1147,7 +1147,7 @@
     "retry": "再試行",
     "fullTitle": "ワールドマップ全景プレビュー",
     "markersBtn": "スポーン/ダンジョン",
-    "npcsBtn": "NPC",
+    "npcsBtn": "",
     "pickSpawn": "スポーン地点を指定",
     "cancelPickSpawn": "スポーン指定を中止",
     "pickDungeon": "ダンジョンを指定",
@@ -1174,15 +1174,15 @@
     "targetFallback": "ターゲット",
     "pngExportLabel": "ワールドマップ全景 PNG",
     "liquids": {
-      "0": "水",
+      "0": "",
       "1": "溶岩",
       "2": "ハチミツ",
       "3": "シマー"
     },
     "depth": {
       "space": "宇宙",
-      "surface": "地表",
-      "underground": "地下",
+      "surface": "",
+      "underground": "",
       "cavern": "洞窟",
       "underworld": "地底世界"
     },
@@ -1190,7 +1190,7 @@
       "air": "空気",
       "tile": "ブロック #{id}",
       "wall": "背景壁 #{id}",
-      "liquid": "液体"
+      "liquid": ""
     },
     "error": {
       "paletteLoadFailed": "ミニマップ配色表 (map-palette.min.json) の読み込みに失敗しました",
@@ -1242,7 +1242,7 @@
       "hallow": "聖域の残存"
     },
     "biomeGroupSub": "バイオーム集合",
-    "liquidLabel": "{name}（液体）",
+    "liquidLabel": "",
     "tileFallback": "ブロック #{id}",
     "wallFallback": "背景壁 #{id}"
   }

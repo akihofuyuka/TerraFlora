@@ -59,8 +59,8 @@
       "orphanTitle": "Usuń osierocone kopie",
       "confirm": "Usunąć {name}? Tej operacji nie można cofnąć.",
       "confirmOrphan": "Usunąć wszystkie {count} pliki kopii dla {name}? Tej operacji nie można cofnąć.",
-      "includeBackups": "Usuń również powiązane kopie zapasowe ({count})",
-      "filesListTitle": "Pliki do usunięcia ({count}):",
+      "includeBackups": "",
+      "filesListTitle": "",
       "cancel": "Anuluj",
       "delete": "Usuń"
     },
@@ -637,7 +637,7 @@
       "homeless": "Bezdomny",
       "variation": "Wariant",
       "homelessDespawn": "Znika bez domu",
-      "fallbackName": "NPC #{id}"
+      "fallbackName": ""
     },
     "townMeta": {
       "17": "Kupiec",
@@ -907,7 +907,7 @@
     "add50Title": "Dodaj 50 zabójstw",
     "bannerShort": "Szt.",
     "bannerFallback": "Sztandar #{id}",
-    "npcFallback": "NPC #{id}",
+    "npcFallback": "",
     "toast": {
       "set50": "Ustawiono wszystkie wpisy na co najmniej 50 zabójstw",
       "clearedKills": "Wyczyszczono wszystkie liczniki zabójstw",
@@ -932,7 +932,7 @@
     },
     "cats": {
       "e": "Wróg",
-      "b": "Boss",
+      "b": "",
       "c": "Zwierzę",
       "t": "NPC miasta"
     },
@@ -1147,7 +1147,7 @@
     "retry": "Ponów",
     "fullTitle": "Pełny podgląd mapy świata",
     "markersBtn": "Odrodz./Lochy",
-    "npcsBtn": "NPC",
+    "npcsBtn": "",
     "pickSpawn": "Ustaw odrodzenie",
     "cancelPickSpawn": "Anuluj odrodzenie",
     "pickDungeon": "Ustaw lochy",
