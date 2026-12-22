@@ -610,10 +610,20 @@
     "renameHintBefore": "対象: ",
     "renameHintAfter": " のセーブファイルと同名のミニマップフォルダを同時にリネームします（ゲーム内のキャラ名は変更されません）。",
     "renamePlaceholder": "新しいファイル名を入力",
+    "mapConflictTitle": "ミニマップフォルダが既に存在します",
+    "mapConflictDesc": "空ではないミニマップフォルダ「{newName}」が既に存在します。「{oldName}」のミニマップデータの処理方法を選択してください：",
+    "mapConflictReplaceTitle": "既存のミニマップフォルダを置き換える（推奨）",
+    "mapConflictReplaceDesc": "既存の「{newName}」フォルダを削除し、「{oldName}」を「{newName}」に名前変更します。",
+    "mapConflictMergeTitle": "ミニマップファイルを統合する",
+    "mapConflictMergeDesc": "「{oldName}」の探索データを「{newName}」に統合し（同一ワールドの .map は現在のキャラクター側で上書き）、元の「{oldName}」を削除します。",
+    "mapConflictKeepTitle": "キャラクターのみ名前変更（既存フォルダを使用）",
+    "mapConflictKeepDesc": ".plr セーブファイルのみを名前変更し、既存の「{newName}」と元の「{oldName}」フォルダはそのまま残します。",
     "deleteOrphanTitle": "孤立バックアップを削除",
     "deletePlayerTitle": "キャラクターを削除",
     "deleteOrphanConfirm": "{name} の孤立バックアップ {count} 件をすべて削除しますか？この操作は取り消せません。",
-    "deletePlayerConfirm": "{name} を削除しますか？この操作は取り消せません。"
+    "deletePlayerConfirm": "{name} を削除しますか？この操作は取り消せません。",
+    "deleteIncludeBackups": "関連するバックアップも一緒に削除する（{count} 件）",
+    "deleteFilesListTitle": "削除されるファイル（{count} 件）："
   },
   "mapManager": {
     "defaultPlayer": "キャラクター",

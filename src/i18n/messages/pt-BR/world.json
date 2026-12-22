@@ -59,6 +59,8 @@
       "orphanTitle": "Excluir Save Apenas Backup",
       "confirm": "Excluir {name}? Esta ação não pode ser desfeita.",
       "confirmOrphan": "Excluir todos os {count} arquivos de backup de {name}? Esta ação não pode ser desfeita.",
+      "includeBackups": "Também excluir backups relacionados ({count})",
+      "filesListTitle": "Arquivos que serão excluídos ({count}):",
       "cancel": "Cancelar",
       "delete": "Excluir"
     },

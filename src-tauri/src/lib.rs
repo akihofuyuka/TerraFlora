@@ -768,6 +768,108 @@ async fn fetch_https_text(url: String) -> Result<String, String> {
   String::from_utf8(buf).map_err(|_| "[TF_ERR:RESPONSE_INVALID_UTF8]".to_string())
 }
 
+fn decode_base64(input: &str) -> Result<Vec<u8>, String> {
+  let mut out = Vec::with_capacity(input.len() * 3 / 4);
+  let mut buf: u32 = 0;
+  let mut bits: u8 = 0;
+  for b in input.bytes() {
+    let val = match b {
+      b'A'..=b'Z' => b - b'A',
+      b'a'..=b'z' => b - b'a' + 26,
+      b'0'..=b'9' => b - b'0' + 52,
+      b'+' => 62,
+      b'/' => 63,
+      b'=' | b'\r' | b'\n' | b' ' | b'\t' => continue,
+      _ => return Err("Invalid base64 character".to_string()),
+    };
+    buf = (buf << 6) | (val as u32);
+    bits += 6;
+    if bits >= 8 {
+      bits -= 8;
+      out.push(((buf >> bits) & 0xff) as u8);
+    }
+  }
+  Ok(out)
+}
+
+#[cfg(desktop)]
+#[derive(serde::Deserialize)]
+struct WebDavRequest {
+  method: String,
+  url: String,
+  username: String,
+  password: String,
+  depth: Option<String>,
+  content_type: Option<String>,
+  body_base64: Option<String>,
+}
+
+#[cfg(desktop)]
+#[derive(serde::Serialize)]
+struct WebDavResponse {
+  status: u16,
+  ok: bool,
+  body_base64: String,
+  error: Option<String>,
+}
+
+#[cfg(desktop)]
+#[tauri::command]
+async fn webdav_request(req: WebDavRequest) -> Result<WebDavResponse, String> {
+  let trimmed_url = req.url.trim();
+  if !trimmed_url.starts_with("http://") && !trimmed_url.starts_with("https://") {
+    return Err("WebDAV URL must start with http:// or https://".to_string());
+  }
+  let method = reqwest::Method::from_bytes(req.method.trim().as_bytes())
+    .map_err(|e| format!("Invalid HTTP method: {e}"))?;
+
+  let client = reqwest::Client::builder()
+    .user_agent("TerraFlora-WebDAV")
+    .connect_timeout(Duration::from_secs(15))
+    .timeout(Duration::from_secs(120))
+    .build()
+    .map_err(|e| format!("Failed to init WebDAV client: {e}"))?;
+
+  let mut builder = client
+    .request(method, trimmed_url)
+    .basic_auth(req.username, Some(req.password));
+
+  if let Some(depth) = req.depth {
+    if !depth.is_empty() {
+      builder = builder.header("Depth", depth);
+    }
+  }
+  if let Some(ct) = req.content_type {
+    if !ct.is_empty() {
+      builder = builder.header(reqwest::header::CONTENT_TYPE, ct);
+    }
+  }
+  if let Some(b64) = req.body_base64 {
+    if !b64.is_empty() {
+      let bytes = decode_base64(&b64)?;
+      builder = builder.body(bytes);
+    }
+  }
+
+  let mut res = builder.send().await.map_err(|e| format!("WebDAV request failed: {e}"))?;
+  let status = res.status().as_u16();
+  let ok = res.status().is_success();
+  const MAX_WEBDAV_BYTES: usize = 1024 * 1024 * 1024;
+  let mut buf: Vec<u8> = Vec::new();
+  while let Some(chunk) = res.chunk().await.map_err(|e| format!("Failed to read WebDAV response: {e}"))? {
+    if buf.len() + chunk.len() > MAX_WEBDAV_BYTES {
+      return Err("WebDAV response exceeds 1 GB limit".to_string());
+    }
+    buf.extend_from_slice(&chunk);
+  }
+  Ok(WebDavResponse {
+    status,
+    ok,
+    body_base64: encode_base64(&buf),
+    error: if ok { None } else { Some(format!("HTTP {status}")) },
+  })
+}
+
 #[cfg(desktop)]
 fn resolve_portable_data_dir() -> Option<std::path::PathBuf> {
   #[cfg(not(target_os = "windows"))]
@@ -831,7 +933,8 @@ pub fn run() {
       resolve_app_export_dir,
       download_and_apply_update,
       open_external_url,
-      fetch_https_text
+      fetch_https_text,
+      webdav_request
     ])
     .setup(|app| {
       cleanup_stale_update_files();

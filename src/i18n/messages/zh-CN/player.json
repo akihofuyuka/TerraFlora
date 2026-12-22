@@ -610,10 +610,20 @@
     "renameHintBefore": "将同步重命名 ",
     "renameHintAfter": " 存档文件与同名小地图文件夹（不会修改游戏内角色名）。",
     "renamePlaceholder": "输入新的存档文件名",
+    "mapConflictTitle": "小地图文件夹已存在",
+    "mapConflictDesc": "目标目录中已存在非空的「{newName}」小地图文件夹，请选择如何处理「{oldName}」的小地图数据：",
+    "mapConflictReplaceTitle": "替换现有小地图文件夹（推荐）",
+    "mapConflictReplaceDesc": "删除已存在的「{newName}」文件夹，并将「{oldName}」改名为「{newName}」。",
+    "mapConflictMergeTitle": "合并小地图文件",
+    "mapConflictMergeDesc": "将「{oldName}」中的探索记录合并入「{newName}」（同世界 .map 以当前角色为准覆盖），随后删除原「{oldName}」。",
+    "mapConflictKeepTitle": "仅重命名角色，沿用现有文件夹",
+    "mapConflictKeepDesc": "仅重命名 .plr 存档文件，保留已存在的「{newName}」文件夹与原「{oldName}」文件夹不动。",
     "deleteOrphanTitle": "删除孤本备份",
     "deletePlayerTitle": "删除角色",
     "deleteOrphanConfirm": "确定删除 {name} 的全部 {count} 份孤本备份吗？此操作不可撤销。",
-    "deletePlayerConfirm": "确定删除 {name} 吗？此操作不可撤销。"
+    "deletePlayerConfirm": "确定删除 {name} 吗？此操作不可撤销。",
+    "deleteIncludeBackups": "同时删除关联备份（共 {count} 份）",
+    "deleteFilesListTitle": "将删除以下文件（共 {count} 项）："
   },
   "mapManager": {
     "defaultPlayer": "角色",

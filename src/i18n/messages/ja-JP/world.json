@@ -59,6 +59,8 @@
       "orphanTitle": "バックアップのみのセーブを削除",
       "confirm": "{name} を削除しますか？この操作は取り消せません。",
       "confirmOrphan": "{name} のバックアップ {count} 件をすべて削除しますか？この操作は取り消せません。",
+      "includeBackups": "関連するバックアップも一緒に削除する（{count} 件）",
+      "filesListTitle": "削除されるファイル（{count} 件）：",
       "cancel": "キャンセル",
       "delete": "削除"
     },

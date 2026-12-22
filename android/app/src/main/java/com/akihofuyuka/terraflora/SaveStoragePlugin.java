@@ -43,6 +43,14 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
+import okhttp3.Credentials;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -761,12 +769,115 @@ public class SaveStoragePlugin extends Plugin {
         }
     }
 
+    private boolean isDirEmptyShizuku(IShizukuFileService svc, String dirPath) throws Exception {
+        List<String> files = svc.listFiles(dirPath);
+        if (files != null && !files.isEmpty()) return false;
+        List<String> subDirs = svc.listSubDirs(dirPath);
+        return subDirs == null || subDirs.isEmpty();
+    }
+
+    private boolean deleteDirRecursiveShizuku(IShizukuFileService svc, String dirPath) throws Exception {
+        List<String> files = svc.listFiles(dirPath);
+        if (files != null) {
+            for (String row : files) {
+                String[] parts = row.split("\\|", 3);
+                if (parts.length == 3 && !parts[2].isEmpty()) {
+                    if (!svc.deleteFile(dirPath + "/" + parts[2])) return false;
+                }
+            }
+        }
+        List<String> subDirs = svc.listSubDirs(dirPath);
+        if (subDirs != null) {
+            for (String sub : subDirs) {
+                if (sub == null || sub.isEmpty()) continue;
+                if (!deleteDirRecursiveShizuku(svc, dirPath + "/" + sub)) return false;
+            }
+        }
+        return svc.deleteFile(dirPath);
+    }
+
+    private boolean mergeDirRecursiveShizuku(IShizukuFileService svc, String srcDir, String dstDir) throws Exception {
+        List<String> files = svc.listFiles(srcDir);
+        if (files != null) {
+            for (String row : files) {
+                String[] parts = row.split("\\|", 3);
+                if (parts.length == 3 && !parts[2].isEmpty()) {
+                    if (!svc.copyFile(srcDir + "/" + parts[2], dstDir + "/" + parts[2])) return false;
+                }
+            }
+        }
+        List<String> subDirs = svc.listSubDirs(srcDir);
+        if (subDirs != null) {
+            for (String sub : subDirs) {
+                if (sub == null || sub.isEmpty()) continue;
+                if (!mergeDirRecursiveShizuku(svc, srcDir + "/" + sub, dstDir + "/" + sub)) return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean copyDocumentFileContent(DocumentFile srcFile, DocumentFile dstDir, String name) throws Exception {
+        String tmpName = ".tf_tmp_" + System.currentTimeMillis() + "_" + name;
+        DocumentFile created = dstDir.createFile("application/octet-stream", tmpName);
+        if (created == null) return false;
+        ContentResolver resolver = getContext().getContentResolver();
+        try (InputStream in = resolver.openInputStream(srcFile.getUri());
+             OutputStream out = resolver.openOutputStream(created.getUri(), "wt")) {
+            if (in == null || out == null) {
+                created.delete();
+                return false;
+            }
+            byte[] buf = new byte[32 * 1024];
+            int n;
+            while ((n = in.read(buf)) >= 0) {
+                if (n > 0) out.write(buf, 0, n);
+            }
+            out.flush();
+        } catch (Exception e) {
+            created.delete();
+            throw e;
+        }
+        DocumentFile existing = dstDir.findFile(name);
+        if (existing != null && existing.isFile()) {
+            if (!existing.delete()) {
+                created.delete();
+                return false;
+            }
+        }
+        Uri renamed = DocumentsContract.renameDocument(resolver, created.getUri(), name);
+        if (renamed == null && !created.renameTo(name)) {
+            created.delete();
+            return false;
+        }
+        return true;
+    }
+
+    private boolean mergeDocumentDirs(DocumentFile srcDir, DocumentFile dstDir) throws Exception {
+        for (DocumentFile child : srcDir.listFiles()) {
+            String name = child.getName();
+            if (name == null || name.isEmpty()) continue;
+            if (child.isDirectory()) {
+                DocumentFile subDst = dstDir.findFile(name);
+                if (subDst == null || !subDst.isDirectory()) {
+                    subDst = dstDir.createDirectory(name);
+                }
+                if (subDst == null) return false;
+                if (!mergeDocumentDirs(child, subDst)) return false;
+            } else if (child.isFile()) {
+                if (!copyDocumentFileContent(child, dstDir, name)) return false;
+            }
+        }
+        return true;
+    }
+
     @PluginMethod
     public void renameSubDir(PluginCall call) {
         String treeUriStr = call.getString("treeUri", "");
         String rawOldName = call.getString("oldName", "");
         String rawNewName = call.getString("newName", "");
         boolean checkOnly = call.getBoolean("checkOnly", false);
+        String conflictMode = call.getString("conflictMode", "error");
+        if (conflictMode == null || conflictMode.isEmpty()) conflictMode = "error";
         if (treeUriStr == null || treeUriStr.isEmpty()
             || rawOldName == null || rawOldName.trim().isEmpty()
             || rawNewName == null || rawNewName.trim().isEmpty()) {
@@ -817,11 +928,49 @@ public class SaveStoragePlugin extends Plugin {
                 } else {
                     conflict = svc.exists(newPath);
                 }
+                boolean conflictIsDir = conflict && svc.isDirectory(newPath);
+                boolean conflictIsEmpty = conflictIsDir && isDirEmptyShizuku(svc, newPath);
                 if (checkOnly) {
-                    call.resolve(new JSObject().put("existed", true).put("renamed", false).put("conflict", conflict));
+                    call.resolve(new JSObject()
+                        .put("existed", true)
+                        .put("renamed", false)
+                        .put("conflict", conflict)
+                        .put("conflictIsDir", conflictIsDir)
+                        .put("conflictIsEmpty", conflictIsEmpty));
                     return;
                 }
                 if (conflict) {
+                    if (!conflictIsDir) {
+                        call.reject("[TF_ERR:MAP_DIR_EXISTS|" + newSeg + "]");
+                        return;
+                    }
+                    if (conflictIsEmpty || "replace".equals(conflictMode)) {
+                        String stagedPath = base + "/." + newSeg + ".tf_replace_" + System.currentTimeMillis();
+                        if (!svc.renameTo(newPath, stagedPath)) {
+                            call.reject("[TF_ERR:MAP_DIR_RENAME_FAILED]");
+                            return;
+                        }
+                        if (!svc.renameTo(oldPath, newPath)) {
+                            svc.renameTo(stagedPath, newPath);
+                            call.reject("[TF_ERR:MAP_DIR_RENAME_FAILED]");
+                            return;
+                        }
+                        try {
+                            deleteDirRecursiveShizuku(svc, stagedPath);
+                        } catch (Exception ignored) {
+                        }
+                        call.resolve(new JSObject().put("existed", true).put("renamed", true).put("conflict", false));
+                        return;
+                    }
+                    if ("merge".equals(conflictMode)) {
+                        if (!mergeDirRecursiveShizuku(svc, oldPath, newPath)) {
+                            call.reject("[TF_ERR:MAP_DIR_RENAME_FAILED]");
+                            return;
+                        }
+                        deleteDirRecursiveShizuku(svc, oldPath);
+                        call.resolve(new JSObject().put("existed", true).put("renamed", true).put("conflict", false));
+                        return;
+                    }
                     call.reject("[TF_ERR:MAP_DIR_EXISTS|" + newSeg + "]");
                     return;
                 }
@@ -857,23 +1006,61 @@ public class SaveStoragePlugin extends Plugin {
                 call.resolve(new JSObject().put("existed", true).put("renamed", !checkOnly).put("conflict", false));
                 return;
             }
-            boolean conflict = false;
+            DocumentFile conflictTarget = null;
             for (DocumentFile child : children) {
                 if (child == oldDir) continue;
                 String childName = child.getName();
                 if (childName == null) continue;
                 if (childName.equals(newSeg) || (!caseOnly && childName.equalsIgnoreCase(newSeg))) {
-                    conflict = true;
+                    conflictTarget = child;
                     break;
                 }
             }
+            boolean conflict = conflictTarget != null;
+            boolean conflictIsDir = conflict && conflictTarget.isDirectory();
+            boolean conflictIsEmpty = conflictIsDir && conflictTarget.listFiles().length == 0;
             if (checkOnly) {
-                call.resolve(new JSObject().put("existed", true).put("renamed", false).put("conflict", conflict));
+                call.resolve(new JSObject()
+                    .put("existed", true)
+                    .put("renamed", false)
+                    .put("conflict", conflict)
+                    .put("conflictIsDir", conflictIsDir)
+                    .put("conflictIsEmpty", conflictIsEmpty));
                 return;
             }
+            Uri stagedTargetUri = null;
             if (conflict) {
-                call.reject("[TF_ERR:MAP_DIR_EXISTS|" + newSeg + "]");
-                return;
+                if (!conflictIsDir) {
+                    call.reject("[TF_ERR:MAP_DIR_EXISTS|" + newSeg + "]");
+                    return;
+                }
+                if (conflictIsEmpty || "replace".equals(conflictMode)) {
+                    String stagedName = "." + newSeg + ".tf_replace_" + System.currentTimeMillis();
+                    stagedTargetUri = DocumentsContract.renameDocument(
+                        getContext().getContentResolver(),
+                        conflictTarget.getUri(),
+                        stagedName
+                    );
+                    if (stagedTargetUri == null) {
+                        if (!conflictTarget.renameTo(stagedName)) {
+                            call.reject("[TF_ERR:MAP_DIR_RENAME_FAILED]");
+                            return;
+                        }
+                        DocumentFile stagedDoc = tree.findFile(stagedName);
+                        stagedTargetUri = stagedDoc != null ? stagedDoc.getUri() : conflictTarget.getUri();
+                    }
+                } else if ("merge".equals(conflictMode)) {
+                    if (!mergeDocumentDirs(oldDir, conflictTarget)) {
+                        call.reject("[TF_ERR:MAP_DIR_RENAME_FAILED]");
+                        return;
+                    }
+                    oldDir.delete();
+                    call.resolve(new JSObject().put("existed", true).put("renamed", true).put("conflict", false));
+                    return;
+                } else {
+                    call.reject("[TF_ERR:MAP_DIR_EXISTS|" + newSeg + "]");
+                    return;
+                }
             }
             Uri renamed = DocumentsContract.renameDocument(getContext().getContentResolver(), oldDir.getUri(), newSeg);
             if (renamed == null && caseOnly) {
@@ -883,6 +1070,9 @@ public class SaveStoragePlugin extends Plugin {
                     renamed = DocumentsContract.renameDocument(getContext().getContentResolver(), tmpUri, newSeg);
                     if (renamed == null) {
                         Uri restored = DocumentsContract.renameDocument(getContext().getContentResolver(), tmpUri, oldSeg);
+                        if (stagedTargetUri != null) {
+                            DocumentsContract.renameDocument(getContext().getContentResolver(), stagedTargetUri, newSeg);
+                        }
                         if (restored == null) {
                             call.reject("[TF_ERR:MAP_DIR_RENAME_TMP_LEFT|" + tmpName + "|" + oldSeg + "]");
                         } else {
@@ -893,8 +1083,17 @@ public class SaveStoragePlugin extends Plugin {
                 }
             }
             if (renamed == null && !oldDir.renameTo(newSeg)) {
+                if (stagedTargetUri != null) {
+                    DocumentsContract.renameDocument(getContext().getContentResolver(), stagedTargetUri, newSeg);
+                }
                 call.reject("[TF_ERR:MAP_DIR_RENAME_FAILED]");
                 return;
+            }
+            if (stagedTargetUri != null) {
+                try {
+                    DocumentsContract.deleteDocument(getContext().getContentResolver(), stagedTargetUri);
+                } catch (Exception ignored) {
+                }
             }
             call.resolve(new JSObject().put("existed", true).put("renamed", true).put("conflict", false));
         } catch (Exception e) {
@@ -2512,5 +2711,88 @@ public class SaveStoragePlugin extends Plugin {
         } catch (Exception e) {
             call.reject("[TF_ERR:UPDATE_APK_INSTALLER_FAILED] " + e.getMessage(), e);
         }
+    }
+
+    @PluginMethod
+    public void webdavRequest(PluginCall call) {
+        String method = call.getString("method", "GET");
+        String url = call.getString("url", "");
+        String username = call.getString("username", "");
+        String password = call.getString("password", "");
+        String depth = call.getString("depth", null);
+        String contentType = call.getString("contentType", null);
+        String bodyBase64 = call.getString("bodyBase64", null);
+
+        if (url == null || (!url.startsWith("http://") && !url.startsWith("https://"))) {
+            call.reject("WebDAV URL must start with http:// or https://");
+            return;
+        }
+
+        Thread worker = new Thread(() -> {
+            try {
+                OkHttpClient client = new OkHttpClient.Builder()
+                    .connectTimeout(15, TimeUnit.SECONDS)
+                    .readTimeout(120, TimeUnit.SECONDS)
+                    .writeTimeout(120, TimeUnit.SECONDS)
+                    .build();
+
+                Request.Builder reqBuilder = new Request.Builder()
+                    .url(url)
+                    .header("Authorization", Credentials.basic(username != null ? username : "", password != null ? password : "", StandardCharsets.UTF_8))
+                    .header("User-Agent", "TerraFlora-WebDAV");
+
+                if (depth != null && !depth.isEmpty()) {
+                    reqBuilder.header("Depth", depth);
+                }
+
+                String upperMethod = (method != null ? method.trim() : "GET").toUpperCase(java.util.Locale.ROOT);
+                RequestBody reqBody = null;
+                if (bodyBase64 != null && !bodyBase64.isEmpty()) {
+                    byte[] rawBody = Base64.decode(bodyBase64, Base64.DEFAULT);
+                    MediaType mt = contentType != null && !contentType.isEmpty() ? MediaType.parse(contentType) : null;
+                    reqBody = RequestBody.create(rawBody, mt);
+                } else if ("PUT".equals(upperMethod) || "POST".equals(upperMethod) || "PROPFIND".equals(upperMethod)) {
+                    MediaType mt = contentType != null && !contentType.isEmpty() ? MediaType.parse(contentType) : null;
+                    reqBody = RequestBody.create(new byte[0], mt);
+                }
+                reqBuilder.method(upperMethod, reqBody);
+
+                try (Response resp = client.newCall(reqBuilder.build()).execute()) {
+                    int status = resp.code();
+                    boolean ok = resp.isSuccessful();
+                    ResponseBody body = resp.body();
+                    final long MAX_WEBDAV_BYTES = 1024L * 1024L * 1024L;
+                    ByteArrayOutputStream baos = new ByteArrayOutputStream();
+                    if (body != null) {
+                        try (InputStream in = body.byteStream()) {
+                            byte[] chunk = new byte[32 * 1024];
+                            long totalRead = 0;
+                            int n;
+                            while ((n = in.read(chunk)) >= 0) {
+                                totalRead += n;
+                                if (totalRead > MAX_WEBDAV_BYTES) {
+                                    call.reject("WebDAV response exceeds 1 GB limit");
+                                    return;
+                                }
+                                if (n > 0) baos.write(chunk, 0, n);
+                            }
+                        }
+                    }
+                    byte[] respBytes = baos.toByteArray();
+                    JSObject out = new JSObject();
+                    out.put("status", status);
+                    out.put("ok", ok);
+                    out.put("bodyBase64", Base64.encodeToString(respBytes, Base64.NO_WRAP));
+                    if (!ok) {
+                        out.put("error", "HTTP " + status);
+                    }
+                    call.resolve(out);
+                }
+            } catch (Exception e) {
+                call.reject(e.getMessage() != null ? e.getMessage() : "WebDAV request failed", e);
+            }
+        }, "terraflora-webdav");
+        worker.setDaemon(true);
+        worker.start();
     }
 }

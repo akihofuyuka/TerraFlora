@@ -19,8 +19,6 @@ Edit characters, explore & purify worlds, turn images into in-game pixel art, an
 
 ---
 
-<!-- Showcase placeholder: drop your 20s promo video / 4 screenshots here once recorded -->
-
 ## Why TerraFlora?
 
 - **100% Local & Private** — Everything runs directly on your device. Your saves and images are never uploaded to any server, and the web app works offline (PWA).

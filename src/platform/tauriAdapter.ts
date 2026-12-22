@@ -15,18 +15,20 @@ import {
 } from './backups';
 import { detectDesktopGuidePaths } from './guidePaths';
 import { getCustomDir, setCustomDir } from './saveStorage';
-import type {
-  CopySaveToDirOptions,
-  CopySaveToDirResult,
-  PickedSaveFile,
-  PlayerMapFileEntry,
-  SaveEntry,
-  SaveKind,
-  SaveLibraryItem,
-  SaveSource,
-  SaveStorageAdapter,
-  WriteSaveOptions,
-  WriteSaveResult,
+import {
+  MapDirConflictError,
+  type CopySaveToDirOptions,
+  type CopySaveToDirResult,
+  type PickedSaveFile,
+  type PlayerMapFileEntry,
+  type RenameSaveOptions,
+  type SaveEntry,
+  type SaveKind,
+  type SaveLibraryItem,
+  type SaveSource,
+  type SaveStorageAdapter,
+  type WriteSaveOptions,
+  type WriteSaveResult,
 } from './types';
 
 async function tauriFs() {
@@ -305,6 +307,27 @@ export async function writeDesktopNewSaveInDir(
 
 let desktopCopyQueue: Promise<unknown> = Promise.resolve();
 
+async function mergeDirectoryContents(srcDir: string, dstDir: string): Promise<void> {
+  const { copyFile, mkdir, readDir } = await tauriFs();
+  const { join } = await tauriPath();
+  await allowPath(srcDir, true);
+  await allowPath(dstDir, true);
+  await mkdir(dstDir, { recursive: true });
+  const entries = await readDir(srcDir);
+  for (const item of entries) {
+    if (!item.name) continue;
+    const srcPath = await join(srcDir, item.name);
+    const dstPath = await join(dstDir, item.name);
+    if (item.isDirectory) {
+      await mergeDirectoryContents(srcPath, dstPath);
+    } else {
+      await allowPath(srcPath, false);
+      await allowPath(dstPath, false);
+      await copyFile(srcPath, dstPath);
+    }
+  }
+}
+
 export const tauriAdapter: SaveStorageAdapter = {
   kind: 'tauri',
   capabilities: {
@@ -531,8 +554,8 @@ export const tauriAdapter: SaveStorageAdapter = {
     return atomicWriteWithBackup(fsOps, target, bytes, { backup: true });
   },
 
-  async renameSave(entry, newBase) {
-    const { exists, readDir, rename, stat } = await tauriFs();
+  async renameSave(entry, newBase, options?: RenameSaveOptions) {
+    const { exists, readDir, remove, rename, stat } = await tauriFs();
     const { join } = await tauriPath();
     const validBase = validateSaveBaseName(newBase);
     const dir = parentDir(entry.path);
@@ -556,12 +579,13 @@ export const tauriAdapter: SaveStorageAdapter = {
 
     let oldMapDir = '';
     let newMapDir = '';
-    let hasMapDir = false;
+    let mapDirAction: 'none' | 'rename' | 'replace' | 'merge' = 'none';
     if (entry.kind === 'player' && oldBase !== validBase) {
       oldMapDir = await join(dir, oldBase);
       newMapDir = await join(dir, validBase);
       await allowPath(oldMapDir, true);
       await allowPath(newMapDir, true);
+      let hasMapDir = false;
       try {
         const info = await stat(oldMapDir);
         hasMapDir = Boolean(info.isDirectory);
@@ -576,7 +600,29 @@ export const tauriAdapter: SaveStorageAdapter = {
           ? dirEntries.some((item) => item.name.toLowerCase() === validBase.toLowerCase())
           : await exists(newMapDir));
         if (exactDirClash || ciDirClash) {
-          throw new Error(t('errors.save.mapDirExists', { name: validBase }));
+          let targetIsDir = false;
+          try {
+            const targetInfo = await stat(newMapDir);
+            targetIsDir = Boolean(targetInfo.isDirectory);
+          } catch {
+            targetIsDir = false;
+          }
+          if (!targetIsDir) {
+            throw new Error(t('errors.save.mapDirExists', { name: validBase }));
+          }
+          const targetChildren = await readDir(newMapDir).catch(() => null);
+          const targetIsEmpty = Array.isArray(targetChildren) && targetChildren.length === 0;
+          if (targetIsEmpty) {
+            mapDirAction = 'replace';
+          } else {
+            const resolution = options?.mapDirConflict;
+            if (!resolution) {
+              throw new MapDirConflictError(validBase, t('errors.save.mapDirExists', { name: validBase }));
+            }
+            mapDirAction = resolution === 'keep-existing' ? 'none' : resolution;
+          }
+        } else {
+          mapDirAction = 'rename';
         }
       }
     }
@@ -593,11 +639,29 @@ export const tauriAdapter: SaveStorageAdapter = {
       throw new Error(t('errors.save.backupExists', { name: backupPlan.conflict }));
     }
 
-    await rename(entry.path, target);
-    if (hasMapDir) {
+    let stagedTargetDir = '';
+    if (mapDirAction === 'replace') {
+      stagedTargetDir = await join(dir, `.${validBase}.tf_replace_${Date.now()}`);
+      await allowPath(stagedTargetDir, true);
+      await rename(newMapDir, stagedTargetDir);
+    }
+
+    try {
+      await rename(entry.path, target);
+    } catch (err) {
+      if (stagedTargetDir) {
+        await rename(stagedTargetDir, newMapDir).catch(() => {});
+      }
+      throw err;
+    }
+
+    if (mapDirAction === 'rename' || mapDirAction === 'replace') {
       try {
         await rename(oldMapDir, newMapDir);
       } catch (err) {
+        if (stagedTargetDir) {
+          await rename(stagedTargetDir, newMapDir).catch(() => {});
+        }
         try {
           await rename(target, entry.path);
         } catch (rollbackErr) {
@@ -631,11 +695,32 @@ export const tauriAdapter: SaveStorageAdapter = {
         const done = renamedBackups[i];
         await rename(done.to, done.from).catch(() => {});
       }
-      if (hasMapDir) {
+      if (mapDirAction === 'rename' || mapDirAction === 'replace') {
         await rename(newMapDir, oldMapDir).catch(() => {});
+      }
+      if (stagedTargetDir) {
+        await rename(stagedTargetDir, newMapDir).catch(() => {});
       }
       await rename(target, entry.path).catch(() => {});
       throw err;
+    }
+
+    if (mapDirAction === 'merge') {
+      try {
+        await mergeDirectoryContents(oldMapDir, newMapDir);
+        await remove(oldMapDir, { recursive: true });
+      } catch (err) {
+        for (let i = renamedBackups.length - 1; i >= 0; i--) {
+          const done = renamedBackups[i];
+          await rename(done.to, done.from).catch(() => {});
+        }
+        await rename(target, entry.path).catch(() => {});
+        throw err;
+      }
+    }
+
+    if (stagedTargetDir) {
+      await remove(stagedTargetDir, { recursive: true }).catch(() => {});
     }
     return target;
   },

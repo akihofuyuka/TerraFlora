@@ -59,6 +59,8 @@
       "orphanTitle": "删除孤本备份",
       "confirm": "确定删除 {name} 吗？此操作不可撤销。",
       "confirmOrphan": "确定删除 {name} 的全部 {count} 份孤本备份吗？此操作不可撤销。",
+      "includeBackups": "同时删除关联备份（共 {count} 份）",
+      "filesListTitle": "将删除以下文件（共 {count} 项）：",
       "cancel": "取消",
       "delete": "删除"
     },

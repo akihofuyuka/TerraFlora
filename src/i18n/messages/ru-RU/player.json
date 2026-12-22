@@ -610,10 +610,20 @@
     "renameHintBefore": "Переименовывает одновременно файл сохранения ",
     "renameHintAfter": " и соответствующую папку миникарты (имя в игре не меняется).",
     "renamePlaceholder": "Введите новое имя файла",
+    "mapConflictTitle": "Папка миникарты уже существует",
+    "mapConflictDesc": "Непустая папка миникарты «{newName}» уже существует. Выберите, как обработать данные миникарты «{oldName}»:",
+    "mapConflictReplaceTitle": "Заменить существующую папку миникарты (Рекомендуется)",
+    "mapConflictReplaceDesc": "Удалить существующую папку «{newName}» и переименовать «{oldName}» в «{newName}».",
+    "mapConflictMergeTitle": "Объединить файлы миникарты",
+    "mapConflictMergeDesc": "Перенести файлы исследования из «{oldName}» в «{newName}» (совпадающие .map будут перезаписаны текущим персонажем), затем удалить «{oldName}».",
+    "mapConflictKeepTitle": "Переименовать только персонажа (использовать существующую папку)",
+    "mapConflictKeepDesc": "Переименовать только файл .plr, оставив папки «{newName}» и «{oldName}» без изменений.",
     "deleteOrphanTitle": "Удалить одинокие копии",
     "deletePlayerTitle": "Удалить персонажа",
     "deleteOrphanConfirm": "Удалить все одинокие копии ({count}) для {name}? Это действие необратимо.",
-    "deletePlayerConfirm": "Удалить {name}? Это действие необратимо."
+    "deletePlayerConfirm": "Удалить {name}? Это действие необратимо.",
+    "deleteIncludeBackups": "Также удалить связанные резервные копии ({count})",
+    "deleteFilesListTitle": "Будут удалены следующие файлы ({count}):"
   },
   "mapManager": {
     "defaultPlayer": "Персонаж",

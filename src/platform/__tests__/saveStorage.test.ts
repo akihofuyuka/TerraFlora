@@ -13,7 +13,7 @@ import {
   planRelatedBackupRenames,
   type SaveBackupEntry,
 } from '../backups';
-import type { SaveEntry } from '../types';
+import { MapDirConflictError, isMapDirConflictError, type SaveEntry } from '../types';
 
 function createMemoryFs(initial: Record<string, Uint8Array> = {}, failOnRename = false): {
   files: Map<string, Uint8Array>;
@@ -180,5 +180,14 @@ describe('platform save storage & backups', () => {
     await expect(atomicWriteWithBackup(locked.fsOps, target, newBytes)).rejects.toThrow(/写入存档失败/);
     expect(locked.files.get(target)).toEqual(oldBytes);
     expect(locked.files.has(`${target}${TMP_SUFFIX}`)).toBe(false);
+  });
+
+  it('identifies MapDirConflictError cleanly for rename conflict resolution', () => {
+    const err = new MapDirConflictError('Hero', 'minimap exists');
+    expect(isMapDirConflictError(err)).toBe(true);
+    expect(err.targetDirName).toBe('Hero');
+    expect(err.message).toBe('minimap exists');
+    expect(isMapDirConflictError(new Error('other'))).toBe(false);
+    expect(isMapDirConflictError({ code: 'MAP_DIR_CONFLICT', targetDirName: 'Hero' })).toBe(true);
   });
 });

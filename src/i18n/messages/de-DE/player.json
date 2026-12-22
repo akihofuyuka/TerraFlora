@@ -610,10 +610,20 @@
     "renameHintBefore": "Benennt sowohl die ",
     "renameHintAfter": "-Speicherdatei als auch den passenden Minikarten-Ordner um (Charaktername im Spiel bleibt unverändert).",
     "renamePlaceholder": "Neuen Dateinamen eingeben",
+    "mapConflictTitle": "Minimap-Ordner existiert bereits",
+    "mapConflictDesc": "Ein nicht leerer Minimap-Ordner namens „{newName}“ existiert bereits. Wähle aus, wie die Minimap-Daten von „{oldName}“ behandelt werden sollen:",
+    "mapConflictReplaceTitle": "Vorhandenen Minimap-Ordner ersetzen (Empfohlen)",
+    "mapConflictReplaceDesc": "Löscht den vorhandenen Ordner „{newName}“ und benennt „{oldName}“ in „{newName}“ um.",
+    "mapConflictMergeTitle": "Minimap-Dateien zusammenführen",
+    "mapConflictMergeDesc": "Führt die Erkundungsdateien aus „{oldName}“ in „{newName}“ zusammen (gleichnamige .map-Dateien werden überschrieben) und entfernt „{oldName}“.",
+    "mapConflictKeepTitle": "Nur Charakter umbenennen (vorhandenen Ordner nutzen)",
+    "mapConflictKeepDesc": "Benennt nur die .plr-Datei um und lässt die Ordner „{newName}“ und „{oldName}“ unverändert.",
     "deleteOrphanTitle": "Verwaiste Backups löschen",
     "deletePlayerTitle": "Charakter löschen",
     "deleteOrphanConfirm": "Alle {count} verwaisten Backups für {name} löschen? Dies kann nicht rückgängig gemacht werden.",
-    "deletePlayerConfirm": "{name} löschen? Dies kann nicht rückgängig gemacht werden."
+    "deletePlayerConfirm": "{name} löschen? Dies kann nicht rückgängig gemacht werden.",
+    "deleteIncludeBackups": "Zugehörige Backups ebenfalls löschen ({count})",
+    "deleteFilesListTitle": "Zu löschende Dateien ({count}):"
   },
   "mapManager": {
     "defaultPlayer": "Spieler",

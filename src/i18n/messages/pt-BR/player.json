@@ -610,10 +610,20 @@
     "renameHintBefore": "Renomeia tanto o arquivo de save ",
     "renameHintAfter": " quanto a pasta de minimapa correspondente (o nome no jogo não muda).",
     "renamePlaceholder": "Digite o novo nome do arquivo",
+    "mapConflictTitle": "A pasta do minimapa já existe",
+    "mapConflictDesc": "Já existe uma pasta de minimapa não vazia chamada \"{newName}\". Escolha como lidar com os dados de \"{oldName}\":",
+    "mapConflictReplaceTitle": "Substituir a pasta do minimapa existente (Recomendado)",
+    "mapConflictReplaceDesc": "Exclui a pasta \"{newName}\" existente e renomeia \"{oldName}\" para \"{newName}\".",
+    "mapConflictMergeTitle": "Mesclar arquivos do minimapa",
+    "mapConflictMergeDesc": "Mescla os arquivos de exploração de \"{oldName}\" em \"{newName}\" (arquivos .map do mesmo mundo são substituídos por este personagem) e remove \"{oldName}\".",
+    "mapConflictKeepTitle": "Renomear apenas o personagem (usar pasta existente)",
+    "mapConflictKeepDesc": "Renomeia apenas o arquivo .plr e mantém intactas as pastas \"{newName}\" e \"{oldName}\".",
     "deleteOrphanTitle": "Excluir Backups Órfãos",
     "deletePlayerTitle": "Excluir Personagem",
     "deleteOrphanConfirm": "Excluir todos os {count} backup(s) órfão(s) de {name}? Isso não pode ser desfeito.",
-    "deletePlayerConfirm": "Excluir {name}? Isso não pode ser desfeito."
+    "deletePlayerConfirm": "Excluir {name}? Isso não pode ser desfeito.",
+    "deleteIncludeBackups": "Também excluir backups relacionados ({count})",
+    "deleteFilesListTitle": "Arquivos que serão excluídos ({count}):"
   },
   "mapManager": {
     "defaultPlayer": "Personagem",

@@ -17,16 +17,18 @@ import {
   type SaveBackupEntry,
 } from './backups';
 import { getCustomDir, setCustomDir, splitSaveDir } from './saveStorage';
-import type {
-  CopySaveToDirOptions,
-  CopySaveToDirResult,
-  PlayerMapFileEntry,
-  SaveEntry,
-  SaveKind,
-  SaveSource,
-  SaveStorageAdapter,
-  WriteSaveOptions,
-  WriteSaveResult,
+import {
+  MapDirConflictError,
+  type CopySaveToDirOptions,
+  type CopySaveToDirResult,
+  type PlayerMapFileEntry,
+  type RenameSaveOptions,
+  type SaveEntry,
+  type SaveKind,
+  type SaveSource,
+  type SaveStorageAdapter,
+  type WriteSaveOptions,
+  type WriteSaveResult,
 } from './types';
 
 export type AndroidSaveSource = SaveSource;
@@ -114,7 +116,14 @@ interface SaveStoragePlugin {
     oldName: string;
     newName: string;
     checkOnly?: boolean;
-  }): Promise<{ existed: boolean; renamed: boolean; conflict: boolean }>;
+    conflictMode?: 'error' | 'replace' | 'merge';
+  }): Promise<{
+    existed: boolean;
+    renamed: boolean;
+    conflict: boolean;
+    conflictIsDir?: boolean;
+    conflictIsEmpty?: boolean;
+  }>;
   deleteUri(options: { uri: string }): Promise<{ deleted: boolean }>;
   pickSaveFile(): Promise<{
     cancelled: boolean;
@@ -874,7 +883,7 @@ export const androidAdapter: SaveStorageAdapter = {
     return { path: res.uri, backupPath: null };
   },
 
-  async renameSave(entry, newBase) {
+  async renameSave(entry, newBase, options?: RenameSaveOptions) {
     const validBase = validateSaveBaseName(newBase);
     const oldBase = baseOf(entry.name);
     const ext = extOf(entry.name);
@@ -907,7 +916,7 @@ export const androidAdapter: SaveStorageAdapter = {
     }
     const siblingByName = new Map(siblingEntries.map((item) => [item.name, item]));
 
-    let shouldRenameMapDir = false;
+    let mapDirConflictMode: 'none' | 'error' | 'replace' | 'merge' = 'none';
     if (entry.kind === 'player' && treeUri && oldBase !== validBase) {
       const mapCheck = await SaveStorage.renameSubDir({
         treeUri,
@@ -915,19 +924,34 @@ export const androidAdapter: SaveStorageAdapter = {
         newName: validBase,
         checkOnly: true,
       });
-      if (mapCheck.existed && mapCheck.conflict) {
-        throw new Error(t('errors.save.mapDirExists', { name: validBase }));
+      if (mapCheck.existed) {
+        if (mapCheck.conflict) {
+          if (mapCheck.conflictIsDir === false) {
+            throw new Error(t('errors.save.mapDirExists', { name: validBase }));
+          }
+          if (mapCheck.conflictIsEmpty) {
+            mapDirConflictMode = 'replace';
+          } else {
+            const resolution = options?.mapDirConflict;
+            if (!resolution) {
+              throw new MapDirConflictError(validBase, t('errors.save.mapDirExists', { name: validBase }));
+            }
+            mapDirConflictMode = resolution === 'keep-existing' ? 'none' : resolution;
+          }
+        } else {
+          mapDirConflictMode = 'error';
+        }
       }
-      shouldRenameMapDir = mapCheck.existed;
     }
 
     const res = await SaveStorage.renameUri({ uri: entry.path, newName });
-    if (shouldRenameMapDir && treeUri) {
+    if (mapDirConflictMode !== 'none' && treeUri) {
       try {
         const mapRes = await SaveStorage.renameSubDir({
           treeUri,
           oldName: oldBase,
           newName: validBase,
+          conflictMode: mapDirConflictMode,
         });
         if (!mapRes.renamed) {
           throw new Error(t('errors.save.mapDirStateChanged'));
@@ -969,7 +993,7 @@ export const androidAdapter: SaveStorageAdapter = {
         const done = renamedBackups[i];
         await SaveStorage.renameUri({ uri: done.newUri, newName: done.oldName }).catch(() => {});
       }
-      if (shouldRenameMapDir && treeUri) {
+      if (mapDirConflictMode === 'error' && treeUri) {
         await SaveStorage.renameSubDir({ treeUri, oldName: validBase, newName: oldBase }).catch(() => {});
       }
       await SaveStorage.renameUri({ uri: res.uri, newName: entry.name }).catch(() => {});

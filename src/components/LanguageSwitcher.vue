@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { Check, ChevronDown, Globe } from 'lucide-vue-next';
+import { Check, ChevronDown } from 'lucide-vue-next';
 import {
   SUPPORTED_LOCALES,
   getLocaleDefinition,
@@ -62,8 +62,7 @@ onBeforeUnmount(() => {
       :disabled="isLocaleLoading"
       @click="toggle"
     >
-      <Globe class="w-3.5 h-3.5 text-[#739CBF] shrink-0" />
-      <span class="leading-none">{{ activeDef.shortLabel }}</span>
+      <span class="leading-none">{{ activeDef.nativeName }}</span>
       <ChevronDown
         class="w-3 h-3 text-[#8E807C] transition-transform duration-150 shrink-0"
         :class="open ? 'rotate-180' : ''"
