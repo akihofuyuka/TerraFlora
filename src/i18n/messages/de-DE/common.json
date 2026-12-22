@@ -140,7 +140,7 @@
     "noticeRiskBody": "Downgrades, Global/CN-Konvertierungen oder extreme Werte können Gegenstände entfernen oder Spielstände beschädigen. Nutzung auf eigene Gefahr.",
     "noticeLocalTitle": "100 % lokale Verarbeitung:",
     "noticeLocalBody": "Alle Ver-/Entschlüsselungen, Lese- und Schreibvorgänge erfolgen lokal auf deinem Gerät. Es werden keine Dateien hochgeladen.",
-    "credits": "Danksagung: Inspiriert von Terrasavr, TEdit, Nerd Slime's Save Helper und der Terraria-Wiki-Community.",
+    "credits": "Danksagung: Inspiriert von Terrasavr, TEdit, TShock (GPL-3.0), Nerd Slime's Save Helper und der Terraria-Wiki-Community.",
     "disclaimer": "Hinweis: Inoffizielles Fan-Tool ohne Verbindung zu Re-Logic oder XD. Spielgrafiken und -daten gehören den jeweiligen Rechteinhabern, unterliegen nicht der AGPL-3.0 und dienen nur der privaten, nicht-kommerziellen Nutzung."
   },
   "backup": {

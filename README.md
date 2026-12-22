@@ -94,6 +94,7 @@ npm run mobile:sync   # Build & sync Android Capacitor project
 - **MIT**: `vue`, `vue-i18n`, `radix-vue`, `tailwindcss`, `tailwindcss-animate`, `tailwind-merge`, `clsx`, `autoprefixer`, `postcss`, `vite`, `vitest`, `vite-plugin-pwa`, `@vitejs/plugin-vue`, `pinyin-pro`, `pngjs`
 - **ISC**: `lucide-vue-next`
 - **Apache-2.0**: `class-variance-authority`, `typescript`
+- **GPL-3.0**: TShock reference data (`public/data/tshock-ref.min.json`, derived from [Pryaxis/TShock](https://github.com/Pryaxis/TShock), see [LICENSES/GPL-3.0.txt](LICENSES/GPL-3.0.txt))
 
 </details>
 
@@ -102,11 +103,13 @@ npm run mobile:sync   # Build & sync Android Capacitor project
 Inspired by and referencing community tools and documentation:
 - [Terrasavr](https://yal.cc/r/terrasavr/) by YellowAfterlife
 - [TEdit](https://github.com/TEdit/Terraria-Map-Editor)
+- [TShock](https://github.com/Pryaxis/TShock) (GPL-3.0)
 - [Official Terraria Wiki](https://terraria.wiki.gg/)
 - WeChat Mini Program: 书呆子史莱姆的存档助手
 
 ## License & Disclaimer
 
 - Original source code is licensed under **[AGPL-3.0](LICENSE)** by **akihofuyuka**.
-- *Terraria* icons, sprites, names, and game data belong to **[Re-Logic](https://re-logic.com/)** (and XD Inc. for the China edition). They are **not** covered by AGPL-3.0 and are included for personal, non-commercial use only. See **[NOTICE](NOTICE)**.
+- TShock command/permission reference data (`public/data/tshock-ref.min.json`) is derived from **[TShock](https://github.com/Pryaxis/TShock)** (`Copyright (c) TShock Contributors 2011-2026`) under **[GPL-3.0](LICENSES/GPL-3.0.txt)** (combined with AGPL-3.0 per Section 13 of both licenses).
+- *Terraria* icons, sprites, names, and game data belong to **[Re-Logic](https://re-logic.com/)** (and XD Inc. for the China edition). They are **not** covered by AGPL-3.0 or GPL-3.0 and are included for personal, non-commercial use only. See **[NOTICE](NOTICE)**.
 - Unofficial fan-made tool unaffiliated with Re-Logic or XD Inc. **Always back up your `.plr` and `.wld` files before editing or converting.**

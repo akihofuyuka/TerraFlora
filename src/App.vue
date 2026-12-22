@@ -18,6 +18,8 @@ import {
   confirmUnsavedLeave,
   cancelUnsavedLeave,
   leaveAboutTool,
+  openLookupTool,
+  leaveLookupTool,
   showToast,
 } from '@/store';
 import { exitAndroidApp } from '@/platform/androidAdapter';
@@ -49,9 +51,10 @@ const SettingsView = defineAsyncComponent(() => import('@/components/SettingsVie
 const WorldView = defineAsyncComponent(() => import('@/components/world/WorldView.vue'));
 const PixelArtView = defineAsyncComponent(() => import('@/components/pixelart/PixelArtView.vue'));
 const GameView = defineAsyncComponent(() => import('@/components/game/GameView.vue'));
+const LookupView = defineAsyncComponent(() => import('@/components/lookup/LookupView.vue'));
 const GuideView = defineAsyncComponent(() => import('@/components/guide/GuideView.vue'));
 const PlayerSelectScreen = defineAsyncComponent(() => import('@/components/player/PlayerSelectScreen.vue'));
-import AppModal, { closeTopModal } from '@/components/ui/AppModal.vue';
+import AppModal, { closeTopModal, hasOpenModal } from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
 import { getItemSpriteStyle } from '@/utils/sprite';
 
@@ -86,6 +89,12 @@ function checkMobile() {
 }
 
 function onKeyDown(e: KeyboardEvent) {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+    if (e.repeat || hasOpenModal()) return;
+    e.preventDefault();
+    openLookupTool();
+    return;
+  }
   if (!nativeWriteBack || store.isLoading) return;
   if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
   if (e.key.toLowerCase() !== 's') return;
@@ -121,6 +130,10 @@ function onAndroidBack() {
   if (closeTopModal()) return;
   if (store.activeTool === 'about') {
     leaveAboutTool();
+    return;
+  }
+  if (store.activeTool === 'lookup' && store.lookupReturnTool) {
+    leaveLookupTool();
     return;
   }
   if (store.activeTool === 'plr' && store.player) {
@@ -226,6 +239,13 @@ function onFileSelected(e: Event) {
     <!-- 游戏配置（config.json / 秘密种子 / 根目录管理） -->
     <main v-if="store.activeTool === 'game'" class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
       <GameView />
+    </main>
+
+    <!-- 离线全局速查（TShock 指令/权限 + 泰拉瑞亚 ID，KeepAlive 保留查询状态） -->
+    <main v-show="store.activeTool === 'lookup'" class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
+      <KeepAlive>
+        <LookupView v-if="store.activeTool === 'lookup'" />
+      </KeepAlive>
     </main>
 
     <!-- 存档寻找向导 -->

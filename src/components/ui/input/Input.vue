@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import { cn } from '@/lib/utils';
 
 const props = defineProps<{
@@ -11,14 +12,22 @@ const emits = defineEmits<{
   (e: 'update:modelValue', payload: string | number): void;
 }>();
 
+const inputEl = ref<HTMLInputElement | null>(null);
+
 function onInput(e: Event) {
   const target = e.target as HTMLInputElement;
   emits('update:modelValue', target.value);
 }
+
+defineExpose({
+  focus: () => inputEl.value?.focus(),
+  select: () => inputEl.value?.select(),
+});
 </script>
 
 <template>
   <input
+    ref="inputEl"
     :value="modelValue"
     @input="onInput"
     :class="

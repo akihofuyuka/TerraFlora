@@ -8,6 +8,9 @@
     "pixelartShort": "像素画",
     "game": "游戏配置",
     "gameShort": "配置",
+    "lookup": "速查",
+    "lookupShort": "速查",
+    "lookupTitle": "速查（TShock 指令 / 权限 / 泰拉瑞亚 ID，Ctrl+K）",
     "guide": "存档向导",
     "guideShort": "向导",
     "about": "关于",
@@ -144,7 +147,7 @@
     "noticeRiskBody": "降级、国服/国际服互转或非常规数值可能导致物品被清理或存档异常，作者不对数据丢失担责。",
     "noticeLocalTitle": "纯本地处理：",
     "noticeLocalBody": "所有加解密、读写与计算均在本地完成，不会上传任何文件。",
-    "credits": "致谢：参考 Terrasavr、TEdit、微信小程序：书呆子史莱姆的存档助手 及 Terraria Wiki 社区文档。",
+    "credits": "致谢：参考 Terrasavr、TEdit、TShock (GPL-3.0)、微信小程序：书呆子史莱姆的存档助手 及 Terraria Wiki 社区文档。",
     "disclaimer": "声明：非官方玩家自制工具，与 Re-Logic 及心动网络（XD）无关；游戏贴图与数据版权归原作者所有，不适用 AGPL-3.0，仅供个人非商业使用。"
   },
   "backup": {
@@ -1036,5 +1039,43 @@
       "restoreSuccess": "恢复完成：{players} 个角色、{worlds} 个地图、{maps} 个小地图文件（跳过 {skipped} 项）",
       "restoreFailed": "恢复失败：{error}"
     }
+  },
+  "lookup": {
+    "allMatches": "全部结果",
+    "viewAllCount": "查看全部 {count} 条",
+    "placeholder": "搜指令、权限或 ID / 中英文 / 拼音（支持 / {'@'} # 前缀）...",
+    "scopes": {
+      "cmd": "TShock 指令",
+      "perm": "权限节点",
+      "tile": "物块 ID",
+      "npc": "NPC/怪物",
+      "item": "物品 ID",
+      "buff": "Buff ID",
+      "prefix": "词缀 ID"
+    },
+    "npcCats": {
+      "boss": "Boss",
+      "enemy": "敌怪",
+      "town": "城镇 NPC",
+      "critter": "小动物"
+    },
+    "permModes": {
+      "all": "全部权限",
+      "passive": "仅纯权限（无命令）"
+    },
+    "hiddenPermsHint": "已默认过滤 {count} 条相关权限节点，避免干扰查指令与 ID",
+    "viewPermsAction": "查看权限",
+    "loading": "正在加载离线索引...",
+    "loadFailed": "离线速查数据加载失败，请检查文件完整性后重试",
+    "empty": "未找到匹配的指令、权限或 ID，可尝试换个关键词或前缀",
+    "copyPermTooltip": "点击复制权限节点",
+    "copiedToast": "已复制：{text}",
+    "loadMore": "加载更多（已显示 {shown} / {total}）",
+    "fillParams": "填参",
+    "copyBuilt": "复制指令",
+    "reset": "清空",
+    "optional": "可选",
+    "missingRequired": "请先填写必填项：{fields}",
+    "commandless": "无命令"
   }
 }

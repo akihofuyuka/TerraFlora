@@ -50,6 +50,24 @@ export function getItemSpriteCoords(itemId: number): SpriteCoords {
   };
 }
 
+function buildGridCellStyle(sheetUrl: string, localIndex: number, displaySize: number): Record<string, string> {
+  const col = localIndex % ITEM_COLS;
+  const row = Math.floor(localIndex / ITEM_COLS);
+  const x = col * ITEM_CELL + ITEM_PAD;
+  const y = row * ITEM_CELL + ITEM_PAD;
+  const scale = displaySize / ITEM_INNER;
+  return {
+    backgroundImage: `url(${sheetUrl})`,
+    backgroundPosition: `${-x * scale}px ${-y * scale}px`,
+    backgroundSize: `${ITEM_SHEET_WIDTH * scale}px auto`,
+    backgroundRepeat: 'no-repeat',
+    width: `${displaySize}px`,
+    height: `${displaySize}px`,
+    // 缩小显示（<40px）改用线性过滤消除最近邻丢行导致的台阶锯齿；原大/放大保持像素脆感
+    imageRendering: displaySize < ITEM_INNER ? 'auto' : 'pixelated'
+  };
+}
+
 /**
  * 生成在特定显示尺寸 (如 36px) 下的 CSS 样式对象
  */
@@ -73,22 +91,25 @@ export function getItemSpriteStyle(itemId: number, displaySize = 36): Record<str
     };
   }
 
-  const { sheetUrl, x, y } = getItemSpriteCoords(itemId);
-  const scale = displaySize / ITEM_INNER;
-  const bgWidth = ITEM_SHEET_WIDTH * scale;
-  const posX = -x * scale;
-  const posY = -y * scale;
+  const { sheetUrl } = getItemSpriteCoords(itemId);
+  return buildGridCellStyle(sheetUrl, itemId % 1536, displaySize);
+}
 
-  return {
-    backgroundImage: `url(${sheetUrl})`,
-    backgroundPosition: `${posX}px ${posY}px`,
-    backgroundSize: `${bgWidth}px auto`,
-    backgroundRepeat: 'no-repeat',
-    width: `${displaySize}px`,
-    height: `${displaySize}px`,
-    // 缩小显示（<40px）改用线性过滤消除最近邻丢行导致的台阶锯齿；原大/放大保持像素脆感
-    imageRendering: displaySize < ITEM_INNER ? 'auto' : 'pixelated'
-  };
+/**
+ * 泰拉瑞亚 NPC / 怪物图集计算工具 (public/atlas/npcs.png，与物品同为 32 列 44x44 网格，共 22 行 704 槽位)
+ */
+export const NPC_ATLAS_COLS = ITEM_COLS;
+export const NPC_ATLAS_ROWS = 22;
+export const NPC_ATLAS_SLOTS = NPC_ATLAS_COLS * NPC_ATLAS_ROWS;
+
+export function getNpcSpriteStyle(npcId: number, sprSlot?: number, displaySize = 26): Record<string, string> {
+  const slot = sprSlot !== undefined ? sprSlot : npcId > 0 ? npcId - 1 : -1;
+  if (!Number.isInteger(slot) || slot < 0 || slot >= NPC_ATLAS_SLOTS) {
+    return { display: 'none' };
+  }
+  const base = import.meta.env.BASE_URL || './';
+  const prefix = base.endsWith('/') ? base : `${base}/`;
+  return buildGridCellStyle(`${prefix}atlas/npcs.png?v=${ATLAS_VERSION}`, slot, displaySize);
 }
 
 /**

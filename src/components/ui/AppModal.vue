@@ -7,6 +7,10 @@ interface ModalStackEntry {
 
 const modalStack: ModalStackEntry[] = [];
 
+export function hasOpenModal(): boolean {
+  return modalStack.length > 0;
+}
+
 export function closeTopModal(): boolean {
   if (modalStack.length === 0) return false;
   const top = modalStack[modalStack.length - 1];

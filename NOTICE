@@ -5,10 +5,19 @@ Source Code License
 Original source code in this repository is licensed under the GNU Affero General
 Public License v3.0 (AGPL-3.0). See LICENSE for the full text.
 
+TShock Reference Data Notice (GPL-3.0)
+The TShock command, subcommand, permission metadata, and zh-CN command help
+translations in public/data/tshock-ref.min.json are derived from TShock
+(https://github.com/Pryaxis/TShock), Copyright (c) TShock Contributors 2011-2026,
+licensed under the GNU General Public License v3.0 (GPL-3.0). See
+LICENSES/GPL-3.0.txt for the full license text. Combination with TerraFlora's
+AGPL-3.0 codebase is governed by Section 13 of AGPL-3.0 and GPL-3.0.
+
 Game Assets & Data Notice
 Terraria icons, sprites, names, and game data under public/atlas/ and public/data/
-are the property of Re-Logic (and XD Inc. for the China edition). They are NOT
-covered by AGPL-3.0 and are included for personal, non-commercial use only.
+(excluding public/data/tshock-ref.min.json) are the property of Re-Logic (and
+XD Inc. for the China edition). They are NOT covered by AGPL-3.0 or GPL-3.0 and
+are included for personal, non-commercial use only.
 
 TerraFlora is an unofficial fan-made tool and is not affiliated with or endorsed by
-Re-Logic or XD Inc.
+Re-Logic, XD Inc., or Pryaxis / TShock Contributors.

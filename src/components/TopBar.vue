@@ -29,6 +29,7 @@ const navItems = computed(() => [
   { id: 'wld' as const, itemId: 893, label: t('common.nav.world'), shortLabel: t('common.nav.worldShort') },
   { id: 'game' as const, itemId: 1344, label: t('common.nav.game'), shortLabel: t('common.nav.gameShort') },
   { id: 'pixelart' as const, itemId: 1071, label: t('common.nav.pixelart'), shortLabel: t('common.nav.pixelartShort') },
+  { id: 'lookup' as const, itemId: 393, label: t('common.nav.lookup'), shortLabel: t('common.nav.lookupShort'), title: t('common.nav.lookupTitle') },
   { id: 'guide' as const, itemId: 149, label: t('common.nav.guide'), shortLabel: t('common.nav.guideShort') },
   { id: 'about' as const, itemId: 509, label: t('common.nav.settings'), shortLabel: t('common.nav.settingsShort'), title: t('common.nav.settingsTitle'), showUpdateDot: true },
 ]);
@@ -84,7 +85,7 @@ const navItems = computed(() => [
           </div>
         </div>
 
-        <!-- 右侧：存档保存/导出操作与语言切换器 -->
+        <!-- 右侧：存档保存/导出操作 -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div v-if="store.activeTool === 'plr' && store.player" class="flex items-center gap-1.5 md:gap-2 shrink-0">
             <template v-if="nativeWriteBack">
@@ -206,15 +207,15 @@ const navItems = computed(() => [
         </div>
       </div>
 
-      <!-- 移动端紧凑功能切换栏 -->
-      <div class="grid grid-cols-6 gap-1 md:hidden bg-background border border-border rounded-xl p-0.5">
+      <!-- 移动端紧凑功能切换栏（横滑自适应，支持扩展） -->
+      <div class="flex items-center gap-1 md:hidden overflow-x-auto no-scrollbar bg-background border border-border rounded-xl p-0.5">
         <button
           v-for="nav in navItems"
           :key="nav.id"
           type="button"
           :title="nav.title"
           :class="[
-            'flex items-center justify-center gap-1 py-1.5 px-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer select-none whitespace-nowrap min-w-0',
+            'flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer select-none whitespace-nowrap shrink-0 flex-1 min-w-[52px]',
             store.activeTool === nav.id
               ? 'bg-primary text-white shadow-2xs'
               : 'text-foreground hover:bg-muted'

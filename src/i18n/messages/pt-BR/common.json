@@ -140,7 +140,7 @@
     "noticeRiskBody": "Fazer downgrade, converter entre edições Global/CN ou usar valores extremos pode apagar itens ou corromper saves. Use por sua conta e risco.",
     "noticeLocalTitle": "Processamento 100% Local:",
     "noticeLocalBody": "Toda criptografia, leitura e edição ocorrem localmente no seu dispositivo. Nenhum arquivo é enviado.",
-    "credits": "Créditos: Inspirado em Terrasavr, TEdit, Nerd Slime's Save Helper e na documentação da comunidade Terraria Wiki.",
+    "credits": "Créditos: Inspirado em Terrasavr, TEdit, TShock (GPL-3.0), Nerd Slime's Save Helper e na documentação da comunidade Terraria Wiki.",
     "disclaimer": "Aviso Legal: Ferramenta não oficial feita por fãs, sem vínculo com Re-Logic ou XD. Sprites e dados do jogo pertencem aos respectivos proprietários, sendo excluídos da AGPL-3.0; apenas para uso pessoal e não comercial."
   },
   "backup": {

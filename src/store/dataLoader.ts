@@ -1,5 +1,6 @@
 import { markRaw } from "vue";
 import type { WldMapPalette } from "../core/wldMapRenderer";
+import type { IdsRefBundle, TShockRefBundle } from "../core/globalSearch";
 import { getActiveLocale, onLocaleChange, t, type LocaleCode } from "../i18n";
 import {
   activeGameOverlay,
@@ -302,4 +303,47 @@ export async function ensureWorldMapPalette(): Promise<WldMapPalette | null> {
     // 离线单文件模式下跳过
   }
   return store.worldMapPalette;
+}
+
+let inflightLookupLoad: Promise<{ tshock: TShockRefBundle | null; ids: IdsRefBundle | null }> | null = null;
+
+/**
+ * 按需懒加载离线全局速查数据（TShock 指令/权限 + Terraria 物块/NPC ID）
+ */
+export async function ensureLookupData(): Promise<{
+  tshock: TShockRefBundle | null;
+  ids: IdsRefBundle | null;
+}> {
+  if (store.tshockRef && store.idsRef) {
+    return { tshock: store.tshockRef, ids: store.idsRef };
+  }
+  if (inflightLookupLoad) return inflightLookupLoad;
+
+  inflightLookupLoad = (async () => {
+    const base = import.meta.env.BASE_URL || './';
+    const prefix = base.endsWith('/') ? base : `${base}/`;
+    const [tshockRes, idsRes] = await Promise.all([
+      store.tshockRef ? Promise.resolve(null) : fetch(`${prefix}data/tshock-ref.min.json`).catch(() => null),
+      store.idsRef ? Promise.resolve(null) : fetch(`${prefix}data/ids-ref.min.json`).catch(() => null),
+    ]);
+    if (tshockRes && tshockRes.ok) {
+      const parsed = (await tshockRes.json().catch(() => null)) as TShockRefBundle | null;
+      if (parsed && Array.isArray(parsed.commands) && Array.isArray(parsed.permissions)) {
+        store.tshockRef = markRaw(parsed);
+      }
+    }
+    if (idsRes && idsRes.ok) {
+      const parsed = (await idsRes.json().catch(() => null)) as IdsRefBundle | null;
+      if (parsed && Array.isArray(parsed.tiles) && Array.isArray(parsed.npcs)) {
+        store.idsRef = markRaw(parsed);
+      }
+    }
+    return { tshock: store.tshockRef, ids: store.idsRef };
+  })();
+
+  try {
+    return await inflightLookupLoad;
+  } finally {
+    inflightLookupLoad = null;
+  }
 }
