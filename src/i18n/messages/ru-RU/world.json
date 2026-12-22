@@ -59,8 +59,8 @@
       "orphanTitle": "Удалить одинокие копии",
       "confirm": "Удалить {name}? Это действие необратимо.",
       "confirmOrphan": "Удалить все резервные копии ({count}) для {name}? Это действие необратимо.",
-      "includeBackups": "Также удалить связанные резервные копии ({count})",
-      "filesListTitle": "Будут удалены следующие файлы ({count}):",
+      "includeBackups": "",
+      "filesListTitle": "",
       "cancel": "Отмена",
       "delete": "Удалить"
     },
