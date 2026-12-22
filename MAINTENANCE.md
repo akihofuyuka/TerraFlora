@@ -14,7 +14,7 @@ src/
 │   ├── crypto.ts          # 存档 AES-128-CBC 加密/解密（含尾部异常纯 TS 容错回退）
 │   ├── errors.ts          # 统一错误分类与诊断结构
 │   ├── plr.ts             # 角色存档（.plr）解析、清洗与序列化 + 区服/国服版本常量
-│   ├── wld.ts             # 地图存档（.wld）解析与写回
+│   ├── wld.ts             # 地图存档（.wld）聚合出口（子模块位于 core/wld/{types,helpers,header,io}.ts）
 │   ├── wldConvert.ts      # 地图跨版本（1.4.4.9 ~ 1.4.6.2）与跨服清洗转换
 │   ├── wldSections.ts     # 地图宝箱/标牌/NPC/图鉴各段读写
 │   ├── wldMapRenderer.ts  # 世界全图色彩渲染器与 Worker 调度
@@ -37,8 +37,8 @@ src/
 │   ├── playerLibrary.ts   # 角色存档列表与摘要扫描
 │   └── worldLibrary.ts    # 地图存档列表与摘要扫描
 ├── data/                  # 词缀、种子、成就元数据、config 字段标签与 1.4.6 图格边界数据
-├── store.ts               # 全局状态管理（角色/地图/游戏配置编辑态、国服文本覆层、导出）
-├── utils/                 # Canvas 角色绘制、染料着色与雪碧图坐标
+├── store.ts               # 全局状态聚合出口（子模块位于 store/{state,dataLoader,playerActions,worldActions,gameActions}.ts）
+├── utils/                 # Canvas 角色绘制（avatar/{types,dye,layers,render}.ts）、主题管理（theme.ts）、染料着色、格式化与雪碧图坐标
 └── components/
     ├── player/            # 角色选择页、卡片、小地图管理弹窗等
     ├── world/             # 地图选择页、基础/环境/Boss/箱子/秘密种子/全图 .map 导出面板等
@@ -67,7 +67,7 @@ android/                   # Capacitor Android 工程
 
 ---
 
-## 3. 角色图层绘制顺序 (`src/utils/avatar.ts`)
+## 3. 角色图层绘制顺序 (`src/utils/avatar/`)
 
 从底到顶绘制顺序：
 1. Layer 08~10: 背包 / 尾巴 / 站立翅膀与斗篷 / 背部饰品 / 双层头饰背片 / 气球
@@ -84,21 +84,11 @@ android/                   # Capacitor Android 工程
 12. Layer 29: 主手佩戴饰品
 13. Layer 32: 胸挂 / 披风前片饰品
 
----
-
-## 4. 染料着色公式
-
-计算像素加权亮度，乘以染料 RGB：
-```ts
-lum = Math.min(1, ((r + g + b) / 3 / 255) * 1.6666666);
-outR = lum * dyeR;
-outG = lum * dyeG;
-outB = lum * dyeB;
-```
+> 染料着色管线位于 `src/utils/dyeShader.ts`（WebGL2 着色器实现）。
 
 ---
 
-## 5. 静态图集规范
+## 4. 静态图集规范
 
 | 文件 | 尺寸 | 单格 | 说明 |
 |---|---|---|---|
@@ -115,7 +105,7 @@ outB = lum * dyeB;
 
 ---
 
-## 6. 游戏大版本跟进检查清单
+## 5. 游戏大版本跟进检查清单
 
 1. 更新 [`src/core/versionConfig.ts`](src/core/versionConfig.ts) 中的区服版本号与 `RELOGIC_MAX_ITEM_ID` / `XINDONG_MAX_ITEM_ID` / `LATEST_MAX_BUFF_ID` / `LATEST_HAIR_COUNT` / `LATEST_TILE_LIMITS`。
 2. 历史版本表只增不删：在 [`src/core/plr.ts`](src/core/plr.ts) 与 [`src/core/wldConvert.ts`](src/core/wldConvert.ts) 头部追加新版本条目，保留原有历史版本。
@@ -125,7 +115,7 @@ outB = lum * dyeB;
 
 ---
 
-## 7. 开发注意细节
+## 6. 开发注意细节
 
 1. **体型与切片原点**：
    - 角色部件基准尺寸为 40x56 像素。
@@ -138,10 +128,12 @@ outB = lum * dyeB;
    - 全屏弹窗必须使用 `<Teleport to="body">` 挂载，并使用 `z-[60]` 以上层级，避免被 `sticky` 侧边栏及背包高亮格子穿透。
 5. **官方负面 Debuff 判定**：
    - 减益集合对应游戏官方注册的 76 个 Debuff ID，`BuffView.vue` 的减益筛选与一键清除严格遵循该列表。
+6. **语义颜色 Token 与主题系统**：
+   - UI 组件与样式统一使用 `src/style.css` 的 `--tf-*` RGB 通道变量及 `tailwind.config.js` 映射的语义类（`background` / `card` / `surface` / `muted` / `border` / `foreground` / `foreground-soft` / `muted-foreground` / `ink-subtle` / `primary` / `primary-hover` / `secondary` / `highlight` / `info-*` / `danger-*`），卡片/弹窗/输入框底色使用 `bg-card` 而非 `bg-white`；主题运行时与 `readThemeRgb` 辅助函数位于 `src/utils/theme.ts`，支持浅色/深色/跟随系统及经典/樱花/海风/森境/神圣 5 套配色。
 
 ---
 
-## 8. 区服与国服数据契约 (`src/core/versionConfig.ts` / `src/core/plr.ts`)
+## 7. 区服与国服数据契约 (`src/core/versionConfig.ts` / `src/core/plr.ts`)
 
 - **国际服（`relogic`）**：存在多版本并存需求（`1.4.4.9 / v279` ~ `1.4.6.2 / v329`，如 TML 常驻旧版），保留完整历史版本选择与降级清洗能力。
 - **国服（`xindong`）**：存在强制更新且版本通常滞后于国际服，当前主线常量集中在 [`src/core/versionConfig.ts`](src/core/versionConfig.ts) 的 `XINDONG_CURRENT_VERSION`（`326` / `1.4.5.8`）与 `XINDONG_MAX_ITEM_ID`（`6314`）。
@@ -155,7 +147,7 @@ outB = lum * dyeB;
 
 ---
 
-## 9. 小地图视野文件 `.map` 协议要点 (`src/core/worldMapFile.ts`)
+## 8. 小地图视野文件 `.map` 协议要点 (`src/core/worldMapFile.ts`)
 
 - **国际服（`relogic`）**：使用原版基于 `version` 的全局 RLE 压缩正文。
 - **心动国服（`xindong`）**：

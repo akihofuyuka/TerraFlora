@@ -25,7 +25,7 @@
 
 - **纯本地离线** — 所有存档读写与图片计算都在设备本地完成，不上传服务器；网页版可离线使用（PWA）。
 - **网页 / Windows / macOS / Linux / Android** — 浏览器打开就能用，也提供三端桌面版与安卓原生版；安卓端支持 **Shizuku**，免 Root 直连读写 `Android/data` 存档。
-- **11 语种 & 路径自动识别** — 内置简体中文、English、Deutsch、Español、Français、Italiano、Polski、Português (Brasil)、Русский、日本語、한국어 界面与官方游戏译名，电脑与安卓端均可自动识别常见游戏目录。
+- **11 语种、多主题 & 路径自动识别** — 内置简体中文、English、Deutsch、Español、Français、Italiano、Polski、Português (Brasil)、Русский、日本語、한국어 界面与官方游戏译名，支持浅色 / 深色 / 跟随系统及 5 套主题配色，电脑与安卓端均可自动识别常见游戏目录。
 
 ---
 
