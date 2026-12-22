@@ -13,7 +13,6 @@ import {
   setActiveTool,
 } from '@/store';
 import { Button } from '@/components/ui/button';
-import LanguageSwitcher from '@/components/LanguageSwitcher.vue';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import { hasNativeWriteBack } from '@/platform/saveStorage';
 import { updateState } from '@/platform/updateChecker';
@@ -31,7 +30,7 @@ const navItems = computed(() => [
   { id: 'game' as const, itemId: 1344, label: t('common.nav.game'), shortLabel: t('common.nav.gameShort') },
   { id: 'pixelart' as const, itemId: 1071, label: t('common.nav.pixelart'), shortLabel: t('common.nav.pixelartShort') },
   { id: 'guide' as const, itemId: 149, label: t('common.nav.guide'), shortLabel: t('common.nav.guideShort') },
-  { id: 'about' as const, itemId: 757, label: t('common.nav.about'), shortLabel: t('common.nav.about'), title: t('common.nav.aboutTitle'), showUpdateDot: true },
+  { id: 'about' as const, itemId: 509, label: t('common.nav.settings'), shortLabel: t('common.nav.settingsShort'), title: t('common.nav.settingsTitle'), showUpdateDot: true },
 ]);
 </script>
 
@@ -204,8 +203,6 @@ const navItems = computed(() => [
               {{ t(activeGameAction.exportLabelKey) }}
             </Button>
           </div>
-
-          <LanguageSwitcher />
         </div>
       </div>
 

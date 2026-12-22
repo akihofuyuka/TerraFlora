@@ -72,6 +72,33 @@ export interface PickedSaveFile {
   sourcePath: string | null;
 }
 
+export type MapDirConflictResolution = 'replace' | 'merge' | 'keep-existing';
+
+export interface RenameSaveOptions {
+  mapDirConflict?: MapDirConflictResolution;
+}
+
+export class MapDirConflictError extends Error {
+  readonly code = 'MAP_DIR_CONFLICT' as const;
+  readonly targetDirName: string;
+
+  constructor(targetDirName: string, message?: string) {
+    super(message || targetDirName);
+    this.name = 'MapDirConflictError';
+    this.targetDirName = targetDirName;
+  }
+}
+
+export function isMapDirConflictError(err: unknown): err is MapDirConflictError {
+  return (
+    err instanceof MapDirConflictError ||
+    (typeof err === 'object' &&
+      err !== null &&
+      (err as { code?: unknown }).code === 'MAP_DIR_CONFLICT' &&
+      typeof (err as { targetDirName?: unknown }).targetDirName === 'string')
+  );
+}
+
 export interface SaveStorageAdapter {
   readonly kind: PlatformKind;
   readonly capabilities: StorageCapabilities;
@@ -86,7 +113,7 @@ export interface SaveStorageAdapter {
   readSaveHead(path: string, maxBytes?: number): Promise<Uint8Array>;
   writeSaveBytes(path: string, bytes: Uint8Array, options?: WriteSaveOptions): Promise<WriteSaveResult>;
   saveBytesAs(defaultName: string, bytes: Uint8Array, kind: SaveKind): Promise<WriteSaveResult | null>;
-  renameSave(entry: SaveEntry, newBase: string): Promise<string>;
+  renameSave(entry: SaveEntry, newBase: string, options?: RenameSaveOptions): Promise<string>;
   copySave(entry: SaveEntry): Promise<string>;
   copySaveToDir?(entry: SaveEntry, options: CopySaveToDirOptions): Promise<CopySaveToDirResult>;
   backupSave(entry: SaveEntry): Promise<string>;

@@ -610,10 +610,20 @@
     "renameHintBefore": "Renomme à la fois le fichier ",
     "renameHintAfter": " et son dossier de minicartes associé (le nom du personnage en jeu ne change pas).",
     "renamePlaceholder": "Entrez le nouveau nom de fichier",
+    "mapConflictTitle": "Le dossier de minicarte existe déjà",
+    "mapConflictDesc": "Un dossier de minicarte non vide nommé « {newName} » existe déjà. Choisissez comment traiter les données de « {oldName} » :",
+    "mapConflictReplaceTitle": "Remplacer le dossier de minicarte existant (Recommandé)",
+    "mapConflictReplaceDesc": "Supprime le dossier « {newName} » existant et renomme « {oldName} » en « {newName} ».",
+    "mapConflictMergeTitle": "Fusionner les fichiers de minicarte",
+    "mapConflictMergeDesc": "Fusionne les fichiers d'exploration de « {oldName} » dans « {newName} » (les fichiers .map identiques sont écrasés par ce personnage), puis supprime « {oldName} ».",
+    "mapConflictKeepTitle": "Renommer uniquement le personnage (conserver le dossier existant)",
+    "mapConflictKeepDesc": "Renomme uniquement le fichier .plr et laisse les dossiers « {newName} » et « {oldName} » intacts.",
     "deleteOrphanTitle": "Supprimer les sauvegardes seules",
     "deletePlayerTitle": "Supprimer le personnage",
     "deleteOrphanConfirm": "Supprimer les {count} sauvegarde(s) seule(s) de {name} ? Action irréversible.",
-    "deletePlayerConfirm": "Supprimer {name} ? Action irréversible."
+    "deletePlayerConfirm": "Supprimer {name} ? Action irréversible.",
+    "deleteIncludeBackups": "Supprimer également les sauvegardes associées ({count})",
+    "deleteFilesListTitle": "Fichiers qui seront supprimés ({count}) :"
   },
   "mapManager": {
     "defaultPlayer": "Personnage",

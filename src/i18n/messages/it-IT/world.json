@@ -59,6 +59,8 @@
       "orphanTitle": "Elimina salvataggio solo backup",
       "confirm": "Eliminare {name}? Questa azione è irreversibile.",
       "confirmOrphan": "Eliminare tutti i {count} file di backup di {name}? Questa azione è irreversibile.",
+      "includeBackups": "Elimina anche i backup associati ({count})",
+      "filesListTitle": "File che verranno eliminati ({count}):",
       "cancel": "Annulla",
       "delete": "Elimina"
     },

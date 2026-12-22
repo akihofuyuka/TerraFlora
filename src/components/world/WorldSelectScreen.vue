@@ -82,6 +82,17 @@ const copyOpen = ref(false);
 const copyTarget = ref<TaggedWorldSummary | null>(null);
 const deleteOpen = ref(false);
 const deleteTarget = ref<WorldLibrarySummary | null>(null);
+const deleteIncludeBackups = ref(false);
+const deleteFileList = computed<string[]>(() => {
+  const target = deleteTarget.value;
+  if (!target) return [];
+  if (target.item.primary) {
+    return deleteIncludeBackups.value
+      ? [target.item.primary.name, ...target.item.backups.map((b) => b.name)]
+      : [target.item.primary.name];
+  }
+  return target.item.backups.map((b) => b.name);
+});
 const backupOpen = ref(false);
 const backupTargetKey = ref<string | null>(null);
 
@@ -436,17 +447,24 @@ async function onReveal() {
 
 function openDelete() {
   deleteTarget.value = menu.value.target;
+  deleteIncludeBackups.value = false;
   deleteOpen.value = true;
 }
 
 async function confirmDelete() {
   const target = deleteTarget.value;
+  const includeBackups = deleteIncludeBackups.value;
   deleteOpen.value = false;
   if (!target) return;
   try {
     if (target.item.primary) {
       await deleteSave(target.item.primary);
       removeFavorite(target.item.primary.path, 'world');
+      if (includeBackups) {
+        for (const b of target.item.backups) {
+          await deletePath(b.path);
+        }
+      }
     } else {
       for (const b of target.item.backups) {
         await deletePath(b.path);
@@ -679,7 +697,7 @@ onUnmounted(() => {
       </div>
     </AppModal>
 
-    <AppModal :open="deleteOpen" :title="deleteTarget?.item.isOrphan ? t('world.select.deleteModal.orphanTitle') : t('world.select.deleteModal.title')" max-width-class="max-w-sm" @close="deleteOpen = false">
+    <AppModal :open="deleteOpen" :title="deleteTarget?.item.isOrphan ? t('world.select.deleteModal.orphanTitle') : t('world.select.deleteModal.title')" max-width-class="max-w-md" @close="deleteOpen = false">
       <div class="p-4 flex flex-col gap-3 text-xs">
         <p class="text-[#4A3F3D]">
           <template v-if="deleteTarget?.item.isOrphan">
@@ -689,6 +707,24 @@ onUnmounted(() => {
             {{ t('world.select.deleteModal.confirm', { name: deleteTarget?.previewName ?? '' }) }}
           </template>
         </p>
+        <label
+          v-if="deleteTarget && !deleteTarget.item.isOrphan && deleteTarget.item.backups.length > 0"
+          class="flex items-center gap-2 select-none cursor-pointer rounded-lg border border-[#EADFD9] bg-white px-2.5 py-2 text-[#4A3F3D] hover:bg-[#FAF6F3] transition-colors"
+        >
+          <input v-model="deleteIncludeBackups" type="checkbox" class="rounded border-[#D8C9C2] text-[#C0392B] focus:ring-[#C0392B]" />
+          <span>{{ t('world.select.deleteModal.includeBackups', { count: deleteTarget.item.backups.length }) }}</span>
+        </label>
+        <div v-if="deleteFileList.length > 0" class="rounded-lg border border-[#EADFD9] bg-[#FAF6F3] px-2.5 py-2 flex flex-col gap-1.5">
+          <div class="text-[11px] font-medium text-[#8E807C]">
+            {{ t('world.select.deleteModal.filesListTitle', { count: deleteFileList.length }) }}
+          </div>
+          <ul class="max-h-40 overflow-y-auto flex flex-col gap-1 pr-1">
+            <li v-for="fileName in deleteFileList" :key="fileName" class="flex items-start gap-1.5 font-mono text-[11px] text-[#4A3F3D] break-all">
+              <span class="text-[#C0392B] leading-4 select-none">•</span>
+              <span>{{ fileName }}</span>
+            </li>
+          </ul>
+        </div>
         <div class="flex justify-end gap-2">
           <Button variant="outline" size="xs" class="h-8 md:h-7 border-[#EADFD9] bg-white text-[#4A3F3D]" @click="deleteOpen = false">{{ t('world.select.deleteModal.cancel') }}</Button>
           <Button size="xs" class="h-8 md:h-7 bg-[#C0392B] hover:bg-[#a5321f] text-white" @click="confirmDelete">{{ t('world.select.deleteModal.delete') }}</Button>

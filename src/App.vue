@@ -45,6 +45,7 @@ import {
 } from '@/platform/saveStorage';
 
 const AboutView = defineAsyncComponent(() => import('@/components/AboutView.vue'));
+const SettingsView = defineAsyncComponent(() => import('@/components/SettingsView.vue'));
 const WorldView = defineAsyncComponent(() => import('@/components/world/WorldView.vue'));
 const PixelArtView = defineAsyncComponent(() => import('@/components/pixelart/PixelArtView.vue'));
 const GameView = defineAsyncComponent(() => import('@/components/game/GameView.vue'));
@@ -232,9 +233,9 @@ function onFileSelected(e: Event) {
       <GuideView />
     </main>
 
-    <!-- 独立关于页（未载入存档或从像素画工具点击关于时显示） -->
+    <!-- 设置页（常规、备份与恢复、关于） -->
     <main v-if="store.activeTool === 'about'" class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
-      <AboutView />
+      <SettingsView />
     </main>
 
     <!-- 角色存档编辑：已载入角色时的功能界面 -->

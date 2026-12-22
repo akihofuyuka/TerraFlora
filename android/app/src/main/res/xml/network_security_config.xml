@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- 允许用户配置的局域网/本地 HTTP WebDAV 服务（如 NAS、OpenList） -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

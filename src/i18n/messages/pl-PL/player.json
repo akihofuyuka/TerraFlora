@@ -610,10 +610,20 @@
     "renameHintBefore": "Zmienia nazwę zarówno pliku ",
     "renameHintAfter": ", jak i powiązanego folderu minimap (nazwa postaci w grze pozostaje bez zmian).",
     "renamePlaceholder": "Wpisz nową nazwę pliku",
+    "mapConflictTitle": "Folder minimapy już istnieje",
+    "mapConflictDesc": "Niepusty folder minimapy o nazwie „{newName}” już istnieje. Wybierz, jak obsłużyć dane minimapy „{oldName}”:",
+    "mapConflictReplaceTitle": "Zastąp istniejący folder minimapy (Zalecane)",
+    "mapConflictReplaceDesc": "Usuń istniejący folder „{newName}” i zmień nazwę „{oldName}” na „{newName}”.",
+    "mapConflictMergeTitle": "Scal pliki minimapy",
+    "mapConflictMergeDesc": "Scal pliki eksploracji z „{oldName}” do „{newName}” (pliki .map tego samego świata zostaną nadpisane przez tę postać), a następnie usuń „{oldName}”.",
+    "mapConflictKeepTitle": "Zmień nazwę tylko postaci (użyj istniejącego folderu)",
+    "mapConflictKeepDesc": "Zmień nazwę tylko pliku .plr i pozostaw istniejący folder „{newName}” oraz oryginalny „{oldName}” bez zmian.",
     "deleteOrphanTitle": "Usuń osierocone kopie",
     "deletePlayerTitle": "Usuń postać",
     "deleteOrphanConfirm": "Usunąć wszystkie {count} osierocone kopie dla {name}? Tej operacji nie można cofnąć.",
-    "deletePlayerConfirm": "Usunąć {name}? Tej operacji nie można cofnąć."
+    "deletePlayerConfirm": "Usunąć {name}? Tej operacji nie można cofnąć.",
+    "deleteIncludeBackups": "Usuń również powiązane kopie zapasowe ({count})",
+    "deleteFilesListTitle": "Pliki do usunięcia ({count}):"
   },
   "mapManager": {
     "defaultPlayer": "Postać",

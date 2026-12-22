@@ -59,6 +59,8 @@
       "orphanTitle": "Supprimer les sauvegardes seules",
       "confirm": "Supprimer {name} ? Action irréversible.",
       "confirmOrphan": "Supprimer les {count} fichiers de sauvegarde de {name} ? Action irréversible.",
+      "includeBackups": "Supprimer également les sauvegardes associées ({count})",
+      "filesListTitle": "Fichiers qui seront supprimés ({count}) :",
       "cancel": "Annuler",
       "delete": "Supprimer"
     },

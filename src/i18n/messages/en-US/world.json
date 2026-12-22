@@ -59,6 +59,8 @@
       "orphanTitle": "Delete Backup-Only Save",
       "confirm": "Delete {name}? This action cannot be undone.",
       "confirmOrphan": "Delete all {count} backup files for {name}? This action cannot be undone.",
+      "includeBackups": "Also delete related backups ({count})",
+      "filesListTitle": "Files to be deleted ({count}):",
       "cancel": "Cancel",
       "delete": "Delete"
     },

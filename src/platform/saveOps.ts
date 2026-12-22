@@ -3,13 +3,23 @@ import {
   getStorageAdapter,
   type CopySaveToDirOptions,
   type CopySaveToDirResult,
+  type MapDirConflictResolution,
+  type RenameSaveOptions,
   type SaveBackupEntry,
   type SaveEntry,
   type WriteSaveResult,
 } from './saveStorage';
+import { MapDirConflictError, isMapDirConflictError } from './types';
 
-export async function renameSave(entry: SaveEntry, newBase: string): Promise<string> {
-  return getStorageAdapter().renameSave(entry, newBase);
+export { MapDirConflictError, isMapDirConflictError };
+export type { MapDirConflictResolution, RenameSaveOptions };
+
+export async function renameSave(
+  entry: SaveEntry,
+  newBase: string,
+  options?: RenameSaveOptions
+): Promise<string> {
+  return getStorageAdapter().renameSave(entry, newBase, options);
 }
 
 export async function copySave(entry: SaveEntry): Promise<string> {

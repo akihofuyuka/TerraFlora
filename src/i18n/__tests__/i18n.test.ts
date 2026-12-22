@@ -91,7 +91,7 @@ describe('i18n foundation', () => {
 
   it('lazy-loads en-US messages and switches translations dynamically', async () => {
     expect(getActiveLocale()).toBe('zh-CN');
-    expect(t('common.nav.player')).toBe('角色存档');
+    expect(t('common.nav.player')).toBe('角色');
 
     await setLocale('en-US', { persist: false });
     expect(getActiveLocale()).toBe('en-US');

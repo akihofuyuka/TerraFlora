@@ -59,6 +59,8 @@
       "orphanTitle": "Usuń osierocone kopie",
       "confirm": "Usunąć {name}? Tej operacji nie można cofnąć.",
       "confirmOrphan": "Usunąć wszystkie {count} pliki kopii dla {name}? Tej operacji nie można cofnąć.",
+      "includeBackups": "Usuń również powiązane kopie zapasowe ({count})",
+      "filesListTitle": "Pliki do usunięcia ({count}):",
       "cancel": "Anuluj",
       "delete": "Usuń"
     },

@@ -610,10 +610,20 @@
     "renameHintBefore": "Renombra tanto el archivo ",
     "renameHintAfter": " como su carpeta de minimapa asociada (el nombre en el juego no cambia).",
     "renamePlaceholder": "Introduce el nuevo nombre de archivo",
+    "mapConflictTitle": "La carpeta de minimapa ya existe",
+    "mapConflictDesc": "Ya existe una carpeta de minimapa no vacía llamada «{newName}». Elige cómo gestionar los datos de «{oldName}»:",
+    "mapConflictReplaceTitle": "Reemplazar la carpeta de minimapa existente (Recomendado)",
+    "mapConflictReplaceDesc": "Elimina la carpeta «{newName}» existente y renombra «{oldName}» a «{newName}».",
+    "mapConflictMergeTitle": "Combinar archivos de minimapa",
+    "mapConflictMergeDesc": "Combina los archivos de exploración de «{oldName}» en «{newName}» (los archivos .map repetidos se sobrescriben con este personaje) y elimina «{oldName}».",
+    "mapConflictKeepTitle": "Renombrar solo el personaje (usar carpeta existente)",
+    "mapConflictKeepDesc": "Renombra únicamente el archivo .plr y deja intactas las carpetas «{newName}» y «{oldName}».",
     "deleteOrphanTitle": "Eliminar copias huérfanas",
     "deletePlayerTitle": "Eliminar personaje",
     "deleteOrphanConfirm": "¿Eliminar las {count} copia(s) huérfana(s) de {name}? Esta acción no se puede deshacer.",
-    "deletePlayerConfirm": "¿Eliminar a {name}? Esta acción no se puede deshacer."
+    "deletePlayerConfirm": "¿Eliminar a {name}? Esta acción no se puede deshacer.",
+    "deleteIncludeBackups": "Eliminar también las copias de seguridad relacionadas ({count})",
+    "deleteFilesListTitle": "Archivos que se eliminarán ({count}):"
   },
   "mapManager": {
     "defaultPlayer": "Personaje",
