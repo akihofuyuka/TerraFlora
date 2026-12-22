@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "Ungültige Syntax für regulären Ausdruck",
     "CORE_WORKER_NO_CACHE": "Worker hat Weltfelddaten noch nicht zwischengespeichert",
     "CORE_WORKER_FAILED": "Worker-Ausführung fehlgeschlagen"
+  },
+  "zip": {
+    "deflateUnsupported": "",
+    "tooManyEntries": "",
+    "fileTooSmall": "",
+    "eocdNotFound": "",
+    "corruptCentralDir": "",
+    "corruptLocalHeader": "",
+    "truncatedEntry": "",
+    "unsupportedMethod": "",
+    "uncompressedTooLarge": "",
+    "crcMismatch": ""
+  },
+  "webdav": {
+    "invalidUrl": "",
+    "authFailed": "",
+    "requestFailed": "",
+    "responseTooLarge": "",
+    "uploadTooLarge": ""
   }
 }
