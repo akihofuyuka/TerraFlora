@@ -232,7 +232,7 @@
     "transparentBadge": "Transparente (usa el color del fondo)",
     "customOverrideTitle": "Asignar manualmente cualquier bloque/pared y pintura a este color",
     "customOverrideButton": "Asignar manual",
-    "topCount": "Top {count}",
+    "topCount": "",
     "lockedSummary": "Fijado: {name} · {paint} (#{hex})",
     "unlockButton": "Desfijar",
     "invalidHexPrompt": "Introduce un hex de 6 dígitos válido (ej. {example})",
