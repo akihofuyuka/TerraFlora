@@ -31,17 +31,17 @@
     },
     "entries": {
       "pcWin": {
-        "title": "Windows · Steam",
+        "title": "",
         "savePath": "문서 \\ My Games \\ Terraria",
         "copyLabel": "Win+R 복사",
         "tip": "'문서' 열기 또는 Win + R에서 shell:Personal 실행"
       },
       "pcMac": {
-        "title": "macOS · Steam",
+        "title": "",
         "tip": "Finder → ⌘⇧G로 이동"
       },
       "pcLinux": {
-        "title": "Linux · Steam",
+        "title": "",
         "tip": "파일 관리자 → Ctrl + L"
       },
       "extrasMods": {
@@ -49,7 +49,7 @@
         "primaryLabel": "로컬",
         "savePath": "문서 \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "창작마당",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "patchPath": "",
         "copyLabel": "ID 복사",
         "tip": "수동 .tmod는 로컬, Steam 구독 모드는 창작마당 1281930"
       },
@@ -58,7 +58,7 @@
         "primaryLabel": "로컬",
         "savePath": "문서 \\ My Games \\ Terraria \\ ResourcePacks",
         "secondaryLabel": "창작마당",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\105600",
+        "patchPath": "",
         "copyLabel": "ID 복사",
         "tip": "수동 zip/폴더는 로컬, 구독 팩은 창작마당 105600"
       },
@@ -282,7 +282,7 @@
       "step1": "{dataDir}에 접근할 수 있는 파일 관리자를 설치하세요. {mt}({mtLink}) 또는 {za}를 권장하며, 설치 후 한 번 실행해 저장소 권한을 허용하세요.",
       "mtName": "MT 관리자",
       "mtLinkText": "공식 사이트",
-      "zaName": "ZArchiver",
+      "zaName": "",
       "step2Editor": "캐릭터({plr})만 수정한다면 본 사이트의 '캐릭터 세이브'를 바로 이용할 수 있습니다. 월드를 수정하거나 모바일 앱을 쓸 경우 미리 설치해 실행해 보세요.",
       "step2Patch": "패치 파일을 휴대폰에 다운로드하고(보통 Download 폴더) MT 관리자의 한쪽 창에서 해당 파일을 찾아 둡니다.",
       "step2Save": "가져올 세이브 파일을 휴대폰에 다운로드해 MT 관리자 한쪽 창에 띄워 둡니다(내보내기만 할 경우 건너뛰기).",
@@ -397,7 +397,7 @@
       "importStep2Global": "2. 이동: {browse} → {onMyIphone} → {appName} (글로벌판은 숫자 ID 폴더 없음).",
       "browseText": "둘러보기",
       "onMyIphoneText": "나의 iPhone",
-      "xdAppNameText": "泰拉瑞亚",
+      "xdAppNameText": "",
       "xdIdText": "숫자 XD ID",
       "importStep3": "3. 월드는 {worlds}, 캐릭터는 {players}에 저장한 뒤 게임 메인 메뉴에서 목록을 여세요.",
       "exportDesc": "'파일' 앱을 열고 같은 경로의 {worlds} 또는 {players}에서 내보낼 {wld} / {plr}을 길게 눌러 '공유'로 전송하거나 백업하세요.",
