@@ -228,5 +228,24 @@
     "CORE_INVALID_REGEX": "Invalid regular expression syntax",
     "CORE_WORKER_NO_CACHE": "Worker has not cached world tile data yet",
     "CORE_WORKER_FAILED": "Worker execution failed"
+  },
+  "zip": {
+    "deflateUnsupported": "",
+    "tooManyEntries": "",
+    "fileTooSmall": "",
+    "eocdNotFound": "",
+    "corruptCentralDir": "",
+    "corruptLocalHeader": "",
+    "truncatedEntry": "",
+    "unsupportedMethod": "",
+    "uncompressedTooLarge": "",
+    "crcMismatch": ""
+  },
+  "webdav": {
+    "invalidUrl": "",
+    "authFailed": "",
+    "requestFailed": "",
+    "responseTooLarge": "",
+    "uploadTooLarge": ""
   }
 }
