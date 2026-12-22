@@ -8,6 +8,9 @@
     "pixelartShort": "픽셀",
     "game": "게임 설정",
     "gameShort": "설정",
+    "lookup": "",
+    "lookupShort": "",
+    "lookupTitle": "",
     "guide": "세이브 가이드",
     "guideShort": "가이드",
     "about": "정보",
@@ -1036,5 +1039,43 @@
       "restoreSuccess": "",
       "restoreFailed": ""
     }
+  },
+  "lookup": {
+    "allMatches": "",
+    "viewAllCount": "",
+    "placeholder": "",
+    "scopes": {
+      "cmd": "",
+      "perm": "",
+      "tile": "",
+      "npc": "",
+      "item": "",
+      "buff": "",
+      "prefix": ""
+    },
+    "npcCats": {
+      "boss": "",
+      "enemy": "",
+      "town": "",
+      "critter": ""
+    },
+    "permModes": {
+      "all": "",
+      "passive": ""
+    },
+    "hiddenPermsHint": "",
+    "viewPermsAction": "",
+    "loading": "",
+    "loadFailed": "",
+    "empty": "",
+    "copyPermTooltip": "",
+    "copiedToast": "",
+    "loadMore": "",
+    "fillParams": "",
+    "copyBuilt": "",
+    "reset": "",
+    "optional": "",
+    "missingRequired": "",
+    "commandless": ""
   }
 }
