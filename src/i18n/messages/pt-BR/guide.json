@@ -31,17 +31,17 @@
     },
     "entries": {
       "pcWin": {
-        "title": "Windows · Steam",
+        "title": "",
         "savePath": "Documentos \\ My Games \\ Terraria",
         "copyLabel": "Copiar Win+R",
         "tip": "Abra Documentos ou execute shell:Personal via Win + R"
       },
       "pcMac": {
-        "title": "macOS · Steam",
+        "title": "",
         "tip": "Finder -> ⌘⇧G"
       },
       "pcLinux": {
-        "title": "Linux · Steam",
+        "title": "",
         "tip": "Gerenciador -> Ctrl + L"
       },
       "extrasMods": {
@@ -49,7 +49,7 @@
         "primaryLabel": "Local",
         "savePath": "Documentos \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "Oficina",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "patchPath": "",
         "copyLabel": "Copiar ID",
         "tip": ".tmod manual em Local; Oficina Steam em 1281930"
       },
@@ -58,7 +58,7 @@
         "primaryLabel": "Local",
         "savePath": "Documentos \\ My Games \\ Terraria \\ ResourcePacks",
         "secondaryLabel": "Oficina",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\105600",
+        "patchPath": "",
         "copyLabel": "Copiar ID",
         "tip": "zip/pasta manual em Local; Oficina Steam em 105600"
       },
@@ -134,6 +134,9 @@
       "saves_root": "Raiz dos Saves",
       "players": "Personagens (Players)",
       "worlds": "Mundos (Worlds)",
+      "steam_cloud_root": "",
+      "steam_cloud_players": "",
+      "steam_cloud_worlds": "",
       "resource_packs_local": "Pacotes · Local",
       "resource_packs_steam": "Pacotes · Steam",
       "mods_local": "Mods tModLoader · Local",
@@ -279,7 +282,7 @@
       "step1": "Instale um gerenciador que suporte {dataDir}, como {mt} ({mtLink}) ou {za}, abra-o uma vez e conceda permissões de armazenamento.",
       "mtName": "MT Manager",
       "mtLinkText": "Site Oficial",
-      "zaName": "ZArchiver",
+      "zaName": "",
       "step2Editor": "Para editar personagens ({plr}), use o TerraFlora diretamente; caso contrário instale e abra seu app editor de saves.",
       "step2Patch": "Baixe o patch no celular e localize-o em um painel do MT Manager (geralmente em Download).",
       "step2Save": "Localize o arquivo de save baixado em um painel do MT Manager (pule se for apenas exportar).",
