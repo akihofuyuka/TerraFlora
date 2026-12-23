@@ -1045,6 +1045,7 @@
     "viewAllCount": "",
     "placeholder": "",
     "scopes": {
+      "tshock": "",
       "cmd": "",
       "perm": "",
       "tile": "",
@@ -1053,15 +1054,17 @@
       "buff": "",
       "prefix": ""
     },
+    "tshockModes": {
+      "cmd": "",
+      "all": "",
+      "perm": "",
+      "passive": ""
+    },
     "npcCats": {
       "boss": "",
       "enemy": "",
       "town": "",
       "critter": ""
-    },
-    "permModes": {
-      "all": "",
-      "passive": ""
     },
     "hiddenPermsHint": "",
     "viewPermsAction": "",
