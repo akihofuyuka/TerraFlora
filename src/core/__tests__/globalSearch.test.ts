@@ -30,6 +30,8 @@ const index = createGlobalSearchIndex({
   ],
   prefixes: [
     { id: 81, name: '传奇', en: 'Legendary', zh: '传奇', type: 'melee', isGod: true, godCat: 'melee' },
+    { id: 65, name: '护佑', en: 'Warding', zh: '护佑', type: 'accessory', isGod: true, godCat: 'def4' },
+    { id: 39, name: '碎裂', en: 'Broken', zh: '碎裂', type: 'melee', isGod: false, godCat: null },
   ],
   overlay: null,
   preferZh: true,
@@ -134,6 +136,24 @@ describe('runGlobalSearch', () => {
     const cthulhuCounts = computeScopeCounts(index, '克苏鲁');
     expect(cthulhuCounts.npc).toBeGreaterThan(0);
     expect(cthulhuCounts.cmd).toBe(0);
+  });
+
+  it('supports combined tshock scope returning commands and permissions together', () => {
+    const res = runGlobalSearch(index, 'warp', { scope: 'tshock' });
+    const types = new Set(res.items.map((i) => i.type));
+    expect(types.has('cmd')).toBe(true);
+    expect(types.has('perm')).toBe(true);
+    expect(res.items[0]?.type).toBe('cmd');
+  });
+
+  it('matches prefixes by stat effects and supports prefix category filtering', () => {
+    const statRes = runGlobalSearch(index, '近战毕业', { scope: 'prefix' });
+    expect(statRes.items.some((i) => i.type === 'prefix' && i.record.id === 81)).toBe(true);
+
+    const negRes = runGlobalSearch(index, '', { scope: 'prefix', prefixCat: 'negative' });
+    expect(negRes.items.length).toBeGreaterThan(0);
+    expect(negRes.items.every((i) => i.type === 'prefix')).toBe(true);
+    expect(negRes.items.some((i) => i.type === 'prefix' && i.record.id === 81)).toBe(false);
   });
 
   it('includes item/buff/prefix on bare # prefix and balances groups via perTypeLimit', () => {

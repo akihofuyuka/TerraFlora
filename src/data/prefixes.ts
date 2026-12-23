@@ -178,6 +178,8 @@ export const PREFIX_MODIFIERS: Record<number, PrefixStatDescriptor> = {
   97: { mods: [pct('knockback', 25)] },
 };
 
+export type PrefixCategoryFilter = 'all' | 'god' | 'weapon' | 'accessory' | 'negative';
+
 /**
  * 判断词缀是否包含负面属性（魔耗上升视为负面，魔耗降低视为正面）。
  */
@@ -185,6 +187,28 @@ export function isNegativePrefix(prefixId: number): boolean {
   const desc = PREFIX_MODIFIERS[prefixId];
   if (!desc) return false;
   return desc.mods.some((m) => (m.stat === 'manaCost' ? m.value > 0 : m.value < 0));
+}
+
+/**
+ * 按分类过滤词缀（供词缀选择器与全局速查复用）。
+ */
+export function matchesPrefixCategory(
+  prefix: { id: number; type: string; isGod: boolean },
+  cat: PrefixCategoryFilter
+): boolean {
+  if (cat === 'all') return true;
+  if (cat === 'god') return prefix.isGod;
+  if (cat === 'accessory') return prefix.type === 'accessory';
+  if (cat === 'weapon') {
+    return (
+      prefix.type === 'weapon' ||
+      prefix.type === 'universal' ||
+      prefix.type === 'melee' ||
+      prefix.type === 'ranged' ||
+      prefix.type === 'magic'
+    );
+  }
+  return isNegativePrefix(prefix.id);
 }
 
 /**

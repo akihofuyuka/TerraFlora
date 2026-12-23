@@ -30,13 +30,15 @@ import {
   type SearchScope,
 } from '@/core/globalSearch';
 import { getCachedParsedSyntax } from '@/core/tshockSyntax';
+import { formatPrefixStats, type PrefixCategoryFilter } from '@/data/prefixes';
 import { getBuffSpriteStyle, getItemSpriteStyle, getNpcSpriteStyle } from '@/utils/sprite';
 import { getItemRarityColor } from '@/utils/itemUi';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import CommandParamBuilder from './CommandParamBuilder.vue';
 
-type NavSection = Exclude<SearchScope, 'id'>;
+type NavSection = 'all' | 'tshock' | 'tile' | 'npc' | 'item' | 'buff' | 'prefix';
+type TShockViewMode = 'cmd' | 'all' | 'perm' | 'passive';
 type IdResultItem = Extract<SearchResultItem, { type: 'tile' | 'npc' | 'item' | 'buff' | 'prefix' }>;
 
 interface QuickAction {
@@ -46,15 +48,17 @@ interface QuickAction {
 }
 
 const GROUP_ORDER: Array<SearchResultItem['type']> = ['cmd', 'perm', 'tile', 'npc', 'item', 'buff', 'prefix'];
+const TSHOCK_MODES: TShockViewMode[] = ['cmd', 'all', 'perm', 'passive'];
 const GROUP_PREVIEW_LIMIT = 6;
 
 const { t, locale } = useI18n();
 
 const searchInputRef = ref<InstanceType<typeof Input> | null>(null);
 const query = ref('');
-const selectedScope = ref<NavSection>('cmd');
-const permMode = ref<PermFilterMode>('all');
+const selectedScope = ref<NavSection>('tshock');
+const tshockMode = ref<TShockViewMode>('cmd');
 const npcCat = ref<'all' | NpcCategory>('all');
+const prefixCat = ref<PrefixCategoryFilter>('all');
 const displayLimit = ref(100);
 const isLoadingRef = ref(false);
 const loadError = ref(false);
@@ -113,7 +117,7 @@ watch(
   }
 );
 
-watch([query, selectedScope, permMode, npcCat], () => {
+watch([query, selectedScope, tshockMode, npcCat, prefixCat], () => {
   displayLimit.value = 100;
   openBuilderKey.value = null;
   manualExpanded.value = {};
@@ -145,8 +149,22 @@ const duplicateNpcNames = computed(() => {
 });
 
 const hasQuery = computed(() => query.value.trim().length > 0);
-const activeQueryScope = computed<SearchScope>(() =>
-  selectedScope.value === 'all' ? (hasQuery.value ? 'all' : 'cmd') : selectedScope.value
+function resolveTShockScope(mode: TShockViewMode): SearchScope {
+  if (mode === 'cmd') return 'cmd';
+  if (mode === 'all') return 'tshock';
+  return 'perm';
+}
+const activeQueryScope = computed<SearchScope>(() => {
+  if (selectedScope.value === 'all') {
+    return hasQuery.value ? 'all' : resolveTShockScope(tshockMode.value);
+  }
+  if (selectedScope.value === 'tshock') {
+    return resolveTShockScope(tshockMode.value);
+  }
+  return selectedScope.value;
+});
+const activePermMode = computed<PermFilterMode>(() =>
+  tshockMode.value === 'passive' ? 'passive' : 'all'
 );
 
 const parsedPreview = computed(() => parseSearchQuery(query.value, activeQueryScope.value));
@@ -157,24 +175,44 @@ const isGroupedView = computed(
 const searchOutput = computed(() =>
   runGlobalSearch(searchIndex.value, query.value, {
     scope: activeQueryScope.value,
-    permMode: permMode.value,
-    npcCat: npcCat.value,
+    permMode: activePermMode.value,
+    npcCat: parsedPreview.value.effectiveScope === 'npc' ? npcCat.value : 'all',
+    prefixCat: parsedPreview.value.effectiveScope === 'prefix' ? prefixCat.value : 'all',
     limit: displayLimit.value,
     perTypeLimit: isGroupedView.value ? GROUP_PREVIEW_LIMIT : 0,
   })
 );
 
 const effectiveScope = computed<SearchScope>(() => searchOutput.value.parsed.effectiveScope);
+const isTShockScope = computed(
+  () => effectiveScope.value === 'tshock' || effectiveScope.value === 'cmd' || effectiveScope.value === 'perm'
+);
+const activeTShockMode = computed<TShockViewMode>(() => {
+  if (effectiveScope.value === 'cmd') return 'cmd';
+  if (effectiveScope.value === 'perm') return tshockMode.value === 'passive' ? 'passive' : 'perm';
+  if (effectiveScope.value === 'tshock') return 'all';
+  return tshockMode.value;
+});
 
 const activeScopeLoadFailed = computed(() => {
   if (isLoadingRef.value) return false;
   const sc = effectiveScope.value;
-  if ((sc === 'cmd' || sc === 'perm') && !store.tshockRef) return true;
+  if ((sc === 'tshock' || sc === 'cmd' || sc === 'perm') && !store.tshockRef) return true;
   if ((sc === 'tile' || sc === 'npc') && !store.idsRef) return true;
   return loadError.value && !store.tshockRef && !store.idsRef;
 });
 
 const scopeCounts = computed(() => computeScopeCounts(searchIndex.value, query.value));
+
+const tshockTabCount = computed(() => {
+  const c = scopeCounts.value;
+  if (activeTShockMode.value === 'cmd') return c.cmd;
+  if (activeTShockMode.value === 'perm') return c.perm;
+  if (activeTShockMode.value === 'passive') {
+    return isTShockScope.value ? searchOutput.value.countsByType.perm : c.perm;
+  }
+  return c.cmd + c.perm;
+});
 
 const totalCrossDomainHits = computed(() => {
   const c = scopeCounts.value;
@@ -204,17 +242,28 @@ const groupedSections = computed(() => {
     });
 });
 
-const tshockTabs = computed<Array<{ id: NavSection; label: string; itemId: number; count: number }>>(() => [
-  { id: 'cmd', label: t('common.lookup.scopes.cmd'), itemId: 3611, count: scopeCounts.value.cmd },
-  { id: 'perm', label: t('common.lookup.scopes.perm'), itemId: 156, count: scopeCounts.value.perm },
-]);
-
 const idTabs = computed<Array<{ id: NavSection; label: string; itemId: number; count: number }>>(() => [
   { id: 'tile', label: t('common.lookup.scopes.tile'), itemId: 2, count: scopeCounts.value.tile },
-  { id: 'npc', label: t('common.lookup.scopes.npc'), itemId: 1309, count: scopeCounts.value.npc },
+  {
+    id: 'npc',
+    label: t('common.lookup.scopes.npc'),
+    itemId: 1309,
+    count:
+      parsedPreview.value.effectiveScope === 'npc'
+        ? searchOutput.value.countsByType.npc
+        : scopeCounts.value.npc,
+  },
   { id: 'item', label: t('common.lookup.scopes.item'), itemId: 757, count: scopeCounts.value.item },
   { id: 'buff', label: t('common.lookup.scopes.buff'), itemId: 292, count: scopeCounts.value.buff },
-  { id: 'prefix', label: t('common.lookup.scopes.prefix'), itemId: 398, count: scopeCounts.value.prefix },
+  {
+    id: 'prefix',
+    label: t('common.lookup.scopes.prefix'),
+    itemId: 398,
+    count:
+      parsedPreview.value.effectiveScope === 'prefix'
+        ? searchOutput.value.countsByType.prefix
+        : scopeCounts.value.prefix,
+  },
 ]);
 
 const npcCategories = computed<Array<{ id: 'all' | NpcCategory; label: string }>>(() => [
@@ -225,13 +274,23 @@ const npcCategories = computed<Array<{ id: 'all' | NpcCategory; label: string }>
   { id: 'critter', label: t('common.lookup.npcCats.critter') },
 ]);
 
+const prefixCategories = computed<Array<{ id: PrefixCategoryFilter; label: string }>>(() => [
+  { id: 'all', label: t('player.prefix.cat.all') },
+  { id: 'god', label: t('player.prefix.cat.god') },
+  { id: 'weapon', label: t('player.prefix.cat.weapon') },
+  { id: 'accessory', label: t('player.prefix.cat.accessory') },
+  { id: 'negative', label: t('player.prefix.cat.negative') },
+]);
+
 const otherMatchingScopes = computed(() => {
   if (!hasQuery.value || isGroupedView.value || searchOutput.value.items.length > 0) return [];
   const current = effectiveScope.value;
   return GROUP_ORDER
     .filter((tp) => tp !== current && scopeCounts.value[tp] > 0)
     .map((tp) => ({
-      id: tp as NavSection,
+      section: (tp === 'cmd' || tp === 'perm' ? 'tshock' : tp) as NavSection,
+      mode: tp === 'perm' ? ('perm' as TShockViewMode) : tp === 'cmd' ? ('cmd' as TShockViewMode) : undefined,
+      key: tp,
       label: t(`common.lookup.scopes.${tp}`),
       count: scopeCounts.value[tp],
     }));
@@ -260,15 +319,28 @@ function getIdQuickActions(item: IdResultItem): QuickAction[] {
   }
 }
 
-function selectSection(id: NavSection) {
+function selectSection(id: NavSection, mode?: TShockViewMode) {
   selectedScope.value = id;
+  if (mode) {
+    tshockMode.value = mode;
+  }
   if (searchOutput.value.parsed.prefixUsed) {
     query.value = searchOutput.value.parsed.rawTerm;
   }
 }
 
+function setTShockMode(mode: TShockViewMode) {
+  selectedScope.value = 'tshock';
+  tshockMode.value = mode;
+  const pfx = searchOutput.value.parsed.prefixUsed;
+  if (pfx && ['/', '@', 'cmd:', 'perm:', 'tshock:'].includes(pfx)) {
+    query.value = searchOutput.value.parsed.rawTerm;
+  }
+}
+
 function jumpToCommand(cmdRef: string) {
-  selectedScope.value = 'cmd';
+  selectedScope.value = 'tshock';
+  tshockMode.value = 'cmd';
   query.value = cmdRef;
   focusSearchInput();
 }
@@ -339,28 +411,24 @@ function onSearchKeyDown(e: KeyboardEvent) {
       </button>
 
       <button
-        v-for="tab in tshockTabs"
-        :key="tab.id"
         type="button"
         :class="[
           'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer select-none border shrink-0',
-          effectiveScope === tab.id
+          isTShockScope
             ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
             : 'text-foreground font-semibold border-transparent hover:bg-muted/70'
         ]"
-        @click="selectSection(tab.id)"
+        @click="selectSection('tshock')"
       >
-        <span class="inline-block shrink-0" :style="getItemSpriteStyle(tab.itemId, 16)"></span>
-        <span>{{ tab.label }}</span>
+        <span class="inline-block shrink-0" :style="getItemSpriteStyle(3611, 16)"></span>
+        <span>{{ t('common.lookup.scopes.tshock') }}</span>
         <span
           v-if="hasQuery"
-          :class="['text-[10px] font-mono tabular-nums', tab.count > 0 ? 'text-primary font-bold' : 'text-muted-foreground']"
+          :class="['text-[10px] font-mono tabular-nums', tshockTabCount > 0 ? 'text-primary font-bold' : 'text-muted-foreground']"
         >
-          {{ tab.count }}
+          {{ tshockTabCount }}
         </span>
       </button>
-
-      <span class="w-px h-4 bg-border mx-0.5 shrink-0"></span>
 
       <button
         v-for="tab in idTabs"
@@ -409,20 +477,20 @@ function onSearchKeyDown(e: KeyboardEvent) {
           </button>
         </div>
 
-        <div v-if="effectiveScope === 'perm'" class="flex items-center gap-1 shrink-0">
+        <div v-if="isTShockScope" class="flex items-center gap-1 shrink-0">
           <button
-            v-for="m in (['all', 'passive'] as PermFilterMode[])"
+            v-for="m in TSHOCK_MODES"
             :key="m"
             type="button"
             :class="[
-              'text-[11px] px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer border',
-              permMode === m
+              'text-[11px] px-2 py-1 rounded-lg font-medium transition-colors cursor-pointer border shrink-0',
+              activeTShockMode === m
                 ? 'bg-info-soft text-info-foreground border-info-border font-bold'
                 : 'bg-background text-foreground-soft border-border hover:bg-muted'
             ]"
-            @click="permMode = m"
+            @click="setTShockMode(m)"
           >
-            {{ t(`common.lookup.permModes.${m}`) }}
+            {{ t(`common.lookup.tshockModes.${m}`) }}
           </button>
         </div>
 
@@ -442,6 +510,23 @@ function onSearchKeyDown(e: KeyboardEvent) {
             {{ c.label }}
           </button>
         </div>
+
+        <div v-else-if="effectiveScope === 'prefix'" class="flex items-center gap-1 overflow-x-auto no-scrollbar shrink-0">
+          <button
+            v-for="c in prefixCategories"
+            :key="c.id"
+            type="button"
+            :class="[
+              'text-[11px] px-2 py-1 rounded-lg font-medium transition-colors cursor-pointer border shrink-0',
+              prefixCat === c.id
+                ? 'bg-info-soft text-info-foreground border-info-border font-bold'
+                : 'bg-background text-foreground-soft border-border hover:bg-muted'
+            ]"
+            @click="prefixCat = c.id"
+          >
+            {{ c.label }}
+          </button>
+        </div>
       </div>
 
       <!-- 默认屏蔽权限提示（仅跨类搜索且命中权限时显示） -->
@@ -449,7 +534,7 @@ function onSearchKeyDown(e: KeyboardEvent) {
         v-if="isGroupedView && searchOutput.hiddenPermCount > 0"
         type="button"
         class="w-full text-left px-3 py-1.5 border-b border-border/70 bg-info-soft/50 hover:bg-info-soft text-info-foreground text-[11px] flex items-center justify-between gap-2 transition-colors cursor-pointer"
-        @click="selectSection('perm')"
+        @click="selectSection('tshock', 'perm')"
       >
         <span>{{ t('common.lookup.hiddenPermsHint', { count: searchOutput.hiddenPermCount }) }}</span>
         <span class="font-bold shrink-0">{{ t('common.lookup.viewPermsAction') }} →</span>
@@ -477,10 +562,10 @@ function onSearchKeyDown(e: KeyboardEvent) {
         <div v-if="otherMatchingScopes.length > 0" class="flex items-center justify-center gap-1.5 flex-wrap">
           <button
             v-for="o in otherMatchingScopes"
-            :key="o.id"
+            :key="o.key"
             type="button"
             class="text-[11px] px-2.5 py-1 rounded-lg bg-info-soft text-info-foreground border border-info-border font-semibold hover:bg-info-hover cursor-pointer"
-            @click="selectSection(o.id)"
+            @click="selectSection(o.section, o.mode)"
           >
             {{ o.label }} ({{ o.count }})
           </button>
@@ -495,7 +580,7 @@ function onSearchKeyDown(e: KeyboardEvent) {
             <button
               type="button"
               class="text-[11px] font-semibold text-primary hover:underline cursor-pointer"
-              @click="selectSection(sec.type as NavSection)"
+              @click="selectSection(sec.type === 'cmd' || sec.type === 'perm' ? 'tshock' : (sec.type as NavSection), sec.type === 'perm' ? 'perm' : sec.type === 'cmd' ? 'cmd' : undefined)"
             >
               {{ sec.total > sec.preview.length ? t('common.lookup.viewAllCount', { count: sec.total }) : `${sec.total}` }} →
             </button>
@@ -529,15 +614,33 @@ function onSearchKeyDown(e: KeyboardEvent) {
               </div>
 
               <div
+                v-else-if="item.type === 'prefix'"
+                class="px-3 py-2 flex items-center justify-between gap-2.5"
+              >
+                <div class="min-w-0 flex-1 flex items-baseline gap-2">
+                  <span class="text-xs font-semibold shrink-0 select-text">{{ item.record.name }}</span>
+                  <span
+                    v-if="item.record.isGod"
+                    class="text-[10px] px-1 rounded font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0"
+                  >
+                    {{ t('player.prefix.bisBadge') }}
+                  </span>
+                  <span class="text-[11px] text-muted-foreground truncate select-text">
+                    {{ formatPrefixStats(item.record.id) || item.record.en }}
+                  </span>
+                </div>
+                <code class="w-12 text-right font-mono text-xs font-bold text-info-foreground tabular-nums shrink-0 select-text">
+                  #{{ item.record.id }}
+                </code>
+              </div>
+
+              <div
                 v-else
                 class="px-3 py-2 flex items-center justify-between gap-2.5 hover:bg-background cursor-pointer"
                 @click="copyText(String(item.record.id), item.key)"
               >
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                  <div
-                    v-if="item.type !== 'prefix'"
-                    class="w-7 h-7 rounded bg-muted border border-border flex items-center justify-center shrink-0"
-                  >
+                  <div class="w-7 h-7 rounded bg-muted border border-border flex items-center justify-center shrink-0">
                     <div v-if="item.type === 'item'" :style="getItemSpriteStyle(item.record.id, 22)"></div>
                     <div v-else-if="item.type === 'npc'" :style="getNpcSpriteStyle(item.record.id, item.record.spr, 22)"></div>
                     <div v-else-if="item.type === 'buff'" :style="getBuffSpriteStyle(item.record.id, 22)"></div>
@@ -780,17 +883,38 @@ function onSearchKeyDown(e: KeyboardEvent) {
             </div>
           </div>
 
-          <!-- 3. 物块 / NPC / 物品 / Buff / 词缀 ID 行 -->
+          <!-- 3. 词缀 ID（展示具体属性效果，纯查阅不绑定点按复制） -->
+          <div
+            v-else-if="item.type === 'prefix'"
+            class="px-3 py-2 flex items-center justify-between gap-3"
+          >
+            <div class="min-w-0 flex-1 flex flex-col gap-0.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold select-text">{{ item.record.name }}</span>
+                <span
+                  v-if="item.record.isGod"
+                  class="text-[10px] px-1 rounded font-bold bg-amber-100 text-amber-800 border border-amber-300 shrink-0"
+                >
+                  {{ t('player.prefix.bisBadge') }}
+                </span>
+              </div>
+              <p class="text-[11px] text-muted-foreground leading-snug select-text">
+                {{ formatPrefixStats(item.record.id) || item.record.en }}
+              </p>
+            </div>
+            <code class="w-12 text-right font-mono text-xs font-bold text-info-foreground tabular-nums shrink-0 select-text">
+              #{{ item.record.id }}
+            </code>
+          </div>
+
+          <!-- 4. 物块 / NPC / 物品 / Buff ID 行 -->
           <div
             v-else
             class="px-3 py-2 flex items-center justify-between gap-2.5 hover:bg-background transition-colors cursor-pointer"
             @click="copyText(String(item.record.id), item.key)"
           >
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <div
-                v-if="item.type !== 'prefix'"
-                class="w-7 h-7 rounded bg-muted border border-border flex items-center justify-center shrink-0"
-              >
+              <div class="w-7 h-7 rounded bg-muted border border-border flex items-center justify-center shrink-0">
                 <div v-if="item.type === 'item'" :style="getItemSpriteStyle(item.record.id, 22)"></div>
                 <div v-else-if="item.type === 'npc'" :style="getNpcSpriteStyle(item.record.id, item.record.spr, 22)"></div>
                 <div v-else-if="item.type === 'buff'" :style="getBuffSpriteStyle(item.record.id, 22)"></div>

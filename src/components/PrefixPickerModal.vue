@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { X } from 'lucide-vue-next';
 import { store } from '@/store';
-import { formatPrefixStats, isNegativePrefix } from '@/data/prefixes';
+import { formatPrefixStats, matchesPrefixCategory, type PrefixCategoryFilter } from '@/data/prefixes';
 import AppModal from '@/components/ui/AppModal.vue';
 import { Input } from '@/components/ui/input';
 
@@ -26,7 +26,7 @@ const emit = defineEmits<{
 }>();
 
 const prefixSearch = ref('');
-const prefixCat = ref<'all' | 'god' | 'weapon' | 'accessory' | 'negative'>('all');
+const prefixCat = ref<PrefixCategoryFilter>('all');
 
 const currentPrefixMeta = computed(() => {
   if (props.currentPrefix <= 0) return null;
@@ -36,19 +36,7 @@ const currentPrefixMeta = computed(() => {
 const filteredPrefixes = computed(() => {
   const q = prefixSearch.value.trim().toLowerCase();
   return store.prefixesList.filter((p) => {
-    if (prefixCat.value === 'god' && !p.isGod) return false;
-    if (prefixCat.value === 'accessory' && p.type !== 'accessory') return false;
-    if (
-      prefixCat.value === 'weapon' &&
-      p.type !== 'weapon' &&
-      p.type !== 'universal' &&
-      p.type !== 'melee' &&
-      p.type !== 'ranged' &&
-      p.type !== 'magic'
-    ) {
-      return false;
-    }
-    if (prefixCat.value === 'negative' && !isNegativePrefix(p.id)) {
+    if (!matchesPrefixCategory(p, prefixCat.value)) {
       return false;
     }
     if (!q) return true;

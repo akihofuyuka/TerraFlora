@@ -4,7 +4,7 @@
     "playerShort": "角色",
     "world": "地图",
     "worldShort": "地图",
-    "pixelart": "像素画选色",
+    "pixelart": "像素画",
     "pixelartShort": "像素画",
     "game": "游戏配置",
     "gameShort": "配置",
@@ -1045,6 +1045,7 @@
     "viewAllCount": "查看全部 {count} 条",
     "placeholder": "搜指令、权限或 ID / 中英文 / 拼音（支持 / {'@'} # 前缀）...",
     "scopes": {
+      "tshock": "TShock",
       "cmd": "TShock 指令",
       "perm": "权限节点",
       "tile": "物块 ID",
@@ -1053,15 +1054,17 @@
       "buff": "Buff ID",
       "prefix": "词缀 ID"
     },
+    "tshockModes": {
+      "cmd": "指令",
+      "all": "全部",
+      "perm": "权限",
+      "passive": "纯权限"
+    },
     "npcCats": {
       "boss": "Boss",
       "enemy": "敌怪",
       "town": "城镇 NPC",
       "critter": "小动物"
-    },
-    "permModes": {
-      "all": "全部权限",
-      "passive": "仅纯权限（无命令）"
     },
     "hiddenPermsHint": "已默认过滤 {count} 条相关权限节点，避免干扰查指令与 ID",
     "viewPermsAction": "查看权限",

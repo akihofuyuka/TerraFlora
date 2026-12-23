@@ -108,49 +108,6 @@ jobs:
             release-artifacts/*.deb
           retention-days: 14
 
-  build-macos:
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
-        with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
-
-      - name: Rust cache
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-        with:
-          workspaces: src-tauri
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run unit tests
-        run: npm test
-
-      - name: Build Tauri app (macOS Universal)
-        run: npx tauri build --target universal-apple-darwin --bundles dmg
-
-      - name: Collect macOS DMG
-        run: |
-          mkdir -p release-artifacts
-          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg release-artifacts/TerraFlora-macos-universal.dmg
-
-      - name: Upload macOS artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: TerraFlora-macos-universal
-          path: release-artifacts/*.dmg
-          retention-days: 14
-
   build-android:
     runs-on: ubuntu-latest
     steps:
@@ -222,7 +179,7 @@ jobs:
           retention-days: 14
 
   publish-release:
-    needs: [build-windows, build-linux, build-macos, build-android]
+    needs: [build-windows, build-linux, build-android]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
@@ -236,12 +193,6 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: TerraFlora-linux-x64
-          path: release-artifacts
-
-      - name: Download macOS artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: TerraFlora-macos-universal
           path: release-artifacts
 
       - name: Download Android artifact
