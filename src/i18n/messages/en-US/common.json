@@ -1045,6 +1045,7 @@
     "viewAllCount": "View all {count}",
     "placeholder": "Search commands, permissions, or IDs / names (/ {'@'} # prefixes)...",
     "scopes": {
+      "tshock": "TShock",
       "cmd": "TShock Cmds",
       "perm": "Permissions",
       "tile": "Tile IDs",
@@ -1053,15 +1054,17 @@
       "buff": "Buff IDs",
       "prefix": "Prefixes"
     },
+    "tshockModes": {
+      "cmd": "Cmds",
+      "all": "All",
+      "perm": "Perms",
+      "passive": "No Cmd"
+    },
     "npcCats": {
       "boss": "Boss",
       "enemy": "Enemy",
       "town": "Town NPC",
       "critter": "Critter"
-    },
-    "permModes": {
-      "all": "All Permissions",
-      "passive": "Commandless Only"
     },
     "hiddenPermsHint": "{count} matching permission node(s) hidden by default to keep command & ID results focused",
     "viewPermsAction": "View permissions",

@@ -1,5 +1,6 @@
 import type { BuffItem, MinItem, PrefixItem } from '@/store/state';
 import type { GameLocaleOverlay } from '@/i18n/gameData';
+import { formatPrefixStats, matchesPrefixCategory, type PrefixCategoryFilter } from '@/data/prefixes';
 
 export type TShockCommandCategory =
   | 'admin'
@@ -98,6 +99,7 @@ export interface IdsRefBundle {
 
 export type SearchScope =
   | 'all'
+  | 'tshock'
   | 'cmd'
   | 'perm'
   | 'id'
@@ -170,6 +172,7 @@ export interface GlobalSearchOptions {
   scope: SearchScope;
   permMode?: PermFilterMode;
   npcCat?: 'all' | NpcCategory;
+  prefixCat?: PrefixCategoryFilter;
   cmdCat?: 'all' | TShockCommandCategory;
   includeObsolete?: boolean;
   limit?: number;
@@ -283,6 +286,7 @@ export function isSubsequence(needle: string, haystack: string): boolean {
 }
 
 const PREFIX_TABLE: Array<{ prefix: string; scope: SearchScope }> = [
+  { prefix: 'tshock:', scope: 'tshock' },
   { prefix: 'cmd:', scope: 'cmd' },
   { prefix: 'perm:', scope: 'perm' },
   { prefix: 'tile:', scope: 'tile' },
@@ -471,6 +475,7 @@ export function createGlobalSearchIndex(params: {
     zhLower: (record.zh || record.name || '').toLowerCase(),
     enLower: (record.en || '').toLowerCase(),
     enCompact: compact(record.en || ''),
+    tipLower: formatPrefixStats(record.id).toLowerCase(),
   }));
 
   return {
@@ -684,13 +689,15 @@ export function runGlobalSearch(
   const scope = parsed.effectiveScope;
   const permMode = options.permMode ?? 'all';
   const npcCat = options.npcCat ?? 'all';
+  const prefixCat = options.prefixCat ?? 'all';
   const cmdCat = options.cmdCat ?? 'all';
   const includeObsolete = options.includeObsolete ?? false;
   const limit = options.limit ?? 200;
   const perTypeLimit = options.perTypeLimit ?? 0;
 
-  const wantCmd = scope === 'all' || scope === 'cmd';
-  const wantPermExplicit = scope === 'perm' || (scope === 'all' && parsed.hasPermissionIntent);
+  const wantCmd = scope === 'all' || scope === 'tshock' || scope === 'cmd';
+  const wantPermExplicit =
+    scope === 'tshock' || scope === 'perm' || (scope === 'all' && parsed.hasPermissionIntent);
   const wantTile = scope === 'all' || scope === 'id' || scope === 'tile';
   const wantNpc = scope === 'all' || scope === 'id' || scope === 'npc';
   const wantItem = scope === 'all' || scope === 'id' || scope === 'item';
@@ -718,7 +725,7 @@ export function runGlobalSearch(
       allMatches.push({
         type: 'cmd',
         key: `cmd:${c.record.id}`,
-        score: res.score + (scope === 'all' ? 30 : 0),
+        score: res.score + (scope === 'all' || scope === 'tshock' ? 30 : 0),
         record: c.record,
         matchedSubNames: res.matchedSubNames,
       });
@@ -791,6 +798,7 @@ export function runGlobalSearch(
   // 7. 词缀 ID（复用 store.prefixesList）
   if (wantPrefix && (scope === 'prefix' || scope === 'id' || parsed.tokens.length > 0)) {
     for (const p of index.prefixes) {
+      if (prefixCat !== 'all' && !matchesPrefixCategory(p.record, prefixCat)) continue;
       const sc = scoreNumericIdEntity(p, parsed, 5);
       if (sc === null) continue;
       countsByType.prefix++;

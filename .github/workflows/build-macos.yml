@@ -1,0 +1,100 @@
+name: Build macOS
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to attach DMG (e.g. v1.3.3; leave empty for artifact-only build)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-macos-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build Tauri app (macOS Universal)
+        run: npx tauri build --target universal-apple-darwin --bundles dmg
+
+      - name: Collect macOS DMG
+        run: |
+          mkdir -p release-artifacts
+          cp src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg release-artifacts/TerraFlora-macos-universal.dmg
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TerraFlora-macos-universal
+          path: release-artifacts/*.dmg
+          retention-days: 14
+
+      - name: Attach macOS DMG to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.tag != '')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            TARGET_TAG="$INPUT_TAG"
+          else
+            TARGET_TAG="${GITHUB_REF#refs/tags/}"
+          fi
+
+          # Wait for Build Apps publish-release to create the release (with SHA256SUMS.txt)
+          for i in $(seq 1 80); do
+            if gh release view "$TARGET_TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -qx 'SHA256SUMS.txt'; then
+              break
+            fi
+            if [ "$i" -eq 80 ]; then
+              echo "Timed out waiting for release $TARGET_TAG"
+              exit 1
+            fi
+            sleep 15
+          done
+
+          gh release download "$TARGET_TAG" -p 'SHA256SUMS.txt' -D release-artifacts --clobber
+          grep -v 'TerraFlora-macos-universal.dmg$' release-artifacts/SHA256SUMS.txt > release-artifacts/SHA256SUMS.txt.tmp || true
+          mv release-artifacts/SHA256SUMS.txt.tmp release-artifacts/SHA256SUMS.txt
+          (cd release-artifacts && shasum -a 256 TerraFlora-macos-universal.dmg >> SHA256SUMS.txt)
+
+          gh release upload "$TARGET_TAG" \
+            release-artifacts/TerraFlora-macos-universal.dmg \
+            release-artifacts/SHA256SUMS.txt \
+            --clobber

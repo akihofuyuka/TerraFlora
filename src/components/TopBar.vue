@@ -47,23 +47,23 @@ const navItems = computed(() => [
             <img src="/logo.png" alt="Logo" class="w-7 h-7 object-contain drop-shadow-xs" />
           </div>
 
-          <div class="flex items-center gap-1.5 flex-wrap">
+          <div class="flex items-center gap-1.5 min-w-0">
             <h1
-              class="text-sm font-bold text-foreground leading-tight cursor-pointer"
+              class="text-sm font-bold text-foreground leading-tight cursor-pointer shrink-0"
               @click="setActiveTool('plr')"
             >
               TerraFlora
             </h1>
 
             <!-- 桌面端内联功能切换器 -->
-            <div class="hidden md:flex items-center gap-1 ml-2 bg-background border border-border rounded-xl p-0.5">
+            <div class="hidden md:flex items-center gap-0.5 lg:gap-1 ml-1.5 lg:ml-2 bg-background border border-border rounded-xl p-0.5 overflow-x-auto no-scrollbar">
               <button
                 v-for="nav in navItems"
                 :key="nav.id"
                 type="button"
                 :title="nav.title"
                 :class="[
-                  'flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none',
+                  'flex items-center gap-1 lg:gap-1.5 px-2 lg:px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none whitespace-nowrap shrink-0',
                   store.activeTool === nav.id
                     ? 'bg-primary text-white shadow-2xs'
                     : 'text-foreground hover:bg-muted'
@@ -215,7 +215,7 @@ const navItems = computed(() => [
           type="button"
           :title="nav.title"
           :class="[
-            'flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer select-none whitespace-nowrap shrink-0 flex-1 min-w-[52px]',
+            'flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer select-none whitespace-nowrap shrink-0 grow',
             store.activeTool === nav.id
               ? 'bg-primary text-white shadow-2xs'
               : 'text-foreground hover:bg-muted'
@@ -223,8 +223,8 @@ const navItems = computed(() => [
           @click="setActiveTool(nav.id)"
         >
           <span class="shrink-0" :style="getItemSpriteStyle(nav.itemId, 13)"></span>
-          <span class="sm:hidden truncate">{{ nav.shortLabel }}</span>
-          <span class="hidden sm:inline truncate">{{ nav.label }}</span>
+          <span class="sm:hidden">{{ nav.shortLabel }}</span>
+          <span class="hidden sm:inline">{{ nav.label }}</span>
           <span
             v-if="nav.showUpdateDot && updateState.hasUpdate"
             :class="[
