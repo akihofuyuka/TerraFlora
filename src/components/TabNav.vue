@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, defineAsyncComponent, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ArrowLeft, FolderUp } from 'lucide-vue-next';
+import { ArrowLeft, ArrowLeftRight, FolderUp } from 'lucide-vue-next';
 import { isDragHoverNav, loadPlrFile, requestClosePlrFile, showToast, store } from '@/store';
 import { getStorageAdapter, hasNativeLibrary, hasNativeWriteBack, pickSaveFile } from '@/platform/saveStorage';
 import { getItemSpriteStyle } from '@/utils/sprite';
 
+const PlayerPartialTransferModal = defineAsyncComponent(
+  () => import('@/components/player/PlayerPartialTransferModal.vue')
+);
+
 const { t } = useI18n();
+const partialModalOpen = ref(false);
 
 const tabs = computed(() => [
   { id: 'character' as const, label: t('player.nav.tabCharacter'), itemId: 29 },       // 生命水晶
@@ -89,15 +94,33 @@ async function handleFileChange(e: Event) {
         </span>
       </div>
 
-      <button
-        type="button"
-        class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:bg-muted/70 transition-colors cursor-pointer shrink-0"
-        @click="triggerUpload"
-      >
-        <FolderUp class="w-3.5 h-3.5 text-primary" />
-        <span>{{ t('player.nav.switchPlayer') }}</span>
-      </button>
+      <div class="flex items-center gap-1 shrink-0">
+        <button
+          v-if="store.player"
+          type="button"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:bg-muted/70 transition-colors cursor-pointer shrink-0"
+          @click="partialModalOpen = true"
+        >
+          <ArrowLeftRight class="w-3.5 h-3.5 text-primary" />
+          <span>{{ t('player.nav.partialTransfer') }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-foreground hover:bg-muted/70 transition-colors cursor-pointer shrink-0"
+          @click="triggerUpload"
+        >
+          <FolderUp class="w-3.5 h-3.5 text-primary" />
+          <span>{{ t('player.nav.switchPlayer') }}</span>
+        </button>
+      </div>
     </div>
+
+    <PlayerPartialTransferModal
+      v-if="store.player"
+      :open="partialModalOpen"
+      @close="partialModalOpen = false"
+    />
 
     <nav class="bg-card border border-border rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
       <button

@@ -14,6 +14,12 @@ import {
   unpackHiddenAccessories,
   packHiddenAccessories,
 } from "../core/plr";
+import {
+  applyPartialImport,
+  type ParsedPartialSource,
+  type PartialImportSelection,
+  type PartialImportSummary,
+} from "../core/plrPartial";
 import { AppError } from "../core/errors";
 import { decryptPlr, encryptPlr } from "../core/crypto";
 import { listSavesIn, saveBytesAs, writeNewSaveInDir, writeSaveBytes } from "../platform/saveStorage";
@@ -1142,4 +1148,26 @@ export function addItemToFirstEmpty(itemId: number) {
   store.isModified = true;
   showToast(t('common.store.addedItemToast', { slot: emptyIdx + 1, name: it ? it.name : String(itemId) }));
   return true;
+}
+
+/**
+ * 将部分角色数据（来自另一个 .plr 或局部预设 JSON）应用到当前角色
+ */
+export function applyPlayerPartialImport(
+  source: ParsedPartialSource,
+  selection: PartialImportSelection
+): PartialImportSummary | null {
+  if (!store.player) return null;
+  const { player: nextPlayer, summary } = applyPartialImport(
+    store.player,
+    source,
+    selection,
+    store.targetVersion,
+    store.targetEdition
+  );
+  if (summary.appliedModules === 0) return summary;
+  store.player = nextPlayer;
+  store.selectedSlot = null;
+  store.isModified = true;
+  return summary;
 }

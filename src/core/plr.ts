@@ -1063,7 +1063,7 @@ export function getMaxHairCountForVersion(version: number): number {
   return 36;                      // 1.0 ~ 1.1
 }
 
-function remapLegacyItemId(id: number, targetVersion: number): number | null {
+export function remapLegacyItemId(id: number, targetVersion: number): number | null {
   // 1.3.2 之前晶光刃 (3764..3769) 使用负 ID -24..-19 (1.1+ 引入)
   if (targetVersion >= 36 && targetVersion < 172 && id >= 3764 && id <= 3769) {
     return id - 3788;
