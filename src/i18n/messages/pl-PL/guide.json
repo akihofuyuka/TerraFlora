@@ -31,17 +31,17 @@
     },
     "entries": {
       "pcWin": {
-        "title": "Windows · Steam",
+        "title": "",
         "savePath": "Dokumenty \\ My Games \\ Terraria",
         "copyLabel": "Kopiuj Win+R",
         "tip": "Otwórz Dokumenty lub wpisz shell:Personal w Win + R"
       },
       "pcMac": {
-        "title": "macOS · Steam",
+        "title": "",
         "tip": "Finder -> ⌘⇧G"
       },
       "pcLinux": {
-        "title": "Linux · Steam",
+        "title": "",
         "tip": "Menedżer plików -> Ctrl + L"
       },
       "extrasMods": {
@@ -49,7 +49,9 @@
         "primaryLabel": "Lokalnie",
         "savePath": "Dokumenty \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "Warsztat",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "patchPath": "",
+        "tertiaryLabel": "",
+        "tertiaryPath": "",
         "copyLabel": "Kopiuj ID",
         "tip": "Ręczne .tmod lokalnie; Warsztat Steam w 1281930"
       },
@@ -58,7 +60,7 @@
         "primaryLabel": "Lokalnie",
         "savePath": "Dokumenty \\ My Games \\ Terraria \\ ResourcePacks",
         "secondaryLabel": "Warsztat",
-        "patchPath": "<Steam>\\steamapps\\workshop\\content\\105600",
+        "patchPath": "",
         "copyLabel": "Kopiuj ID",
         "tip": "Ręczne zip/foldery lokalnie; Warsztat Steam w 105600"
       },
@@ -134,10 +136,14 @@
       "saves_root": "Folder główny zapisów",
       "players": "Postacie (Players)",
       "worlds": "Światy (Worlds)",
+      "steam_cloud_root": "",
+      "steam_cloud_players": "",
+      "steam_cloud_worlds": "",
       "resource_packs_local": "Paczki zasobów · Lokalnie",
       "resource_packs_steam": "Paczki zasobów · Steam",
       "mods_local": "Mody tModLoader · Lokalnie",
       "mods_steam": "Mody tModLoader · Steam",
+      "mods_tml_install": "",
       "game_install": "Folder instalacji gry",
       "android_saves": "Folder zapisów",
       "android_patch": "Folder łatek"
@@ -182,8 +188,10 @@
     "pcFinalResourcePackBadge": "Ostatni krok · Paczki zasobów PC",
     "pcFinalResourcePackTitle": "Paczki zasobów używają dwóch folderów (lokalny gry + Warsztat Steam)",
     "pcDualPathTitle": "Dlaczego są dwa foldery?",
+    "pcModPathsTitle": "",
     "pcDualPathLocal": "1. Lokalny folder gry: wrzuć tu ręcznie pliki .zip lub wypakowane foldery, aby od razu użyć ich w grze.",
     "pcDualPathSteam": "2. Folder Warsztatu Steam: zarządzany automatycznie przez Steam po subskrypcji (wg cyfrowego ID pozycji).",
+    "pcDualPathTmlInstall": "",
     "actions": {
       "back": "Wstecz",
       "copyGuide": "Kopiuj poradnik",
@@ -279,7 +287,7 @@
       "step1": "Zainstaluj menedżer plików obsługujący {dataDir}, np. {mt} ({mtLink}) lub {za}, uruchom go raz i przyznaj uprawnienia pamięci.",
       "mtName": "MT Manager",
       "mtLinkText": "Oficjalna strona",
-      "zaName": "ZArchiver",
+      "zaName": "",
       "step2Editor": "Aby edytować postacie ({plr}), użyj bezpośrednio TerraFlora; w innym przypadku zainstaluj i uruchom mobilny edytor zapisów.",
       "step2Patch": "Pobierz łatkę na telefon i znajdź ją w jednym panelu MT Managera (zwykle w Download).",
       "step2Save": "Znajdź pobrany plik zapisu w jednym panelu MT Managera (pomiń, jeśli tylko eksportujesz).",
