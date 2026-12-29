@@ -162,7 +162,7 @@ onUnmounted(() => {
 
 <template>
   <Teleport to="body">
-    <transition name="fade">
+    <transition :name="variant === 'sheet' ? 'tf-sheet' : 'tf-modal'" :duration="variant === 'sheet' ? { enter: 240, leave: 170 } : { enter: 210, leave: 140 }">
       <div
         v-if="open"
         :class="
@@ -181,7 +181,7 @@ onUnmounted(() => {
           tabindex="-1"
           :class="
             cn(
-              'bg-card border border-border shadow-2xl w-full max-h-[86dvh] flex flex-col overflow-hidden text-foreground pointer-events-auto focus:outline-none',
+              'tf-modal-panel bg-card border border-border shadow-2xl w-full max-h-[86dvh] flex flex-col overflow-hidden text-foreground pointer-events-auto focus:outline-none',
               variant === 'sheet' ? 'rounded-t-2xl sm:rounded-2xl' : 'rounded-2xl',
               maxWidthClass,
               panelClass

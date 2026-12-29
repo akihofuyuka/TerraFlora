@@ -56,6 +56,7 @@
     --destructive-foreground: 0 0% 100%;
 
     --radius: 0.625rem;
+    --tf-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   /* 樱花浅色（Sakura Light — 真·樱花粉） */
@@ -290,6 +291,9 @@
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
   }
+  html {
+    scrollbar-gutter: stable;
+  }
   body {
     background-color: var(--radix-sakura-canvas);
     color: rgb(var(--tf-ink));
@@ -348,4 +352,216 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgb(var(--tf-scrollbar-hover));
+}
+
+/* ============================================================
+   轻量动效系统（主体仅合成 transform / opacity / clip-path；胶囊指示块对单元素额外过渡 width/height 以保持圆角不拉伸）
+   ============================================================ */
+
+/* Toast */
+.toast-fade-enter-active,
+.toast-fade-leave-active {
+  transition: opacity 200ms var(--tf-ease-out), transform 200ms var(--tf-ease-out);
+}
+.toast-fade-enter-from,
+.toast-fade-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 10px) scale(0.96);
+}
+
+/* 通用淡入 */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 180ms ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* 居中弹窗（Dialog）与移动端底部抽屉（Sheet） */
+.tf-modal-enter-from,
+.tf-modal-leave-to,
+.tf-sheet-enter-from,
+.tf-sheet-leave-to {
+  opacity: 0;
+}
+.tf-modal-enter-active {
+  transition: opacity 180ms ease-out;
+}
+.tf-modal-leave-active {
+  transition: opacity 140ms ease-in;
+}
+.tf-modal-enter-active .tf-modal-panel {
+  transition: transform 210ms var(--tf-ease-out), opacity 180ms ease-out;
+}
+.tf-modal-leave-active .tf-modal-panel {
+  transition: transform 140ms ease-in, opacity 130ms ease-in;
+}
+.tf-modal-enter-from .tf-modal-panel,
+.tf-modal-leave-to .tf-modal-panel {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0) scale(0.97);
+}
+.tf-sheet-enter-active {
+  transition: opacity 200ms ease-out;
+}
+.tf-sheet-leave-active {
+  transition: opacity 160ms ease-in;
+}
+.tf-sheet-enter-active .tf-modal-panel {
+  transition: transform 240ms var(--tf-ease-out), opacity 180ms ease-out;
+}
+.tf-sheet-leave-active .tf-modal-panel {
+  transition: transform 170ms ease-in, opacity 140ms ease-in;
+}
+.tf-sheet-enter-from .tf-modal-panel,
+.tf-sheet-leave-to .tf-modal-panel {
+  transform: translate3d(0, 100%, 0);
+}
+@media (min-width: 640px) {
+  .tf-sheet-enter-from .tf-modal-panel,
+  .tf-sheet-leave-to .tf-modal-panel {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.97);
+  }
+}
+
+/* 页面级切换：纯透明度微淡入（零位移、不创建 transform 合成块，不破坏 position: sticky） */
+@keyframes tf-fade-in {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.tf-view-enter {
+  animation: tf-fade-in 120ms ease-out backwards;
+}
+
+/* Tab 内容切换：极克制 4px 微滑 + 柔淡入（backwards 不残留 transform；若调整 140ms 需同步 motion.ts 的 TAB_TRANSITION_RESET_MS） */
+@keyframes tf-tab-enter {
+  from {
+    opacity: 0.45;
+    transform: translate3d(var(--tf-enter-x, 0px), 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.tf-tab-slide-right {
+  --tf-enter-x: 4px;
+  animation: tf-tab-enter 140ms var(--tf-ease-out) backwards;
+}
+.tf-tab-slide-left {
+  --tf-enter-x: -4px;
+  animation: tf-tab-enter 140ms var(--tf-ease-out) backwards;
+}
+
+/* 下拉菜单 / 弹出菜单 */
+.tf-popover-down-enter-active,
+.tf-popover-up-enter-active {
+  transition: opacity 130ms ease-out, transform 150ms var(--tf-ease-out);
+}
+.tf-popover-down-leave-active,
+.tf-popover-up-leave-active {
+  transition: opacity 100ms ease-in, transform 100ms ease-in;
+}
+.tf-popover-down-enter-from,
+.tf-popover-down-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -4px, 0) scale(0.97);
+}
+.tf-popover-up-enter-from,
+.tf-popover-up-leave-to {
+  opacity: 0;
+  transform: translate3d(0, 4px, 0) scale(0.97);
+}
+
+/* 桌面端右键菜单（仅动画内层面板，不偏移全屏点击遮罩） */
+.tf-context-menu-enter-active .tf-context-menu-panel {
+  transition: opacity 130ms ease-out, transform 150ms var(--tf-ease-out);
+}
+.tf-context-menu-leave-active .tf-context-menu-panel {
+  transition: opacity 90ms ease-in, transform 90ms ease-in;
+}
+.tf-context-menu-enter-from .tf-context-menu-panel,
+.tf-context-menu-leave-to .tf-context-menu-panel {
+  opacity: 0;
+  transform: translate3d(0, -3px, 0) scale(0.95);
+}
+
+/* 滑动选中指示块 / 下划线 */
+.tf-sliding-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.tf-sliding-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 2px;
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 1;
+  will-change: transform;
+}
+.tf-sliding-pill.tf-sliding-animated {
+  transition:
+    transform 220ms var(--tf-ease-out),
+    width 220ms var(--tf-ease-out),
+    height 220ms var(--tf-ease-out);
+}
+.tf-sliding-bar.tf-sliding-animated {
+  transition: transform 220ms var(--tf-ease-out);
+}
+
+/* 主题切换圆形扩散（View Transitions API） */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* 系统减弱动态效果偏好兜底 */
+@media (prefers-reduced-motion: reduce) {
+  .tf-view-enter,
+  .tf-tab-slide-right,
+  .tf-tab-slide-left {
+    animation: none !important;
+  }
+  .tf-sliding-pill.tf-sliding-animated,
+  .tf-sliding-bar.tf-sliding-animated,
+  .tf-popover-down-enter-active,
+  .tf-popover-down-leave-active,
+  .tf-popover-up-enter-active,
+  .tf-popover-up-leave-active,
+  .tf-context-menu-enter-active .tf-context-menu-panel,
+  .tf-context-menu-leave-active .tf-context-menu-panel,
+  .toast-fade-enter-active,
+  .toast-fade-leave-active,
+  .fade-enter-active,
+  .fade-leave-active,
+  .tf-modal-enter-active,
+  .tf-modal-leave-active,
+  .tf-modal-enter-active .tf-modal-panel,
+  .tf-modal-leave-active .tf-modal-panel,
+  .tf-sheet-enter-active,
+  .tf-sheet-leave-active,
+  .tf-sheet-enter-active .tf-modal-panel,
+  .tf-sheet-leave-active .tf-modal-panel {
+    transition-duration: 0.01ms !important;
+  }
 }

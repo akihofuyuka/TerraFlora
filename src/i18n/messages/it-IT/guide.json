@@ -50,6 +50,8 @@
         "savePath": "Documenti \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "Workshop",
         "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "tertiaryLabel": "Gioco",
+        "tertiaryPath": "<Installazione tModLoader>\\steamapps\\workshop\\content\\1281930",
         "copyLabel": "Copia ID",
         "tip": ".tmod manuali in Locale; Steam Workshop in 1281930"
       },
@@ -138,6 +140,7 @@
       "resource_packs_steam": "Pacchetti risorse · Steam",
       "mods_local": "Mod tModLoader · Locale",
       "mods_steam": "Mod tModLoader · Steam",
+      "mods_tml_install": "Mod tModLoader · Workshop dir. gioco",
       "game_install": "Installazione gioco",
       "android_saves": "Cartella salvataggi",
       "android_patch": "Cartella patch"
@@ -182,8 +185,10 @@
     "pcFinalResourcePackBadge": "Ultimo passo · Pacchetti risorse PC",
     "pcFinalResourcePackTitle": "I pacchetti risorse usano due cartelle (Locale + Steam Workshop)",
     "pcDualPathTitle": "Perché ci sono due cartelle?",
+    "pcModPathsTitle": "Cartelle comuni delle mod",
     "pcDualPathLocal": "1. Cartella locale del gioco: inserisci qui manualmente i file .zip o le cartelle estratte per caricarli subito nel gioco.",
     "pcDualPathSteam": "2. Cartella Steam Workshop: gestita automaticamente da Steam quando ti iscrivi agli oggetti del Workshop (organizzata per ID numerico).",
+    "pcDualPathTmlInstall": "3. Dentro la cartella di installazione di tModLoader (non Documenti; usata da standalone / server dedicato / SteamCMD).",
     "actions": {
       "back": "Indietro",
       "copyGuide": "Copia guida",

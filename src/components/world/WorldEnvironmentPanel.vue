@@ -26,6 +26,8 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import AppModal from '@/components/ui/AppModal.vue';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
+import { useSlidingTabs } from '@/utils/motion';
 
 const { t } = useI18n();
 
@@ -51,6 +53,18 @@ const subTabs = computed(() => [
   { id: 'world' as const, label: t('world.env.subTabs.world'), itemId: 393 },
   { id: 'appearance' as const, label: t('world.env.subTabs.appearance'), itemId: 4765 },
 ]);
+
+const {
+  barRef: subTabBarRef,
+  indicator: subTabIndicator,
+  animClass: subTabAnimClass,
+  tabAttr: subTabAttr,
+} = useSlidingTabs({
+  order: ['time', 'weather', 'world', 'appearance'] as const,
+  current: () => activeSubTab.value,
+  deps: [() => subTabs.value],
+  mode: 'underline',
+});
 
 const timePresets = computed(() =>
   WORLD_TIME_PRESETS.map((preset) => ({
@@ -281,15 +295,17 @@ function removeTeamSpawn(idx: number) {
 
 <template>
   <div v-if="worldData && p" class="flex flex-col gap-3">
-    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <div ref="subTabBarRef" class="relative flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+      <SlidingIndicator :state="subTabIndicator" class="bg-primary" />
       <button
         v-for="tab in subTabs"
         :key="tab.id"
         type="button"
+        :data-tab-active="subTabAttr(tab.id)"
         :class="[
-          'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
+          'relative flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
           activeSubTab === tab.id
-            ? 'border-primary text-info-foreground bg-card/80 font-bold'
+            ? ['text-info-foreground bg-card/80 font-semibold', subTabIndicator.fallback('border-primary', 'border-transparent')]
             : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40',
         ]"
         @click="activeSubTab = tab.id"
@@ -304,6 +320,7 @@ function removeTeamSpawn(idx: number) {
       </button>
     </div>
 
+    <div :key="activeSubTab" :class="subTabAnimClass">
     <Card v-if="activeSubTab === 'time'" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
@@ -1367,6 +1384,7 @@ function removeTeamSpawn(idx: number) {
         </div>
       </CardContent>
     </Card>
+    </div>
 
     <AppModal
       :open="moonPhaseModalOpen"

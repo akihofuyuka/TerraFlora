@@ -11,6 +11,8 @@ import {
   Upload,
 } from 'lucide-vue-next';
 import AppModal from '@/components/ui/AppModal.vue';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
+import { useSlidingTabs } from '@/utils/motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { decryptPlr } from '@/core/crypto';
@@ -85,6 +87,16 @@ type PresetKind = 'outfit' | 'gearAndStorage' | 'journey';
 type TaggedSummary = PlayerLibrarySummary & { sourceId?: string; sourceLabel?: string };
 
 const activeTab = ref<TransferTab>('import');
+const {
+  barRef: modeTabBarRef,
+  indicator: modeTabIndicator,
+  animClass: tabAnimClass,
+  tabAttr: modeTabAttr,
+} = useSlidingTabs({
+  order: ['import', 'export'] as const,
+  current: () => activeTab.value,
+  deps: [() => props.open],
+});
 const parsedSource = ref<ParsedPartialSource | null>(null);
 const sourceError = ref<string | null>(null);
 const sourceLoading = ref(false);
@@ -620,13 +632,15 @@ function onClose() {
         <h3 class="text-sm font-bold text-foreground whitespace-nowrap">
           {{ t('player.partial.modalTitle') }}
         </h3>
-        <div class="inline-flex rounded-lg border border-border bg-card p-0.5 shrink-0">
+        <div ref="modeTabBarRef" class="relative inline-flex rounded-lg border border-border bg-card p-0.5 shrink-0">
+          <SlidingIndicator :state="modeTabIndicator" class="rounded-md bg-info-soft shadow-2xs" />
           <button
             type="button"
+            :data-tab-active="modeTabAttr('import')"
             :class="[
-              'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap',
+              'relative z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap',
               activeTab === 'import'
-                ? 'bg-info-soft text-info-foreground'
+                ? ['text-info-foreground', modeTabIndicator.fallback('bg-info-soft')]
                 : 'text-muted-foreground hover:text-foreground',
             ]"
             @click="activeTab = 'import'"
@@ -636,10 +650,11 @@ function onClose() {
           </button>
           <button
             type="button"
+            :data-tab-active="modeTabAttr('export')"
             :class="[
-              'inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap',
+              'relative z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap',
               activeTab === 'export'
-                ? 'bg-info-soft text-info-foreground'
+                ? ['text-info-foreground', modeTabIndicator.fallback('bg-info-soft')]
                 : 'text-muted-foreground hover:text-foreground',
             ]"
             @click="activeTab = 'export'"
@@ -660,7 +675,7 @@ function onClose() {
     />
 
     <!-- IMPORT TAB -->
-    <div v-if="activeTab === 'import'" class="flex flex-col flex-1 min-h-0 overflow-hidden">
+    <div v-if="activeTab === 'import'" key="import" :class="['flex flex-col flex-1 min-h-0 overflow-hidden', tabAnimClass]">
       <!-- Unified Source Picker -->
       <div
         v-if="!parsedSource"
@@ -925,7 +940,7 @@ function onClose() {
     </div>
 
     <!-- EXPORT TAB -->
-    <div v-else class="flex flex-col flex-1 min-h-0 overflow-hidden">
+    <div v-else key="export" :class="['flex flex-col flex-1 min-h-0 overflow-hidden', tabAnimClass]">
       <div class="px-3.5 py-2 border-b border-border bg-card flex flex-wrap items-center gap-1 shrink-0">
         <button
           v-for="p in quickPresetButtons"

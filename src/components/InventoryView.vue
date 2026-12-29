@@ -7,6 +7,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { getItemSpriteStyle } from '@/utils/sprite';
+import { useSlidingTabs } from '@/utils/motion';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
 
 const { t } = useI18n();
 
@@ -17,6 +19,18 @@ const subTabs = computed(() => [
   { id: 'forge' as const, label: t('player.inventory.tabForge'), itemId: 3813 }, // 护卫熔炉
   { id: 'void' as const, label: t('player.inventory.tabVoid'), itemId: 4076 },  // 虚空保险库
 ]);
+
+const {
+  barRef: subTabBarRef,
+  indicator: subTabIndicator,
+  animClass: subTabAnimClass,
+  tabAttr: subTabAttr,
+} = useSlidingTabs({
+  order: ['main', 'piggy', 'safe', 'forge', 'void'] as const,
+  current: () => store.inventorySubTab,
+  deps: [() => subTabs.value],
+  mode: 'underline',
+});
 
 const coinLabels = computed(() => [
   t('player.inventory.coinCopper'),
@@ -37,19 +51,21 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
 <template>
   <div class="flex flex-col gap-3">
     <!-- 仓库子分类切换（轻量化文字底线）与满堆叠操作 -->
-    <div class="flex items-center justify-between gap-2 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <div ref="subTabBarRef" class="relative flex items-center justify-between gap-2 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+      <SlidingIndicator :state="subTabIndicator" class="bg-primary" />
       <div class="flex items-center gap-1 shrink-0">
         <button
           v-for="st in subTabs"
           :key="st.id"
+          :data-tab-active="subTabAttr(st.id)"
           data-drag-nav="inventory-sub"
           :data-drag-tab="st.id"
           :class="[
-            'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
+            'relative flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
             isDragHoverNav('inventory-sub', st.id)
-              ? 'border-primary text-info-foreground bg-info-soft font-bold ring-2 ring-inset ring-primary/65'
+              ? 'border-primary text-info-foreground bg-info-soft font-semibold ring-2 ring-inset ring-primary/65'
               : store.inventorySubTab === st.id
-                ? 'border-primary text-info-foreground bg-card/80 font-bold'
+                ? ['text-info-foreground bg-card/80 font-semibold', subTabIndicator.fallback('border-primary', 'border-transparent')]
                 : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40'
           ]"
           @click="store.inventorySubTab = st.id"
@@ -74,7 +90,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
     </div>
 
     <!-- 随身背包展示 (快捷栏 + 主背包 + 钱币与弹药) -->
-    <div v-if="store.inventorySubTab === 'main'" class="flex flex-col gap-3">
+    <div v-if="store.inventorySubTab === 'main'" :class="['flex flex-col gap-3', subTabAnimClass]">
       <!-- 快捷栏 (1-10 格) -->
       <Card class="bg-card border-border shadow-sm">
         <CardHeader class="p-3 pb-2 flex flex-row items-center justify-between gap-2">
@@ -174,7 +190,7 @@ const ammoSlots = computed(() => (store.player ? store.player.inventory.slice(54
     </div>
 
     <!-- 四大个人仓库 (40 格) -->
-    <div v-else class="flex flex-col gap-3">
+    <div v-else :key="store.inventorySubTab" :class="['flex flex-col gap-3', subTabAnimClass]">
       <Card class="bg-card border-border shadow-sm">
         <CardHeader class="p-3 pb-2">
           <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">

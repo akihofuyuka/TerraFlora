@@ -118,48 +118,50 @@ function act(action: MenuAction) {
   </AppModal>
 
   <Teleport v-else to="body">
-    <div
-      v-if="open"
-      class="fixed inset-0 z-[120]"
-      @click="emit('close')"
-      @contextmenu.prevent="emit('close')"
-    >
+    <transition name="tf-context-menu" :duration="{ enter: 150, leave: 100 }">
       <div
-        class="absolute w-56 rounded-xl border border-border bg-card shadow-lg py-1 text-xs"
-        :style="{ left: `${pos.x}px`, top: `${pos.y}px` }"
-        @click.stop
+        v-if="open"
+        class="fixed inset-0 z-[120]"
+        @click="emit('close')"
+        @contextmenu.prevent="emit('close')"
       >
-        <template v-if="isOrphan">
-          <button type="button" class="menu-row text-info-foreground" @click="act('restore')">{{ t('player.contextMenu.restorePrimary') }}</button>
-          <button v-if="backupCount > 0" type="button" class="menu-row" @click="act('backups')">
-            {{ t('player.contextMenu.viewAllBackups', { count: backupCount }) }}
-          </button>
-          <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">{{ t('player.contextMenu.revealInFolder') }}</button>
-          <button v-if="shareFile" type="button" class="menu-row" @click="act('share')">{{ t('player.contextMenu.share') }}</button>
-          <div class="my-1 h-px bg-border" />
-          <button type="button" class="menu-row text-[#C0392B] hover:bg-danger-soft" @click="act('delete')">
-            {{ t('player.contextMenu.deleteOrphan') }}
-          </button>
-        </template>
-        <template v-else>
-          <button type="button" class="menu-row" @click="act('rename')">
-            {{ mapFolder ? t('player.contextMenu.renameWithMapShort') : t('player.contextMenu.rename') }}
-          </button>
-          <button type="button" class="menu-row" @click="act('copy')">{{ t('player.contextMenu.copyTo') }}</button>
-          <button v-if="shareFile" type="button" class="menu-row" @click="act('share')">{{ t('player.contextMenu.share') }}</button>
-          <button type="button" class="menu-row" @click="act('backup')">{{ t('player.contextMenu.createBackup') }}</button>
-          <button v-if="backupCount > 0" type="button" class="menu-row text-info-foreground" @click="act('backups')">
-            {{ t('player.contextMenu.manageBackups', { count: backupCount }) }}
-          </button>
-          <button v-if="mapFolder" type="button" class="menu-row text-info-foreground" @click="act('map-folder')">
-            {{ t('player.contextMenu.mapFolder') }}
-          </button>
-          <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">{{ t('player.contextMenu.revealInFolder') }}</button>
-          <div class="my-1 h-px bg-border" />
-          <button type="button" class="menu-row text-[#C0392B] hover:bg-danger-soft" @click="act('delete')">{{ t('player.common.delete') }}</button>
-        </template>
+        <div
+          class="tf-context-menu-panel origin-top-left absolute w-56 rounded-xl border border-border bg-card shadow-lg py-1 text-xs"
+          :style="{ left: `${pos.x}px`, top: `${pos.y}px` }"
+          @click.stop
+        >
+          <template v-if="isOrphan">
+            <button type="button" class="menu-row text-info-foreground" @click="act('restore')">{{ t('player.contextMenu.restorePrimary') }}</button>
+            <button v-if="backupCount > 0" type="button" class="menu-row" @click="act('backups')">
+              {{ t('player.contextMenu.viewAllBackups', { count: backupCount }) }}
+            </button>
+            <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">{{ t('player.contextMenu.revealInFolder') }}</button>
+            <button v-if="shareFile" type="button" class="menu-row" @click="act('share')">{{ t('player.contextMenu.share') }}</button>
+            <div class="my-1 h-px bg-border" />
+            <button type="button" class="menu-row text-[#C0392B] hover:bg-danger-soft" @click="act('delete')">
+              {{ t('player.contextMenu.deleteOrphan') }}
+            </button>
+          </template>
+          <template v-else>
+            <button type="button" class="menu-row" @click="act('rename')">
+              {{ mapFolder ? t('player.contextMenu.renameWithMapShort') : t('player.contextMenu.rename') }}
+            </button>
+            <button type="button" class="menu-row" @click="act('copy')">{{ t('player.contextMenu.copyTo') }}</button>
+            <button v-if="shareFile" type="button" class="menu-row" @click="act('share')">{{ t('player.contextMenu.share') }}</button>
+            <button type="button" class="menu-row" @click="act('backup')">{{ t('player.contextMenu.createBackup') }}</button>
+            <button v-if="backupCount > 0" type="button" class="menu-row text-info-foreground" @click="act('backups')">
+              {{ t('player.contextMenu.manageBackups', { count: backupCount }) }}
+            </button>
+            <button v-if="mapFolder" type="button" class="menu-row text-info-foreground" @click="act('map-folder')">
+              {{ t('player.contextMenu.mapFolder') }}
+            </button>
+            <button v-if="showInFolder" type="button" class="menu-row" @click="act('reveal')">{{ t('player.contextMenu.revealInFolder') }}</button>
+            <div class="my-1 h-px bg-border" />
+            <button type="button" class="menu-row text-[#C0392B] hover:bg-danger-soft" @click="act('delete')">{{ t('player.common.delete') }}</button>
+          </template>
+        </div>
       </div>
-    </div>
+    </transition>
   </Teleport>
 </template>
 

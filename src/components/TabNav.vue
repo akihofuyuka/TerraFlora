@@ -5,6 +5,8 @@ import { ArrowLeft, ArrowLeftRight, FolderUp } from 'lucide-vue-next';
 import { isDragHoverNav, loadPlrFile, requestClosePlrFile, showToast, store } from '@/store';
 import { getStorageAdapter, hasNativeLibrary, hasNativeWriteBack, pickSaveFile } from '@/platform/saveStorage';
 import { getItemSpriteStyle } from '@/utils/sprite';
+import { useSlidingTabs } from '@/utils/motion';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
 
 const PlayerPartialTransferModal = defineAsyncComponent(
   () => import('@/components/player/PlayerPartialTransferModal.vue')
@@ -20,6 +22,15 @@ const tabs = computed(() => [
   { id: 'buff' as const, label: t('player.nav.tabBuff'), itemId: 292 },                // 铁皮药水
   { id: 'research' as const, label: t('player.nav.tabResearch'), itemId: 149 },        // 复制研究
 ]);
+
+const {
+  barRef: tabNavRef,
+  indicator: tabIndicator,
+  tabAttr,
+} = useSlidingTabs({
+  current: () => store.activeTab,
+  deps: [() => tabs.value],
+});
 
 const fileInput = ref<HTMLInputElement | null>(null);
 const adapter = getStorageAdapter();
@@ -122,19 +133,21 @@ async function handleFileChange(e: Event) {
       @close="partialModalOpen = false"
     />
 
-    <nav class="bg-card border border-border rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
+    <nav ref="tabNavRef" class="relative bg-card border border-border rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
+      <SlidingIndicator :state="tabIndicator" class="rounded-lg bg-info-soft border border-info-border shadow-2xs" />
       <button
         v-for="tab in tabs"
         :key="tab.id"
         type="button"
+        :data-tab-active="tabAttr(tab.id)"
         :data-drag-nav="tab.id === 'inventory' || tab.id === 'equipment' ? 'main-tab' : undefined"
         :data-drag-tab="tab.id === 'inventory' || tab.id === 'equipment' ? tab.id : undefined"
         :class="[
-          'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer select-none border shrink-0',
+          'relative z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer select-none border shrink-0',
           isDragHoverNav('main-tab', tab.id)
-            ? 'bg-info-soft text-info-foreground border-primary font-bold ring-2 ring-inset ring-primary/65'
+            ? 'bg-info-soft text-info-foreground border-primary font-semibold ring-2 ring-inset ring-primary/65'
             : store.activeTab === tab.id
-              ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+              ? ['text-info-foreground font-semibold', tabIndicator.fallback('bg-info-soft border-info-border shadow-2xs', 'border-transparent')]
               : 'text-foreground font-semibold border-transparent hover:bg-muted/70'
         ]"
         @click="store.activeTab = tab.id"

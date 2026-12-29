@@ -50,6 +50,8 @@
         "savePath": "문서 \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "창작마당",
         "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "tertiaryLabel": "게임 폴더",
+        "tertiaryPath": "<tModLoader 설치 폴더>\\steamapps\\workshop\\content\\1281930",
         "copyLabel": "ID 복사",
         "tip": "수동 .tmod는 로컬, Steam 구독 모드는 창작마당 1281930"
       },
@@ -141,6 +143,7 @@
       "resource_packs_steam": "리소스 팩 · Steam 창작마당",
       "mods_local": "tModLoader 모드 · 로컬",
       "mods_steam": "tModLoader 모드 · Steam 창작마당",
+      "mods_tml_install": "tModLoader 모드 · 게임 폴더 창작마당",
       "game_install": "게임 설치 폴더",
       "android_saves": "세이브 폴더",
       "android_patch": "패치 폴더"
@@ -185,8 +188,10 @@
     "pcFinalResourcePackBadge": "최종 단계 · PC 리소스 팩 경로",
     "pcFinalResourcePackTitle": "리소스 팩은 두 곳에 저장됩니다 (게임 로컬 + Steam 창작마당)",
     "pcDualPathTitle": "두 가지 경로 안내",
+    "pcModPathsTitle": "주요 모드 저장 경로",
     "pcDualPathLocal": "1. 게임 자체 로컬 폴더 (zip 또는 압축 해제된 폴더를 수동으로 넣으면 게임 내 '창작마당 → 리소스 팩 사용'에서 바로 불러옴)",
     "pcDualPathSteam": "2. Steam 창작마당 폴더 (Steam 창작마당에서 구독 시 자동 다운로드되며 숫자 ID별 폴더로 관리)",
+    "pcDualPathTmlInstall": "3. tModLoader 게임 설치 폴더 내부 창작마당 (문서 폴더가 아님; 독립 실행 / 전용 서버 / SteamCMD 다운로드 시 사용)",
     "actions": {
       "back": "이전",
       "copyGuide": "텍스트 가이드 복사",

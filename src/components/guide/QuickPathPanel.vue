@@ -134,6 +134,16 @@ async function copyValue(text: string) {
             </span>
             <code class="font-mono break-all select-text">{{ entry.patchPathKey ? t(entry.patchPathKey) : entry.patchPath }}</code>
           </div>
+
+          <div
+            v-if="entry.tertiaryPath || entry.tertiaryPathKey"
+            class="px-2.5 py-1.5 rounded-lg bg-card border border-border text-[11.5px] text-foreground flex items-center gap-1.5"
+          >
+            <span v-if="entry.tertiaryLabelKey" class="text-[10px] font-semibold text-muted-foreground shrink-0">
+              {{ t(entry.tertiaryLabelKey) }}
+            </span>
+            <code class="font-mono break-all select-text">{{ entry.tertiaryPathKey ? t(entry.tertiaryPathKey) : entry.tertiaryPath }}</code>
+          </div>
         </div>
       </div>
     </CardContent>

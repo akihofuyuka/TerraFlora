@@ -19,6 +19,8 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import CharacterAvatar from '@/components/CharacterAvatar.vue';
 import { Eye, EyeOff } from 'lucide-vue-next';
+import { useSlidingTabs } from '@/utils/motion';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
 
 const { t } = useI18n();
 
@@ -34,6 +36,18 @@ const equipmentTabs = computed<{ id: EquipmentTabKey; label: string; itemId: num
 
 // 当前正在查看的标签（由 store 管理，支持拖拽悬停跨配置切换）
 const currentTab = computed(() => store.equipmentSubTab);
+
+const {
+  barRef: equipTabBarRef,
+  indicator: equipTabIndicator,
+  animClass: equipTabAnimClass,
+  tabAttr: equipTabAttr,
+} = useSlidingTabs({
+  order: [0, 1, 2, 'misc'] as EquipmentTabKey[],
+  current: () => currentTab.value,
+  deps: [() => equipmentTabs.value],
+  mode: 'underline',
+});
 
 const armorLabels = computed(() => [
   t('player.equipment.armorHelmet'),
@@ -101,18 +115,20 @@ function handleTabClick(tabKey: EquipmentTabKey) {
 <template>
   <div class="flex flex-col gap-3">
     <!-- 顶部横向切换栏（轻量化文字底线）：配置 1、配置 2、配置 3、特殊装备 -->
-    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <div ref="equipTabBarRef" class="relative flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+      <SlidingIndicator :state="equipTabIndicator" class="bg-primary" />
       <button
         v-for="tab in equipmentTabs"
         :key="tab.id"
+        :data-tab-active="equipTabAttr(tab.id)"
         data-drag-nav="equipment-sub"
         :data-drag-tab="String(tab.id)"
         :class="[
-          'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
+          'relative flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
           isDragHoverNav('equipment-sub', String(tab.id))
-            ? 'border-primary text-info-foreground bg-info-soft font-bold ring-2 ring-inset ring-primary/65'
+            ? 'border-primary text-info-foreground bg-info-soft font-semibold ring-2 ring-inset ring-primary/65'
             : currentTab === tab.id
-              ? 'border-primary text-info-foreground bg-card/80 font-bold'
+              ? ['text-info-foreground bg-card/80 font-semibold', equipTabIndicator.fallback('border-primary', 'border-transparent')]
               : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40'
         ]"
         @click="handleTabClick(tab.id)"
@@ -145,7 +161,7 @@ function handleTabClick(tabKey: EquipmentTabKey) {
     </div>
 
     <!-- 装备主大卡片 (包含角色立绘内嵌预览与槽位列表) -->
-    <Card class="bg-card border-border shadow-sm overflow-hidden">
+    <Card :key="String(currentTab)" :class="['bg-card border-border shadow-sm overflow-hidden', equipTabAnimClass]">
       <CardHeader class="p-3 pb-2">
         <CardTitle class="text-xs font-bold text-foreground flex items-center justify-between">
           <div class="flex items-center gap-2">

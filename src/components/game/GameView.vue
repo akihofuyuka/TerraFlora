@@ -30,6 +30,8 @@ import { parseFavoritesJson } from '@/core/favoritesJson';
 import { parseInputProfiles } from '@/core/inputProfiles';
 import { getResourcePacksConfig, parseGameConfig } from '@/core/gameConfig';
 import { getItemSpriteStyle } from '@/utils/sprite';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
+import { useSlidingTabs } from '@/utils/motion';
 import {
   addCustomGameRoot,
   discoverGameRootSources,
@@ -90,6 +92,18 @@ const gameSubTabs = computed(() =>
     { id: 'controls' as const, itemId: 3611, label: t('common.gameConfig.tabs.controls'), visible: true, badge: 0 },
   ].filter((tab) => tab.visible)
 );
+
+const {
+  barRef: subTabBarRef,
+  indicator: subTabIndicator,
+  animClass: subTabAnimClass,
+  tabAttr: subTabAttr,
+} = useSlidingTabs({
+  order: ['settings', 'packs', 'achievements', 'servers', 'favorites', 'controls'] as const,
+  current: () => store.gameActiveSubTab,
+  deps: [() => gameSubTabs.value],
+  mode: 'underline',
+});
 
 async function applySettled<T>(
   result: PromiseSettledResult<T>,
@@ -407,15 +421,17 @@ onMounted(() => {
     </div>
 
     <!-- 子标签页 -->
-    <div class="flex items-center gap-1 border-b border-border overflow-x-auto no-scrollbar">
+    <div ref="subTabBarRef" class="relative flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+      <SlidingIndicator :state="subTabIndicator" class="bg-primary" />
       <button
         v-for="tab in gameSubTabs"
         :key="tab.id"
         type="button"
+        :data-tab-active="subTabAttr(tab.id)"
         :class="[
-          'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg shrink-0',
+          'relative flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg shrink-0',
           store.gameActiveSubTab === tab.id
-            ? 'border-primary text-info-foreground bg-card/80 font-bold'
+            ? ['text-info-foreground bg-card/80 font-semibold', subTabIndicator.fallback('border-primary', 'border-transparent')]
             : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40'
         ]"
         @click="store.gameActiveSubTab = tab.id"
@@ -434,6 +450,7 @@ onMounted(() => {
       </button>
     </div>
 
+    <div :key="store.gameActiveSubTab" :class="subTabAnimClass">
     <AchievementsPanel v-if="store.gameActiveSubTab === 'achievements'" />
     <ServersPanel v-else-if="store.gameActiveSubTab === 'servers'" :source="activeSource" />
     <FavoritesPanel
@@ -488,5 +505,6 @@ onMounted(() => {
         <GameRawConfigCard />
       </div>
     </template>
+    </div>
   </div>
 </template>

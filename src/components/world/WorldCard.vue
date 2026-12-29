@@ -114,7 +114,7 @@ function cancelPress() {
 <template>
   <div
     :class="[
-      'world-card group relative flex items-center gap-2.5 sm:gap-3 rounded-2xl border bg-card p-2 sm:p-2.5 select-none cursor-pointer transition-all hover:shadow-sm',
+      'world-card group relative flex items-center gap-2.5 sm:gap-3 rounded-2xl border bg-card p-2 sm:p-2.5 select-none cursor-pointer transition-[border-color,box-shadow] duration-150 hover:shadow-sm',
       isOrphan ? 'border-amber-200 hover:border-amber-300' : 'border-border hover:border-info-border'
     ]"
     @click="emit('open')"

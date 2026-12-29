@@ -1,4 +1,5 @@
 import { reactive } from 'vue';
+import { runViewTransition } from './motion';
 
 export type ThemeMode = 'light' | 'dark' | 'system';
 export type ThemePalette = 'default' | 'sakura' | 'ocean' | 'forest' | 'hallow';
@@ -127,28 +128,42 @@ function syncTheme(): void {
   applyThemeToDom(themeState.palette, isDark);
 }
 
-export function setThemeMode(mode: ThemeMode, options?: { persist?: boolean }): void {
-  themeState.mode = mode;
-  if (options?.persist !== false) {
-    try {
-      localStorage.setItem(THEME_MODE_STORAGE_KEY, mode);
-    } catch {
-      // ignore storage errors in restricted contexts
-    }
-  }
-  syncTheme();
+export interface ThemeChangeOptions {
+  persist?: boolean;
+  event?: MouseEvent;
 }
 
-export function setThemePalette(palette: ThemePalette, options?: { persist?: boolean }): void {
-  themeState.palette = palette;
+function commitThemeChange(
+  storageKey: string,
+  value: string,
+  visuallyChanged: boolean,
+  options?: ThemeChangeOptions
+): void {
   if (options?.persist !== false) {
     try {
-      localStorage.setItem(THEME_PALETTE_STORAGE_KEY, palette);
+      localStorage.setItem(storageKey, value);
     } catch {
       // ignore storage errors in restricted contexts
     }
   }
-  syncTheme();
+  if (options?.event && visuallyChanged) {
+    runViewTransition(syncTheme, options.event);
+  } else {
+    syncTheme();
+  }
+}
+
+export function setThemeMode(mode: ThemeMode, options?: ThemeChangeOptions): void {
+  const prevDark = themeState.resolvedDark;
+  themeState.mode = mode;
+  const nextDark = resolveIsDark(mode, getSystemPrefersDark());
+  commitThemeChange(THEME_MODE_STORAGE_KEY, mode, nextDark !== prevDark, options);
+}
+
+export function setThemePalette(palette: ThemePalette, options?: ThemeChangeOptions): void {
+  const prevPalette = themeState.palette;
+  themeState.palette = palette;
+  commitThemeChange(THEME_PALETTE_STORAGE_KEY, palette, palette !== prevPalette, options);
 }
 
 let mediaListenerBound = false;

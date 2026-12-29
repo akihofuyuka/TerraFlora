@@ -33,6 +33,8 @@ import { getCachedParsedSyntax } from '@/core/tshockSyntax';
 import { formatPrefixStats, type PrefixCategoryFilter } from '@/data/prefixes';
 import { getBuffSpriteStyle, getItemSpriteStyle, getNpcSpriteStyle } from '@/utils/sprite';
 import { getItemRarityColor } from '@/utils/itemUi';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
+import { useSlidingIndicator } from '@/utils/motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import CommandParamBuilder from './CommandParamBuilder.vue';
@@ -56,6 +58,7 @@ const { t, locale } = useI18n();
 const searchInputRef = ref<InstanceType<typeof Input> | null>(null);
 const query = ref('');
 const selectedScope = ref<NavSection>('tshock');
+const scopeNavRef = ref<HTMLElement | null>(null);
 const tshockMode = ref<TShockViewMode>('cmd');
 const npcCat = ref<'all' | NpcCategory>('all');
 const prefixCat = ref<PrefixCategoryFilter>('all');
@@ -266,6 +269,15 @@ const idTabs = computed<Array<{ id: NavSection; label: string; itemId: number; c
   },
 ]);
 
+const scopeIndicator = useSlidingIndicator(scopeNavRef, [
+  () => effectiveScope.value,
+  () => isGroupedView.value,
+  () => hasQuery.value,
+  () => totalCrossDomainHits.value,
+  () => tshockTabCount.value,
+  () => idTabs.value,
+]);
+
 const npcCategories = computed<Array<{ id: 'all' | NpcCategory; label: string }>>(() => [
   { id: 'all', label: t('common.status.all') },
   { id: 'boss', label: t('common.lookup.npcCats.boss') },
@@ -394,14 +406,16 @@ function onSearchKeyDown(e: KeyboardEvent) {
 <template>
   <div class="max-w-4xl w-full mx-auto flex flex-col gap-3">
     <!-- 分类标签栏（与 TabNav / WorldView 同款） -->
-    <nav class="bg-card border border-border rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
+    <nav ref="scopeNavRef" class="relative bg-card border border-border rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
+      <SlidingIndicator :state="scopeIndicator" class="rounded-lg bg-info-soft border border-info-border shadow-2xs" />
       <button
         v-if="hasQuery"
         type="button"
+        :data-tab-active="isGroupedView ? 'true' : undefined"
         :class="[
-          'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer select-none border shrink-0',
+          'relative z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer select-none border shrink-0',
           isGroupedView
-            ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+            ? ['text-info-foreground font-semibold', scopeIndicator.fallback('bg-info-soft border-info-border shadow-2xs', 'border-transparent')]
             : 'text-foreground font-semibold border-transparent hover:bg-muted/70'
         ]"
         @click="selectSection('all')"
@@ -412,10 +426,11 @@ function onSearchKeyDown(e: KeyboardEvent) {
 
       <button
         type="button"
+        :data-tab-active="isTShockScope ? 'true' : undefined"
         :class="[
-          'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer select-none border shrink-0',
+          'relative z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer select-none border shrink-0',
           isTShockScope
-            ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+            ? ['text-info-foreground font-semibold', scopeIndicator.fallback('bg-info-soft border-info-border shadow-2xs', 'border-transparent')]
             : 'text-foreground font-semibold border-transparent hover:bg-muted/70'
         ]"
         @click="selectSection('tshock')"
@@ -434,10 +449,11 @@ function onSearchKeyDown(e: KeyboardEvent) {
         v-for="tab in idTabs"
         :key="tab.id"
         type="button"
+        :data-tab-active="effectiveScope === tab.id ? 'true' : undefined"
         :class="[
-          'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all duration-150 cursor-pointer select-none border shrink-0',
+          'relative z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer select-none border shrink-0',
           effectiveScope === tab.id
-            ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs'
+            ? ['text-info-foreground font-semibold', scopeIndicator.fallback('bg-info-soft border-info-border shadow-2xs', 'border-transparent')]
             : 'text-foreground font-semibold border-transparent hover:bg-muted/70'
         ]"
         @click="selectSection(tab.id)"

@@ -50,6 +50,8 @@
         "savePath": "ドキュメント \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "ワークショップ",
         "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "tertiaryLabel": "ゲーム本体",
+        "tertiaryPath": "<tModLoader インストール先>\\steamapps\\workshop\\content\\1281930",
         "copyLabel": "ID をコピー",
         "tip": "手動の .tmod はローカルへ、Steam サブスクライブはワークショップ 1281930"
       },
@@ -141,6 +143,7 @@
       "resource_packs_steam": "リソースパック · Steam ワークショップ",
       "mods_local": "tModLoader MOD · ローカル",
       "mods_steam": "tModLoader MOD · Steam ワークショップ",
+      "mods_tml_install": "tModLoader MOD · ゲーム本体ワークショップ",
       "game_install": "ゲームインストール先",
       "android_saves": "セーブデータフォルダ",
       "android_patch": "パッチフォルダ"
@@ -185,8 +188,10 @@
     "pcFinalResourcePackBadge": "最終ステップ · PC リソースパックパス",
     "pcFinalResourcePackTitle": "リソースパックには2つの保存場所があります（ローカル + Steam ワークショップ）",
     "pcDualPathTitle": "2つのパスの違い",
+    "pcModPathsTitle": "主な MOD 保存先",
     "pcDualPathLocal": "1. ゲーム側ローカルフォルダ（zip または展開したフォルダを手動配置。ゲーム内「ワークショップ → リソースパックを使用」から直接読み込み）",
     "pcDualPathSteam": "2. Steam ワークショップフォルダ（Steam ワークショップでサブスクライブすると自動ダウンロードされ、数字 ID 別に保存）",
+    "pcDualPathTmlInstall": "3. tModLoader ゲームインストール先内のワークショップ（ドキュメントではなく、スタンドアロン / サーバー / SteamCMD ダウンロード先）",
     "actions": {
       "back": "戻る",
       "copyGuide": "テキストガイドをコピー",

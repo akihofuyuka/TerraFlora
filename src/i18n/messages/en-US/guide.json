@@ -50,8 +50,10 @@
         "savePath": "Documents \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "Workshop",
         "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "tertiaryLabel": "Game Dir",
+        "tertiaryPath": "<tModLoader Install>\\steamapps\\workshop\\content\\1281930",
         "copyLabel": "Copy ID",
-        "tip": "Manual .tmod in Local; Steam Workshop in 1281930"
+        "tip": "Manual .tmod in Local; Workshop in Steam or tModLoader install dir (1281930)"
       },
       "extrasResourcepacks": {
         "title": "Resource Packs",
@@ -141,6 +143,7 @@
       "resource_packs_steam": "Resource Packs · Steam",
       "mods_local": "tModLoader Mods · Local",
       "mods_steam": "tModLoader Mods · Steam",
+      "mods_tml_install": "tModLoader Mods · Game Dir Workshop",
       "game_install": "Game Install",
       "android_saves": "Saves Folder",
       "android_patch": "Patch Folder"
@@ -185,8 +188,10 @@
     "pcFinalResourcePackBadge": "Final Step · PC Resource Packs",
     "pcFinalResourcePackTitle": "Resource Packs Use Two Folders (Game Local + Steam Workshop)",
     "pcDualPathTitle": "Why Are There Two Folders?",
+    "pcModPathsTitle": "Common Mod Folders",
     "pcDualPathLocal": "1. Game-managed local folder: drop manual .zip or extracted folders here for instant loading in-game.",
     "pcDualPathSteam": "2. Steam Workshop folder: automatically managed by Steam when subscribing to Workshop items (organized by numeric item ID).",
+    "pcDualPathTmlInstall": "3. Inside the tModLoader install folder (not Documents; used by standalone / dedicated server / SteamCMD downloads).",
     "actions": {
       "back": "Back",
       "copyGuide": "Copy Guide",
@@ -414,7 +419,7 @@
   },
   "summary": {
     "copiedToast": "Copied route guide — ready to share or paste to AI",
-    "pcMod": "【Terraria PC Steam Mod Setup Guide】\n1. Search for and install free tModLoader on Steam.\n2. Subscribe to desired mods in Steam Workshop and wait for download.\n3. Two Mod paths:\n   - Game local: Documents / My Games / Terraria / tModLoader / Mods\n   - Steam Workshop: <Steam>/steamapps/workshop/content/1281930\n4. Launch tModLoader from Steam library, go to Manage Mods, enable them and click Reload Mods.",
+    "pcMod": "【Terraria PC Steam Mod Setup Guide】\n1. Search for and install free tModLoader on Steam.\n2. Subscribe to desired mods in Steam Workshop and wait for download.\n3. Common Mod paths:\n   - Game local: Documents / My Games / Terraria / tModLoader / Mods\n   - Steam Workshop: <Steam>/steamapps/workshop/content/1281930\n   - tModLoader install dir (not Documents): <tModLoader Install>/steamapps/workshop/content/1281930\n4. Launch tModLoader from Steam library, go to Manage Mods, enable them and click Reload Mods.",
     "pcResourcepack": "【Terraria PC Resource Packs (Texture Packs) Path Guide】\n1. Game-managed local folder (for manual .zip / folders):\n   Windows: Documents / My Games / Terraria / ResourcePacks\n   macOS: ~/Library/Application Support/Terraria/ResourcePacks\n   Linux: ~/.local/share/Terraria/ResourcePacks\n2. Steam Workshop folder (for subscribed packs):\n   <Steam>/steamapps/workshop/content/105600\n3. Enable packs in-game via Workshop -> Use Resource Packs.",
     "pcEditor": "【Terraria PC Steam Save Editor Guide】\n1. Save folder: Documents / My Games / Terraria (Characters in Players, Worlds in Worlds).\n2. Edit characters: Open TerraFlora / Terrasavr in browser, load .plr, edit and save to overwrite Players folder.\n3. Edit worlds: Open desktop TEdit, load .wld, edit and save (always backup original files first).",
     "pcSave": "【Terraria PC Steam Import/Export Saves Guide】\n1. Stay on the game main menu and open save path:\nWindows: Documents -> My Games -> Terraria (Win + R -> shell:Personal opens your real Documents folder)\nmacOS: ⌘⇧G to ~/Library/Application Support/Terraria\nLinux: ~/.local/share/Terraria\n2. Worlds (.wld) go into Worlds; Characters (.plr) go into Players. Re-enter the list from the main menu.\n3. To export, copy files directly to share. Files ending in .bak are auto-backups (delete .bak to restore). Temporarily disable Steam Cloud if files get overwritten.",
@@ -434,6 +439,6 @@
   },
   "allGuide": {
     "copiedToast": "Copied full text guide — ready to share or paste to AI",
-    "text": "【Terraria Full-Platform Save & Patch Reference】\n\n## Universal Rules\n- World saves (.wld) -> Worlds | Character saves (.plr) -> Players | Auto-backups (.bak / .bak2) -> drop .bak to restore.\n- Refreshing saves: Stay on the game main menu when copying/overwriting files, then open the character/world list from the main menu (no need to force-close Terraria).\n- Cross-edition worlds: XD and Global .wld signatures differ (`xindong` vs `relogic`); convert signatures in TerraFlora World Tool if worlds fail to show up.\n\n## PC Steam\n- Windows: Documents -> My Games -> Terraria (Win + R -> shell:Personal opens your real Documents folder)\n- macOS: ~/Library/Application Support/Terraria (Finder -> ⌘⇧G)\n- Linux: ~/.local/share/Terraria (File Manager -> Ctrl + L)\n- Mods (tModLoader): Local -> Terraria/tModLoader/Mods | Steam Workshop -> <Steam>/steamapps/workshop/content/1281930\n- Resource Packs: Local -> Terraria/ResourcePacks | Steam Workshop -> <Steam>/steamapps/workshop/content/105600\n- Disable Steam Cloud temporarily if replaced saves get overwritten; mods run via tModLoader.\n\n## Android / HarmonyOS\n- XD Edition Saves: Android/data/com.xd.terraria/[Numeric XD ID] (Worlds / Players)\n- Global Edition Saves: Android/data/com.and.games505.TerrariaPaid (Worlds / Players, NO numeric ID folder)\n- Core Patches (global-metadata.dat): Android/data/<package>/files/il2cpp/Metadata (NO numeric ID folder on either edition; restart game after replacing)\n- Android 11+ access: Use MT Manager (mt2.cn) + Shizuku (shizuku.rikka.app); for browser editing, copy .plr/.wld to Download first.\n- XD Edition cloud saves must be downloaded locally in-game before the numeric ID folder appears.\n\n## Apple iOS / iPadOS\n- XD Edition: Files App -> On My iPhone -> Terraria -> [Numeric XD ID] -> Worlds / Players\n- Global Edition: Files App -> On My iPhone -> Terraria -> Worlds / Players\n- Never place saves inside OldSaves. iOS sandbox blocks core binary patches (use .wld/.plr or web editors instead).\n- PC USB transfer: Finder (macOS) or iTunes / Apple Devices (Windows) -> File Sharing -> Terraria."
+    "text": "【Terraria Full-Platform Save & Patch Reference】\n\n## Universal Rules\n- World saves (.wld) -> Worlds | Character saves (.plr) -> Players | Auto-backups (.bak / .bak2) -> drop .bak to restore.\n- Refreshing saves: Stay on the game main menu when copying/overwriting files, then open the character/world list from the main menu (no need to force-close Terraria).\n- Cross-edition worlds: XD and Global .wld signatures differ (`xindong` vs `relogic`); convert signatures in TerraFlora World Tool if worlds fail to show up.\n\n## PC Steam\n- Windows: Documents -> My Games -> Terraria (Win + R -> shell:Personal opens your real Documents folder)\n- macOS: ~/Library/Application Support/Terraria (Finder -> ⌘⇧G)\n- Linux: ~/.local/share/Terraria (File Manager -> Ctrl + L)\n- Mods (tModLoader): Local -> Terraria/tModLoader/Mods | Steam Workshop -> <Steam>/steamapps/workshop/content/1281930 | Game Dir Workshop -> <tModLoader Install>/steamapps/workshop/content/1281930\n- Resource Packs: Local -> Terraria/ResourcePacks | Steam Workshop -> <Steam>/steamapps/workshop/content/105600\n- Disable Steam Cloud temporarily if replaced saves get overwritten; mods run via tModLoader.\n\n## Android / HarmonyOS\n- XD Edition Saves: Android/data/com.xd.terraria/[Numeric XD ID] (Worlds / Players)\n- Global Edition Saves: Android/data/com.and.games505.TerrariaPaid (Worlds / Players, NO numeric ID folder)\n- Core Patches (global-metadata.dat): Android/data/<package>/files/il2cpp/Metadata (NO numeric ID folder on either edition; restart game after replacing)\n- Android 11+ access: Use MT Manager (mt2.cn) + Shizuku (shizuku.rikka.app); for browser editing, copy .plr/.wld to Download first.\n- XD Edition cloud saves must be downloaded locally in-game before the numeric ID folder appears.\n\n## Apple iOS / iPadOS\n- XD Edition: Files App -> On My iPhone -> Terraria -> [Numeric XD ID] -> Worlds / Players\n- Global Edition: Files App -> On My iPhone -> Terraria -> Worlds / Players\n- Never place saves inside OldSaves. iOS sandbox blocks core binary patches (use .wld/.plr or web editors instead).\n- PC USB transfer: Finder (macOS) or iTunes / Apple Devices (Windows) -> File Sharing -> Terraria."
   }
 }
