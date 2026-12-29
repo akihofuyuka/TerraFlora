@@ -60,6 +60,9 @@ export interface QuickPathEntry {
   patchPath?: string;
   patchPathKey?: string;
   secondaryLabelKey?: string;
+  tertiaryLabelKey?: string;
+  tertiaryPath?: string;
+  tertiaryPathKey?: string;
   copyText?: string;
   copyLabelKey?: string;
   tipKey: string;
@@ -162,6 +165,8 @@ export const QUICK_PATH_ENTRIES: QuickPathEntry[] = [
     savePathKey: 'guide.quick.entries.extrasMods.savePath',
     secondaryLabelKey: 'guide.quick.entries.extrasMods.secondaryLabel',
     patchPathKey: 'guide.quick.entries.extrasMods.patchPath',
+    tertiaryLabelKey: 'guide.quick.entries.extrasMods.tertiaryLabel',
+    tertiaryPathKey: 'guide.quick.entries.extrasMods.tertiaryPath',
     copyText: '1281930',
     copyLabelKey: 'guide.quick.entries.extrasMods.copyLabel',
     tipKey: 'guide.quick.entries.extrasMods.tip',

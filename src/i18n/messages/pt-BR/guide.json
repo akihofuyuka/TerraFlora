@@ -50,6 +50,8 @@
         "savePath": "Documentos \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "Oficina",
         "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "tertiaryLabel": "Pasta do jogo",
+        "tertiaryPath": "<Instalação tModLoader>\\steamapps\\workshop\\content\\1281930",
         "copyLabel": "Copiar ID",
         "tip": ".tmod manual em Local; Oficina Steam em 1281930"
       },
@@ -138,6 +140,7 @@
       "resource_packs_steam": "Pacotes · Steam",
       "mods_local": "Mods tModLoader · Local",
       "mods_steam": "Mods tModLoader · Steam",
+      "mods_tml_install": "Mods tModLoader · Oficina na pasta do jogo",
       "game_install": "Instalação do Jogo",
       "android_saves": "Pasta de Saves",
       "android_patch": "Pasta de Patch"
@@ -182,8 +185,10 @@
     "pcFinalResourcePackBadge": "Passo Final · Pacotes de Recursos no PC",
     "pcFinalResourcePackTitle": "Pacotes de Recursos Usam Duas Pastas (Local + Oficina Steam)",
     "pcDualPathTitle": "Por Que Existem Duas Pastas?",
+    "pcModPathsTitle": "Pastas comuns de mods",
     "pcDualPathLocal": "1. Pasta local do jogo: coloque arquivos .zip ou pastas extraídas aqui para uso imediato no jogo.",
     "pcDualPathSteam": "2. Pasta da Oficina Steam: gerenciada pelo Steam ao se inscrever em itens da Oficina (organizada por ID numérico).",
+    "pcDualPathTmlInstall": "3. Dentro da pasta de instalação do tModLoader (não em Documentos; usada por standalone / servidor dedicado / SteamCMD).",
     "actions": {
       "back": "Voltar",
       "copyGuide": "Copiar Guia",

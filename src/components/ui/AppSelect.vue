@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Check, ChevronDown } from 'lucide-vue-next';
 
 export interface AppSelectOption {
@@ -27,19 +27,18 @@ const selectedOption = computed(() =>
   props.options.find((opt) => opt.value === props.modelValue) ?? null
 );
 
-async function toggle() {
+function toggle() {
   if (props.disabled) return;
   if (open.value) {
     open.value = false;
     return;
   }
-  open.value = true;
-  await nextTick();
   if (rootRef.value) {
     const rect = rootRef.value.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
     openUpward.value = spaceBelow < 220 && rect.top > spaceBelow;
   }
+  open.value = true;
 }
 
 function selectOption(val: string | number) {
@@ -93,34 +92,36 @@ onBeforeUnmount(() => {
       />
     </button>
 
-    <div
-      v-if="open"
-      role="listbox"
-      :class="[
-        'absolute left-0 right-0 min-w-[140px] max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-lg py-1 z-50',
-        openUpward ? 'bottom-full mb-1' : 'top-full mt-1',
-      ]"
-    >
-      <button
-        v-for="opt in options"
-        :key="String(opt.value)"
-        type="button"
-        role="option"
-        :aria-selected="opt.value === modelValue"
+    <transition :name="openUpward ? 'tf-popover-up' : 'tf-popover-down'">
+      <div
+        v-if="open"
+        role="listbox"
         :class="[
-          'w-full px-2.5 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer',
-          opt.value === modelValue
-            ? 'bg-info-soft text-info-foreground font-bold'
-            : 'text-foreground hover:bg-background font-medium',
+          'absolute left-0 right-0 min-w-[140px] max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-lg py-1 z-50',
+          openUpward ? 'bottom-full mb-1 origin-bottom' : 'top-full mt-1 origin-top',
         ]"
-        @click="selectOption(opt.value)"
       >
-        <span class="truncate">{{ opt.label }}</span>
-        <span class="flex items-center gap-1 shrink-0">
-          <span v-if="opt.hint" class="text-[10px] font-mono opacity-60">{{ opt.hint }}</span>
-          <Check v-if="opt.value === modelValue" class="w-3.5 h-3.5 text-info-foreground" />
-        </span>
-      </button>
-    </div>
+        <button
+          v-for="opt in options"
+          :key="String(opt.value)"
+          type="button"
+          role="option"
+          :aria-selected="opt.value === modelValue"
+          :class="[
+            'w-full px-2.5 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer',
+            opt.value === modelValue
+              ? 'bg-info-soft text-info-foreground font-bold'
+              : 'text-foreground hover:bg-background font-medium',
+          ]"
+          @click="selectOption(opt.value)"
+        >
+          <span class="truncate">{{ opt.label }}</span>
+          <span class="flex items-center gap-1 shrink-0">
+            <span v-if="opt.hint" class="text-[10px] font-mono opacity-60">{{ opt.hint }}</span>
+            <Check v-if="opt.value === modelValue" class="w-3.5 h-3.5 text-info-foreground" />
+          </span>
+        </button>
+      </div>
+    </transition>
   </div>
 </template>

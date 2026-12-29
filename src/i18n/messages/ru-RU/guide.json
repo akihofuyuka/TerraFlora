@@ -50,6 +50,8 @@
         "savePath": "Документы \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "Мастерская",
         "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "tertiaryLabel": "Папка игры",
+        "tertiaryPath": "<Папка установки tModLoader>\\steamapps\\workshop\\content\\1281930",
         "copyLabel": "Коп. ID",
         "tip": "Ручные .tmod — в Локально; подписки Steam Workshop — в 1281930"
       },
@@ -138,6 +140,7 @@
       "resource_packs_steam": "Наборы ресурсов · Steam",
       "mods_local": "Моды tModLoader · Локально",
       "mods_steam": "Моды tModLoader · Steam",
+      "mods_tml_install": "Моды tModLoader · Мастерская в папке игры",
       "game_install": "Папка игры",
       "android_saves": "Папка сохранений",
       "android_patch": "Папка патча"
@@ -182,8 +185,10 @@
     "pcFinalResourcePackBadge": "Финал · Наборы ресурсов на ПК",
     "pcFinalResourcePackTitle": "Наборы ресурсов используют две папки (Локально + Мастерская Steam)",
     "pcDualPathTitle": "Почему две папки?",
+    "pcModPathsTitle": "Основные папки модов",
     "pcDualPathLocal": "1. Локальная папка игры: сюда вручную кладутся .zip или распакованные папки для мгновенной загрузки в игре.",
     "pcDualPathSteam": "2. Папка Мастерской Steam: управляется Steam автоматически при подписке в Мастерской (по числовым ID).",
+    "pcDualPathTmlInstall": "3. Внутри папки установки tModLoader (не Документы; используется для standalone / выделенного сервера / SteamCMD).",
     "actions": {
       "back": "Назад",
       "copyGuide": "Копировать гид",

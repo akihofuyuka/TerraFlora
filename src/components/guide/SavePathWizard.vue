@@ -719,7 +719,7 @@ function toggleFaq(id: string) {
             <DetectedPathsCard :categories="['mods']" class="mb-3" />
 
             <div class="p-3 rounded-xl bg-background border border-border/80 text-xs text-foreground-soft mb-3 space-y-2">
-              <div class="font-bold text-info-foreground">{{ t('guide.wizard.pcDualPathTitle') }}</div>
+              <div class="font-bold text-info-foreground">{{ t('guide.wizard.pcModPathsTitle') }}</div>
               <div>
                 <div class="text-[11px] text-foreground-soft mb-1">{{ t('guide.wizard.pcDualPathLocal') }}</div>
                 <CopyChip text="Documents\My Games\Terraria\tModLoader\Mods" />
@@ -727,6 +727,10 @@ function toggleFaq(id: string) {
               <div>
                 <div class="text-[11px] text-foreground-soft mb-1">{{ t('guide.wizard.pcDualPathSteam') }}</div>
                 <CopyChip text="<Steam>\steamapps\workshop\content\1281930" />
+              </div>
+              <div>
+                <div class="text-[11px] text-foreground-soft mb-1">{{ t('guide.wizard.pcDualPathTmlInstall') }}</div>
+                <CopyChip text="<tModLoader>\steamapps\workshop\content\1281930" />
               </div>
             </div>
 

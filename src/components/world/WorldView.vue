@@ -36,6 +36,8 @@ import WorldToolsPanel from './WorldToolsPanel.vue';
 import WorldMapPreviewPanel from './WorldMapPreviewPanel.vue';
 import { closeInteractiveWorldMap, worldMapModalState } from './worldMapModal';
 import { getStorageAdapter, hasNativeLibrary, hasNativeWriteBack, pickSaveFile } from '@/platform/saveStorage';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
+import { useSlidingTabs } from '@/utils/motion';
 
 const WorldSelectScreen = defineAsyncComponent(() => import('./WorldSelectScreen.vue'));
 
@@ -114,6 +116,17 @@ const worldTabs = computed(() => {
     tabs.push({ id: 'tools', label: t('world.view.tabs.tools'), itemId: 779 });
   }
   return tabs;
+});
+
+const {
+  barRef: worldNavRef,
+  indicator: worldTabIndicator,
+  animClass: worldTabAnimClass,
+  tabAttr: worldTabAttr,
+} = useSlidingTabs({
+  order: ['basic', 'environment', 'bosses', 'npcs', 'journey', 'containers', 'tools'] as const,
+  current: () => store.worldActiveTab,
+  deps: [() => worldTabs.value],
 });
 
 async function triggerUpload() {
@@ -233,16 +246,18 @@ function openGuide() {
       </button>
     </div>
 
-    <nav class="bg-card border border-border rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
+    <nav ref="worldNavRef" class="relative bg-card border border-border rounded-xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar shadow-2xs">
+      <SlidingIndicator :state="worldTabIndicator" class="rounded-lg bg-info-soft border border-info-border shadow-2xs" />
       <button
         v-for="tab in worldTabs"
         :key="tab.id"
         type="button"
+        :data-tab-active="worldTabAttr(tab.id)"
         :disabled="tab.disabled"
         :class="[
-          'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-all duration-150 select-none border shrink-0',
+          'relative z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs whitespace-nowrap transition-colors duration-150 select-none border shrink-0',
           store.worldActiveTab === tab.id
-            ? 'bg-info-soft text-info-foreground border-info-border font-bold shadow-2xs cursor-pointer'
+            ? ['text-info-foreground font-semibold cursor-pointer', worldTabIndicator.fallback('bg-info-soft border-info-border shadow-2xs', 'border-transparent')]
             : tab.disabled
               ? 'text-muted-foreground/50 border-transparent cursor-not-allowed'
               : 'text-foreground font-semibold border-transparent hover:bg-muted/70 cursor-pointer',
@@ -289,6 +304,7 @@ function openGuide() {
       </Button>
     </div>
 
+    <div :key="store.worldActiveTab" :class="worldTabAnimClass">
     <WorldBasicPanel v-if="store.worldActiveTab === 'basic'" />
     <WorldEnvironmentPanel
       v-else-if="store.worldActiveTab === 'environment' && worldData.canEditProperties"
@@ -308,6 +324,7 @@ function openGuide() {
     <WorldToolsPanel
       v-else-if="store.worldActiveTab === 'tools' && worldData.canEditProperties"
     />
+    </div>
 
     <AppModal
       :open="worldMapModalState.open && Boolean(worldData?.canEditProperties)"

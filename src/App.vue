@@ -57,8 +57,13 @@ const PlayerSelectScreen = defineAsyncComponent(() => import('@/components/playe
 import AppModal, { closeTopModal, hasOpenModal } from '@/components/ui/AppModal.vue';
 import { Button } from '@/components/ui/button';
 import { getItemSpriteStyle } from '@/utils/sprite';
+import { useTabTransitionClass } from '@/utils/motion';
 
 const { t } = useI18n();
+const playerTabAnimClass = useTabTransitionClass(
+  ['character', 'inventory', 'equipment', 'buff', 'research', 'about'] as const,
+  () => store.activeTab
+);
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const isMobile = ref(false);
 const desktop = hasNativeLibrary();
@@ -225,43 +230,49 @@ function onFileSelected(e: Event) {
     <TopBar />
 
     <!-- 地图存档工具 -->
-    <main v-if="store.activeTool === 'wld'" class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
+    <main v-if="store.activeTool === 'wld'" class="tf-view-enter max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
       <WorldView />
     </main>
 
     <!-- 像素画选色工具（KeepAlive 保留图片与画布状态） -->
-    <main v-show="store.activeTool === 'pixelart'" class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
+    <main
+      v-show="store.activeTool === 'pixelart'"
+      :class="['max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col', store.activeTool === 'pixelart' && 'tf-view-enter']"
+    >
       <KeepAlive>
         <PixelArtView v-if="store.activeTool === 'pixelart'" />
       </KeepAlive>
     </main>
 
     <!-- 游戏配置（config.json / 秘密种子 / 根目录管理） -->
-    <main v-if="store.activeTool === 'game'" class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
+    <main v-if="store.activeTool === 'game'" class="tf-view-enter max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
       <GameView />
     </main>
 
     <!-- 离线全局速查（TShock 指令/权限 + 泰拉瑞亚 ID，KeepAlive 保留查询状态） -->
-    <main v-show="store.activeTool === 'lookup'" class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
+    <main
+      v-show="store.activeTool === 'lookup'"
+      :class="['max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col', store.activeTool === 'lookup' && 'tf-view-enter']"
+    >
       <KeepAlive>
         <LookupView v-if="store.activeTool === 'lookup'" />
       </KeepAlive>
     </main>
 
     <!-- 存档寻找向导 -->
-    <main v-if="store.activeTool === 'guide'" class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
+    <main v-if="store.activeTool === 'guide'" class="tf-view-enter max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
       <GuideView />
     </main>
 
     <!-- 设置页（常规、备份与恢复、关于） -->
-    <main v-if="store.activeTool === 'about'" class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
+    <main v-if="store.activeTool === 'about'" class="tf-view-enter max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
       <SettingsView />
     </main>
 
     <!-- 角色存档编辑：已载入角色时的功能界面 -->
     <template v-if="store.activeTool === 'plr' && store.player">
       <!-- 页面主体容器 (桌面端居中 max-w-6xl) -->
-      <div class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
+      <div class="tf-view-enter max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
         <!-- 桌面端与移动端双栏响应式网格 -->
         <div class="flex flex-col md:flex-row md:items-start gap-4 lg:gap-6 flex-1">
           <!-- 左侧主要展示区 (~65% 宽) -->
@@ -270,7 +281,7 @@ function onFileSelected(e: Event) {
             <TabNav />
 
             <!-- 选中的视图内容 -->
-            <main class="flex-1">
+            <main :key="store.activeTab" :class="['flex-1', playerTabAnimClass]">
               <InventoryView v-if="store.activeTab === 'inventory'" />
               <EquipmentView v-else-if="store.activeTab === 'equipment'" />
               <CharacterView v-else-if="store.activeTab === 'character'" />
@@ -304,7 +315,7 @@ function onFileSelected(e: Event) {
     </template>
 
     <!-- 角色存档编辑：未载入时的迎宾引导界面 -->
-    <main v-else-if="store.activeTool === 'plr'" class="max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
+    <main v-else-if="store.activeTool === 'plr'" class="tf-view-enter max-w-6xl w-full mx-auto p-3 md:p-6 flex-1 flex flex-col">
       <PlayerSelectScreen v-if="desktop" />
       <div v-else class="max-w-xl w-full mx-auto flex flex-col gap-3.5">
         <div class="bg-card rounded-2xl border border-border shadow-sm p-5 md:p-6 text-center flex flex-col gap-4">
@@ -382,13 +393,15 @@ function onFileSelected(e: Event) {
     </Teleport>
 
     <!-- 加载遮罩 -->
-    <div
-      v-if="store.isLoading"
-      class="fixed inset-0 bg-background/75 backdrop-blur-xs z-50 flex flex-col items-center justify-center gap-3 text-xs font-semibold text-foreground"
-    >
-      <div class="w-8 h-8 border-3 border-border border-t-primary rounded-full animate-spin"></div>
-      <span>{{ t('common.app.processingSave') }}</span>
-    </div>
+    <transition name="fade">
+      <div
+        v-if="store.isLoading"
+        class="fixed inset-0 bg-background/75 backdrop-blur-xs z-50 flex flex-col items-center justify-center gap-3 text-xs font-semibold text-foreground"
+      >
+        <div class="w-8 h-8 border-3 border-border border-t-primary rounded-full animate-spin"></div>
+        <span>{{ t('common.app.processingSave') }}</span>
+      </div>
+    </transition>
 
     <!-- 首次访问/手动调起的备份与安全须知弹窗 -->
     <BackupNoticeModal />
@@ -437,21 +450,3 @@ function onFileSelected(e: Event) {
     </AppModal>
   </div>
 </template>
-
-<style>
-.toast-fade-enter-active,
-.toast-fade-leave-active,
-.fade-enter-active,
-.fade-leave-active {
-  transition: all 0.2s ease;
-}
-.toast-fade-enter-from,
-.toast-fade-leave-to {
-  opacity: 0;
-  transform: translate(-50%, 10px);
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-}
-</style>

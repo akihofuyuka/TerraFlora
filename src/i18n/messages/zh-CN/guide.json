@@ -50,8 +50,10 @@
         "savePath": "文档 \\ My Games \\ Terraria \\ tModLoader \\ Mods",
         "secondaryLabel": "工坊",
         "patchPath": "<Steam>\\steamapps\\workshop\\content\\1281930",
+        "tertiaryLabel": "游戏目录",
+        "tertiaryPath": "<tModLoader 游戏目录>\\steamapps\\workshop\\content\\1281930",
         "copyLabel": "复制ID",
-        "tip": ".tmod 放本地，Steam 订阅在工坊 1281930"
+        "tip": ".tmod 放本地；Steam 订阅在工坊 1281930，也可能在 tModLoader 游戏目录内"
       },
       "extrasResourcepacks": {
         "title": "材质包 / 资源包",
@@ -141,6 +143,7 @@
       "resource_packs_steam": "材质包 · Steam 工坊",
       "mods_local": "tModLoader MOD · 本地",
       "mods_steam": "tModLoader MOD · Steam 工坊",
+      "mods_tml_install": "tModLoader MOD · 游戏目录工坊",
       "game_install": "游戏安装目录",
       "android_saves": "存档目录",
       "android_patch": "补丁目录"
@@ -185,8 +188,10 @@
     "pcFinalResourcePackBadge": "最终步骤 · 电脑材质包路径",
     "pcFinalResourcePackTitle": "材质包有两个存放路径（游戏本地 + Steam 创意工坊）",
     "pcDualPathTitle": "两个常见路径说明",
+    "pcModPathsTitle": "常见 MOD 存放路径",
     "pcDualPathLocal": "1. 游戏自维护本地目录（手动放 zip 或解压文件夹，游戏内「创意工坊 → 使用资源包 / 管理模组」直接读取）",
     "pcDualPathSteam": "2. Steam 创意工坊目录（在 Steam 创意工坊点击订阅后由 Steam 自动下载维护，按数字 ID 分目录存放）",
+    "pcDualPathTmlInstall": "3. tModLoader 游戏安装目录内工坊（非文档目录；独立版 / 开服 / SteamCMD 下载的 MOD 会落在这里）",
     "actions": {
       "back": "上一步",
       "copyGuide": "复制文字教程",
@@ -414,7 +419,7 @@
   },
   "summary": {
     "copiedToast": "已复制当前路线文字教程，可直接发群或粘贴给 AI 提问",
-    "pcMod": "【电脑 Steam 版 泰拉瑞亚安装 MOD 教程】\n1. Steam 商店搜索并安装免费的 tModLoader。\n2. 创意工坊订阅需要的 MOD，等待下载完成。\n3. MOD 有两个常见存放路径：\n   - 游戏自维护本地目录：文档 / My Games / Terraria / tModLoader / Mods（可手动放 .tmod）\n   - Steam 创意工坊目录：<Steam目录>/steamapps/workshop/content/1281930\n4. 从游戏库启动 tModLoader（不要启动原版），在 MOD 管理里启用并重新加载。",
+    "pcMod": "【电脑 Steam 版 泰拉瑞亚安装 MOD 教程】\n1. Steam 商店搜索并安装免费的 tModLoader。\n2. 创意工坊订阅需要的 MOD，等待下载完成。\n3. MOD 有三个常见存放路径：\n   - 游戏自维护本地目录：文档 / My Games / Terraria / tModLoader / Mods（可手动放 .tmod）\n   - Steam 创意工坊目录：<Steam目录>/steamapps/workshop/content/1281930\n   - tModLoader 游戏目录内工坊（非文档目录）：<tModLoader 游戏目录>/steamapps/workshop/content/1281930\n4. 从游戏库启动 tModLoader（不要启动原版），在 MOD 管理里启用并重新加载。",
     "pcResourcepack": "【电脑版 泰拉瑞亚材质包 / 资源包路径教程】\n1. 游戏自维护本地目录（手动放 zip 或解压文件夹）：\n   Windows：文档 / My Games / Terraria / ResourcePacks\n   macOS：~/Library/Application Support/Terraria/ResourcePacks\n   Linux：~/.local/share/Terraria/ResourcePacks\n2. Steam 创意工坊目录（订阅后自动下载）：\n   <Steam目录>/steamapps/workshop/content/105600\n3. 进游戏点「创意工坊 → 使用资源包」启用即可。",
     "pcEditor": "【电脑 Steam 版 泰拉瑞亚修改存档教程】\n1. 存档目录：文档 / My Games / Terraria，人物在 Players，地图在 Worlds。\n2. 改人物：用本站 TerraFlora（或 Terrasavr）加载 Players 里的 .plr，改完导出覆盖回原文件。\n3. 改地图：用桌面版 TEdit 打开 .wld 编辑后保存，回到游戏主页面点进列表即可（改前先备份原文件）。",
     "pcSave": "【电脑 Steam 版 泰拉瑞亚导入/导出存档教程】\n1. 先退回游戏主页面，按系统打开存档目录：Windows 打开「文档 → My Games → Terraria」（Win + R 输入 shell:Personal 可直达真实文档目录）；macOS 按 ⌘⇧G 前往 ~/Library/Application Support/Terraria；Linux 按 Ctrl+L 输入 ~/.local/share/Terraria。\n2. 地图(.wld)放进 Worlds，人物(.plr)放进 Players，在游戏主页面点进列表即可看到。\n3. 导出时直接从这两个文件夹复制文件发给好友；带 .bak 的是自动备份，删掉后缀可当正式存档。若开了 Steam 云存档导致替换失效，可先关闭云存档。",
@@ -434,6 +439,6 @@
   },
   "allGuide": {
     "copiedToast": "已复制完整文字教程，可直接发群或粘贴给 AI 提问",
-    "text": "【泰拉瑞亚全平台存档与补丁图文速查教程】\n\n## 通用规则\n- 目录规范：无论电脑、手机、心动版还是国际版，地图(.wld)一律放进 Worlds，人物(.plr)一律放进 Players。\n- 备份恢复：带 .bak / .bak2 的为自动备份，删掉 .bak 后缀即可当正式存档使用。\n- 刷新生效：导入或覆盖存档前，确保游戏处于主页面（勿停在角色/世界列表里），完成后从主页面点进列表即可刷新，无需划掉后台或退出游戏。\n- 双服互通：国服(xindong)与国际服(relogic)地图签名不通用，可用 TerraFlora「地图存档」互转。\n\n## 电脑 Steam 版\n- Windows：文档 → My Games → Terraria（Win + R 输入 shell:Personal 直达真实文档目录）\n- macOS：~/Library/Application Support/Terraria（访达按 ⌘⇧G 前往）\n- Linux：~/.local/share/Terraria（文件管理器按 Ctrl + L 输入）\n- MOD 路径（tModLoader）：本地 → Terraria/tModLoader/Mods ｜ Steam 工坊 → <Steam目录>/steamapps/workshop/content/1281930\n- 材质包路径：本地 → Terraria/ResourcePacks ｜ Steam 工坊 → <Steam目录>/steamapps/workshop/content/105600\n- 若替换后被还原，先关闭游戏属性里的 Steam 云存档；MOD 需安装并启动 Steam 免费工具 tModLoader。\n\n## 安卓 / 鸿蒙\n- 心动版存档：Android/data/com.xd.terraria/[数字账号ID]（内含 Worlds / Players；须先上游戏把云存档下载到本地才会生成数字文件夹）\n- 国际版存档：Android/data/com.and.games505.TerrariaPaid（无数字 ID 文件夹，进去直接是 Worlds / Players）\n- 底层补丁（global-metadata.dat）：Android/data/<对应包名>/files/il2cpp/Metadata（两版本均不含数字 ID，替换后需重启游戏）\n- 安卓 11+ 无权访问 Android/data：安装 MT 管理器（mt2.cn）并用 Shizuku（shizuku.rikka.app）授权；用浏览器工具编辑存档时先复制到手机 Download 文件夹。\n\n## 苹果 iOS / iPadOS\n- 心动版：文件 App -> 我的 iPhone -> 泰拉瑞亚 -> [数字账号ID] -> Worlds / Players\n- 国际版：文件 App -> 我的 iPhone -> Terraria -> Worlds / Players\n- 切勿放进 OldSaves 文件夹；受系统沙盒限制，iOS 不支持替换底层补丁（可直接导入全物品存档或用网页版修改人物）。\n- 电脑传文件：数据线连电脑后通过访达(macOS)或 iTunes / Apple 设备(Windows) 的「文件共享」拖入。"
+    "text": "【泰拉瑞亚全平台存档与补丁图文速查教程】\n\n## 通用规则\n- 目录规范：无论电脑、手机、心动版还是国际版，地图(.wld)一律放进 Worlds，人物(.plr)一律放进 Players。\n- 备份恢复：带 .bak / .bak2 的为自动备份，删掉 .bak 后缀即可当正式存档使用。\n- 刷新生效：导入或覆盖存档前，确保游戏处于主页面（勿停在角色/世界列表里），完成后从主页面点进列表即可刷新，无需划掉后台或退出游戏。\n- 双服互通：国服(xindong)与国际服(relogic)地图签名不通用，可用 TerraFlora「地图存档」互转。\n\n## 电脑 Steam 版\n- Windows：文档 → My Games → Terraria（Win + R 输入 shell:Personal 直达真实文档目录）\n- macOS：~/Library/Application Support/Terraria（访达按 ⌘⇧G 前往）\n- Linux：~/.local/share/Terraria（文件管理器按 Ctrl + L 输入）\n- MOD 路径（tModLoader）：本地 → Terraria/tModLoader/Mods ｜ Steam 工坊 → <Steam目录>/steamapps/workshop/content/1281930 ｜ 游戏目录工坊 → <tModLoader 游戏目录>/steamapps/workshop/content/1281930\n- 材质包路径：本地 → Terraria/ResourcePacks ｜ Steam 工坊 → <Steam目录>/steamapps/workshop/content/105600\n- 若替换后被还原，先关闭游戏属性里的 Steam 云存档；MOD 需安装并启动 Steam 免费工具 tModLoader。\n\n## 安卓 / 鸿蒙\n- 心动版存档：Android/data/com.xd.terraria/[数字账号ID]（内含 Worlds / Players；须先上游戏把云存档下载到本地才会生成数字文件夹）\n- 国际版存档：Android/data/com.and.games505.TerrariaPaid（无数字 ID 文件夹，进去直接是 Worlds / Players）\n- 底层补丁（global-metadata.dat）：Android/data/<对应包名>/files/il2cpp/Metadata（两版本均不含数字 ID，替换后需重启游戏）\n- 安卓 11+ 无权访问 Android/data：安装 MT 管理器（mt2.cn）并用 Shizuku（shizuku.rikka.app）授权；用浏览器工具编辑存档时先复制到手机 Download 文件夹。\n\n## 苹果 iOS / iPadOS\n- 心动版：文件 App -> 我的 iPhone -> 泰拉瑞亚 -> [数字账号ID] -> Worlds / Players\n- 国际版：文件 App -> 我的 iPhone -> Terraria -> Worlds / Players\n- 切勿放进 OldSaves 文件夹；受系统沙盒限制，iOS 不支持替换底层补丁（可直接导入全物品存档或用网页版修改人物）。\n- 电脑传文件：数据线连电脑后通过访达(macOS)或 iTunes / Apple 设备(Windows) 的「文件共享」拖入。"
   }
 }

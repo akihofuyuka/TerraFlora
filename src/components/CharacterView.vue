@@ -25,6 +25,8 @@ import { Switch } from '@/components/ui/switch';
 import { getItemSpriteStyle, getHairSpriteStyle, HAIR_COUNT } from '@/utils/sprite';
 import CharacterAvatar from '@/components/CharacterAvatar.vue';
 import CharacterArchivePanel from '@/components/CharacterArchivePanel.vue';
+import { useSlidingTabs } from '@/utils/motion';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
 
 const { t } = useI18n();
 const p = computed(() => store.player);
@@ -36,6 +38,18 @@ const subTabs = computed(() => [
   { id: 'permanent' as const, label: t('player.character.subTabPermanent'), itemId: 3335 },  // 恶魔之心
   { id: 'archive' as const, label: t('player.character.subTabArchive'), itemId: 5437 },      // 贝壳电话
 ]);
+
+const {
+  barRef: subTabBarRef,
+  indicator: subTabIndicator,
+  animClass: subTabAnimClass,
+  tabAttr: subTabAttr,
+} = useSlidingTabs({
+  order: ['base', 'appearance', 'permanent', 'archive'] as const,
+  current: () => store.characterSubTab,
+  deps: [() => subTabs.value],
+  mode: 'underline',
+});
 
 const difficultyOptions = computed(() => [
   { val: 0, label: t('player.difficulty.classic') },
@@ -345,14 +359,16 @@ const shimmerItems = computed(() => [
 <template>
   <div v-if="p" class="flex flex-col gap-3">
     <!-- 顶部子分类导航栏 (轻量化文字底线) -->
-    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <div ref="subTabBarRef" class="relative flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+      <SlidingIndicator :state="subTabIndicator" class="bg-primary" />
       <button
         v-for="tab in subTabs"
         :key="tab.id"
+        :data-tab-active="subTabAttr(tab.id)"
         :class="[
-          'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
+          'relative flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
           store.characterSubTab === tab.id
-            ? 'border-primary text-info-foreground bg-card/80 font-bold'
+            ? ['text-info-foreground bg-card/80 font-semibold', subTabIndicator.fallback('border-primary', 'border-transparent')]
             : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40'
         ]"
         @click="store.characterSubTab = tab.id"
@@ -365,6 +381,7 @@ const shimmerItems = computed(() => [
       </button>
     </div>
 
+    <div :key="store.characterSubTab" :class="subTabAnimClass">
     <!-- ===================================================================== -->
     <!-- 1. 基础属性 (名称, 版本, 模式, 血量/魔力, 队伍)                        -->
     <!-- ===================================================================== -->
@@ -1103,6 +1120,7 @@ const shimmerItems = computed(() => [
 
     <!-- 4. 档案与开关 (游玩统计、矿车/虚空袋、出生点、信息/建筑开关) -->
     <CharacterArchivePanel v-if="store.characterSubTab === 'archive'" />
+    </div>
 
     <!-- 染发剂选择弹窗 -->
     <AppModal

@@ -329,6 +329,7 @@ fn detect_terraria_paths(app: tauri::AppHandle) -> Vec<DetectedGuidePath> {
   let steam_libs = collect_steam_roots();
   let mut found_rp_steam: Option<std::path::PathBuf> = None;
   let mut found_mods_steam: Option<std::path::PathBuf> = None;
+  let mut found_mods_tml_install: Option<std::path::PathBuf> = None;
   let mut found_game: Option<std::path::PathBuf> = None;
   let mut seen_cloud_uids: Vec<String> = Vec::new();
 
@@ -394,6 +395,19 @@ fn detect_terraria_paths(app: tauri::AppHandle) -> Vec<DetectedGuidePath> {
         found_mods_steam = Some(mods);
       }
     }
+    if found_mods_tml_install.is_none() {
+      let tml_ws = lib
+        .join("steamapps")
+        .join("common")
+        .join("tModLoader")
+        .join("steamapps")
+        .join("workshop")
+        .join("content")
+        .join("1281930");
+      if tml_ws.is_dir() {
+        found_mods_tml_install = Some(tml_ws);
+      }
+    }
     if found_game.is_none() {
       let game = lib.join("steamapps").join("common").join("Terraria");
       if game.is_dir() {
@@ -426,6 +440,17 @@ fn detect_terraria_paths(app: tauri::AppHandle) -> Vec<DetectedGuidePath> {
       path: mods_path.to_string_lossy().to_string(),
       account_id: None,
     });
+
+    if let Some(tml_ws_path) = found_mods_tml_install {
+      out.push(DetectedGuidePath {
+        id: "mods_tml_install".to_string(),
+        category: "mods".to_string(),
+        source: "steam".to_string(),
+        exists: true,
+        path: tml_ws_path.to_string_lossy().to_string(),
+        account_id: None,
+      });
+    }
 
     if let Some(game_path) = found_game {
       out.push(DetectedGuidePath {

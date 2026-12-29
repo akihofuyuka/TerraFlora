@@ -9,6 +9,8 @@ import { Switch } from '@/components/ui/switch';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
 import WorldKillsPanel from './WorldKillsPanel.vue';
 import WorldBestiaryPanel from './WorldBestiaryPanel.vue';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
+import { useSlidingTabs } from '@/utils/motion';
 
 const { t } = useI18n();
 
@@ -27,6 +29,18 @@ const subTabs = computed(() => {
     tabs.push({ id: 'bestiary', label: t('world.bosses.subTabs.bestiary'), itemId: 4767 });
   }
   return tabs;
+});
+
+const {
+  barRef: subTabBarRef,
+  indicator: subTabIndicator,
+  animClass: subTabAnimClass,
+  tabAttr: subTabAttr,
+} = useSlidingTabs({
+  order: ['boss', 'events', 'kills', 'bestiary'] as const,
+  current: () => activeSubTab.value,
+  deps: [() => subTabs.value],
+  mode: 'underline',
 });
 
 const preHardmodeBosses = computed(() => [
@@ -150,15 +164,17 @@ function clearLunarEvent() {
 
 <template>
   <div v-if="worldData && p" class="flex flex-col gap-3">
-    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <div ref="subTabBarRef" class="relative flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+      <SlidingIndicator :state="subTabIndicator" class="bg-primary" />
       <button
         v-for="tab in subTabs"
         :key="tab.id"
         type="button"
+        :data-tab-active="subTabAttr(tab.id)"
         :class="[
-          'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
+          'relative flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
           activeSubTab === tab.id
-            ? 'border-primary text-info-foreground bg-card/80 font-bold'
+            ? ['text-info-foreground bg-card/80 font-semibold', subTabIndicator.fallback('border-primary', 'border-transparent')]
             : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40',
         ]"
         @click="activeSubTab = tab.id"
@@ -173,7 +189,7 @@ function clearLunarEvent() {
       </button>
     </div>
 
-    <Card class="bg-card border-border shadow-sm">
+    <Card :key="activeSubTab" :class="['bg-card border-border shadow-sm', subTabAnimClass]">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
           <GuideIcon

@@ -69,33 +69,35 @@ onBeforeUnmount(() => {
       />
     </button>
 
-    <div
-      v-if="open"
-      role="listbox"
-      :aria-label="t('common.language.label')"
-      class="absolute right-0 mt-1.5 min-w-[200px] max-w-[260px] max-h-[min(60vh,320px)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-lg py-1 z-50"
-    >
-      <button
-        v-for="item in SUPPORTED_LOCALES"
-        :key="item.code"
-        type="button"
-        role="option"
-        :aria-selected="item.code === activeDef.code"
-        :class="[
-          'w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer',
-          item.code === activeDef.code
-            ? 'bg-info-soft text-info-foreground font-bold'
-            : 'text-foreground hover:bg-background font-medium'
-        ]"
-        @click="selectLocale(item.code)"
+    <transition name="tf-popover-down">
+      <div
+        v-if="open"
+        role="listbox"
+        :aria-label="t('common.language.label')"
+        class="absolute right-0 mt-1.5 min-w-[200px] max-w-[260px] max-h-[min(60vh,320px)] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card shadow-lg py-1 z-50 origin-top-right"
       >
-        <span class="truncate">{{ item.nativeName }}</span>
-        <span class="flex items-center gap-1 shrink-0">
-          <span class="text-[10px] font-mono opacity-60">{{ item.code }}</span>
-          <Check v-if="item.code === activeDef.code" class="w-3.5 h-3.5 text-info-foreground" />
-          <span v-else class="w-3.5 h-3.5" aria-hidden="true"></span>
-        </span>
-      </button>
-    </div>
+        <button
+          v-for="item in SUPPORTED_LOCALES"
+          :key="item.code"
+          type="button"
+          role="option"
+          :aria-selected="item.code === activeDef.code"
+          :class="[
+            'w-full px-3 py-1.5 text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer',
+            item.code === activeDef.code
+              ? 'bg-info-soft text-info-foreground font-bold'
+              : 'text-foreground hover:bg-background font-medium'
+          ]"
+          @click="selectLocale(item.code)"
+        >
+          <span class="truncate">{{ item.nativeName }}</span>
+          <span class="flex items-center gap-1 shrink-0">
+            <span class="text-[10px] font-mono opacity-60">{{ item.code }}</span>
+            <Check v-if="item.code === activeDef.code" class="w-3.5 h-3.5 text-info-foreground" />
+            <span v-else class="w-3.5 h-3.5" aria-hidden="true"></span>
+          </span>
+        </button>
+      </div>
+    </transition>
   </div>
 </template>

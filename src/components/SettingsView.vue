@@ -13,6 +13,8 @@ import {
   themeState,
   type ThemeMode,
 } from '@/utils/theme';
+import { useSlidingTabs } from '@/utils/motion';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
 
 type SettingsSection = 'general' | 'backup' | 'about';
 
@@ -31,6 +33,25 @@ const modeOptions = computed<Array<{ id: ThemeMode; label: string; icon: typeof 
   { id: 'dark', label: t('common.settings.general.modeDark'), icon: Moon },
   { id: 'system', label: t('common.settings.general.modeSystem'), icon: Monitor },
 ]);
+
+const {
+  barRef: sectionNavRef,
+  indicator: sectionIndicator,
+  animClass: panelAnimClass,
+  tabAttr: sectionTabAttr,
+} = useSlidingTabs({
+  order: ['general', 'backup', 'about'] as const,
+  current: () => activeSection.value,
+  deps: [() => sections.value],
+});
+const {
+  barRef: modeBarRef,
+  indicator: modeIndicator,
+  tabAttr: modeTabAttr,
+} = useSlidingTabs({
+  current: () => themeState.mode,
+  deps: [() => modeOptions.value],
+});
 
 function onTabKeydown(e: KeyboardEvent, index: number) {
   const list = sections.value;
@@ -55,7 +76,8 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
 <template>
   <div class="flex flex-col md:flex-row gap-4 items-start">
     <!-- 左侧 / 顶部导航 -->
-    <nav role="tablist" class="w-full md:w-48 shrink-0 bg-card rounded-2xl border border-border shadow-xs p-2 grid grid-cols-3 md:flex md:flex-col gap-1">
+    <nav ref="sectionNavRef" role="tablist" class="relative w-full md:w-48 shrink-0 bg-card rounded-2xl border border-border shadow-xs p-2 grid grid-cols-3 md:flex md:flex-col gap-1">
+      <SlidingIndicator :state="sectionIndicator" class="rounded-xl bg-primary shadow-2xs" />
       <button
         v-for="(sec, idx) in sections"
         :key="sec.id"
@@ -63,14 +85,15 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
         :ref="(el) => { tabRefs[idx] = el as HTMLButtonElement | null; }"
         type="button"
         role="tab"
+        :data-tab-active="sectionTabAttr(sec.id)"
         :tabindex="activeSection === sec.id ? 0 : -1"
         :aria-selected="activeSection === sec.id"
         :aria-controls="`settings-panel-${sec.id}`"
         :class="[
-          'flex items-center justify-center md:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer select-none',
+          'relative z-10 flex items-center justify-center md:justify-start gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer select-none',
           activeSection === sec.id
-            ? 'bg-primary text-white shadow-2xs'
-            : 'text-foreground hover:bg-background'
+            ? ['text-white', sectionIndicator.fallback('bg-primary shadow-2xs')]
+            : 'text-foreground hover:bg-background/70'
         ]"
         @click="activeSection = sec.id"
         @keydown="onTabKeydown($event, idx)"
@@ -92,8 +115,9 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
       :id="`settings-panel-${activeSection}`"
       role="tabpanel"
       :aria-labelledby="`settings-tab-${activeSection}`"
-      class="flex-1 min-w-0 w-full bg-card rounded-2xl border border-border shadow-xs p-4 md:p-6"
+      class="flex-1 min-w-0 w-full bg-card rounded-2xl border border-border shadow-xs p-4 md:p-6 overflow-x-clip"
     >
+      <div :key="activeSection" :class="panelAnimClass">
       <!-- 常规设置 -->
       <div v-if="activeSection === 'general'" class="flex flex-col divide-y divide-border">
         <section class="pb-4 flex items-center justify-between gap-3">
@@ -111,19 +135,21 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
             <Sun v-else class="w-4 h-4 text-primary shrink-0" />
             <h3 class="text-sm font-bold text-foreground">{{ t('common.settings.general.appearanceTitle') }}</h3>
           </div>
-          <div class="inline-flex items-center gap-1 p-1 rounded-xl bg-background border border-border">
+          <div ref="modeBarRef" class="relative inline-flex items-center gap-1 p-1 rounded-xl bg-background border border-border">
+            <SlidingIndicator :state="modeIndicator" class="rounded-lg bg-primary shadow-2xs" />
             <button
               v-for="opt in modeOptions"
               :key="opt.id"
               type="button"
+              :data-tab-active="modeTabAttr(opt.id)"
               :aria-pressed="themeState.mode === opt.id"
               :class="[
-                'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none',
+                'relative z-10 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none',
                 themeState.mode === opt.id
-                  ? 'bg-primary text-white shadow-2xs'
-                  : 'text-foreground-soft hover:bg-card'
+                  ? ['text-white', modeIndicator.fallback('bg-primary shadow-2xs')]
+                  : 'text-foreground-soft hover:bg-card/70'
               ]"
-              @click="setThemeMode(opt.id)"
+              @click="setThemeMode(opt.id, { event: $event })"
             >
               <component :is="opt.icon" class="w-3.5 h-3.5 shrink-0" />
               <span>{{ opt.label }}</span>
@@ -149,7 +175,7 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
                   ? 'border-primary bg-info-soft text-info-foreground shadow-2xs'
                   : 'border-border bg-background/70 text-foreground hover:bg-background'
               ]"
-              @click="setThemePalette(pal.id)"
+              @click="setThemePalette(pal.id, { event: $event })"
             >
               <div class="flex items-center gap-2 min-w-0">
                 <span class="inline-flex items-center -space-x-1 shrink-0">
@@ -178,6 +204,7 @@ function onTabKeydown(e: KeyboardEvent, index: number) {
         :show-downloads="true"
         :show-credits="true"
       />
+      </div>
     </div>
   </div>
 </template>

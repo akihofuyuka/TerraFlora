@@ -181,7 +181,7 @@ function cancelPress() {
   <div
     ref="cardElRef"
     :class="[
-      'player-card group relative flex items-center gap-2.5 sm:gap-3 rounded-2xl border bg-card p-2.5 sm:p-3 select-none cursor-pointer transition-all duration-150',
+      'player-card group relative flex items-center gap-2.5 sm:gap-3 rounded-2xl border bg-card p-2.5 sm:p-3 select-none cursor-pointer transition-[border-color,box-shadow] duration-150',
       isOrphan
         ? 'border-amber-200 hover:border-amber-300 hover:shadow-[0_6px_18px_-8px_rgba(180,83,9,0.16)]'
         : 'border-border hover:border-primary/60 hover:shadow-[0_6px_18px_-8px_rgba(74,63,61,0.12)]'

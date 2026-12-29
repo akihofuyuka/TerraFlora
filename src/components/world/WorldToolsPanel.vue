@@ -28,6 +28,8 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import GuideIcon from '@/components/guide/GuideIcon.vue';
 import WorldMapPreviewPanel from './WorldMapPreviewPanel.vue';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
+import { useSlidingTabs } from '@/utils/motion';
 
 const { t } = useI18n();
 
@@ -92,6 +94,18 @@ const subTabs = computed<Array<{ id: ToolsSubTab; label: string; itemId: number 
     itemId: 3102,
   },
 ]);
+
+const {
+  barRef: subTabBarRef,
+  indicator: subTabIndicator,
+  animClass: subTabAnimClass,
+  tabAttr: subTabAttr,
+} = useSlidingTabs({
+  order: ['tombstones', 'purify', 'radar'] as const,
+  current: () => activeSubTab.value,
+  deps: [() => subTabs.value],
+  mode: 'underline',
+});
 
 const hasTombstoneUndo = computed(() => store.worldTileUndo?.kind === 'tombstones');
 const hasPurifyUndo = computed(() => store.worldTileUndo?.kind === 'purify');
@@ -444,15 +458,17 @@ onMounted(() => {
 
 <template>
   <div v-if="worldData" class="flex flex-col gap-3">
-    <div class="flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+    <div ref="subTabBarRef" class="relative flex items-center gap-1 shadow-[inset_0_-1px_0_0_rgb(var(--tf-border))] overflow-x-auto overflow-y-hidden no-scrollbar">
+      <SlidingIndicator :state="subTabIndicator" class="bg-primary" />
       <button
         v-for="tab in subTabs"
         :key="tab.id"
         type="button"
+        :data-tab-active="subTabAttr(tab.id)"
         :class="[
-          'flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
+          'relative flex items-center gap-1.5 px-3 py-2 text-xs whitespace-nowrap transition-colors duration-150 cursor-pointer border-b-2 rounded-t-lg',
           activeSubTab === tab.id
-            ? 'border-primary text-info-foreground bg-card/80 font-bold'
+            ? ['text-info-foreground bg-card/80 font-semibold', subTabIndicator.fallback('border-primary', 'border-transparent')]
             : 'border-transparent text-muted-foreground font-semibold hover:text-foreground hover:bg-muted/40',
         ]"
         @click="activeSubTab = tab.id"
@@ -466,6 +482,7 @@ onMounted(() => {
       </button>
     </div>
 
+    <div :key="activeSubTab" :class="subTabAnimClass">
     <Card v-if="activeSubTab === 'tombstones'" class="bg-card border-border shadow-sm">
       <CardHeader class="p-3 pb-2 flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle class="text-xs font-bold text-foreground flex items-center gap-1.5">
@@ -787,5 +804,6 @@ onMounted(() => {
      
       :title="t('world.tools.subTabs.radar')"
     />
+    </div>
   </div>
 </template>

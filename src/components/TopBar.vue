@@ -16,6 +16,8 @@ import { Button } from '@/components/ui/button';
 import { getItemSpriteStyle } from '@/utils/sprite';
 import { hasNativeWriteBack } from '@/platform/saveStorage';
 import { updateState } from '@/platform/updateChecker';
+import { useSlidingTabs } from '@/utils/motion';
+import SlidingIndicator from '@/components/ui/SlidingIndicator.vue';
 
 const { t } = useI18n();
 const nativeWriteBack = hasNativeWriteBack();
@@ -33,6 +35,23 @@ const navItems = computed(() => [
   { id: 'guide' as const, itemId: 149, label: t('common.nav.guide'), shortLabel: t('common.nav.guideShort') },
   { id: 'about' as const, itemId: 509, label: t('common.nav.settings'), shortLabel: t('common.nav.settingsShort'), title: t('common.nav.settingsTitle'), showUpdateDot: true },
 ]);
+
+const {
+  barRef: desktopNavRef,
+  indicator: desktopIndicator,
+  tabAttr: desktopTabAttr,
+} = useSlidingTabs({
+  current: () => store.activeTool,
+  deps: [() => navItems.value],
+});
+const {
+  barRef: mobileNavRef,
+  indicator: mobileIndicator,
+  tabAttr: mobileTabAttr,
+} = useSlidingTabs({
+  current: () => store.activeTool,
+  deps: [() => navItems.value],
+});
 </script>
 
 <template>
@@ -56,17 +75,19 @@ const navItems = computed(() => [
             </h1>
 
             <!-- 桌面端内联功能切换器 -->
-            <div class="hidden md:flex items-center gap-0.5 lg:gap-1 ml-1.5 lg:ml-2 bg-background border border-border rounded-xl p-0.5 overflow-x-auto no-scrollbar">
+            <div ref="desktopNavRef" class="relative hidden md:flex items-center gap-0.5 lg:gap-1 ml-1.5 lg:ml-2 bg-background border border-border rounded-xl p-0.5 overflow-x-auto no-scrollbar">
+              <SlidingIndicator :state="desktopIndicator" class="rounded-lg bg-primary shadow-2xs" />
               <button
                 v-for="nav in navItems"
                 :key="nav.id"
                 type="button"
+                :data-tab-active="desktopTabAttr(nav.id)"
                 :title="nav.title"
                 :class="[
-                  'flex items-center gap-1 lg:gap-1.5 px-2 lg:px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none whitespace-nowrap shrink-0',
+                  'relative z-10 flex items-center gap-1 lg:gap-1.5 px-2 lg:px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer select-none whitespace-nowrap shrink-0',
                   store.activeTool === nav.id
-                    ? 'bg-primary text-white shadow-2xs'
-                    : 'text-foreground hover:bg-muted'
+                    ? ['text-white', desktopIndicator.fallback('bg-primary shadow-2xs')]
+                    : 'text-foreground hover:bg-muted/70'
                 ]"
                 @click="setActiveTool(nav.id)"
               >
@@ -208,17 +229,19 @@ const navItems = computed(() => [
       </div>
 
       <!-- 移动端紧凑功能切换栏（横滑自适应，支持扩展） -->
-      <div class="flex items-center gap-1 md:hidden overflow-x-auto no-scrollbar bg-background border border-border rounded-xl p-0.5">
+      <div ref="mobileNavRef" class="relative flex items-center gap-1 md:hidden overflow-x-auto no-scrollbar bg-background border border-border rounded-xl p-0.5">
+        <SlidingIndicator :state="mobileIndicator" class="rounded-lg bg-primary shadow-2xs" />
         <button
           v-for="nav in navItems"
           :key="nav.id"
           type="button"
+          :data-tab-active="mobileTabAttr(nav.id)"
           :title="nav.title"
           :class="[
-            'flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-all cursor-pointer select-none whitespace-nowrap shrink-0 grow',
+            'relative z-10 flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer select-none whitespace-nowrap shrink-0 grow',
             store.activeTool === nav.id
-              ? 'bg-primary text-white shadow-2xs'
-              : 'text-foreground hover:bg-muted'
+              ? ['text-white', mobileIndicator.fallback('bg-primary shadow-2xs')]
+              : 'text-foreground hover:bg-muted/70'
           ]"
           @click="setActiveTool(nav.id)"
         >
