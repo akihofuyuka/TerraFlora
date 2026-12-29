@@ -32,6 +32,11 @@ function prefersReducedMotion(): boolean {
   );
 }
 
+/** 供 <transition :duration> 使用：开启系统减弱动态效果时直接归零，避免透明遮罩残留拦输入。 */
+export function getTransitionDuration(enter: number, leave: number): { enter: number; leave: number } {
+  return prefersReducedMotion() ? { enter: 0, leave: 0 } : { enter, leave };
+}
+
 export function resolveTabSlideDirection<T>(
   order: readonly T[],
   prev: T | null | undefined,
@@ -131,7 +136,7 @@ export function useSlidingIndicator(
     lastGeom = null;
   }
 
-  function scrollActiveIntoView(container: HTMLElement, activeEl: HTMLElement) {
+  function scrollActiveIntoView(container: HTMLElement, activeEl: HTMLElement, instant = false) {
     if (container.scrollWidth <= container.clientWidth + 1) return;
     const pad = 12;
     const itemLeft = activeEl.offsetLeft;
@@ -147,7 +152,7 @@ export function useSlidingIndicator(
     if (targetLeft !== null) {
       container.scrollTo?.({
         left: targetLeft,
-        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+        behavior: instant || prefersReducedMotion() ? 'auto' : 'smooth',
       });
     }
   }
@@ -171,7 +176,7 @@ export function useSlidingIndicator(
     return next;
   }
 
-  function measure(shouldScroll = false) {
+  function measure(scrollMode: 'none' | 'instant' | 'smooth' = 'none') {
     const container = containerRef.value;
     if (!container) {
       reset();
@@ -201,17 +206,17 @@ export function useSlidingIndicator(
       state.ready = true;
       scheduleEnableAnimation();
     }
-    if (shouldScroll) {
-      scrollActiveIntoView(container, activeEl);
+    if (scrollMode !== 'none') {
+      scrollActiveIntoView(container, activeEl, scrollMode === 'instant');
     }
   }
 
   onMounted(() => {
     if (typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(() => measure(false));
+      ro = new ResizeObserver(() => measure('none'));
     }
-    void nextTick(() => measure(false));
-    document.fonts?.ready.then(() => measure(false)).catch(() => {});
+    void nextTick(() => measure('instant'));
+    document.fonts?.ready.then(() => measure('none')).catch(() => {});
   });
 
   onBeforeUnmount(() => {
@@ -223,8 +228,8 @@ export function useSlidingIndicator(
     observedActive = null;
   });
 
-  watch(watchSource, () => void nextTick(() => measure(true)), { deep: false });
-  watch(containerRef, () => void nextTick(() => measure(false)));
+  watch(watchSource, () => void nextTick(() => measure('smooth')), { deep: false });
+  watch(containerRef, () => void nextTick(() => measure('instant')));
 
   return state;
 }

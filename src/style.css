@@ -493,6 +493,15 @@
   transform: translate3d(0, -3px, 0) scale(0.95);
 }
 
+.tf-modal-leave-active,
+.tf-modal-leave-active .tf-modal-panel,
+.tf-sheet-leave-active,
+.tf-sheet-leave-active .tf-modal-panel,
+.tf-context-menu-leave-active,
+.tf-context-menu-leave-active .tf-context-menu-panel {
+  pointer-events: none !important;
+}
+
 /* 滑动选中指示块 / 下划线 */
 .tf-sliding-pill {
   position: absolute;

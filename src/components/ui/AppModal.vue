@@ -26,6 +26,7 @@ import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { X } from 'lucide-vue-next';
 import { cn } from '@/lib/utils';
+import { getTransitionDuration } from '@/utils/motion';
 
 let modalTitleSeq = 0;
 const FOCUSABLE_SELECTOR =
@@ -162,7 +163,10 @@ onUnmounted(() => {
 
 <template>
   <Teleport to="body">
-    <transition :name="variant === 'sheet' ? 'tf-sheet' : 'tf-modal'" :duration="variant === 'sheet' ? { enter: 240, leave: 170 } : { enter: 210, leave: 140 }">
+    <transition
+      :name="variant === 'sheet' ? 'tf-sheet' : 'tf-modal'"
+      :duration="getTransitionDuration(variant === 'sheet' ? 240 : 210, variant === 'sheet' ? 170 : 140)"
+    >
       <div
         v-if="open"
         :class="

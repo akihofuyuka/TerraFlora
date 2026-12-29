@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppModal from '@/components/ui/AppModal.vue';
+import { getTransitionDuration } from '@/utils/motion';
 
 const { t } = useI18n();
 
@@ -61,7 +62,17 @@ const pos = computed(() => {
 
 type MenuAction = 'rename' | 'copy' | 'share' | 'backup' | 'backups' | 'restore' | 'map-folder' | 'reveal' | 'delete';
 
+let closing = false;
+watch(
+  () => props.open,
+  (val) => {
+    if (val) closing = false;
+  }
+);
+
 function act(action: MenuAction) {
+  if (!props.open || closing) return;
+  closing = true;
   if (action === 'rename') emit('rename');
   else if (action === 'copy') emit('copy');
   else if (action === 'share') emit('share');
@@ -118,7 +129,7 @@ function act(action: MenuAction) {
   </AppModal>
 
   <Teleport v-else to="body">
-    <transition name="tf-context-menu" :duration="{ enter: 150, leave: 100 }">
+    <transition name="tf-context-menu" :duration="getTransitionDuration(150, 100)">
       <div
         v-if="open"
         class="fixed inset-0 z-[120]"

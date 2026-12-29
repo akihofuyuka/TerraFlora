@@ -23,7 +23,7 @@ Edit characters, explore & purify worlds, look up TShock commands & IDs offline,
 
 ## Why TerraFlora?
 
-- **100% Local & Offline-First** — Every save read, conversion, lookup, and pixel-art calculation happens directly on your device. Nothing is ever uploaded to a server, and the web app works offline as a PWA.
+- **100% Local & Offline-First** — Every save read, conversion, lookup, and pixel-art calculation happens directly on your device. Nothing is uploaded to any server unless you explicitly configure and use WebDAV cloud backup, and the web app works offline as a PWA.
 - **True Cross-Platform** — Run in your browser, install the lightweight desktop app (Windows / macOS / Linux), or use the native Android app with **Shizuku** to edit `Android/data` saves directly without root.
 - **11 Languages & 5 Themes** — Full UI and official *Terraria* item/NPC/buff translations (简体中文, English, Deutsch, Español, Français, Italiano, Polski, Português (Brasil), Русский, 日本語, 한국어), Light / Dark / System modes, and 5 color palettes.
 
@@ -36,7 +36,7 @@ Edit characters, explore & purify worlds, look up TShock commands & IDs offline,
 | Character, World, Pixel Art, Lookup & Game Config Editors | ✓ | ✓ | ✓ |
 | Offline Usage | PWA | Native | Native |
 | Direct Save Write-Back & Auto `.bak` Backups | Import / Export | ✓ | ✓ (Shizuku / SAF) |
-| Auto-Detect Saves, Steam Cloud, Mods & Resource Packs | Guide | ✓ | ✓ (Shizuku) |
+| Auto-Detect Saves, Steam Cloud, Mods & Resource Packs | Guide | ✓ | ✓ (Saves / Patches, Shizuku) |
 | Local ZIP & WebDAV Cloud Backup / Restore | ✓ | ✓ | ✓ |
 
 > [!TIP]

@@ -17,6 +17,7 @@ import {
 } from '../theme';
 import { formatByteSize, formatDateTime } from '../format';
 import {
+  getTransitionDuration,
   resolveTabSlideDirection,
   runViewTransition,
   useSlidingIndicator,
@@ -296,16 +297,44 @@ describe('theme runtime & format helpers', () => {
     );
   });
 
+  it('respects reduced motion for transition durations', async () => {
+    await withGlobals(
+      {
+        window: {
+          matchMedia: (q: string) => ({ matches: q === '(prefers-reduced-motion: reduce)' }),
+        },
+      },
+      () => {
+        expect(getTransitionDuration(210, 140)).toEqual({ enter: 0, leave: 0 });
+      }
+    );
+    await withGlobals(
+      {
+        window: {
+          matchMedia: () => ({ matches: false }),
+        },
+      },
+      () => {
+        expect(getTransitionDuration(210, 140)).toEqual({ enter: 210, leave: 140 });
+      }
+    );
+  });
+
   it('handles useSlidingTabs direction reset, fallback classes, and horizontal overflow scrolling', async () => {
     vi.useFakeTimers();
     const scrollTo = vi.fn();
-    let activeGeom = { offsetLeft: 40, offsetTop: 4, offsetWidth: 90, offsetHeight: 32 };
+    const geomByTab = {
+      a: { offsetLeft: 40, offsetTop: 4, offsetWidth: 90, offsetHeight: 32 },
+      b: { offsetLeft: 130, offsetTop: 4, offsetWidth: 80, offsetHeight: 32 },
+      c: { offsetLeft: 180, offsetTop: 4, offsetWidth: 90, offsetHeight: 32 },
+    };
+    const tab = ref<'a' | 'b' | 'c'>('c');
     const container = {
       scrollWidth: 300,
       clientWidth: 120,
       scrollLeft: 0,
       scrollTo,
-      querySelector: () => activeGeom,
+      querySelector: (sel: string) => (sel === '[data-tab-active="true"]' ? geomByTab[tab.value] : null),
     } as unknown as HTMLElement;
 
     await withGlobals(
@@ -315,7 +344,6 @@ describe('theme runtime & format helpers', () => {
         cancelAnimationFrame: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
       },
       async () => {
-      const tab = ref<'a' | 'b' | 'c'>('a');
       const mounted = mountComposable(() =>
         useSlidingTabs({
           order: ['a', 'b', 'c'] as const,
@@ -326,31 +354,34 @@ describe('theme runtime & format helpers', () => {
 
       try {
         expect(mounted.result.indicator.fallback('border-primary', 'border-transparent')).toBe('border-primary');
-        expect(mounted.result.tabAttr('a')).toBe('true');
-        expect(mounted.result.tabAttr('b')).toBeUndefined();
+        expect(mounted.result.tabAttr('c')).toBe('true');
+        expect(mounted.result.tabAttr('a')).toBeUndefined();
 
+        // Initial container bind with offscreen tab 'c' scrolls instantly ('auto')
         mounted.result.barRef.value = container;
         await nextTick();
         await nextTick();
         expect(mounted.result.indicator.ready).toBe(true);
         expect(mounted.result.indicator.fallback('border-primary', 'border-transparent')).toBe('border-transparent');
-        expect(mounted.result.indicator.style).toEqual({ transform: 'translate3d(40px, 0, 0) scaleX(90)' });
-        expect(scrollTo).not.toHaveBeenCalled();
-
-        activeGeom = { offsetLeft: 180, offsetTop: 4, offsetWidth: 90, offsetHeight: 32 };
-        tab.value = 'c';
-        await nextTick();
-        await nextTick();
-        expect(mounted.result.animClass.value).toBe('tf-tab-slide-right');
         expect(mounted.result.indicator.style).toEqual({ transform: 'translate3d(180px, 0, 0) scaleX(90)' });
-        expect(scrollTo).toHaveBeenCalledWith({ left: 162, behavior: 'smooth' });
+        expect(scrollTo).toHaveBeenCalledWith({ left: 162, behavior: 'auto' });
+
+        // Subsequent tab change to 'a' scrolls smoothly ('smooth') and slides left
+        scrollTo.mockClear();
+        container.scrollLeft = 162;
+        tab.value = 'a';
+        await nextTick();
+        await nextTick();
+        expect(mounted.result.animClass.value).toBe('tf-tab-slide-left');
+        expect(mounted.result.indicator.style).toEqual({ transform: 'translate3d(40px, 0, 0) scaleX(90)' });
+        expect(scrollTo).toHaveBeenCalledWith({ left: 28, behavior: 'smooth' });
 
         vi.advanceTimersByTime(200);
         expect(mounted.result.animClass.value).toBe('');
 
         tab.value = 'b';
         await nextTick();
-        expect(mounted.result.animClass.value).toBe('tf-tab-slide-left');
+        expect(mounted.result.animClass.value).toBe('tf-tab-slide-right');
         vi.advanceTimersByTime(200);
         expect(mounted.result.animClass.value).toBe('');
       } finally {
@@ -382,7 +413,7 @@ describe('theme runtime & format helpers', () => {
       clientWidth: 200,
       scrollLeft: 0,
       scrollTo: vi.fn(),
-      querySelector: () => activeGeom,
+      querySelector: (sel: string) => (sel === '[data-tab-active="true"]' ? activeGeom : null),
     } as unknown as HTMLElement;
 
     await withGlobals(
